@@ -1,0 +1,104 @@
+# CL Release 6.1 — Audit & Migrationswirkung (§7)
+
+Branch: `fix/cl-release-6-1-league-no-duplicate-pairings` (PR #138). Kein Merge,
+kein Deployment, keine produktive Migration. Dieser Bericht hält den Code-Audit
+und die Migrationsnotwendigkeit fest, damit die verbleibenden Teilschritte
+kontrolliert und einzeln freigegeben umgesetzt werden können.
+
+## Bereits erledigt und verifiziert
+
+- **P0 – keine wiederholten Ligabegegnungen** (`1ccbebf`): ID-basierte
+  Eindeutigkeitssperre im manuellen Bearbeiten/Hinzufügen-Pfad
+  (`league-pairing-guard.ts`, verdrahtet in `saveTournamentMatchAction`),
+  K.-o. ausgenommen. Tests: `test:cl-no-dup-pairings` (grün).
+- **§A Fundament – namensbasierte Vereinsidentität** (dieser Stand, neu):
+  reine, getestete Modulbasis `src/lib/schedule/club-identity.ts`
+  (`resolveClubIdentities` / `clubIdentityMap` / `ambiguousClubParticipants`).
+  - club_id gewinnt, sonst konservativer Namensschlüssel über
+    `clubCanonicalKey` (Varianten `I/II/2` werden zusammengeführt,
+    „VfL Kirchheim“ ≠ „VfL Pfullingen“, führende Vereinsnummern wie „1. CfR“
+    bleiben erhalten). Unbrauchbare/leere Namen werden als `ambiguous`
+    markiert, **nie** still zusammengeführt oder gelockert.
+  - Tests: `test:cl-club-identity` (9 Tests grün, inkl. exaktem 11-Team-Fall),
+    in CI (`champions-league-tests.yml`) verdrahtet. `tsc`/`eslint` sauber.
+
+Dieses Modul ändert noch **kein** Laufzeitverhalten – es ist die geprüfte Basis,
+die §A serverseitig verwenden wird (siehe unten).
+
+## §7 Migrationswirkung — Ergebnis: **JA, zwei Migrationen nötig für §A**
+
+Der Audit zeigt, dass §A (Vereinsschutz ohne verpflichtende Zuordnung) nicht
+rein clientseitig lösbar ist. Begründung mit Fundstellen:
+
+1. Der Generator läuft **serverseitig**. `applyChampionsLeagueScheduleAction`
+   (`src/lib/db/league-schedule-actions.ts:248-272`) baut `clubByParticipantId`
+   ausschließlich aus `confirmed.clubByParticipantId` (DB-`club_id`) neu auf und
+   ignoriert jede Client-Map. Ein Client-Unblock allein erzeugt deshalb einen
+   Spielplan **ohne** namensbasierten Vereinsschutz (VfL Kirchheim 1 & 2 könnten
+   aufeinandertreffen) → Abnahmekriterium verletzt.
+2. Der Server hat heute **keine Teamnamen**. `readConfirmedParticipantIdentities`
+   (`confirmed-participant-read.ts`) liest nur `application_id`/`club_id` aus
+   `tournament_public_roster` und `tournament_external_teams`. Für eine
+   namensbasierte Identität müssen Namen serverseitig verfügbar sein.
+3. Die Server-Sperre `applyChampionsLeagueScheduleAction:250-262` verlangt für
+   jede Mannschaft eine `club_id`, und die RPC
+   `apply_champions_league_league_phase`
+   (`20261125190218_...sql:260-271`) blockt zusätzlich hart mit
+   `MISSING_CLUB_IDENTITY`, sobald bei aktivem Vereinsschutz eine `club_id`
+   fehlt. Beides blockiert den 11-Team-Fall (nur 2 Zuordnungen).
+
+### Benötigte Migrationen (Datei-only, erst nach Freigabe anzuwenden)
+
+- **M1 – Roster-Namen:** `tournament_public_roster` (und der externe
+  Team-Select) um den Anzeige-/Vereinsnamen erweitern, damit der Server die
+  Identität konservativ aus Namen ableiten kann. Wirkung: nur zusätzliche,
+  bereits öffentliche Roster-Spalte; keine Rechteausweitung
+  (`applications.view` bleibt unberührt). Typen (`database.ts`) neu generieren.
+- **M2 – `MISSING_CLUB_IDENTITY` lockern:** In
+  `apply_champions_league_league_phase` den harten `club_id IS NULL`-Block
+  entfernen/aufweichen. Wirkung: Der Vereinsschutz wird dann **serverseitig in
+  der autorisierten Server-Action** (RBAC + Service-Rolle, vor dem atomaren
+  Write) über die effektive Namensidentität durchgesetzt
+  (`buildChampionsLeagueAdminPreview` + `validateEditedLeaguePlan`), während die
+  RPC den club_id-basierten Gleich-Verein-Check weiterhin durchführt, wenn
+  echte `club_id`s vorliegen. Kein Client kann die Prüfung umgehen (RLS, erneute
+  Servervalidierung des editierten Plans). Verifikation über die
+  PG17-Contract-Tests (`test:competition-postgres`), keine produktive DB.
+- **Keine** Änderung an bestehenden Vereinsdaten; **keine** automatische
+  Zusammenführung; **keine** automatische Lockerung bei unmöglicher Auslosung
+  (dann weiterhin klare Fehlermeldung, kein Speichern).
+
+Für §B–§E ist nach heutigem Audit **keine** weitere Migration nötig (reine
+App-/Darstellungslogik).
+
+## Umfang der Rest-Teilschritte (Datei-/Flächenanalyse)
+
+- **§A (Verdrahtung):** M1+M2 + Namens-Plumbing durch
+  `confirmed-participant-identities.ts` → Server-Action (effektive Map bauen,
+  Sperre auf „ambiguous“ reduzieren) + Client-Board
+  (`TournamentScheduleBoard.tsx:204-266`: `sameClubUnverifiedCount`/
+  `sameClubIdentityBlocked`/`clubAssignmentEntries` auf die Namensidentität
+  umstellen und überflüssige Zuordnungsfelder zusammenfassen). Generator
+  (`league-admin-preview.ts:250-296`) nimmt die Map bereits korrekt entgegen.
+- **§B (Auto-Nummerierung):** Batch-Operation (ganzer Vereinssatz nötig), nicht
+  am per-Team-Helfer `deriveTeamDisplayName` lösbar. Neues reines Modul +
+  Verdrahtung an **28** Label-Baustellen (admin, Spielplan, Tabellen, Matchday,
+  K.-o., Public, PDF). Regressionsrisiko hoch → eigener Teilschritt mit
+  Snapshot-Tests pro Fläche.
+- **§C (CL-Endrunde ohne Gruppen):** Darstellungstrennung in
+  `ChampionsLeagueStandings/Schedule/LiveView`, Match-Edit ohne Gruppenauswahl,
+  K.-o.-Modus aus gespeichertem Wettbewerbsmodus ableiten.
+- **§D (Qualifikationsmarkierung):** genau N Plätze (Top 4/8/16); vor
+  Ligaabschluss nur „möglich“, nie bindend bei 0-Spiele-Tabelle.
+- **§E (Endrunde vorab vollständig planen):** Platzhalter-Runden + Zeiten/Felder
+  vor Qualifikation, zuverlässiges Speichern, Einsetzen der Qualifizierten nach
+  Ligaabschluss, keine doppelten K.-o.-Spiele, kein vorzeitiges Sperren.
+
+## Empfehlung
+
+§A ist der Produktionsblocker, benötigt aber zwei sicherheitsrelevante
+Migrationen (M1, M2) an der produktiven Apply-RPC und dem öffentlichen
+Roster-RPC. Diese sollten als eigener, freigegebener Schritt mit
+PG17-Contract-Tests und E2E umgesetzt werden – nicht blind in einem Durchlauf
+ohne lauffähige App/E2E. §B–§E sind migrationsfrei, aber je für sich
+flächenintensiv. Reihenfolge-Vorschlag: §A (mit M1/M2) → §D → §C → §E → §B.

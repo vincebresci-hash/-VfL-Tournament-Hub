@@ -104,6 +104,9 @@ jobs:
       - name: Champions League league no-duplicate-pairings tests
         run: npm run test:cl-no-dup-pairings
 
+      - name: Champions League name-based club-identity tests
+        run: npm run test:cl-club-identity
+
       - name: PDF layout tests
         run: npm run test:pdf-layout
 
