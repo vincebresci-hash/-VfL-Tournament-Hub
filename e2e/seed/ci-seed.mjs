@@ -185,6 +185,11 @@ for (const viewport of ["desktop", "mobile"]) {
   await ensureScenario({ slug: `${slugPrefix}-${viewport}`, assigned: true });
   await ensureScenario({ slug: `${slugPrefix}-missing-${viewport}`, assigned: false });
   await ensureElevenTeamScenario(`${slugPrefix}-eleven-${viewport}`);
+  // CL Release 6.2 acceptance scenarios: a dedicated Champions League tournament
+  // (cockpit + public bracket) and a round-robin tournament (Gesamttabelle + nav),
+  // each isolated per viewport so they never collide with the 6.1 flow.
+  await ensureScenario({ slug: `${slugPrefix}-62cl-${viewport}`, assigned: true });
+  await ensureScenario({ slug: `${slugPrefix}-62rr-${viewport}`, assigned: true });
 }
 
-console.log("ci-seed ok: synthetic admin, 2 synthetic clubs, 4 isolated ten-team tournaments, 3 fields each");
+console.log("ci-seed ok: synthetic admin, synthetic clubs, isolated ten-/eleven-team tournaments incl. 6.2 CL + round-robin, 3 fields each");
