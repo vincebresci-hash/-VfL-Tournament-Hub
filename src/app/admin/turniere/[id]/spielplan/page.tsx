@@ -84,10 +84,13 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
     ? resolveTournamentClubIdentities(confirmed.clubIdentityInputs)
     : null;
   const clubIdentityGroups = clubIdentity
-    ? clubIdentity.multiTeamGroups.map((group) => ({
-        label: group.label,
-        teamNames: group.participantIds.map((id) => teamLabels[id] ?? group.label),
-      }))
+    ? clubIdentity.multiTeamGroups.map((group) => {
+        const teamNames = group.participantIds.map((id) => teamLabels[id] ?? group.label);
+        // §5: the club heading is the shared base (strip a trailing team number),
+        // e.g. "VfL Kirchheim 1"/"VfL Kirchheim 2" → "VfL Kirchheim".
+        const label = teamNames[0]?.replace(/\s+\d{1,2}$/, "") || group.label;
+        return { label, teamNames };
+      })
     : [];
   const clubIdentityAmbiguousNames = clubIdentity
     ? clubIdentity.ambiguous.map((id) => teamLabels[id] ?? "Unbenanntes Team")
