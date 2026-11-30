@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/admin-queries";
 import { listAssignableClubOptions } from "@/lib/db/club-assignment-actions";
 import { readConfirmedParticipantIdentities } from "@/lib/db/confirmed-participant-read";
+import { resolveTournamentClubIdentities } from "@/lib/schedule/club-identity";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
@@ -74,6 +75,24 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
     listAssignableClubOptions(),
   ]);
 
+  // CL Release 6.1 §A: resolve the tournament-scoped club identity once from
+  // authoritative server data (stored club_id + public roster / external team
+  // names). The same effective map drives the preview and the server apply, so
+  // the input fingerprints match; the admin needs no manual club assignment.
+  const teamLabels = teamLabelsFromParticipants(participants);
+  const clubIdentity = confirmed.ok
+    ? resolveTournamentClubIdentities(confirmed.clubIdentityInputs)
+    : null;
+  const clubIdentityGroups = clubIdentity
+    ? clubIdentity.multiTeamGroups.map((group) => ({
+        label: group.label,
+        teamNames: group.participantIds.map((id) => teamLabels[id] ?? group.label),
+      }))
+    : [];
+  const clubIdentityAmbiguousNames = clubIdentity
+    ? clubIdentity.ambiguous.map((id) => teamLabels[id] ?? "Unbenanntes Team")
+    : [];
+
   return (
     <TournamentAdminChrome
       tournament={tournament}
@@ -92,7 +111,7 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
           fields={stage.fields}
           matches={stage.matches}
           memberIdsByGroupId={stage.memberIdsByGroupId}
-          teamLabels={teamLabelsFromParticipants(participants)}
+          teamLabels={teamLabels}
           participants={
             confirmed.ok
               ? confirmed.participants.map((participant) => ({
@@ -111,7 +130,9 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
           storedRestrictSameClub={
             leagueConfig.status === "ok" ? leagueConfig.restrictSameClub : false
           }
-          clubByParticipantId={confirmed.ok ? confirmed.clubByParticipantId : {}}
+          clubByParticipantId={clubIdentity ? clubIdentity.identityByParticipant : {}}
+          clubIdentityGroups={clubIdentityGroups}
+          clubIdentityAmbiguousNames={clubIdentityAmbiguousNames}
           clubOptions={clubOptions.clubs}
           clubDirectoryError={clubOptions.error}
         />

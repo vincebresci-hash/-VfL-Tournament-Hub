@@ -25,7 +25,23 @@ kontrolliert und einzeln freigegeben umgesetzt werden können.
 Dieses Modul ändert noch **kein** Laufzeitverhalten – es ist die geprüfte Basis,
 die §A serverseitig verwenden wird (siehe unten).
 
-## §7 Migrationswirkung — Ergebnis: **JA, zwei Migrationen nötig für §A**
+## §7 Migrationswirkung — ERGEBNIS (umgesetzt)
+
+**M1 (Roster-Namen) ist NICHT nötig:** `tournament_public_roster` liefert
+`club_name`/`team_name` bereits (SECURITY DEFINER, an `authenticated` erteilt)
+und `tournament_external_teams` hat eine `name`-Spalte, die der bestehende
+Reader bereits liest. Es wurde daher nur app-seitig das Plumbing ergänzt – kein
+öffentliches RPC erweitert (der sicherere Weg laut Auftrag).
+
+**M2 (`MISSING_CLUB_IDENTITY` lockern) ist umgesetzt und verifiziert:**
+`supabase/migrations/20261128120000_champions_league_name_based_club_identity.sql`.
+Der club_id-Zwang entfällt; der Vereinsschutz wird in der SECURITY-DEFINER-RPC
+`apply_champions_league_league_phase` serverseitig aus DB-Daten (club_id ODER
+`public.cl_club_name_key(...)`) durchgesetzt – nicht aus Client-Daten.
+PG17-Contract-Tests grün (56/0), inkl. name-based und mixed club_id/name
+SAME_CLUB_VIOLATION sowie „named ohne club_id wird übernommen“.
+
+### Historische Analyse (vor Umsetzung)
 
 Der Audit zeigt, dass §A (Vereinsschutz ohne verpflichtende Zuordnung) nicht
 rein clientseitig lösbar ist. Begründung mit Fundstellen:

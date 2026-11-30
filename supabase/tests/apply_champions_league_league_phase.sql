@@ -65,10 +65,13 @@ BEGIN
   IF position('IN (4, 8, 16)' IN v_core_def) = 0 THEN
     RAISE EXCEPTION 'FAIL league apply does not accept the top 16 cutoff';
   END IF;
-  IF position('MISSING_CLUB_IDENTITY' IN v_def) = 0
-    OR position('SAME_CLUB_VIOLATION' IN v_def) = 0
+  IF position('SAME_CLUB_VIOLATION' IN v_def) = 0
+    OR position('cl_club_name_key' IN v_def) = 0
   THEN
-    RAISE EXCEPTION 'FAIL league apply does not enforce the same-club exclusion';
+    RAISE EXCEPTION 'FAIL league apply does not enforce the name-based same-club exclusion';
+  END IF;
+  IF position('MISSING_CLUB_IDENTITY' IN v_def) <> 0 THEN
+    RAISE EXCEPTION 'FAIL league apply still blocks on a missing club_id (CL Release 6.1 §A reversed this)';
   END IF;
   IF position('restrict_same_club' IN v_core_def) = 0 THEN
     RAISE EXCEPTION 'FAIL league apply does not persist restrict_same_club';
@@ -94,100 +97,57 @@ BEGIN
 END
 $$;
 
--- Same-club mode must fail before the private core can create or replace any
--- schedule object. Each canonical participant source is covered explicitly.
+-- CL Release 6.1 §A: a missing club_id must NOT block. Teams are identified by
+-- name, and a valid plan across distinct clubs is accepted under same-club mode.
 DO $$
 DECLARE
   v_manager uuid := '11111111-1111-4111-8111-111111111111';
-  v_id uuid;
-  v_linked_application uuid;
+  v_id uuid := public.test_new_tournament('contract-club-missing-named-ok');
+  v_apps uuid[] := ARRAY[]::uuid[];
+  v_app uuid;
+  v_field uuid;
   v_ts timestamptz;
+  v_rows jsonb;
   v_result jsonb;
 BEGIN
-  v_id := public.test_new_tournament('contract-club-missing-guest-application');
-  INSERT INTO public.applications (tournament_id, status, club_id, contact_email)
-  VALUES (v_id, 'accepted', NULL, 'missing-club@example.invalid');
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'VfL Pfullingen', 'guest@example.invalid') RETURNING id INTO v_app;
+  v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'FC Esslingen', 'guest@example.invalid') RETURNING id INTO v_app;
+  v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'SV Böblingen', 'guest@example.invalid') RETURNING id INTO v_app;
+  v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'SSV Reutlingen', 'guest@example.invalid') RETURNING id INTO v_app;
+  v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.tournament_fields (tournament_id, name)
+  VALUES (v_id, 'Platz 1') RETURNING id INTO v_field;
   SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
-  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, '[]'::jsonb, true);
-  IF v_result->>'code' IS DISTINCT FROM 'MISSING_CLUB_IDENTITY'
-    OR EXISTS (SELECT 1 FROM public.tournament_groups WHERE tournament_id = v_id)
-    OR EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id = v_id)
-    OR (SELECT competition_format FROM public.tournaments WHERE id = v_id) IS NOT NULL
+  v_rows := jsonb_build_array(
+    jsonb_build_object(
+      'homeApplicationId', v_apps[1], 'homeExternalTeamId', NULL,
+      'awayApplicationId', v_apps[2], 'awayExternalTeamId', NULL,
+      'fieldId', v_field, 'scheduledAt', '2026-11-25T09:00:00+01',
+      'durationMinutes', 12, 'sortOrder', 0
+    ),
+    jsonb_build_object(
+      'homeApplicationId', v_apps[3], 'homeExternalTeamId', NULL,
+      'awayApplicationId', v_apps[4], 'awayExternalTeamId', NULL,
+      'fieldId', v_field, 'scheduledAt', '2026-11-25T09:20:00+01',
+      'durationMinutes', 12, 'sortOrder', 1
+    )
+  );
+  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, v_rows, true);
+  IF v_result->>'status' IS DISTINCT FROM 'success'
+    OR (SELECT competition_format FROM public.tournaments WHERE id = v_id) IS DISTINCT FROM 'champions-league'
   THEN
-    RAISE EXCEPTION 'FAIL missing guest-application club identity: %', v_result;
+    RAISE EXCEPTION 'FAIL named teams without club_id must apply under same-club mode: %', v_result;
   END IF;
   PERFORM public.test_pass_league(
-    'Missing guest-application club identity',
-    'MISSING_CLUB_IDENTITY and no partial group, match or configuration write'
-  );
-
-  v_id := public.test_new_tournament('contract-club-missing-manual');
-  INSERT INTO public.tournament_external_teams (
-    tournament_id, external_source, external_id, name,
-    participation_status, external_active, club_id
-  ) VALUES (
-    v_id, 'manual', 'manual-missing-club', 'Manual without club',
-    'confirmed', true, NULL
-  );
-  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
-  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, '[]'::jsonb, true);
-  IF v_result->>'code' IS DISTINCT FROM 'MISSING_CLUB_IDENTITY'
-    OR EXISTS (SELECT 1 FROM public.tournament_groups WHERE tournament_id = v_id)
-    OR EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id = v_id)
-    OR (SELECT competition_format FROM public.tournaments WHERE id = v_id) IS NOT NULL
-  THEN
-    RAISE EXCEPTION 'FAIL missing manual club identity: %', v_result;
-  END IF;
-  PERFORM public.test_pass_league(
-    'Missing manual-team club identity',
-    'MISSING_CLUB_IDENTITY and no partial write'
-  );
-
-  v_id := public.test_new_tournament('contract-club-missing-mtp');
-  INSERT INTO public.tournament_external_teams (
-    tournament_id, external_source, external_id, name,
-    participation_status, external_active, club_id
-  ) VALUES (
-    v_id, 'mein-turnierplan', 'mtp-missing-club', 'MTP without club',
-    'confirmed', true, NULL
-  );
-  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
-  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, '[]'::jsonb, true);
-  IF v_result->>'code' IS DISTINCT FROM 'MISSING_CLUB_IDENTITY'
-    OR EXISTS (SELECT 1 FROM public.tournament_groups WHERE tournament_id = v_id)
-    OR EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id = v_id)
-    OR (SELECT competition_format FROM public.tournaments WHERE id = v_id) IS NOT NULL
-  THEN
-    RAISE EXCEPTION 'FAIL missing MTP club identity: %', v_result;
-  END IF;
-  PERFORM public.test_pass_league(
-    'Missing MeinTurnierplan club identity',
-    'MISSING_CLUB_IDENTITY and no partial write'
-  );
-
-  v_id := public.test_new_tournament('contract-club-missing-linked-pending');
-  INSERT INTO public.applications (tournament_id, status, club_id, contact_email)
-  VALUES (v_id, 'new', NULL, 'linked-pending@example.invalid')
-  RETURNING id INTO v_linked_application;
-  INSERT INTO public.tournament_external_teams (
-    tournament_id, external_source, external_id, name, application_id,
-    participation_status, external_active, club_id
-  ) VALUES (
-    v_id, 'mein-turnierplan', 'linked-pending-missing-club', 'Linked pending without club',
-    v_linked_application, 'confirmed', true, NULL
-  );
-  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
-  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, '[]'::jsonb, true);
-  IF v_result->>'code' IS DISTINCT FROM 'MISSING_CLUB_IDENTITY'
-    OR EXISTS (SELECT 1 FROM public.tournament_groups WHERE tournament_id = v_id)
-    OR EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id = v_id)
-    OR (SELECT competition_format FROM public.tournaments WHERE id = v_id) IS NOT NULL
-  THEN
-    RAISE EXCEPTION 'FAIL linked non-accepted application club identity: %', v_result;
-  END IF;
-  PERFORM public.test_pass_league(
-    'Linked non-accepted application club identity',
-    'external participant remains canonical, fails closed and writes nothing'
+    'Missing club_id no longer blocks (name identity)',
+    'four distinctly named clubs without club_id applied under same-club mode'
   );
 END
 $$;
@@ -251,6 +211,92 @@ BEGIN
   PERFORM public.test_pass_league(
     'Registered-club same-club violation',
     'SAME_CLUB_VIOLATION is authoritative and leaves no partial schedule'
+  );
+END
+$$;
+
+-- CL Release 6.1 §A: two teams that share a club by NAME only (no club_id) are
+-- rejected. The identity comes from DB columns, so a crafted direct call cannot
+-- bypass it.
+DO $$
+DECLARE
+  v_manager uuid := '11111111-1111-4111-8111-111111111111';
+  v_id uuid := public.test_new_tournament('contract-club-name-violation');
+  v_apps uuid[] := ARRAY[]::uuid[];
+  v_app uuid;
+  v_field uuid;
+  v_ts timestamptz;
+  v_rows jsonb;
+  v_result jsonb;
+BEGIN
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'VfL Kirchheim', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'VfL Kirchheim II', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'FC Esslingen', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'SV Böblingen', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.tournament_fields (tournament_id, name) VALUES (v_id, 'Platz 1') RETURNING id INTO v_field;
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  v_rows := jsonb_build_array(
+    jsonb_build_object('homeApplicationId', v_apps[1], 'homeExternalTeamId', NULL, 'awayApplicationId', v_apps[2], 'awayExternalTeamId', NULL,
+      'fieldId', v_field, 'scheduledAt', '2026-11-25T09:00:00+01', 'durationMinutes', 12, 'sortOrder', 0),
+    jsonb_build_object('homeApplicationId', v_apps[3], 'homeExternalTeamId', NULL, 'awayApplicationId', v_apps[4], 'awayExternalTeamId', NULL,
+      'fieldId', v_field, 'scheduledAt', '2026-11-25T09:20:00+01', 'durationMinutes', 12, 'sortOrder', 1)
+  );
+  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, v_rows, true);
+  IF v_result->>'code' IS DISTINCT FROM 'SAME_CLUB_VIOLATION'
+    OR EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id = v_id)
+    OR (SELECT competition_format FROM public.tournaments WHERE id = v_id) IS NOT NULL
+  THEN
+    RAISE EXCEPTION 'FAIL name-based same-club violation: %', v_result;
+  END IF;
+  PERFORM public.test_pass_league(
+    'Name-based same-club violation',
+    'two teams sharing a club name without club_id are rejected and write nothing'
+  );
+END
+$$;
+
+-- CL Release 6.1 §A: a team WITH a club_id and a team WITHOUT one but with the
+-- same club name are the same club and must not meet.
+DO $$
+DECLARE
+  v_manager uuid := '11111111-1111-4111-8111-111111111111';
+  v_id uuid := public.test_new_tournament('contract-club-mixed-violation');
+  v_club uuid;
+  v_apps uuid[] := ARRAY[]::uuid[];
+  v_app uuid;
+  v_field uuid;
+  v_ts timestamptz;
+  v_rows jsonb;
+  v_result jsonb;
+BEGIN
+  INSERT INTO public.clubs (name) VALUES ('VfL Kirchheim') RETURNING id INTO v_club;
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', v_club, 'VfL Kirchheim', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'VfL Kirchheim II', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'FC Esslingen', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+  VALUES (v_id, 'accepted', NULL, 'SV Böblingen', 'guest@example.invalid') RETURNING id INTO v_app; v_apps := array_append(v_apps, v_app);
+  INSERT INTO public.tournament_fields (tournament_id, name) VALUES (v_id, 'Platz 1') RETURNING id INTO v_field;
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  v_rows := jsonb_build_array(
+    jsonb_build_object('homeApplicationId', v_apps[1], 'homeExternalTeamId', NULL, 'awayApplicationId', v_apps[2], 'awayExternalTeamId', NULL,
+      'fieldId', v_field, 'scheduledAt', '2026-11-25T09:00:00+01', 'durationMinutes', 12, 'sortOrder', 0),
+    jsonb_build_object('homeApplicationId', v_apps[3], 'homeExternalTeamId', NULL, 'awayApplicationId', v_apps[4], 'awayExternalTeamId', NULL,
+      'fieldId', v_field, 'scheduledAt', '2026-11-25T09:20:00+01', 'durationMinutes', 12, 'sortOrder', 1)
+  );
+  v_result := public.test_apply_league(v_manager, v_id, v_ts, 1, 4, false, v_rows, true);
+  IF v_result->>'code' IS DISTINCT FROM 'SAME_CLUB_VIOLATION' THEN
+    RAISE EXCEPTION 'FAIL mixed club_id/name same-club violation: %', v_result;
+  END IF;
+  PERFORM public.test_pass_league(
+    'Mixed club_id/name same-club violation',
+    'a club_id team and a name-only team of the same club are rejected'
   );
 END
 $$;

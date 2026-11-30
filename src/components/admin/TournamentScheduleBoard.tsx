@@ -133,8 +133,17 @@ type TournamentScheduleBoardProps = {
   storedLeagueMatchesPerTeam: number | null;
   storedKnockoutCutoff: 4 | 8 | 16 | null;
   storedRestrictSameClub?: boolean;
-  /** Stable club identity per participant key (null = no shared club). */
+  /**
+   * Effective tournament-scoped club identity per participant key (CL Release
+   * 6.1 §A). Two participants share a value iff they are the same club; every
+   * participant has an identity, so a missing club_id never blocks. Used for the
+   * preview/validation same-club exclusion and must match the server's map.
+   */
   clubByParticipantId?: Record<string, string | null>;
+  /** Detected clubs with more than one entered team, for the compact display. */
+  clubIdentityGroups?: { label: string; teamNames: string[] }[];
+  /** Labels of teams with no usable name (need clarification), if any. */
+  clubIdentityAmbiguousNames?: string[];
   /** Hub clubs available for inline assignment. */
   clubOptions?: Array<{ id: string; name: string; city?: string | null }>;
   /** Controlled fail-closed state when privileged club lookup is unavailable. */
@@ -156,6 +165,8 @@ export function TournamentScheduleBoard({
   storedKnockoutCutoff,
   storedRestrictSameClub = false,
   clubByParticipantId = {},
+  clubIdentityGroups = [],
+  clubIdentityAmbiguousNames = [],
   clubOptions = [],
   clubDirectoryError = null,
   confirmedRosterError = null,
@@ -199,16 +210,11 @@ export function TournamentScheduleBoard({
   );
   const [restrictSameClub, setRestrictSameClub] = useState<boolean>(storedRestrictSameClub);
   const leagueParticipantIds = championsLeagueParticipantIds(participants);
-  // Teams without a stable club id cannot be covered by the same-club rule, so
-  // surface them instead of silently letting the restriction be bypassed.
-  const sameClubUnverifiedCount = restrictSameClub
-    ? leagueParticipantIds.filter((id) => !clubByParticipantId[id]).length
-    : 0;
-  const sameClubUnverifiedNames = restrictSameClub
-    ? leagueParticipantIds
-        .filter((id) => !clubByParticipantId[id])
-        .map((id) => teamLabels[id] ?? "Unbenanntes Team")
-    : [];
+  // CL Release 6.1 §A: the club is derived tournament-scoped from club_id AND
+  // names, so a missing club_id never blocks. Only a team with no usable name
+  // at all stays "unverified" and must be clarified before the rule can apply.
+  const sameClubUnverifiedNames = restrictSameClub ? clubIdentityAmbiguousNames : [];
+  const sameClubUnverifiedCount = sameClubUnverifiedNames.length;
   const leagueDescription = describeChampionsLeagueConfig({
     participantIds: leagueParticipantIds,
     matchesPerTeam: parseMatchesPerTeam(leagueMatchesPerTeam),
@@ -934,6 +940,7 @@ export function TournamentScheduleBoard({
           restrictSameClub={restrictSameClub}
           sameClubUnverifiedCount={sameClubUnverifiedCount}
           sameClubUnverifiedNames={sameClubUnverifiedNames}
+          clubIdentityGroups={clubIdentityGroups}
           participantManagementHref={`/admin/turniere/${tournament.id}?bereich=teilnehmer#teilnehmer`}
           description={leagueDescription}
           onModeChange={selectCompetitionMode}
