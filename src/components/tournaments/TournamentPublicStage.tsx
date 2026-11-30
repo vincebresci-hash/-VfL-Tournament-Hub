@@ -26,17 +26,12 @@ import {
   isChampionsLeaguePhaseComplete,
 } from "@/lib/tournaments/champions-league-public";
 import type { CompetitionFormat } from "@/lib/schedule/competition-config";
+import {
+  resolveTournamentMode,
+  tournamentNavigationModel,
+} from "@/lib/schedule/tournament-navigation";
 
 import type { TournamentStatus } from "@/types/tournament";
-
-const baseTabs = [
-  { id: "uebersicht", label: "Übersicht" },
-  { id: "teilnehmer", label: "Teilnehmer" },
-  { id: "gruppen", label: "Gruppen" },
-  { id: "spielplan", label: "Spielplan" },
-  { id: "tabelle", label: "Tabelle" },
-  { id: "ko-runde", label: "KO-Runde" },
-] as const;
 
 const liveTab = { id: "live", label: "Live" } as const;
 
@@ -47,7 +42,9 @@ const championsLeagueTabs = [
   { id: "live", label: "Live" },
 ] as const;
 
-type BaseTab = (typeof baseTabs)[number]["id"];
+// §B: the full set of competition tab ids; which ones render is decided per mode
+// by tournamentNavigationModel.
+type BaseTab = "uebersicht" | "teilnehmer" | "gruppen" | "spielplan" | "tabelle" | "ko-runde";
 type PublicTab = BaseTab | typeof liveTab.id;
 
 type TournamentPublicStageProps = {
@@ -60,6 +57,8 @@ type TournamentPublicStageProps = {
   showLiveTab?: boolean;
   publicScheduleNote?: string | null;
   competitionFormat?: CompetitionFormat | null;
+  ageGroup?: string | null;
+  playFormat?: string | null;
   leagueMatchesPerTeam?: number | null;
   knockoutCutoff?: 4 | 8 | 16 | null;
   livePresentation?: {
@@ -98,6 +97,8 @@ export function TournamentPublicStage({
   showLiveTab = false,
   publicScheduleNote,
   competitionFormat = null,
+  ageGroup = null,
+  playFormat = null,
   leagueMatchesPerTeam = null,
   knockoutCutoff = null,
   livePresentation = null,
@@ -112,15 +113,30 @@ export function TournamentPublicStage({
     stage.matches.length > 0 ||
     showLiveTab ||
     (isChampionsLeague && stage.roster.length > 0);
-  const configuredTabs = isChampionsLeague ? championsLeagueTabs : baseTabs;
-  const tabs = isChampionsLeague
-    ? [...configuredTabs]
-    : showLiveTab
-      ? [...configuredTabs, liveTab]
-      : [...configuredTabs];
-  const visibleTabs = tabs.filter(
-    (item) => item.id !== "ko-runde" || isChampionsLeague || knockoutMatches.length > 0,
-  );
+  // §B: the stored mode decides which competition tabs appear; one KO entry.
+  const navMode = resolveTournamentMode({
+    competitionFormat,
+    groupCount: stage.groups.length,
+    ageGroup,
+    playFormat,
+  });
+  const nav = tournamentNavigationModel({
+    mode: navMode,
+    hasKnockout: knockoutMatches.length > 0,
+  });
+  const visibleTabs: Array<{ id: string; label: string }> = isChampionsLeague
+    ? [...championsLeagueTabs]
+    : [
+        { id: "uebersicht", label: "Übersicht" },
+        { id: "teilnehmer", label: "Teilnehmer" },
+        ...(nav.showGroups ? [{ id: "gruppen", label: "Gruppen" }] : []),
+        ...(nav.showSchedule ? [{ id: "spielplan", label: "Spielplan" }] : []),
+        ...(nav.showTable ? [{ id: "tabelle", label: nav.tableLabel }] : []),
+        ...(nav.showKnockout && knockoutMatches.length > 0
+          ? [{ id: "ko-runde", label: "KO-Runde" }]
+          : []),
+        ...(nav.showLive && showLiveTab ? [liveTab] : []),
+      ];
   const requested = showTabs ? asTab(tab, visibleTabs) : "uebersicht";
   const current =
     requested === "ko-runde" && knockoutMatches.length === 0 && !isChampionsLeague

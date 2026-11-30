@@ -8,8 +8,10 @@ import {
 } from "@/lib/db/admin-queries";
 import { listAdminApplications } from "@/lib/db/queries";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
+import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { acceptedParticipants, teamLabelsFromApplications } from "@/lib/schedule/admin";
+import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 
 type ResultsPageProps = {
   params: Promise<{ id: string }>;
@@ -41,16 +43,24 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
     notFound();
   }
 
-  const [stage, lifecycle] = await Promise.all([
+  const [stage, lifecycle, leagueConfig] = await Promise.all([
     getAdminTournamentStage(tournament.id),
     getAdminLifecyclePanelModel(tournament.id),
+    readStoredLeagueScheduleConfig(tournament.id),
   ]);
   const participants = acceptedParticipants(applicationsResult.applications, tournament);
+  const mode = resolveTournamentMode({
+    competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+    groupCount: stage.groups.length,
+    ageGroup: tournament.ageGroup,
+    playFormat: tournament.playFormat,
+  });
 
   return (
     <TournamentAdminChrome
       tournament={tournament}
       lifecycle={lifecycle.model}
+      mode={mode}
       current="results"
     >
       {!stage.ready ? (

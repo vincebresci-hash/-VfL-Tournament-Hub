@@ -11,6 +11,7 @@ import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
+import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 
 type KnockoutPageProps = {
   params: Promise<{ id: string }>;
@@ -56,10 +57,18 @@ export default async function AdminTournamentKnockoutPage({ params }: KnockoutPa
         }
       : null;
 
+  const mode = resolveTournamentMode({
+    competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+    groupCount: stage.groups.length,
+    ageGroup: tournament.ageGroup,
+    playFormat: tournament.playFormat,
+  });
+
   return (
     <TournamentAdminChrome
       tournament={tournament}
       lifecycle={lifecycle.model}
+      mode={mode}
       current="knockout"
     >
       {!stage.ready ? (

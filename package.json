@@ -27,7 +27,8 @@
     "test:inbox-sql": "node scripts/ci/inbox-sql/run.mjs",
     "test:competition-postgres": "node scripts/competition-postgres/run.mjs",
     "test:migration-compat-r6": "node scripts/tests/migration-compat-r6.mjs",
-    "test:round-robin-table": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/round-robin-gesamttabelle.test.mjs"
+    "test:round-robin-table": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/round-robin-gesamttabelle.test.mjs",
+    "test:nav": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/tournament-navigation.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

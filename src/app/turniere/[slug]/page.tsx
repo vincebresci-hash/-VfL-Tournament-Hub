@@ -239,6 +239,8 @@ export default async function TournamentDetailPage({
             showLiveTab={showLiveTab}
             publicScheduleNote={tournament.publicScheduleNote}
             competitionFormat={publicLeagueConfig.competitionFormat}
+            ageGroup={tournament.ageGroup}
+            playFormat={tournament.playFormat}
             leagueMatchesPerTeam={publicLeagueConfig.leagueMatchesPerTeam}
             knockoutCutoff={publicLeagueConfig.knockoutCutoff}
             livePresentation={

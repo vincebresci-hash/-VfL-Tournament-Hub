@@ -17,6 +17,7 @@ import type { ExternalTeamAdminRow } from "@/lib/db/mein-turnierplan-participant
 import type { TournamentParticipant } from "@/lib/tournament-participants";
 import type { AdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import type { TournamentMatchdayDashboardModel } from "@/lib/schedule/tournament-matchday-dashboard";
+import type { TournamentMode } from "@/lib/schedule/tournament-navigation";
 import type { AdminTournamentRecord } from "@/types/admin";
 import type { AdminApplication, ApplicationStatus } from "@/types/application";
 import type { TournamentFieldRecord } from "@/types/schedule";
@@ -32,6 +33,7 @@ type AdminTournamentDetailViewProps = {
   clubs: Array<{ id: string; name: string; logoUrl: string | null }>;
   lifecycle: AdminLifecyclePanelModel | null;
   matchday: TournamentMatchdayDashboardModel | null;
+  mode?: TournamentMode | null;
   current: "overview" | "participants";
 };
 
@@ -52,6 +54,7 @@ export function AdminTournamentDetailView({
   clubs,
   lifecycle,
   matchday,
+  mode = null,
   current,
 }: AdminTournamentDetailViewProps) {
   const related = applications.filter(
@@ -79,6 +82,7 @@ export function AdminTournamentDetailView({
       tournament={tournament}
       lifecycle={lifecycle}
       leaguePhase={matchday?.leaguePhase ?? false}
+      mode={mode}
       current={current}
     >
       {matchday ? (

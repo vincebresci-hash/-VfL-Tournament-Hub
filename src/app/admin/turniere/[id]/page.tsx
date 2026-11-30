@@ -19,6 +19,7 @@ import { getTournamentParticipants } from "@/lib/db/tournament-participants-quer
 import { listExternalTeamsForTournamentAction } from "@/lib/db/mein-turnierplan-participants-actions";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { buildTournamentMatchdayDashboardModel } from "@/lib/schedule/tournament-matchday-dashboard";
+import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 import type { Permission } from "@/types/rbac";
 
 type TournamentDetailPageProps = {
@@ -126,6 +127,13 @@ export default async function AdminTournamentDetailPage({
       })
     : null;
 
+  const mode = resolveTournamentMode({
+    competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+    groupCount: stage.groups.length,
+    ageGroup: tournament.ageGroup,
+    playFormat: tournament.playFormat,
+  });
+
   return (
     <AdminTournamentDetailView
       tournament={tournament}
@@ -142,6 +150,7 @@ export default async function AdminTournamentDetailPage({
       }))}
       lifecycle={lifecycle.model}
       matchday={matchday}
+      mode={mode}
       current={bereich === "teilnehmer" ? "participants" : "overview"}
     />
   );

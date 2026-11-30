@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/AdminPanel";
 import { formatDateDe } from "@/lib/format";
 import type { AdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
+import type { TournamentMode } from "@/lib/schedule/tournament-navigation";
 import type { AdminTournamentRecord } from "@/types/admin";
 
 type NavKey =
@@ -24,6 +25,13 @@ type TournamentAdminChromeProps = {
   tournament: AdminTournamentRecord;
   lifecycle: AdminLifecyclePanelModel | null;
   leaguePhase?: boolean;
+  /**
+   * §B: the stored competition mode. When provided, the navigation only shows
+   * the areas that mode uses (one knockout entry, no classic group config for
+   * Champions League, no table/knockout for a no-scoring festival). When
+   * omitted the full navigation is shown (backwards compatible).
+   */
+  mode?: TournamentMode | null;
   current: NavKey;
   children?: ReactNode;
 };
@@ -49,10 +57,33 @@ export function TournamentAdminChrome({
   tournament,
   lifecycle,
   leaguePhase = false,
+  mode = null,
   current,
   children,
 }: TournamentAdminChromeProps) {
   const base = `/admin/turniere/${tournament.id}`;
+
+  // §B: mode-dependent visibility (undefined mode = full navigation).
+  const showGroupsEntry = mode == null ? true : mode !== "round-robin";
+  const showResults = mode == null ? true : mode !== "bambini-no-scoring";
+  const showKnockout = mode == null ? true : mode !== "bambini-no-scoring";
+  const groupsLabel =
+    mode === "champions-league" || (mode == null && leaguePhase) ? "Ligaphase" : "Gruppen";
+
+  const preparationItems: NavItem[] = [
+    ...(showGroupsEntry
+      ? [{ key: "groups" as NavKey, label: groupsLabel, href: `${base}/gruppen` }]
+      : []),
+    { key: "schedule", label: "Spielplan", href: `${base}/spielplan` },
+  ];
+  const executionItems: NavItem[] = [
+    ...(showResults
+      ? [{ key: "results" as NavKey, label: "Ergebnisse", href: `${base}/ergebnisse` }]
+      : []),
+    ...(showKnockout
+      ? [{ key: "knockout" as NavKey, label: "KO-Runde", href: `${base}/ko-runde` }]
+      : []),
+  ];
 
   const groups: NavGroup[] = [
     {
@@ -71,20 +102,10 @@ export function TournamentAdminChrome({
         },
       ],
     },
-    {
-      label: "Vorbereitung",
-      items: [
-        { key: "groups", label: leaguePhase ? "Ligaphase" : "Gruppen", href: `${base}/gruppen` },
-        { key: "schedule", label: "Spielplan", href: `${base}/spielplan` },
-      ],
-    },
-    {
-      label: "Durchführung",
-      items: [
-        { key: "results", label: "Ergebnisse", href: `${base}/ergebnisse` },
-        { key: "knockout", label: "KO-Runde", href: `${base}/ko-runde` },
-      ],
-    },
+    { label: "Vorbereitung", items: preparationItems },
+    ...(executionItems.length > 0
+      ? [{ label: "Durchführung", items: executionItems }]
+      : []),
   ];
 
   return (
