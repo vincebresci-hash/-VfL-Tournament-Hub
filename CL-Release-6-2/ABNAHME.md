@@ -1,0 +1,107 @@
+# CL Release 6.2 — Abnahmebericht (Professional Tournament Experience)
+
+Branch: `feat/cl-release-6-2-professional-tournament-ux` (von `main` = `4996ee5`).
+Stand: 2026-12-01. **Keine neue DB-Migration. Kein Merge, keine Produktionsmigration,
+kein Deployment** — alles auf dem isolierten Entwicklungsbranch, wartet auf die
+persönliche Freigabe.
+
+## 1. Gefundene Ursachen
+
+| # | Symptom (Produktion/6.1) | Ursache |
+|---|---|---|
+| D1 | Endrunde begann eine Minute zu früh (17:30 → 17:39 statt 17:40), Wechselzeit „verschluckt" | Liga→K.-o.-Start und Wellengrenzen rechneten nur mit `minimumRest`, nicht mit der Wechselzeit (`break`). |
+| D2 | Finale vor dem Spiel um Platz 3 | Letzte Zeitplanungswelle war `["third-place","final"]` — auf einem Feld beliebige Reihenfolge. |
+| D3 | „Nur 2 Q bei Top 8 und 0 Spielen" / uneinheitliche Qualifikationsmarken | Jede Oberfläche markierte selbst; das PDF markierte rein nach Rang (`row.rank <= cutoff`), ohne den 3-Zustand (none/provisional/final). |
+| D4 | Navigation zeigte immer alle Bereiche, unabhängig vom Modus | `TournamentAdminChrome` war statisch; öffentliche Tabs nur teilweise modusabhängig. |
+| D5 | Öffentlicher K.-o.-Baum zeigte „steht noch nicht fest" statt Platzhaltern; Top 16 fehlte im Live-Baum | `buildLiveKnockoutViews` und der öffentliche Baum hatten getrennte Logiken ohne Seed-/Feeder-Platzhalter; `publicRounds` ließ `round-of-16` aus. |
+| D6 | Jeder-gegen-jeden hatte öffentlich keine Tabelle („nicht verfügbar") | Alle Tabellen-Views iterierten `stage.groups`; Round-Robin hat 0 Gruppen. |
+| D7 | Ergebniseingabe für Platzhalter-Spiele möglich | `saveKnockoutResultAction` prüfte die Teilnehmer nicht. |
+
+## 2. Implementierte Verbesserungen (Phasen A–J)
+
+- **§A** Vollständige Bestandsanalyse (`CL-Release-6-2/ANALYSE.md`), Plattformvergleich
+  (MeinTurnierplan, Tournify, Toornament, Challonge), adaptierte Konzepte.
+- **§H** Wechselzeit an allen Phasengrenzen (`phaseTransitionGapMinutes` = `max(break, rest)`);
+  Platzierungsspiele vor dem Finale (eigene Welle); durchgehende 9+1-Planung 17:40→18:50.
+- **§G** Zentraler Qualifikationszustand `championsLeagueRowQualification` (none/provisional/final);
+  eine 0-Spiele-Tabelle markiert niemanden; PDF + Tabelle nutzen dieselbe Quelle.
+- **§E** Vollständige Jeder-gegen-jeden-Gesamttabelle (alle 9 Spalten) in Admin, öffentlicher
+  Seite, Live und PDF; reine, testbare `lib/live/live-standings`.
+- **§B** Modusabhängige Navigation aus einem gemeinsamen Modell (`tournament-navigation`),
+  Admin + öffentlich konsistent, ein K.-o.-Einstieg; 4 Modi inkl. Bambini-ohne-Wertung.
+- **§C** Öffentlicher Endrunden-Baum vor Turnierbeginn: Platzhalter (Platz n / Sieger VF n /
+  Verlierer HF n), gespeicherte Zeiten/Felder; echte Teams automatisch nach Qualifikation.
+- **§D** PDF-Endrunde aus derselben Datenquelle; Platzhalter-Labels aus gespeicherten Seeds/
+  Verbindungen (nicht mehr positionsgeraten); gespeicherte Zeiten/Felder.
+- **§F** Professionelles K.-o.-Cockpit mit drei Ansichten (Planung / Turnierbaum / Ergebnisse),
+  grafischer responsiver Baum, kompakte Ergebniskarten, Ergebniseingabe für unbekannte
+  Teilnehmer deaktiviert (+ serverseitiger Schutz), Elfmeterschießen erhalten.
+- **§I** Gemeinsame Kerne: `knockout-bracket-view` (Baum), `live-standings` (Tabellen),
+  `champions-league-public` (Qualifikation), `knockout-timetable` (Zeiten),
+  `tournament-navigation` (Modus) — Admin, öffentliche Seite, Live und PDF sind nur
+  Projektionen desselben Modells (keine getrennten Berechnungen mehr).
+- **§J** Echte Browser-E2E (Chromium, Desktop + Mobile) in isolierter CI, Screenshots + PDF.
+
+### Architektur-Grundlage für 7.0–7.3 (siehe `ROADMAP.md`)
+UI-unabhängige Datenmodelle; stabile Turnier-/Mannschafts-/Spiel-IDs im Baum-Modell
+durchgereicht (Basis für dauerhafte Live-Links/QR in 7.0); öffentliche Projektionen nur
+mit freigegebenen Daten; Design unverändert; PDF-Kopf QR-vorbereitet (Flex-Zeile, oben
+rechts erweiterbar ohne Überdeckung — **kein QR, kein Leerraum** in 6.2).
+
+## 3. Geänderte Komponenten
+
+Neu: `src/lib/schedule/knockout-bracket-view.ts`, `src/lib/schedule/tournament-navigation.ts`,
+`src/lib/live/live-standings.ts`, `src/lib/live/knockout-round-views.ts`,
+`e2e/cl-release-6-2.spec.ts`, `.github/workflows/cl-release-6-2-e2e.yml`, `ROADMAP.md`.
+Geändert: `knockout-timetable.ts`, `knockout.ts` (Wellen), `db/knockout-actions.ts`
+(Start-Ableitung + Ergebnis-Serverschutz), `tournaments/champions-league-public.ts`,
+`components/tournaments/{TournamentPublicStage,ChampionsLeagueStandings}.tsx`,
+`components/admin/{TournamentKnockoutBoard,TournamentResultsBoard,TournamentAdminChrome,AdminTournamentDetailView}.tsx`,
+`components/live/LivePageView.tsx`, `db/live-queries.ts`,
+`app/admin/turniere/[id]/{page,spielplan/page,ko-runde/page,ergebnisse/page,gruppen/page,spielplan/pdf/page}.tsx`,
+`app/turniere/[slug]/page.tsx`, `e2e/seed/ci-seed.mjs`.
+
+## 4. Testresultate (lokal, grün)
+
+- `tsc --noEmit`: sauber. `eslint`: sauber. `next build`: erfolgreich.
+- Node-Unit-Suites: 20 Suites, alle grün, davon neu für 6.2:
+  `cl-knockout-timetable` (5, §H), `champions-league-public` §G (5),
+  `round-robin-gesamttabelle` (4, §E), `tournament-navigation` (7, §B),
+  `knockout-bracket-view` (8, §C/§D/§I), `knockout-cockpit` (6, §F).
+- PG17-Vertragstests (6.1-Sicherheit): **65/0** — RBAC, atomare RPC (M4), Versionsprüfung,
+  Schutz gespielter Spiele, Same-Club-Verletzung, unauthorisierte Ablehnung, voller Rollback.
+- R6→6.2-Migrationskompatibilität: PASS (Bambini/CL/Classic + Knockout, additiv).
+
+## 5. Echte Browser-E2E, Screenshots & PDF-Beispiele (§J)
+
+Isolierter CI-Lauf `CL Release 6.2 E2E` (GitHub Actions, Ubuntu, Docker-Supabase PG17,
+alle Migrationen, synthetische Daten, echtes Chromium, Desktop + Mobile):
+- 6.1-Regression `admin-schedule` (11-Team-CL-Flow, 22/22-Übernahme, Endrunde planen,
+  Speichern/Reload, PDF).
+- 6.2 `cl-release-6-2`: Cockpit 3 Ansichten, Platzhalter im grafischen Baum (Admin) und
+  im öffentlichen K.-o.-Tab, deaktivierte Ergebniseingabe bei unbekannten Teilnehmern,
+  öffentliche Gesamttabelle + kein Gruppen-Tab bei Jeder-gegen-jeden.
+- Artefakte: Screenshots (`e2e/screenshots/*.png`, Desktop + Mobile) und echte A4-PDFs
+  (`*-schedule.pdf`) im Workflow-Artefakt `cl62-e2e-artifacts`.
+
+> **E2E-Lauf-Status:** <!-- CI_STATUS --> wird nach Abschluss des CI-Laufs eingetragen.
+
+## 6. Offene Punkte
+
+- Smartphone/Tablet: über die beiden Playwright-Projekte (Desktop Chrome / Pixel 7)
+  abgedeckt; ein dediziertes Tablet-Viewport kann bei Bedarf ergänzt werden.
+- Bambini-ohne-Wertung: aus Altersklasse/`playFormat` abgeleitet (kein eigener gespeicherter
+  Modus). Falls später ein expliziter Schalter gewünscht ist, wäre das eine kleine Migration.
+
+## 7. Eventuell erforderliche Migrationen
+
+**Keine.** Alle 6.2-Änderungen sind rein code-seitig; `home_seed`/`away_seed` (M3) und die
+atomare RPC (M4) aus 6.1 genügen. R6→6.2-Kompatibilität ist getestet.
+
+## 8. Rollback-Strategie
+
+- **App:** Vercel-Rollback auf den vorherigen Build (`main = 4996ee5`), bzw. der Branch wird
+  schlicht nicht gemergt. Keine DB-Änderung, daher kein Datenrisiko.
+- **Keine DB-Migration** → kein DB-Rollback nötig. Bestehende gespeicherte Spielpläne werden
+  nicht automatisch verändert (Zeitplanung greift nur bei Neuplanung).
+- 6.1-Sicherheitsmechanismen bleiben unverändert (PG17-Vertrag 65/0).
