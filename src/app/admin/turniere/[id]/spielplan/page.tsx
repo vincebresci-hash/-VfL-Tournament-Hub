@@ -92,6 +92,13 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
   const clubIdentityAmbiguousNames = clubIdentity
     ? clubIdentity.ambiguous.map((id) => teamLabels[id] ?? "Unbenanntes Team")
     : [];
+  const clubIdentitySummary = clubIdentity
+    ? {
+        totalTeams: confirmed.ok ? confirmed.clubIdentityInputs.length : 0,
+        recognizedClubs: clubIdentity.groups.filter((group) => !group.ambiguous).length,
+        multiEntryCount: clubIdentity.multiTeamGroups.length,
+      }
+    : null;
 
   return (
     <TournamentAdminChrome
@@ -133,6 +140,7 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
           clubByParticipantId={clubIdentity ? clubIdentity.identityByParticipant : {}}
           clubIdentityGroups={clubIdentityGroups}
           clubIdentityAmbiguousNames={clubIdentityAmbiguousNames}
+          clubIdentitySummary={clubIdentitySummary}
           clubOptions={clubOptions.clubs}
           clubDirectoryError={clubOptions.error}
         />

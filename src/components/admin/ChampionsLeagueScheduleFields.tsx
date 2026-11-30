@@ -23,6 +23,8 @@ type ChampionsLeagueScheduleFieldsProps = {
   sameClubUnverifiedNames: string[];
   /** Detected clubs with more than one entered team (shown compactly). */
   clubIdentityGroups?: { label: string; teamNames: string[] }[];
+  /** Dynamic recognition summary (teams / recognised clubs / multi-entries). */
+  clubIdentitySummary?: { totalTeams: number; recognizedClubs: number; multiEntryCount: number } | null;
   participantManagementHref: string;
   description: ChampionsLeagueAdminDescription;
   onModeChange: (mode: AdminCompetitionMode) => void;
@@ -46,6 +48,7 @@ export function ChampionsLeagueScheduleFields({
   sameClubUnverifiedCount,
   sameClubUnverifiedNames,
   clubIdentityGroups = [],
+  clubIdentitySummary = null,
   participantManagementHref,
   description,
   onModeChange,
@@ -134,24 +137,40 @@ export function ChampionsLeagueScheduleFields({
             </span>
           </label>
 
-          {restrictSameClub && clubIdentityGroups.length > 0 ? (
+          {restrictSameClub && clubIdentitySummary ? (
             <div
               className={`${adminCardShellClass} border-[#bcd3bf] bg-[#f1f8f2] px-3.5 py-3 text-[13px] leading-relaxed text-[#2f5d3a]`}
             >
               <p className="font-semibold text-ink">Vereinsschutz aktiv</p>
-              <p className="mt-0.5 text-[12px] text-muted">
-                Erkannte Mehrfachmeldungen. Diese Mannschaften treffen innerhalb der Ligaphase nicht
-                aufeinander. Alle übrigen eindeutig erkannten Mannschaften benötigen keine manuelle
-                Zuordnung.
+              <p className="mt-0.5 text-[12px] font-medium text-ink">
+                {clubIdentitySummary.totalTeams}{" "}
+                {clubIdentitySummary.totalTeams === 1 ? "Mannschaft" : "Mannschaften"} ·{" "}
+                {clubIdentitySummary.recognizedClubs}{" "}
+                {clubIdentitySummary.recognizedClubs === 1 ? "erkannter Verein" : "erkannte Vereine"}
+                {clubIdentitySummary.multiEntryCount > 0 ? (
+                  <>
+                    {" "}·{" "}
+                    {clubIdentitySummary.multiEntryCount}{" "}
+                    {clubIdentitySummary.multiEntryCount === 1 ? "Mehrfachmeldung" : "Mehrfachmeldungen"}
+                  </>
+                ) : null}
               </p>
-              <ul className="mt-2 grid gap-1.5">
-                {clubIdentityGroups.map((group) => (
-                  <li key={group.label}>
-                    <span className="font-semibold text-ink">{group.label}:</span>{" "}
-                    {group.teamNames.join(", ")}
-                  </li>
-                ))}
-              </ul>
+              {clubIdentityGroups.length > 0 ? (
+                <ul className="mt-2 grid gap-1.5">
+                  {clubIdentityGroups.map((group) => (
+                    <li key={group.label}>
+                      <span className="font-semibold text-ink">{group.label}:</span>{" "}
+                      {group.teamNames.join(", ")}
+                      <span className="mt-0.5 block text-[12px] text-muted">
+                        Diese Mannschaften treffen innerhalb der Ligaphase nicht aufeinander.
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <p className="mt-2 text-[12px] text-muted">
+                Keine manuelle Vereinszuordnung erforderlich.
+              </p>
             </div>
           ) : null}
 

@@ -1213,3 +1213,56 @@ BEGIN
   );
 END
 $$;
+
+-- CL Release 6.1 §2 (P0 regression): the exact 11-team acceptance roster with
+-- only two stored club_ids must NOT produce MISSING_CLUB_IDENTITY under M2.
+-- (The old RPC 20261125190218 returned that before plan validation; M2 removed it.)
+DO $$
+DECLARE
+  v_manager uuid := '11111111-1111-4111-8111-111111111111';
+  v_id uuid := public.test_new_tournament('contract-11-team-no-missing-club');
+  v_club_kirchheim uuid;
+  v_club_aspach uuid;
+  v_result jsonb;
+  v_name text;
+  v_names text[] := ARRAY[
+    'SGM Neckartenzlingen/Grafenberg','SG Sonnenhof Großaspach','TSG Ehingen',
+    'TV Altenstadt B2','FC Esslingen','VfL Kirchheim 2','TSV Ötlingen',
+    'TSV Jesingen','SC Altbach','FV 09 Nürtingen','VfL Kirchheim 1'
+  ];
+BEGIN
+  INSERT INTO public.clubs (name) VALUES ('VfL Kirchheim') RETURNING id INTO v_club_kirchheim;
+  INSERT INTO public.clubs (name) VALUES ('SG Sonnenhof Großaspach') RETURNING id INTO v_club_aspach;
+  FOREACH v_name IN ARRAY v_names LOOP
+    -- Only two teams carry a club_id; the other nine have none (guest => email).
+    IF v_name = 'VfL Kirchheim 1' THEN
+      INSERT INTO public.applications (tournament_id, status, club_id, club_name)
+      VALUES (v_id, 'accepted', v_club_kirchheim, v_name);
+    ELSIF v_name = 'SG Sonnenhof Großaspach' THEN
+      INSERT INTO public.applications (tournament_id, status, club_id, club_name)
+      VALUES (v_id, 'accepted', v_club_aspach, v_name);
+    ELSE
+      INSERT INTO public.applications (tournament_id, status, club_id, club_name, contact_email)
+      VALUES (v_id, 'accepted', NULL, v_name, 'guest@example.invalid');
+    END IF;
+  END LOOP;
+
+  -- Apply with same-club protection ON. The empty plan still fails later for a
+  -- plan reason, but it must NOT be the club-identity gate.
+  v_result := public.test_apply_league(
+    v_manager, v_id,
+    (SELECT updated_at FROM public.tournaments WHERE id = v_id),
+    4, 8, false, '[]'::jsonb, true
+  );
+  IF v_result->>'code' = 'MISSING_CLUB_IDENTITY' THEN
+    RAISE EXCEPTION 'FAIL 11-team roster still blocked by MISSING_CLUB_IDENTITY under M2: %', v_result;
+  END IF;
+  IF (SELECT count(*) FROM public.applications WHERE tournament_id = v_id) <> 11 THEN
+    RAISE EXCEPTION 'FAIL expected 11 accepted applications';
+  END IF;
+  PERFORM public.test_pass_league(
+    'Eleven-team roster, two club_ids: no MISSING_CLUB_IDENTITY',
+    'nine teams without club_id are identified by name; same-club mode does not block on missing club_id'
+  );
+END
+$$;

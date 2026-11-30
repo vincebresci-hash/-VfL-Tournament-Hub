@@ -144,6 +144,8 @@ type TournamentScheduleBoardProps = {
   clubIdentityGroups?: { label: string; teamNames: string[] }[];
   /** Labels of teams with no usable name (need clarification), if any. */
   clubIdentityAmbiguousNames?: string[];
+  /** Dynamic club-recognition summary for the compact §5 display. */
+  clubIdentitySummary?: { totalTeams: number; recognizedClubs: number; multiEntryCount: number } | null;
   /** Hub clubs available for inline assignment. */
   clubOptions?: Array<{ id: string; name: string; city?: string | null }>;
   /** Controlled fail-closed state when privileged club lookup is unavailable. */
@@ -167,6 +169,7 @@ export function TournamentScheduleBoard({
   clubByParticipantId = {},
   clubIdentityGroups = [],
   clubIdentityAmbiguousNames = [],
+  clubIdentitySummary = null,
   clubOptions = [],
   clubDirectoryError = null,
   confirmedRosterError = null,
@@ -941,6 +944,7 @@ export function TournamentScheduleBoard({
           sameClubUnverifiedCount={sameClubUnverifiedCount}
           sameClubUnverifiedNames={sameClubUnverifiedNames}
           clubIdentityGroups={clubIdentityGroups}
+          clubIdentitySummary={clubIdentitySummary}
           participantManagementHref={`/admin/turniere/${tournament.id}?bereich=teilnehmer#teilnehmer`}
           description={leagueDescription}
           onModeChange={selectCompetitionMode}
@@ -1031,7 +1035,15 @@ export function TournamentScheduleBoard({
         ) : null}
       </AdminCard>
 
-      {competitionMode === "champions-league" && leagueParticipantIds.length > 0 ? (
+      {/*
+        CL Release 6.1 §5: the club is recognised automatically from club_id and
+        names, so the manual assignment panel only appears when a team genuinely
+        needs it (an unusable name) or the privileged club lookup failed. The
+        compact "Vereinsschutz aktiv" summary in the fields above replaces it.
+      */}
+      {competitionMode === "champions-league" &&
+      leagueParticipantIds.length > 0 &&
+      (clubAssignmentEntries.length > 0 || clubDirectoryError) ? (
         <ClubAssignmentPanel
           tournamentId={tournament.id}
           entries={clubAssignmentEntries}

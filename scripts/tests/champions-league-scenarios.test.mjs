@@ -330,3 +330,24 @@ test("§C: CL league-match editing offers no group selector", () => {
   );
   assert.ok(!/Gruppe|groupId|group_id/i.test(panel), "the editable league preview has no group selection");
 });
+
+test("§5: CL club UI is a compact dynamic summary, not the manual assignment panel", () => {
+  const board = readFileSync(
+    new URL("../../src/components/admin/TournamentScheduleBoard.tsx", import.meta.url),
+    "utf8",
+  );
+  // The manual panel only appears when a team genuinely needs it (or lookup failed).
+  assert.ok(
+    board.includes("clubAssignmentEntries.length > 0 || clubDirectoryError"),
+    "the manual club assignment panel is gated behind a real need",
+  );
+  assert.ok(board.includes("clubIdentitySummary={clubIdentitySummary}"), "the compact summary is passed to the fields");
+
+  const fields = readFileSync(
+    new URL("../../src/components/admin/ChampionsLeagueScheduleFields.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(fields.includes("Vereinsschutz aktiv"), "shows the compact protection summary");
+  assert.ok(fields.includes("erkannte Vereine") && fields.includes("Mehrfachmeldung"), "summary counts are dynamic");
+  assert.ok(fields.includes("Keine manuelle Vereinszuordnung erforderlich."), "states no manual assignment is needed");
+});
