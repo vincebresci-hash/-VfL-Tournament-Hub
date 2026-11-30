@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { publicTeamLabel, teamLabel } from "@/lib/schedule/names";
 import {
   computeKnockoutPlacements,
   knockoutRoundLabel,
-  resolveKnockoutOutcome,
   type PlacementRow,
 } from "@/lib/schedule/knockout";
+import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
+import { bracketViewToRoundViews } from "@/lib/live/knockout-round-views";
 import { computeGroupStandings } from "@/lib/schedule/standings";
 import type { PublicTournamentStage } from "@/lib/db/schedule-queries";
-import type { KnockoutRound } from "@/types/schedule";
 import { MeinTurnierplanLiveSection } from "@/components/tournaments/MeinTurnierplanLiveSection";
 import { TournamentParticipantCards } from "@/components/tournaments/TournamentParticipantCards";
 import { TournamentGroupCards } from "@/components/tournaments/TournamentGroupCards";
@@ -192,74 +191,26 @@ export function TournamentPublicStage({
   const placements = revealKnockoutParticipants
     ? computeKnockoutPlacements(knockoutMatches)
     : [];
-  const publicRounds: KnockoutRound[][] = [
-    ["round-of-16"],
-    ["quarterfinal"],
-    ["semifinal"],
-    ["final", "third-place"],
-  ];
-  const publicPlacements: KnockoutRound[] = ["placement-5", "placement-7"];
-  const knockoutTeamSide = (participantId: string | null) => {
-    if (!revealKnockoutParticipants) {
-      return {
-        label: "steht noch nicht fest",
-        logoUrl: null,
-        clubName: "Team",
-      };
-    }
-    const mark = participantId ? teamMarks[participantId] : undefined;
+  // §C/§I: the public knockout bracket comes from the shared core — the same
+  // calculation the live view and PDF use. Saved placeholder brackets show their
+  // seed/feeder labels (Platz n / Sieger VF n) with stored times and fields, and
+  // the real qualified teams appear automatically once revealed.
+  const resolvePublicTeam = (participantId: string) => {
+    const mark = teamMarks[participantId];
     return {
       label: teamLabel(teamLabels, participantId),
       logoUrl: mark?.logoUrl ?? null,
       clubName: mark ? mark.clubName : null,
     };
   };
-  const knockoutRoundViews = [...publicRounds.flat(), ...publicPlacements].flatMap((round) => {
-    const roundMatches = knockoutMatches.filter((match) => match.round === round);
-    if (roundMatches.length === 0) {
-      return [];
-    }
-
-    return [
-      {
-        id: round,
-        title: knockoutRoundLabel[round],
-        matches: roundMatches.map((match) => {
-          const outcome = resolveKnockoutOutcome(match);
-          return {
-            id: match.id,
-            meta: `${fieldName(match.fieldId)} · ${formatBerlinClock(match.scheduledAt)}`,
-            home: knockoutTeamSide(
-              matchTeamId(match.homeApplicationId, match.homeExternalTeamId),
-            ),
-            away: knockoutTeamSide(
-              matchTeamId(match.awayApplicationId, match.awayExternalTeamId),
-            ),
-            resultText: revealKnockoutParticipants ? knockoutResultText(match) : "Ergebnis folgt",
-            winnerLabel: revealKnockoutParticipants && outcome.winnerId
-              ? `Gewinner ${teamLabel(teamLabels, outcome.winnerId)}`
-              : null,
-            homeScore: revealKnockoutParticipants ? match.homeScore : null,
-            awayScore: revealKnockoutParticipants ? match.awayScore : null,
-            status: revealKnockoutParticipants ? match.status : "scheduled",
-            decidedBy: revealKnockoutParticipants ? match.decidedBy : null,
-            homePenalties: revealKnockoutParticipants ? match.homePenalties : null,
-            awayPenalties: revealKnockoutParticipants ? match.awayPenalties : null,
-          };
-        }),
-      },
-    ];
+  const knockoutBracketView = buildKnockoutBracketView({
+    matches: stage.matches,
+    resolveTeam: resolvePublicTeam,
+    fieldName: (id) => fieldName(id),
+    revealParticipants: revealKnockoutParticipants,
   });
-  const knockoutPlacementViews = placements.map((row) => {
-    const mark = teamMarks[row.applicationId];
-    return {
-      id: `${row.place}-${row.applicationId}`,
-      place: row.place,
-      label: teamLabel(teamLabels, row.applicationId),
-      logoUrl: mark?.logoUrl ?? null,
-      clubName: mark?.clubName ?? null,
-    };
-  });
+  const { rounds: knockoutRoundViews, placements: knockoutPlacementViews } =
+    bracketViewToRoundViews(knockoutBracketView, resolvePublicTeam);
   const knockoutEmptyState = !leagueComplete
     ? "Die K.-o.-Teilnehmer stehen erst nach der vollständigen Ligaphase fest."
     : knockoutMatches.length === 0
@@ -534,29 +485,6 @@ export function TournamentPublicStage({
       ) : null}
     </div>
   );
-}
-
-function knockoutResultText(match: {
-  status: string;
-  homeScore: number | null;
-  awayScore: number | null;
-  decidedBy: string | null;
-  homePenalties: number | null;
-  awayPenalties: number | null;
-}) {
-  if (
-    match.status === "completed" &&
-    match.homeScore != null &&
-    match.awayScore != null
-  ) {
-    return `${match.homeScore}:${match.awayScore}${
-      match.decidedBy === "penalties"
-        ? ` n.E. ${match.homePenalties ?? 0}:${match.awayPenalties ?? 0}`
-        : ""
-    }`;
-  }
-
-  return "Ergebnis folgt";
 }
 
 function PublicPlacements({
