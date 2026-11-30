@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   buildChampionsLeagueAdminPreview,
@@ -298,4 +299,34 @@ test("champions league apply eligibility reports the real blocker", () => {
     }),
     "Es existieren bereits Ergebnisse (inkl. 0:0).",
   );
+});
+
+test("§C: the knockout board auto-selects the CL mode from the stored format", () => {
+  const page = readFileSync(
+    new URL("../../src/app/admin/turniere/[id]/ko-runde/page.tsx", import.meta.url),
+    "utf8",
+  );
+  // The CL knockout flow is chosen from the stored competition format, not a toggle.
+  assert.ok(page.includes('competitionFormat === "champions-league"'));
+  assert.ok(page.includes("leagueSchedule={leagueSchedule}"));
+});
+
+test("§C: the knockout preview panel hides group framing in Champions League mode", () => {
+  const board = readFileSync(
+    new URL("../../src/components/admin/TournamentKnockoutBoard.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(board.includes("isLeague={Boolean(leagueSchedule)}"), "panel receives the league flag");
+  assert.ok(board.includes('"Ligatabelle (Gesamttabelle)"'), "league mode shows a single total table");
+  // In league mode neither the group name header nor the per-qualifier group suffix is shown.
+  assert.ok(board.includes("isLeague ? null : ("), "group name header is suppressed in league mode");
+  assert.ok(board.includes("!isLeague && group ?"), "per-qualifier group suffix is suppressed in league mode");
+});
+
+test("§C: CL league-match editing offers no group selector", () => {
+  const panel = readFileSync(
+    new URL("../../src/components/admin/EditableLeaguePreviewPanel.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(!/Gruppe|groupId|group_id/i.test(panel), "the editable league preview has no group selection");
 });

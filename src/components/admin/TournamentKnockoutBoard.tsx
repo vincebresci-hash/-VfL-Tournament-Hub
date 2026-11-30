@@ -263,6 +263,7 @@ export function TournamentKnockoutBoard({
             knockoutExists={knockout.length > 0}
             preview={qualificationPreview}
             seedLabelByParticipantId={seedLabelByParticipantId}
+            isLeague={Boolean(leagueSchedule)}
             provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
           />
 
@@ -411,7 +412,11 @@ export function TournamentKnockoutBoard({
 
       <ConfirmModal
         open={forceOpen}
-        title="Die Gruppenphase ist noch nicht vollständig abgeschlossen. KO-Runde trotzdem erzeugen?"
+        title={
+          leagueSchedule
+            ? "Die Ligaphase ist noch nicht vollständig abgeschlossen. K.-o.-Runde trotzdem erzeugen?"
+            : "Die Gruppenphase ist noch nicht vollständig abgeschlossen. KO-Runde trotzdem erzeugen?"
+        }
         confirmLabel="Trotzdem erzeugen"
         onCancel={() => setForceOpen(false)}
         onConfirm={() => {
@@ -463,7 +468,10 @@ export function TournamentKnockoutBoard({
             Das gesamte KO-System dieses Turniers wird gelöscht. Dabei werden alle
             KO-Spiele, Ergebnisse und Platzierungen entfernt.
           </p>
-          <p>Die Gruppenphase und der normale Spielplan bleiben unverändert.</p>
+          <p>
+            {leagueSchedule ? "Die Ligaphase" : "Die Gruppenphase"} und der normale Spielplan
+            bleiben unverändert.
+          </p>
           <p>Dieser Vorgang kann nicht rückgängig gemacht werden.</p>
         </div>
       </ConfirmModal>
@@ -477,6 +485,7 @@ function KnockoutQualificationPreviewPanel({
   knockoutExists,
   preview,
   seedLabelByParticipantId,
+  isLeague = false,
   provisionalLeague = false,
 }: {
   groups: TournamentGroupRecord[];
@@ -484,6 +493,7 @@ function KnockoutQualificationPreviewPanel({
   knockoutExists: boolean;
   preview: ReturnType<typeof buildKnockoutQualificationPreview>;
   seedLabelByParticipantId: Record<string, string>;
+  isLeague?: boolean;
   provisionalLeague?: boolean;
 }) {
   const groupNameById = Object.fromEntries(groups.map((group) => [group.id, group.name]));
@@ -501,8 +511,9 @@ function KnockoutQualificationPreviewPanel({
           Qualifikationsvorschau
         </h3>
         <p className="text-[13px] leading-relaxed text-muted">
-          Unverbindliche Vorschau aus der aktuellen Gruppentabelle. Die Erzeugung der
-          K.-o.-Runde bleibt serverseitig maßgeblich.
+          {isLeague
+            ? "Unverbindliche Vorschau aus der aktuellen Ligatabelle (Gesamttabelle). Die Erzeugung der K.-o.-Runde bleibt serverseitig maßgeblich."
+            : "Unverbindliche Vorschau aus der aktuellen Gruppentabelle. Die Erzeugung der K.-o.-Runde bleibt serverseitig maßgeblich."}
         </p>
       </div>
 
@@ -535,14 +546,16 @@ function KnockoutQualificationPreviewPanel({
         <div className="grid gap-4">
           <div className="grid gap-3">
             <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-              Aktuelle Gruppentabellen
+              {isLeague ? "Ligatabelle (Gesamttabelle)" : "Aktuelle Gruppentabellen"}
             </h4>
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className={`grid gap-3 ${isLeague ? "" : "lg:grid-cols-2"}`}>
               {groups.map((group) => {
                 const standings = preview.standingsByGroupId[group.id] ?? [];
                 return (
                   <div key={group.id} className="border border-line bg-white p-3">
-                    <p className="text-[13px] font-semibold text-ink">{group.name}</p>
+                    {isLeague ? null : (
+                      <p className="text-[13px] font-semibold text-ink">{group.name}</p>
+                    )}
                     {standings.length === 0 ? (
                       <p className="mt-2 text-[13px] text-muted">Noch keine Teams in dieser Gruppe.</p>
                     ) : (
@@ -571,7 +584,7 @@ function KnockoutQualificationPreviewPanel({
                     >
                       <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
                         {qualifier.seedLabel} · Rang {qualifier.rank}
-                        {group ? ` · ${groupNameById[group.id] ?? group.name}` : ""}
+                        {!isLeague && group ? ` · ${groupNameById[group.id] ?? group.name}` : ""}
                       </p>
                       <p className="mt-1 text-[14px] text-ink break-words">
                         {teamLabel(teamLabels, qualifier.applicationId, "Team")}
