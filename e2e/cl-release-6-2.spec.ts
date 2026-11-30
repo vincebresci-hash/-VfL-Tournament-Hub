@@ -26,18 +26,6 @@ async function login(page: Page) {
   ]);
 }
 
-// Assumes the schedule page is already open with the desired mode selected.
-// Does NOT re-navigate (that would discard an unsaved mode selection).
-async function previewAndApply(page: Page) {
-  await page.getByRole("button", { name: /Vorschau erstellen|Vorschau aktualisieren/ }).click();
-  const apply = page.getByRole("button", { name: "Spielplan übernehmen", exact: true });
-  await expect(apply).toBeEnabled({ timeout: 20_000 });
-  await apply.click();
-  const replace = page.getByRole("button", { name: "Spielplan ersetzen", exact: true });
-  if (await replace.isVisible().catch(() => false)) await replace.click();
-  await expect(page.getByText("Der Spielplan wurde erfolgreich übernommen.")).toBeVisible({ timeout: 20_000 });
-}
-
 test.beforeEach(async ({ page }) => {
   await login(page);
 });
@@ -90,17 +78,15 @@ test("§B/§C/§F: Champions-League-Cockpit (Planung/Turnierbaum/Ergebnisse) + �
 });
 
 test("§B/§E: Jeder gegen jeden — öffentliche Gesamttabelle, kein Gruppen-Tab", async ({ page }, info) => {
+  // The round-robin scenario is seeded with a ready schedule (no groups); this
+  // verifies the public projection — §E Gesamttabelle and §B mode navigation.
   const slug = rrSlug(info);
-  await page.goto(`/admin/turniere/${slug}/spielplan`);
-  await expect(page.getByLabel("Wettbewerbsmodus")).toBeVisible({ timeout: 15_000 });
-  await page.getByLabel("Wettbewerbsmodus").selectOption("round-robin");
-  await previewAndApply(page);
 
   // §E: the public Tabelle tab shows one Gesamttabelle over all teams.
   await page.goto(`/turniere/${slug}?tab=tabelle`);
   await expect(page.getByRole("heading", { name: "Gesamttabelle" })).toBeVisible({ timeout: 15_000 });
   await shot(page, info, "public-gesamttabelle");
 
-  // §B: round robin has no Gruppen tab.
+  // §B: round robin shows a Tabelle but no Gruppen tab.
   await expect(page.getByRole("link", { name: "Gruppen", exact: true })).toHaveCount(0);
 });
