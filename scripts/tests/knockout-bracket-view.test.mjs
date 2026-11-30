@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildKnockoutBracketView } from "../../src/lib/schedule/knockout-bracket-view.ts";
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 function m(partial) {
   return {
@@ -138,4 +141,17 @@ test("§F/§I: completed matches carry score, winner and penalties", () => {
   assert.equal(sf1.awayScore, 1);
   assert.equal(sf1.status, "completed");
   assert.equal(sf1.winnerParticipantId, "team-a");
+});
+
+test("§D/§I: admin PDF, public page and live all consume the shared bracket core", () => {
+  assert.ok(
+    read("src/app/admin/turniere/[id]/spielplan/pdf/page.tsx").includes("buildKnockoutBracketView("),
+    "PDF must build the bracket from the shared core",
+  );
+  assert.ok(
+    read("src/components/tournaments/TournamentPublicStage.tsx").includes("buildKnockoutBracketView("),
+  );
+  assert.ok(
+    read("src/lib/live/build-live-knockout-views.ts").includes("buildKnockoutBracketView("),
+  );
 });

@@ -24,6 +24,7 @@ import {
   sortPdfKnockoutSchedule,
 } from "@/lib/schedule/draft-schedule-pdf";
 import { isGroupStageComplete, knockoutRoundLabel } from "@/lib/schedule/knockout";
+import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
 import { expectedLeagueMatchCount } from "@/lib/schedule/league-phase";
 import {
   assignGameNumbers,
@@ -305,19 +306,30 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
       homeName: qualifiedNameBySeed.get(row.homeName) ?? row.homeName,
       awayName: qualifiedNameBySeed.get(row.awayName) ?? row.awayName,
     }));
-  const templateIndexByRound = new Map<string, number>();
+  // §D/§I: derive the knockout slot labels (placeholder seed/feeder or real team)
+  // from the same shared bracket core the admin, public and live views use —
+  // never positional template guessing. Stored kick-off times and fields on the
+  // match are shown as-is (no "Termin offen"/"Feld offen" when a value exists).
+  const bracketView = buildKnockoutBracketView({
+    matches: stage.matches,
+    resolveTeam: (participantId) => ({
+      label: teamName(participantId),
+      logoUrl: null,
+      clubName: null,
+    }),
+    fieldName: (fieldId) => fieldName(fieldId),
+  });
+  const coreMatchById = new Map(
+    bracketView.rounds.flatMap((round) => round.matches.map((match) => [match.id, match])),
+  );
   const persistedKnockout: PdfMatchRow[] = knockoutMatches.map((match) => {
     const round = match.round;
-    const roundIndex = round ? (templateIndexByRound.get(round) ?? 0) : 0;
-    if (round) templateIndexByRound.set(round, roundIndex + 1);
-    const placeholder = round
-      ? bracketTemplate.filter((row) => row.round === round)[roundIndex]
-      : null;
+    const core = coreMatchById.get(match.id);
     const row = toRow(match);
     return {
       ...row,
-      homeName: matchSideParticipantId(match, "home") ? row.homeName : (placeholder?.homeName ?? "Offen"),
-      awayName: matchSideParticipantId(match, "away") ? row.awayName : (placeholder?.awayName ?? "Offen"),
+      homeName: core?.home.label ?? row.homeName,
+      awayName: core?.away.label ?? row.awayName,
       round,
       nextKey: match.nextMatchId,
       roundLabel: round ? knockoutRoundLabel[round] : "K.-o.-Spiel",
