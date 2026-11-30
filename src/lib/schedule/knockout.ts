@@ -645,11 +645,17 @@ export function computeKnockoutPlacements(matches: KnockoutMatchLike[]): Placeme
   return rows.sort((a, b) => a.place - b.place);
 }
 
+// CL Release 6.2 §H — placement games are scheduled BEFORE the final so the
+// final is the climax and is played last. placement-5/placement-7 feed from the
+// quarterfinals (QF1/QF2 losers → p5, QF3/QF4 losers → p7), so they share the
+// semifinal wave; third-place feeds from the semifinal losers, so it needs its
+// own wave after the semifinals and before the final.
 export const KNOCKOUT_SCHEDULE_WAVES: KnockoutRound[][] = [
   ["round-of-16"],
   ["quarterfinal"],
   ["semifinal", "placement-5", "placement-7"],
-  ["third-place", "final"],
+  ["third-place"],
+  ["final"],
 ];
 
 function assignSlot<T extends KnockoutMatchLike>(

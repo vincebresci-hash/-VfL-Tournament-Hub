@@ -22,7 +22,10 @@ import {
   type KnockoutFormat,
   type KnockoutOptions,
 } from "@/lib/schedule/knockout";
-import { buildKnockoutTimetable } from "@/lib/schedule/knockout-timetable";
+import {
+  buildKnockoutTimetable,
+  knockoutStartFromLeagueEnd,
+} from "@/lib/schedule/knockout-timetable";
 import { buildLeagueQualificationPreview } from "@/lib/schedule/league-knockout-preview";
 import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-preview";
 import { buildChampionsLeagueKnockoutSeedPlan } from "@/lib/schedule/league-knockout-persistence";
@@ -241,8 +244,13 @@ export async function generateKnockoutAction(
   const groupTimes = stage.matches
     .filter((match) => match.phase !== "knockout" && match.scheduledAt)
     .map((match) => addMinutes(new Date(match.scheduledAt as string), match.durationMinutes).getTime());
+  // §H: start the knockout one phase-transition gap after the last league match
+  // ends (changeover, or minimum rest if larger) — never dropping the changeover.
   const defaultStart = groupTimes.length
-    ? new Date(Math.max(...groupTimes) + rest * 60_000)
+    ? knockoutStartFromLeagueEnd(Math.max(...groupTimes), {
+        breakMinutes,
+        minimumRestMinutes: rest,
+      })
     : new Date();
   const start = input.startAt ? new Date(datetimeLocalToIso(input.startAt) ?? defaultStart) : defaultStart;
 
@@ -434,8 +442,12 @@ export async function saveChampionsLeagueKnockoutPlanAction(
   const leagueEndTimes = stage.matches
     .filter((match) => match.phase !== "knockout" && match.scheduledAt)
     .map((match) => addMinutes(new Date(match.scheduledAt as string), match.durationMinutes).getTime());
+  // §H: see above — the changeover is always honoured at the league→KO boundary.
   const defaultStart = leagueEndTimes.length
-    ? new Date(Math.max(...leagueEndTimes) + rest * 60_000)
+    ? knockoutStartFromLeagueEnd(Math.max(...leagueEndTimes), {
+        breakMinutes,
+        minimumRestMinutes: rest,
+      })
     : new Date();
   const start = input.startAt
     ? new Date(datetimeLocalToIso(input.startAt) ?? defaultStart)
