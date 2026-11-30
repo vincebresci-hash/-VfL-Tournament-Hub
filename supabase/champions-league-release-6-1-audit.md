@@ -110,6 +110,24 @@ App-/Darstellungslogik).
   vor Qualifikation, zuverlässiges Speichern, Einsetzen der Qualifizierten nach
   Ligaabschluss, keine doppelten K.-o.-Spiele, kein vorzeitiges Sperren.
 
+## Umsetzungsstand (2026-11-30)
+
+- **§A** — umgesetzt + verifiziert (App + M2, PG17 56/0). Commits `1d50346` (+`e9d39b1`).
+- **§B** — automatische Mannschaftsnummerierung, zentral in beiden Label-Quellen
+  (`teamLabelsFromParticipants`, `mergeTournamentParticipants`). Commit `13cb37c`.
+- **§D** — Qualifikationsmarkierung: genau N Plätze; 3-Zustands-Modell
+  (none/provisional/final); 0-Spiele-Tabelle markiert nichts. Commit `113e2bf`.
+- **§C** — CL-Endrunde ohne Gruppenrahmen (Gesamttabelle, Rang-basiert, keine
+  „Gruppe A“, keine Gruppenauswahl in der CL-Spielbearbeitung; KO-Modus aus dem
+  gespeicherten Format). Commit `feadf76`.
+- **§E** — vollständige Platzhalter-Endrunde vor Qualifikation
+  (`buildKnockoutPlaceholderBracket`, Anzeige im KO-Panel), 4/8/16 mit „Platz n /
+  Sieger VF n / Verlierer HF n“. Commit `b94fa52`. **Offen:** die
+  Persistenz-Teilschritte (KO-Zeiten/Felder vor Qualifikation speichern und die
+  qualifizierten Teams unter Erhalt der Zeiten in die gespeicherten Slots
+  einsetzen) brauchen einen eigenen, live/E2E-getesteten Zyklus an der
+  Knockout-Apply-RPC.
+
 ## Empfehlung
 
 §A ist der Produktionsblocker, benötigt aber zwei sicherheitsrelevante
