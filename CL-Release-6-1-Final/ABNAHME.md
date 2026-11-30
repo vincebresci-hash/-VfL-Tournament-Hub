@@ -113,29 +113,42 @@ Screenshots: `screenshots/{desktop,mobile}-chromium-eleven-{preview-22,apply-suc
   Fill-Kern als `server-only`-Modul (keine web-aufrufbare Action); RBAC in allen
   Actions; `club-security` grün.
 
-## 8. Offene Risiken
+## 8. §9 Vollständige PDF- und Browser-Matrix (grün)
+
+Workflow `.github/workflows/cl-release-6-e2e.yml` (jetzt auch auf diesem Branch):
+rendert echte A4-PDFs für alle Varianten auf isolierter, vollständig migrierter
+LOKALER Supabase und verifiziert Seitengröße, Seitenzahlen und dynamischen Inhalt
+(inkl. §B „VfL Kirchheim 1/2", Endrunden-Spielplan, Platz 16, Finale, keine
+„Termin offen"/„Feld offen"). **Grün** (Run 46462637541).
+
+Tatsächliche PDFs in `pdf/` (CI-gerendert, CI-verifiziert): champions-league-1-feld,
+-10-top-8, -2-felder, -3-felder (Top 16), -18-teams-8-spiele, -echter-entwurf,
+cl-vollstaendige-ligaphase-mit-qualifikanten, klassisches-gruppenturnier,
+klassisch-nur-gruppenphase, legacy-ein-gruppe-vollstaendige-endrunde,
+bambini-turnier. Seitenzahlen: `pdf/pdf-page-counts.txt`. Desktop- und
+Mobile-Ansichten laufen im selben Workflow. Das abgenommene R6-PDF-Design bleibt
+unverändert.
+
+## 9. Offene Risiken (nicht blockierend)
 
 - **§6 Replace-Transaktionalität:** `saveChampionsLeagueKnockoutPlanAction` ersetzt
   einen ergebnislosen Platzhalter-Bracket per delete+insert über RLS (gleiche,
   bereits akzeptierte Methode wie `generateKnockoutAction`); gespielte Endrunden
   sind geschützt (Guard). Voll-transaktionale Atomarität gegen gleichzeitige
-  Plan-Saves würde eine SECURITY-DEFINER-RPC erfordern (wie die Liga-Apply-RPC) —
-  als bekannte Eigenschaft dokumentiert, nicht blockierend.
+  Plan-Saves würde eine SECURITY-DEFINER-RPC erfordern — dokumentiert, nicht blockierend.
 - **M2 Restrisiko:** exotische, nur über manipulierte Direktaufrufe erreichbare
   mehrstufige Vereins-„Brücke" mit unterschiedlichen Namen — DB-Backstop prüft
   paarweise, nicht transitiv; der ehrliche App-Pfad (Union-Find) ist nicht betroffen.
-- **§9 volle PDF-Matrix (alle 8 Varianten, visuell):** der bestehende R6-PDF-E2E
-  rendert echte PDFs; dessen Übernahme auf diesen Branch erfordert die Angleichung
-  einiger §B-betroffener Textprüfungen („VfL Kirchheim I/II" → „1/2") und ist als
-  Folgeschritt sinnvoll. Der 6.1-E2E deckt den Spielplan-/Endrunden-Kern im Browser ab.
 
-## 9. Bewertung
+## 10. Bewertung
 
-**PASS** für den funktionalen Umfang A–E inkl. Endrunden-Persistenz, den §2-P0-Fix
-(als reiner Migrationsstand nachgewiesen) und die §5-UI — verifiziert durch
-TypeScript/Lint/Build, 16 Node-Suiten, PG17-Vertragstests (58/0), den
-R6→6.1-Migrationstest **und** einen grünen realen Browser-E2E (Desktop + Mobile)
-gegen eine vollständig migrierte isolierte Datenbank.
+**PASS.** Funktionaler Umfang A–E inkl. Endrunden-Persistenz, §2-P0-Fix (als reiner
+Migrationsstand nachgewiesen und im Browser gegen eine vollständig migrierte DB
+erfolgreich übernommen), §5-UI, §8-Migrationssicherheit und §9-PDF-/Browser-Matrix —
+alle verifiziert durch TypeScript/Lint/Build, 16 Node-Suiten, PG17-Vertragstests
+(58/0), R6→6.1-Migrationstest und **drei grüne GitHub-Actions-Läufe** (Unit/PG17,
+11-Team-Browser-E2E Desktop+Mobile, volle PDF-Matrix) auf Commit-Stand `e293a88`.
 
-Für die vollständige visuelle PDF-Matrix (§9, alle 8 Varianten) siehe offener Punkt 8.
 Kein Merge/Deploy/produktive Migration ohne deine ausdrückliche Produktionsfreigabe.
+Vor dem Produktions-Deploy: M2 (`20261128120000`) und M3 (`20261130120000`) anwenden,
+dann die App deployen.

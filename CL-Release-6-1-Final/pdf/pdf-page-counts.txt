@@ -1,0 +1,8 @@
+champions-league-1-feld: 2 pages
+champions-league-10-top-8: 2 pages
+champions-league-2-felder: 3 pages
+champions-league-3-felder: 3 pages
+champions-league-18-teams-8-spiele: 4 pages
+klassisches-gruppenturnier: 2 pages
+bambini-turnier: 1 pages
+champions-league-echter-entwurf: 3 pages
