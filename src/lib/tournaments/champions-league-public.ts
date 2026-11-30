@@ -156,3 +156,36 @@ export function championsLeagueQualificationLabel(input: {
     ? `Platz 1–${input.knockoutCutoff}: für die K.-o.-Runde qualifiziert`
     : `Platz 1–${input.knockoutCutoff}: aktueller K.-o.-Qualifikationsplatz`;
 }
+
+/**
+ * CL Release 6.1 §D — qualification display state.
+ *   - "final":       league phase complete → binding qualification.
+ *   - "provisional": games played but not complete → current (non-binding) spots.
+ *   - "none":        no games played yet → a 0-game table never marks qualifiers.
+ */
+export type ChampionsLeagueQualificationState = "none" | "provisional" | "final";
+
+export function championsLeagueQualificationState(input: {
+  complete: boolean;
+  standings: readonly LeagueProgressRow[];
+}): ChampionsLeagueQualificationState {
+  if (input.complete) {
+    return "final";
+  }
+  return input.standings.some((row) => row.played > 0) ? "provisional" : "none";
+}
+
+export function championsLeagueQualificationStateLabel(input: {
+  state: ChampionsLeagueQualificationState;
+  knockoutCutoff: 4 | 8 | 16;
+}) {
+  switch (input.state) {
+    case "final":
+      return `Platz 1–${input.knockoutCutoff}: für die K.-o.-Runde qualifiziert`;
+    case "provisional":
+      return `Platz 1–${input.knockoutCutoff}: aktueller (vorläufiger) K.-o.-Qualifikationsplatz`;
+    case "none":
+    default:
+      return `Die besten ${input.knockoutCutoff} qualifizieren sich – noch keine Spiele gespielt`;
+  }
+}

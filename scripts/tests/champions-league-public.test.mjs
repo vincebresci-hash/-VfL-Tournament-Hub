@@ -5,6 +5,8 @@ import {
   championsLeagueFinalQualifierIds,
   championsLeagueQualificationBand,
   championsLeagueQualificationLabel,
+  championsLeagueQualificationState,
+  championsLeagueQualificationStateLabel,
   isChampionsLeagueKnockoutQualificationConsistent,
   isChampionsLeaguePhaseComplete,
   standingRowIsConsistent,
@@ -78,6 +80,44 @@ test("keeps qualification provisional until every configured league match is com
     championsLeagueQualificationLabel({ complete: false, knockoutCutoff: 8 }),
     /aktueller K\.-o\.-Qualifikationsplatz/,
   );
+});
+
+test("§D: a 0-game table marks no qualifiers; played games are provisional; complete is final", () => {
+  const zero = championsLeagueQualificationState({
+    complete: false,
+    standings: [{ played: 0 }, { played: 0 }, { played: 0 }, { played: 0 }],
+  });
+  assert.equal(zero, "none");
+  assert.match(
+    championsLeagueQualificationStateLabel({ state: zero, knockoutCutoff: 8 }),
+    /noch keine Spiele gespielt/i,
+  );
+
+  const provisional = championsLeagueQualificationState({
+    complete: false,
+    standings: [{ played: 1 }, { played: 1 }, { played: 0 }, { played: 0 }],
+  });
+  assert.equal(provisional, "provisional");
+  assert.match(
+    championsLeagueQualificationStateLabel({ state: provisional, knockoutCutoff: 8 }),
+    /vorläufig/i,
+  );
+
+  const final = championsLeagueQualificationState({
+    complete: true,
+    standings: [{ played: 3 }, { played: 3 }],
+  });
+  assert.equal(final, "final");
+  assert.match(
+    championsLeagueQualificationStateLabel({ state: final, knockoutCutoff: 4 }),
+    /qualifiziert/i,
+  );
+});
+
+test("§D: the standings component suppresses qualification marks on a 0-game table", () => {
+  const src = read("src/components/tournaments/ChampionsLeagueStandings.tsx");
+  assert.ok(src.includes("championsLeagueQualificationState("), "component derives the qualification state");
+  assert.ok(src.includes("showQualificationMarks &&"), "the qualified highlight is gated by the state");
 });
 
 test("derives internally consistent final tables from real results for 16 and 18 teams", () => {

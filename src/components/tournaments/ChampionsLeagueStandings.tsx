@@ -1,7 +1,8 @@
 import { TeamNameWithLogo } from "@/components/tournaments/TeamNameWithLogo";
 import {
   championsLeagueQualificationBand,
-  championsLeagueQualificationLabel,
+  championsLeagueQualificationState,
+  championsLeagueQualificationStateLabel,
 } from "@/lib/tournaments/champions-league-public";
 import type { StandingRow } from "@/types/schedule";
 
@@ -31,8 +32,12 @@ export function ChampionsLeagueStandings({
   matchesPerTeam,
   complete,
 }: ChampionsLeagueStandingsProps) {
-  const qualificationLabel = championsLeagueQualificationLabel({
-    complete,
+  // CL Release 6.1 §D: a 0-game table marks no qualifiers; before completion the
+  // marked places are the current (non-binding) spots, not a binding result.
+  const qualificationState = championsLeagueQualificationState({ complete, standings });
+  const showQualificationMarks = qualificationState !== "none";
+  const qualificationLabel = championsLeagueQualificationStateLabel({
+    state: qualificationState,
     knockoutCutoff,
   });
 
@@ -78,7 +83,13 @@ export function ChampionsLeagueStandings({
               <span className="h-4 w-1 rounded-full bg-brand-blue" aria-hidden="true" />
               {qualificationLabel}
             </span>
-            <span>{complete ? "Ligaphase abgeschlossen" : "Tabelle vorläufig"}</span>
+            <span>
+              {complete
+                ? "Ligaphase abgeschlossen"
+                : qualificationState === "none"
+                  ? "Noch keine Spiele gespielt"
+                  : "Tabelle vorläufig"}
+            </span>
           </div>
         </div>
 
@@ -112,7 +123,7 @@ export function ChampionsLeagueStandings({
                 </thead>
                 <tbody>
                   {standings.map((row) => {
-                    const qualified = championsLeagueQualificationBand(row.rank, knockoutCutoff) === "knockout";
+                    const qualified = showQualificationMarks && championsLeagueQualificationBand(row.rank, knockoutCutoff) === "knockout";
                     const mark = teamMarks[row.applicationId];
                     const boundary = row.rank === knockoutCutoff;
                     return (
@@ -197,7 +208,7 @@ export function ChampionsLeagueStandings({
                 </thead>
                 <tbody>
                   {standings.map((row) => {
-                    const qualified = championsLeagueQualificationBand(row.rank, knockoutCutoff) === "knockout";
+                    const qualified = showQualificationMarks && championsLeagueQualificationBand(row.rank, knockoutCutoff) === "knockout";
                     const mark = teamMarks[row.applicationId];
                     const boundary = row.rank === knockoutCutoff;
                     return (
