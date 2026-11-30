@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireScheduleManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
 import { getAdminTournamentStage, type AdminTournamentStage } from "@/lib/db/schedule-queries";
+import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import {
   matchSideDbColumns,
@@ -154,6 +155,45 @@ async function tournamentHasKnockoutPhase(tournamentId: string): Promise<{
   }
 
   return { hasKnockout: (data?.length ?? 0) > 0, error: null };
+}
+
+/**
+ * CL Release 6.1 §E: a knockout is "active" only once it carries a result or an
+ * assigned team. A pre-planned placeholder bracket (seeds only, no teams, no
+ * results) does NOT lock league result entry — league games must still be
+ * playable after the final round has been planned in advance.
+ */
+async function tournamentHasActiveKnockout(tournamentId: string): Promise<{
+  active: boolean;
+  error: string | null;
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tournament_matches")
+    .select(
+      "home_application_id, away_application_id, home_external_team_id, away_external_team_id, home_score, away_score, status",
+    )
+    .eq("tournament_id", tournamentId)
+    .eq("phase", "knockout");
+
+  if (error) {
+    return {
+      active: false,
+      error: toUserFacingDbError("Die K.-o.-Phase konnte nicht geprüft werden.", error),
+    };
+  }
+
+  const active = (data ?? []).some(
+    (match) =>
+      match.status === "completed" ||
+      match.home_score != null ||
+      match.away_score != null ||
+      match.home_application_id != null ||
+      match.away_application_id != null ||
+      match.home_external_team_id != null ||
+      match.away_external_team_id != null,
+  );
+  return { active, error: null };
 }
 
 function groupResultLockedFailure(): GroupResultMutationActionResult {
@@ -1049,12 +1089,14 @@ export async function saveMatchResultAction(
 
   // C6-F D1: authoritative KO presence before any group result write.
   // Residual TOCTOU vs concurrent KO generation is accepted / deferred.
-  const knockoutPresence = await tournamentHasKnockoutPhase(tournamentId);
-  if (knockoutPresence.error) {
-    return { error: knockoutPresence.error };
+  // CL Release 6.1 §E: only an ACTIVE knockout (filled teams or results) locks
+  // league results; a pre-planned placeholder bracket does not.
+  const knockoutActive = await tournamentHasActiveKnockout(tournamentId);
+  if (knockoutActive.error) {
+    return { error: knockoutActive.error };
   }
   const lock = canMutateGroupResults(
-    knockoutPresence.hasKnockout ? [{ phase: "knockout" }] : [],
+    knockoutActive.active ? [{ phase: "knockout" }] : [],
   );
   if (!lock.allowed) {
     return groupResultLockedFailure();
@@ -1076,6 +1118,11 @@ export async function saveMatchResultAction(
   if (error) {
     return { error: constraintMessage(error, "Das Ergebnis konnte nicht gespeichert werden.") };
   }
+
+  // CL Release 6.1 §E: if this result completes the league phase, insert the
+  // qualified teams into the pre-planned knockout placeholders. Best-effort: a
+  // fill problem never fails the result write (the explicit fill action retries).
+  await fillChampionsLeagueKnockoutQualifiers(tournamentId);
 
   revalidateStage(loaded.tournament);
   return { error: null };

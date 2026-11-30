@@ -271,6 +271,8 @@ export type TournamentMatchRow = {
   phase: MatchPhaseRow;
   sort_order: number;
   round: KnockoutRoundRow | null;
+  home_seed?: number | null;
+  away_seed?: number | null;
   next_match_id: string | null;
   next_match_slot: KnockoutSlotRow | null;
   loser_next_match_id: string | null;

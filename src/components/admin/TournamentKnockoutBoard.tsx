@@ -14,7 +14,9 @@ import { Field, SelectInput, TextInput } from "@/components/apply/FormControls";
 import {
   completeTournamentAction,
   deleteTournamentKnockoutAction,
+  fillChampionsLeagueKnockoutQualifiersAction,
   generateKnockoutAction,
+  saveChampionsLeagueKnockoutPlanAction,
   saveKnockoutMatchAction,
   saveKnockoutResultAction,
 } from "@/lib/db/knockout-actions";
@@ -168,6 +170,23 @@ export function TournamentKnockoutBoard({
     );
   }
 
+  // CL Release 6.1 §E: plan + persist the full placeholder bracket before any
+  // league game, and insert the qualified teams once the league is complete.
+  async function savePlan() {
+    await run(() =>
+      saveChampionsLeagueKnockoutPlanAction(tournament.id, {
+        includeThirdPlace,
+        includePlacement5,
+        includePlacement7,
+        startAt,
+      }),
+    );
+  }
+
+  async function fillQualifiers() {
+    await run(() => fillChampionsLeagueKnockoutQualifiersAction(tournament.id));
+  }
+
   return (
     <div className="grid gap-5">
       {error ? (
@@ -269,13 +288,43 @@ export function TournamentKnockoutBoard({
             placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
           />
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex h-11 w-fit items-center bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase disabled:opacity-60"
-          >
-            KO-Runde erzeugen
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex h-11 w-fit items-center bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase disabled:opacity-60"
+            >
+              KO-Runde erzeugen
+            </button>
+            {leagueSchedule ? (
+              <>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void savePlan()}
+                  className="inline-flex h-11 w-fit items-center border border-navy bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-surface disabled:opacity-60"
+                >
+                  Endrunde vorab planen &amp; speichern
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void fillQualifiers()}
+                  className="inline-flex h-11 w-fit items-center border border-line bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase hover:bg-surface disabled:opacity-60"
+                >
+                  Qualifizierte einsetzen
+                </button>
+              </>
+            ) : null}
+          </div>
+          {leagueSchedule ? (
+            <p className="text-[12px] leading-relaxed text-muted">
+              „Endrunde vorab planen“ speichert die vollständige Endrunde mit Platzhaltern, Zeiten
+              und Spielfeldern – auch vor dem ersten Ligaspiel. Nach Abschluss der Ligaphase werden
+              die qualifizierten Mannschaften automatisch eingesetzt; die geplanten Zeiten bleiben
+              erhalten.
+            </p>
+          ) : null}
         </form>
       </AdminCard>
 

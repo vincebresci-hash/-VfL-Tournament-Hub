@@ -113,6 +113,9 @@ jobs:
       - name: Champions League knockout placeholder bracket tests
         run: npm run test:cl-ko-placeholders
 
+      - name: Champions League knockout persistence tests
+        run: npm run test:cl-ko-persistence
+
       - name: PDF layout tests
         run: npm run test:pdf-layout
 

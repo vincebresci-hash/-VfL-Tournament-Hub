@@ -86,6 +86,9 @@ export type TournamentMatchRecord = {
   phase: MatchPhase;
   sortOrder: number;
   round: KnockoutRound | null;
+  /** CL Release 6.1 §E: first-round knockout seed placeholders (league rank). */
+  homeSeed?: number | null;
+  awaySeed?: number | null;
   nextMatchId: string | null;
   nextMatchSlot: KnockoutSlot | null;
   loserNextMatchId: string | null;

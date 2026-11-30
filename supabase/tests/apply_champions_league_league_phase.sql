@@ -1149,3 +1149,67 @@ BEGIN
   );
 END
 $$;
+
+-- CL Release 6.1 §E (M3): knockout seed placeholder columns are additive,
+-- nullable, and constrained. Existing rows are unaffected (R6 compatibility).
+DO $$
+DECLARE
+  v_id uuid := public.test_new_tournament('contract-ko-seed-columns');
+  v_nullable_home text;
+  v_type_home text;
+  v_ok boolean;
+BEGIN
+  SELECT is_nullable, data_type INTO v_nullable_home, v_type_home
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'tournament_matches' AND column_name = 'home_seed';
+  IF v_nullable_home IS DISTINCT FROM 'YES' OR v_type_home IS DISTINCT FROM 'smallint' THEN
+    RAISE EXCEPTION 'FAIL home_seed must be a nullable smallint (got %/%).', v_nullable_home, v_type_home;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'tournament_matches'
+      AND column_name = 'away_seed' AND is_nullable = 'YES' AND data_type = 'smallint'
+  ) THEN
+    RAISE EXCEPTION 'FAIL away_seed must be a nullable smallint';
+  END IF;
+  IF (
+    SELECT count(*) FROM pg_constraint WHERE conname IN (
+      'tournament_matches_home_seed_check',
+      'tournament_matches_away_seed_check',
+      'tournament_matches_distinct_seed_check'
+    )
+  ) <> 3 THEN
+    RAISE EXCEPTION 'FAIL seed constraints missing';
+  END IF;
+
+  -- A first-round knockout placeholder with seeds and NULL participants is valid.
+  INSERT INTO public.tournament_matches
+    (tournament_id, phase, round, status, duration_minutes, sort_order, home_seed, away_seed)
+  VALUES (v_id, 'knockout', 'quarterfinal', 'scheduled', 12, 0, 1, 8);
+
+  -- An out-of-range seed is rejected.
+  v_ok := false;
+  BEGIN
+    INSERT INTO public.tournament_matches
+      (tournament_id, phase, round, status, duration_minutes, sort_order, home_seed)
+    VALUES (v_id, 'knockout', 'final', 'scheduled', 12, 2, 17);
+  EXCEPTION WHEN check_violation THEN v_ok := true;
+  END;
+  IF NOT v_ok THEN RAISE EXCEPTION 'FAIL an out-of-range seed must be rejected'; END IF;
+
+  -- Two identical seeds on one match are rejected.
+  v_ok := false;
+  BEGIN
+    INSERT INTO public.tournament_matches
+      (tournament_id, phase, round, status, duration_minutes, sort_order, home_seed, away_seed)
+    VALUES (v_id, 'knockout', 'final', 'scheduled', 12, 3, 2, 2);
+  EXCEPTION WHEN check_violation THEN v_ok := true;
+  END;
+  IF NOT v_ok THEN RAISE EXCEPTION 'FAIL identical home/away seeds must be rejected'; END IF;
+
+  PERFORM public.test_pass_league(
+    'Knockout seed placeholder columns (M3)',
+    'home_seed/away_seed are additive nullable smallints; seeded KO placeholders insert, out-of-range/duplicate seeds rejected'
+  );
+END
+$$;
