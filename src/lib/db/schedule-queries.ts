@@ -122,6 +122,8 @@ function mapMatch(row: TournamentMatchRow): TournamentMatchRecord {
     phase: asMatchPhase(row.phase),
     sortOrder: row.sort_order,
     round: asKnockoutRound(row.round),
+    homeSeed: row.home_seed ?? null,
+    awaySeed: row.away_seed ?? null,
     nextMatchId: row.next_match_id ?? null,
     nextMatchSlot: asKnockoutSlot(row.next_match_slot),
     loserNextMatchId: row.loser_next_match_id ?? null,

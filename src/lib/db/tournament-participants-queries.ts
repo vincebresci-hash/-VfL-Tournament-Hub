@@ -99,7 +99,10 @@ export async function getTournamentParticipants(
       const clubId = row.club_id ? String(row.club_id) : null;
       return {
         id: String(row.id),
-        clubName: String(row.club_name ?? "Verein"),
+        // CL Release 6.1 §A/§B: a guest without a stored club keeps its real team
+        // name instead of a generic "Verein" default, so the club is recognised
+        // by name and distinct guests are not collapsed into one "Verein" club.
+        clubName: String(row.club_name ?? row.team_name ?? "Verein"),
         teamName: String(row.team_name ?? "Mannschaft"),
         ageGroup: row.age_group ? String(row.age_group) : null,
         birthYear: row.birth_year ?? null,
@@ -186,7 +189,8 @@ export async function getTournamentParticipantsFromRoster(
   return mergeTournamentParticipants({
     applications: roster.map((row) => ({
       id: String(row.application_id),
-      clubName: String(row.club_name ?? "Verein"),
+      // CL Release 6.1 §A/§B: fall back to the team name, not a generic "Verein".
+      clubName: String(row.club_name ?? row.team_name ?? "Verein"),
       teamName: String(row.team_name ?? "Mannschaft"),
       ageGroup: row.age_group ? String(row.age_group) : null,
       birthYear: row.birth_year ?? null,

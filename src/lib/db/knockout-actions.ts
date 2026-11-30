@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireResultsManage } from "@/lib/rbac/action-access";
+import { requireResultsManage, requireScheduleManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
@@ -25,12 +25,15 @@ import {
 import { buildKnockoutTimetable } from "@/lib/schedule/knockout-timetable";
 import { buildLeagueQualificationPreview } from "@/lib/schedule/league-knockout-preview";
 import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-preview";
+import { buildChampionsLeagueKnockoutSeedPlan } from "@/lib/schedule/league-knockout-persistence";
+import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
 import {
   isTournamentCompletionEligible,
   planReopenTournamentLifecycle,
   syncLifecycleAfterKnockoutPersisted,
   syncLifecycleAfterKnockoutRemoved,
 } from "@/lib/db/tournament-lifecycle";
+import type { Json } from "@/lib/supabase/database";
 import type { AdminTournamentRecord } from "@/types/admin";
 import type { DecidedBy, TournamentMatchRecord } from "@/types/schedule";
 
@@ -352,6 +355,206 @@ export async function generateKnockoutAction(
     ? `${plan.matches.length} KO-Spiele erzeugt.`
     : `${plan.matches.length} KO-Spiele erzeugt. Die Gruppenphase war noch nicht vollständig.`;
   return { error: null, notice };
+}
+
+/**
+ * CL Release 6.1 §E — plan and persist the FULL knockout bracket before any
+ * league game is played. First-round slots store the league rank they will be
+ * filled from (home_seed / away_seed) with NULL participants; later rounds use
+ * the winner/loser links. Kick-off times and fields are planned immediately.
+ * Idempotent: replaces an existing resultless bracket, never a played one. If
+ * the league is already complete, the real teams are inserted at once.
+ */
+export async function saveChampionsLeagueKnockoutPlanAction(
+  tournamentId: string,
+  input: {
+    includeThirdPlace: boolean;
+    includePlacement5: boolean;
+    includePlacement7: boolean;
+    startAt: string;
+  },
+): Promise<{ error: string | null; notice: string | null }> {
+  const access = await requireScheduleManage();
+  if (access.error) {
+    return { error: access.error, notice: null };
+  }
+
+  const loaded = await loadTournament(tournamentId);
+  if (!loaded.tournament) {
+    return { error: loaded.error, notice: null };
+  }
+
+  const leagueConfig = await readStoredLeagueScheduleConfig(tournamentId);
+  if (leagueConfig.status === "error") {
+    return { error: leagueConfig.message, notice: null };
+  }
+  if (
+    leagueConfig.status !== "ok" ||
+    leagueConfig.competitionFormat !== "champions-league" ||
+    leagueConfig.knockoutCutoff == null
+  ) {
+    return {
+      error: "Die Endrunden-Vorplanung steht nur für gespeicherte Champions-League-Turniere zur Verfügung.",
+      notice: null,
+    };
+  }
+
+  const stage = await getAdminTournamentStage(tournamentId);
+  const fields = stage.fields;
+  if (fields.length === 0) {
+    return { error: "Bitte zuerst mindestens ein Spielfeld anlegen.", notice: null };
+  }
+
+  // Never overwrite a knockout round that already carries results.
+  const knockoutMatches = stage.matches.filter((match) => match.phase === "knockout");
+  const playedKnockout = knockoutMatches.some(
+    (match) => match.status === "completed" || match.homeScore != null || match.awayScore != null,
+  );
+  if (playedKnockout) {
+    return {
+      error: "Es gibt bereits gespielte Endrundenspiele. Die Endrunde wird nicht neu geplant.",
+      notice: null,
+    };
+  }
+
+  const options: KnockoutOptions = {
+    format: leagueConfig.knockoutCutoff,
+    includeThirdPlace: input.includeThirdPlace,
+    includePlacement5: leagueConfig.knockoutCutoff === 8 && input.includePlacement5,
+    includePlacement7: leagueConfig.knockoutCutoff === 8 && input.includePlacement7,
+  };
+  const seedPlan = buildChampionsLeagueKnockoutSeedPlan(options);
+  if (seedPlan.error) {
+    return { error: seedPlan.error, notice: null };
+  }
+
+  const duration = loaded.tournament.match_duration_minutes ?? 12;
+  const rest = loaded.tournament.minimum_rest_minutes ?? 15;
+  const breakMinutes = loaded.tournament.break_minutes ?? 3;
+  const leagueEndTimes = stage.matches
+    .filter((match) => match.phase !== "knockout" && match.scheduledAt)
+    .map((match) => addMinutes(new Date(match.scheduledAt as string), match.durationMinutes).getTime());
+  const defaultStart = leagueEndTimes.length
+    ? new Date(Math.max(...leagueEndTimes) + rest * 60_000)
+    : new Date();
+  const start = input.startAt
+    ? new Date(datetimeLocalToIso(input.startAt) ?? defaultStart)
+    : defaultStart;
+
+  const timetable = buildKnockoutTimetable(
+    seedPlan.rows.map((row) => ({ key: row.key, round: row.round, homeId: null, awayId: null })),
+    fields,
+    { start, durationMinutes: duration, breakMinutes, minimumRestMinutes: rest },
+  );
+  if (timetable.matches.length !== seedPlan.rows.length) {
+    return {
+      error:
+        timetable.warnings[0] ??
+        "Die Endrunde konnte nicht vollständig mit Anstoßzeiten und Spielfeldern geplant werden.",
+      notice: null,
+    };
+  }
+  const scheduled = new Map(
+    timetable.matches.map((match) => [match.key, { fieldId: match.fieldId, scheduledAt: match.scheduledAt }]),
+  );
+
+  const supabase = await createClient();
+  // CL Release 6.1 §6: persist the whole bracket atomically via the SECURITY
+  // DEFINER RPC (row lock + optimistic concurrency + transactional replace).
+  // Any failure rolls back fully; the existing end round is preserved.
+  const planMatches = seedPlan.rows.map((row) => {
+    const time = scheduled.get(row.key);
+    return {
+      key: row.key,
+      round: row.round,
+      homeSeed: row.homeSeed,
+      awaySeed: row.awaySeed,
+      fieldId: time?.fieldId ?? fields[0]?.id ?? null,
+      scheduledAt: time?.scheduledAt.toISOString() ?? null,
+      durationMinutes: duration,
+      sortOrder: row.sortOrder,
+      nextKey: row.nextKey,
+      nextSlot: row.nextSlot,
+      loserNextKey: row.loserNextKey,
+      loserNextSlot: row.loserNextSlot,
+    };
+  });
+
+  const current = await supabase
+    .from("tournaments")
+    .select("updated_at")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  const expectedUpdatedAt = (current.data?.updated_at as string | undefined) ?? null;
+
+  const applied = await supabase.rpc("apply_champions_league_knockout_plan", {
+    p_tournament_id: tournamentId,
+    p_expected_updated_at: expectedUpdatedAt,
+    p_matches: planMatches as unknown as Json,
+  });
+  if (applied.error) {
+    const message = (applied.error.message ?? "").toLowerCase();
+    if (applied.error.code === "PGRST202" || message.includes("apply_champions_league_knockout_plan")) {
+      return {
+        error: "Die atomare Endrunden-Speicherung ist in der Datenbank noch nicht vorhanden. Es wurde nichts gespeichert.",
+        notice: null,
+      };
+    }
+    return {
+      error: toUserFacingDbError("Die Endrunde konnte nicht gespeichert werden.", applied.error),
+      notice: null,
+    };
+  }
+  const payload = (applied.data ?? {}) as { status?: string; error?: string | null };
+  if (payload.status !== "success") {
+    return {
+      error: payload.error ?? "Die Endrunde konnte nicht gespeichert werden.",
+      notice: null,
+    };
+  }
+
+  // If the league already finished, insert the qualified teams immediately.
+  const fill = await fillChampionsLeagueKnockoutQualifiers(tournamentId);
+  if (fill.error) {
+    return { error: fill.error, notice: null };
+  }
+
+  revalidateStage(loaded.tournament);
+  const suffix = fill.filled > 0 ? ` ${fill.filled} qualifizierte Plätze wurden bereits eingesetzt.` : "";
+  return {
+    error: null,
+    notice: `${planMatches.length} Endrundenspiele mit Platzhaltern geplant und gespeichert.${suffix}`,
+  };
+}
+
+/**
+ * CL Release 6.1 §E — explicitly insert the qualified teams into the planned
+ * placeholders (authorized entry point; the fill core itself is reused by the
+ * plan save and by the league result path).
+ */
+export async function fillChampionsLeagueKnockoutQualifiersAction(
+  tournamentId: string,
+): Promise<{ error: string | null; notice: string | null }> {
+  const access = await requireResultsManage();
+  if (access.error) {
+    return { error: access.error, notice: null };
+  }
+  const loaded = await loadTournament(tournamentId);
+  if (!loaded.tournament) {
+    return { error: loaded.error, notice: null };
+  }
+  const fill = await fillChampionsLeagueKnockoutQualifiers(tournamentId);
+  if (fill.error) {
+    return { error: fill.error, notice: null };
+  }
+  revalidateStage(loaded.tournament);
+  return {
+    error: null,
+    notice:
+      fill.filled > 0
+        ? `${fill.filled} qualifizierte Plätze in die Endrunde eingesetzt.`
+        : "Es waren keine Plätze einzusetzen (Ligaphase noch nicht abgeschlossen oder bereits eingesetzt).",
+  };
 }
 
 export async function saveKnockoutMatchAction(

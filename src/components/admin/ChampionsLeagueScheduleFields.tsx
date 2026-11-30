@@ -21,6 +21,10 @@ type ChampionsLeagueScheduleFieldsProps = {
   restrictSameClub: boolean;
   sameClubUnverifiedCount: number;
   sameClubUnverifiedNames: string[];
+  /** Detected clubs with more than one entered team (shown compactly). */
+  clubIdentityGroups?: { label: string; teamNames: string[] }[];
+  /** Dynamic recognition summary (teams / recognised clubs / multi-entries). */
+  clubIdentitySummary?: { totalTeams: number; recognizedClubs: number; multiEntryCount: number } | null;
   participantManagementHref: string;
   description: ChampionsLeagueAdminDescription;
   onModeChange: (mode: AdminCompetitionMode) => void;
@@ -43,6 +47,8 @@ export function ChampionsLeagueScheduleFields({
   restrictSameClub,
   sameClubUnverifiedCount,
   sameClubUnverifiedNames,
+  clubIdentityGroups = [],
+  clubIdentitySummary = null,
   participantManagementHref,
   description,
   onModeChange,
@@ -123,11 +129,50 @@ export function ChampionsLeagueScheduleFields({
             <span className="text-[13px] leading-relaxed text-ink">
               Mannschaften desselben Vereins dürfen in der Ligaphase nicht gegeneinander spielen.
               <span className="mt-0.5 block text-[12px] text-muted">
-                Nutzt die hinterlegte Vereinszuordnung. Lässt sich keine gültige Auslosung finden,
-                erscheint eine Fehlermeldung – die Regel wird nicht stillschweigend gelockert.
+                Der Verein wird automatisch aus hinterlegter Vereinszuordnung und Mannschaftsnamen
+                erkannt – eine manuelle Zuordnung ist nicht erforderlich. Lässt sich keine gültige
+                Auslosung finden, erscheint eine Fehlermeldung – die Regel wird nicht stillschweigend
+                gelockert.
               </span>
             </span>
           </label>
+
+          {restrictSameClub && clubIdentitySummary ? (
+            <div
+              className={`${adminCardShellClass} border-[#bcd3bf] bg-[#f1f8f2] px-3.5 py-3 text-[13px] leading-relaxed text-[#2f5d3a]`}
+            >
+              <p className="font-semibold text-ink">Vereinsschutz aktiv</p>
+              <p className="mt-0.5 text-[12px] font-medium text-ink">
+                {clubIdentitySummary.totalTeams}{" "}
+                {clubIdentitySummary.totalTeams === 1 ? "Mannschaft" : "Mannschaften"} ·{" "}
+                {clubIdentitySummary.recognizedClubs}{" "}
+                {clubIdentitySummary.recognizedClubs === 1 ? "erkannter Verein" : "erkannte Vereine"}
+                {clubIdentitySummary.multiEntryCount > 0 ? (
+                  <>
+                    {" "}·{" "}
+                    {clubIdentitySummary.multiEntryCount}{" "}
+                    {clubIdentitySummary.multiEntryCount === 1 ? "Mehrfachmeldung" : "Mehrfachmeldungen"}
+                  </>
+                ) : null}
+              </p>
+              {clubIdentityGroups.length > 0 ? (
+                <ul className="mt-2 grid gap-1.5">
+                  {clubIdentityGroups.map((group) => (
+                    <li key={group.label}>
+                      <span className="font-semibold text-ink">{group.label}:</span>{" "}
+                      {group.teamNames.join(", ")}
+                      <span className="mt-0.5 block text-[12px] text-muted">
+                        Diese Mannschaften treffen innerhalb der Ligaphase nicht aufeinander.
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <p className="mt-2 text-[12px] text-muted">
+                Keine manuelle Vereinszuordnung erforderlich.
+              </p>
+            </div>
+          ) : null}
 
           {restrictSameClub && sameClubUnverifiedCount > 0 ? (
             <div
@@ -137,9 +182,9 @@ export function ChampionsLeagueScheduleFields({
             >
               <p>
                 {sameClubUnverifiedCount}{" "}
-                {sameClubUnverifiedCount === 1 ? "Team hat" : "Teams haben"} keine eindeutige
-                Vereinszuordnung. Vorschau und Übernahme bleiben gesperrt, bis alle bestätigten
-                Mannschaften zugeordnet sind.
+                {sameClubUnverifiedCount === 1 ? "Mannschaft hat" : "Mannschaften haben"} keinen
+                verwertbaren Namen, aus dem sich ein Verein erkennen lässt. Bitte ergänze einen
+                Mannschafts- oder Vereinsnamen, damit der Vereinsschutz greifen kann.
               </p>
               {sameClubUnverifiedNames.length > 0 ? (
                 <p className="mt-1 font-semibold text-ink">
@@ -150,7 +195,7 @@ export function ChampionsLeagueScheduleFields({
                 href={participantManagementHref}
                 className="mt-2 inline-flex font-semibold text-ink underline decoration-[#d7a31a] underline-offset-4 hover:text-brand-blue"
               >
-                Vereinszuordnung in der Teilnehmerverwaltung ergänzen →
+                Mannschaftsnamen in der Teilnehmerverwaltung ergänzen →
               </Link>
             </div>
           ) : null}

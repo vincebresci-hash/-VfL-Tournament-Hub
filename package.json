@@ -14,12 +14,18 @@
     "test:cl-club": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/champions-league-club-suggest.test.mjs",
     "test:team-names": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/team-display-name.test.mjs",
     "test:cl-ko-seeding": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-seeding.test.mjs",
+    "test:cl-no-dup-pairings": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-league-no-duplicate-pairings.test.mjs",
+    "test:cl-club-identity": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-club-identity.test.mjs",
+    "test:cl-team-numbering": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-team-numbering.test.mjs",
+    "test:cl-ko-placeholders": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-placeholders.test.mjs",
+    "test:cl-ko-persistence": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-persistence.test.mjs",
     "test:pdf-layout": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/pdf-layout.test.mjs",
     "test:draft-pdf": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/draft-schedule-pdf.test.mjs",
     "test:club-security": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/club-service-role-security.test.mjs",
     "test:cl-baseline": "node scripts/baseline-reconciliation/run.mjs",
     "test:inbox-sql": "node scripts/ci/inbox-sql/run.mjs",
-    "test:competition-postgres": "node scripts/competition-postgres/run.mjs"
+    "test:competition-postgres": "node scripts/competition-postgres/run.mjs",
+    "test:migration-compat-r6": "node scripts/tests/migration-compat-r6.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

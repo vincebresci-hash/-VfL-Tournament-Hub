@@ -176,8 +176,8 @@ export function runConfirmedParticipantIdentityChecks() {
   assert(reader.includes('rpc("tournament_public_roster"'), "reader uses the public roster for accepted applications");
   assert(!reader.includes('.from("applications")'), "reader does not use the RLS-filtered applications table");
   assert(
-    reader.includes('.select("id, application_id, club_id, participation_status, external_active")'),
-    "external identity read selects only eligibility and club-identity columns",
+    reader.includes('.select("id, application_id, club_id, name, participation_status, external_active")'),
+    "external identity read selects only eligibility and club-identity columns (incl. the team name used for §A identity)",
   );
   assert(!/email|phone|payment|contact_name|iban|service-role|serviceRole/i.test(reader), "reader exposes no private application fields and no service role");
   assert(action.includes("readConfirmedParticipantIdentities"), "inactive save uses the dedicated reader");
@@ -198,9 +198,12 @@ export function runConfirmedParticipantIdentityChecks() {
   assert(leagueAction.includes("readConfirmedParticipantIdentities"), "league apply uses the confirmed roster");
   assert(!leagueAction.includes("getTournamentParticipants"), "league apply does not use the club-scoped roster");
   assert(
-    leagueAction.includes("confirmed.clubByParticipantId") &&
-      leagueAction.includes("jede bestätigte Mannschaft eine Vereinszuordnung"),
-    "league apply fails closed before preview rebuild when a club identity is missing",
+    leagueAction.includes("sameClubIdentityMap(confirmed.clubIdentityInputs)"),
+    "league apply enforces same-club via the tournament-scoped name identity (CL Release 6.1 §A)",
+  );
+  assert(
+    !leagueAction.includes("jede bestätigte Mannschaft eine Vereinszuordnung"),
+    "league apply no longer blocks solely on a missing club_id (CL Release 6.1 §A)",
   );
   assert(
     leagueAction.indexOf("const confirmed = await readConfirmedParticipantIdentities") <
@@ -213,9 +216,10 @@ export function runConfirmedParticipantIdentityChecks() {
   assert(schedulePage.includes("readConfirmedParticipantIdentities"), "schedule preview loads the confirmed roster");
   assert(
     schedulePage.includes("confirmed.participants") &&
-      schedulePage.includes("confirmed.clubByParticipantId") &&
+      schedulePage.includes("confirmed.clubIdentityInputs") &&
+      schedulePage.includes("resolveTournamentClubIdentities") &&
       schedulePage.includes("confirmedRosterError"),
-    "schedule preview does not fall back to a partial roster",
+    "schedule preview resolves the §A club identity from the confirmed roster and never falls back to a partial one",
   );
 
   const canonical = assembleConfirmedParticipantIdentities({

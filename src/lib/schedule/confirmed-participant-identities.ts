@@ -1,4 +1,5 @@
 import { scheduleParticipantId } from "@/lib/schedule/admin";
+import type { ParticipantIdentityInput } from "@/lib/schedule/club-identity";
 import {
   validateConfirmedParticipantIdentities,
   type ConfirmedParticipantIdentity,
@@ -16,6 +17,8 @@ export type ConfirmedExternalIdentityRow = {
   id: string;
   applicationId: string | null;
   clubId: string | null;
+  /** Display name of the external team (tournament_external_teams.name). */
+  teamName?: string | null;
   participationStatus: string;
   externalActive: boolean;
 };
@@ -24,6 +27,13 @@ export type ConfirmedParticipantReadSuccess = {
   ok: true;
   participants: ConfirmedParticipantIdentity[];
   clubByParticipantId: Record<string, string | null>;
+  /**
+   * Conservative identity inputs per confirmed participant (club_id + names),
+   * for tournament-scoped same-club resolution (CL Release 6.1 §A). Names are
+   * authoritative server data (public roster / external team rows), never
+   * client-supplied.
+   */
+  clubIdentityInputs: ParticipantIdentityInput[];
 };
 
 export type ConfirmedParticipantReadFailure = {
@@ -53,6 +63,8 @@ const VISIBILITY_UNPROVED =
 export function assembleConfirmedParticipantIdentities(input: {
   acceptedApplicationIds: readonly string[];
   clubByApplicationId?: Readonly<Record<string, string | null>>;
+  /** Application display names (public roster), keyed by application id. */
+  nameByApplicationId?: Readonly<Record<string, { clubName: string | null; teamName: string | null }>>;
   externalTeams: readonly ConfirmedExternalIdentityRow[];
 }): ConfirmedParticipantReadResult {
   const acceptedApplicationIds = input.acceptedApplicationIds.map((id) => String(id));
@@ -91,6 +103,7 @@ export function assembleConfirmedParticipantIdentities(input: {
   const externalById = new Map(input.externalTeams.map((team) => [String(team.id), team]));
   const participants: ConfirmedParticipantIdentity[] = [];
   const clubByParticipantId: Record<string, string | null> = {};
+  const clubIdentityInputs: ParticipantIdentityInput[] = [];
   for (const id of validated.participantIds) {
     const identity = byId.get(id);
     if (!identity) {
@@ -101,14 +114,26 @@ export function assembleConfirmedParticipantIdentities(input: {
       };
     }
     participants.push(identity);
-    clubByParticipantId[id] = identity.applicationId
+    const external = externalById.get(identity.externalTeamId ?? "");
+    const clubId = identity.applicationId
       ? input.clubByApplicationId?.[identity.applicationId] ?? null
-      : externalById.get(identity.externalTeamId ?? "")?.clubId ?? null;
+      : external?.clubId ?? null;
+    clubByParticipantId[id] = clubId;
+    const applicationName = identity.applicationId
+      ? input.nameByApplicationId?.[identity.applicationId]
+      : undefined;
+    clubIdentityInputs.push({
+      participantId: id,
+      clubId,
+      clubName: applicationName?.clubName ?? null,
+      teamName: applicationName?.teamName ?? external?.teamName ?? null,
+    });
   }
   return {
     ok: true,
     participants,
     clubByParticipantId,
+    clubIdentityInputs,
   };
 }
 
@@ -121,7 +146,14 @@ export function interpretConfirmedParticipantRead(input: {
   tournamentFound: boolean;
   archived: boolean;
   rosterError: boolean;
-  rosterRows: readonly { applicationId: string; clubId: string | null }[] | null;
+  rosterRows:
+    | readonly {
+        applicationId: string;
+        clubId: string | null;
+        clubName?: string | null;
+        teamName?: string | null;
+      }[]
+    | null;
   externalError: boolean;
   externalRows: readonly ConfirmedExternalIdentityRow[] | null;
 }): ConfirmedParticipantReadResult {
@@ -151,6 +183,12 @@ export function interpretConfirmedParticipantRead(input: {
     acceptedApplicationIds: input.rosterRows.map((row) => row.applicationId),
     clubByApplicationId: Object.fromEntries(
       input.rosterRows.map((row) => [row.applicationId, row.clubId]),
+    ),
+    nameByApplicationId: Object.fromEntries(
+      input.rosterRows.map((row) => [
+        row.applicationId,
+        { clubName: row.clubName ?? null, teamName: row.teamName ?? null },
+      ]),
     ),
     externalTeams: input.externalRows,
   });

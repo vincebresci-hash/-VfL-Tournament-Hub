@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   buildChampionsLeagueAdminPreview,
@@ -298,4 +299,55 @@ test("champions league apply eligibility reports the real blocker", () => {
     }),
     "Es existieren bereits Ergebnisse (inkl. 0:0).",
   );
+});
+
+test("§C: the knockout board auto-selects the CL mode from the stored format", () => {
+  const page = readFileSync(
+    new URL("../../src/app/admin/turniere/[id]/ko-runde/page.tsx", import.meta.url),
+    "utf8",
+  );
+  // The CL knockout flow is chosen from the stored competition format, not a toggle.
+  assert.ok(page.includes('competitionFormat === "champions-league"'));
+  assert.ok(page.includes("leagueSchedule={leagueSchedule}"));
+});
+
+test("§C: the knockout preview panel hides group framing in Champions League mode", () => {
+  const board = readFileSync(
+    new URL("../../src/components/admin/TournamentKnockoutBoard.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(board.includes("isLeague={Boolean(leagueSchedule)}"), "panel receives the league flag");
+  assert.ok(board.includes('"Ligatabelle (Gesamttabelle)"'), "league mode shows a single total table");
+  // In league mode neither the group name header nor the per-qualifier group suffix is shown.
+  assert.ok(board.includes("isLeague ? null : ("), "group name header is suppressed in league mode");
+  assert.ok(board.includes("!isLeague && group ?"), "per-qualifier group suffix is suppressed in league mode");
+});
+
+test("§C: CL league-match editing offers no group selector", () => {
+  const panel = readFileSync(
+    new URL("../../src/components/admin/EditableLeaguePreviewPanel.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(!/Gruppe|groupId|group_id/i.test(panel), "the editable league preview has no group selection");
+});
+
+test("§5: CL club UI is a compact dynamic summary, not the manual assignment panel", () => {
+  const board = readFileSync(
+    new URL("../../src/components/admin/TournamentScheduleBoard.tsx", import.meta.url),
+    "utf8",
+  );
+  // The manual panel only appears when a team genuinely needs it (or lookup failed).
+  assert.ok(
+    board.includes("clubAssignmentEntries.length > 0 || clubDirectoryError"),
+    "the manual club assignment panel is gated behind a real need",
+  );
+  assert.ok(board.includes("clubIdentitySummary={clubIdentitySummary}"), "the compact summary is passed to the fields");
+
+  const fields = readFileSync(
+    new URL("../../src/components/admin/ChampionsLeagueScheduleFields.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(fields.includes("Vereinsschutz aktiv"), "shows the compact protection summary");
+  assert.ok(fields.includes("erkannte Vereine") && fields.includes("Mehrfachmeldung"), "summary counts are dynamic");
+  assert.ok(fields.includes("Keine manuelle Vereinszuordnung erforderlich."), "states no manual assignment is needed");
 });

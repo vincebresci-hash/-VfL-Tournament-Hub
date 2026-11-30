@@ -271,6 +271,8 @@ export type TournamentMatchRow = {
   phase: MatchPhaseRow;
   sort_order: number;
   round: KnockoutRoundRow | null;
+  home_seed?: number | null;
+  away_seed?: number | null;
   next_match_id: string | null;
   next_match_slot: KnockoutSlotRow | null;
   loser_next_match_id: string | null;
@@ -1303,6 +1305,14 @@ export type Database = {
           p_knockout_cutoff: number;
           p_restrict_same_club: boolean;
           p_confirm_replace: boolean;
+          p_matches: Json;
+        };
+        Returns: Json;
+      };
+      apply_champions_league_knockout_plan: {
+        Args: {
+          p_tournament_id: string;
+          p_expected_updated_at: string | null;
           p_matches: Json;
         };
         Returns: Json;

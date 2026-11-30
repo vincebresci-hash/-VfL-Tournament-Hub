@@ -83,7 +83,7 @@ export async function readConfirmedParticipantIdentities(
     supabase.rpc("tournament_public_roster", { p_slug: tournament.data.slug }),
     supabase
       .from("tournament_external_teams")
-      .select("id, application_id, club_id, participation_status, external_active")
+      .select("id, application_id, club_id, name, participation_status, external_active")
       .eq("tournament_id", tournamentId),
   ]);
 
@@ -92,6 +92,7 @@ export async function readConfirmedParticipantIdentities(
         id: String(row.id),
         applicationId: row.application_id ? String(row.application_id) : null,
         clubId: row.club_id ? String(row.club_id) : null,
+        teamName: row.name ? String(row.name) : null,
         participationStatus: String(row.participation_status ?? "detected"),
         externalActive: confirmedExternalTeamIsActive(row.external_active),
       }))
@@ -105,6 +106,8 @@ export async function readConfirmedParticipantIdentities(
       ? roster.data.map((row) => ({
           applicationId: String(row.application_id ?? ""),
           clubId: row.club_id ? String(row.club_id) : null,
+          clubName: row.club_name ? String(row.club_name) : null,
+          teamName: row.team_name ? String(row.team_name) : null,
         }))
       : null,
     externalError: Boolean(external.error),

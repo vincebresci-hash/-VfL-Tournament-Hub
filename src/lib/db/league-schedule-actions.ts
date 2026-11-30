@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
 import { readConfirmedParticipantIdentities } from "@/lib/db/confirmed-participant-read";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
-import { scheduleParticipantId } from "@/lib/schedule/admin";
+import { sameClubIdentityMap } from "@/lib/schedule/club-identity";
 import { requireScheduleManage, requireTournamentsManage } from "@/lib/rbac/action-access";
 import {
   buildChampionsLeagueAdminPreview,
@@ -246,20 +246,15 @@ export async function applyChampionsLeagueScheduleAction(input: {
   }
 
   const restrictSameClub = input.restrictSameClub === true;
-  const clubByParticipantId = confirmed.clubByParticipantId;
-  if (
-    restrictSameClub &&
-    confirmed.participants.some((participant) => {
-      const key = scheduleParticipantId(participant);
-      return !key || !clubByParticipantId[key];
-    })
-  ) {
-    return result(
-      "validation_error",
-      "Der Vereinsausschluss benötigt für jede bestätigte Mannschaft eine Vereinszuordnung. Bitte ordne die markierten Teams zuerst in der Teilnehmerverwaltung zu.",
-      { policy },
-    );
-  }
+  // CL Release 6.1 §A: same-club protection no longer requires a club_id for
+  // every team. The effective club identity is resolved tournament-scoped from
+  // authoritative server data (stored club_id + public roster / external team
+  // names), so teams without a club_id are still protected by name. A missing
+  // club_id never blocks generation; only a genuinely unusable name leaves a
+  // team as its own singleton identity, which cannot cause a same-club clash.
+  const clubByParticipantId: Record<string, string | null> = restrictSameClub
+    ? sameClubIdentityMap(confirmed.clubIdentityInputs)
+    : {};
 
   const preview = buildChampionsLeagueAdminPreview({
     participants: confirmed.participants.map((participant) => ({
@@ -425,11 +420,11 @@ export async function applyChampionsLeagueScheduleAction(input: {
       fingerprint,
     });
   }
-  if (payload.code === "MISSING_CLUB_IDENTITY") {
+  if (payload.code === "SAME_CLUB_VIOLATION") {
     return result(
       "validation_error",
       payload.error ??
-        "Der Vereinsausschluss benötigt für jede bestätigte Mannschaft eine Vereinszuordnung.",
+        "Zwei Mannschaften desselben Vereins sind in der Ligaphase gegeneinander eingeplant. Der Spielplan wurde nicht gespeichert.",
       { policy, fingerprint },
     );
   }

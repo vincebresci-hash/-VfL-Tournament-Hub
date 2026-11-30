@@ -14,7 +14,9 @@ import { Field, SelectInput, TextInput } from "@/components/apply/FormControls";
 import {
   completeTournamentAction,
   deleteTournamentKnockoutAction,
+  fillChampionsLeagueKnockoutQualifiersAction,
   generateKnockoutAction,
+  saveChampionsLeagueKnockoutPlanAction,
   saveKnockoutMatchAction,
   saveKnockoutResultAction,
 } from "@/lib/db/knockout-actions";
@@ -29,6 +31,7 @@ import {
 } from "@/lib/schedule/knockout";
 import { buildLeagueQualificationPreview } from "@/lib/schedule/league-knockout-preview";
 import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-preview";
+import { buildKnockoutPlaceholderBracket } from "@/lib/schedule/knockout-placeholders";
 import { formatGoals } from "@/lib/schedule/standings";
 import { teamLabel } from "@/lib/schedule/names";
 import {
@@ -167,6 +170,23 @@ export function TournamentKnockoutBoard({
     );
   }
 
+  // CL Release 6.1 §E: plan + persist the full placeholder bracket before any
+  // league game, and insert the qualified teams once the league is complete.
+  async function savePlan() {
+    await run(() =>
+      saveChampionsLeagueKnockoutPlanAction(tournament.id, {
+        includeThirdPlace,
+        includePlacement5,
+        includePlacement7,
+        startAt,
+      }),
+    );
+  }
+
+  async function fillQualifiers() {
+    await run(() => fillChampionsLeagueKnockoutQualifiersAction(tournament.id));
+  }
+
   return (
     <div className="grid gap-5">
       {error ? (
@@ -263,16 +283,48 @@ export function TournamentKnockoutBoard({
             knockoutExists={knockout.length > 0}
             preview={qualificationPreview}
             seedLabelByParticipantId={seedLabelByParticipantId}
+            isLeague={Boolean(leagueSchedule)}
             provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
+            placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
           />
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex h-11 w-fit items-center bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase disabled:opacity-60"
-          >
-            KO-Runde erzeugen
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex h-11 w-fit items-center bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase disabled:opacity-60"
+            >
+              KO-Runde erzeugen
+            </button>
+            {leagueSchedule ? (
+              <>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void savePlan()}
+                  className="inline-flex h-11 w-fit items-center border border-navy bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-surface disabled:opacity-60"
+                >
+                  Endrunde vorab planen &amp; speichern
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void fillQualifiers()}
+                  className="inline-flex h-11 w-fit items-center border border-line bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase hover:bg-surface disabled:opacity-60"
+                >
+                  Qualifizierte einsetzen
+                </button>
+              </>
+            ) : null}
+          </div>
+          {leagueSchedule ? (
+            <p className="text-[12px] leading-relaxed text-muted">
+              „Endrunde vorab planen“ speichert die vollständige Endrunde mit Platzhaltern, Zeiten
+              und Spielfeldern – auch vor dem ersten Ligaspiel. Nach Abschluss der Ligaphase werden
+              die qualifizierten Mannschaften automatisch eingesetzt; die geplanten Zeiten bleiben
+              erhalten.
+            </p>
+          ) : null}
         </form>
       </AdminCard>
 
@@ -411,7 +463,11 @@ export function TournamentKnockoutBoard({
 
       <ConfirmModal
         open={forceOpen}
-        title="Die Gruppenphase ist noch nicht vollständig abgeschlossen. KO-Runde trotzdem erzeugen?"
+        title={
+          leagueSchedule
+            ? "Die Ligaphase ist noch nicht vollständig abgeschlossen. K.-o.-Runde trotzdem erzeugen?"
+            : "Die Gruppenphase ist noch nicht vollständig abgeschlossen. KO-Runde trotzdem erzeugen?"
+        }
         confirmLabel="Trotzdem erzeugen"
         onCancel={() => setForceOpen(false)}
         onConfirm={() => {
@@ -463,7 +519,10 @@ export function TournamentKnockoutBoard({
             Das gesamte KO-System dieses Turniers wird gelöscht. Dabei werden alle
             KO-Spiele, Ergebnisse und Platzierungen entfernt.
           </p>
-          <p>Die Gruppenphase und der normale Spielplan bleiben unverändert.</p>
+          <p>
+            {leagueSchedule ? "Die Ligaphase" : "Die Gruppenphase"} und der normale Spielplan
+            bleiben unverändert.
+          </p>
           <p>Dieser Vorgang kann nicht rückgängig gemacht werden.</p>
         </div>
       </ConfirmModal>
@@ -477,14 +536,18 @@ function KnockoutQualificationPreviewPanel({
   knockoutExists,
   preview,
   seedLabelByParticipantId,
+  isLeague = false,
   provisionalLeague = false,
+  placeholderBracket = [],
 }: {
   groups: TournamentGroupRecord[];
   teamLabels: Record<string, string>;
   knockoutExists: boolean;
   preview: ReturnType<typeof buildKnockoutQualificationPreview>;
   seedLabelByParticipantId: Record<string, string>;
+  isLeague?: boolean;
   provisionalLeague?: boolean;
+  placeholderBracket?: ReturnType<typeof buildKnockoutPlaceholderBracket>["matches"];
 }) {
   const groupNameById = Object.fromEntries(groups.map((group) => [group.id, group.name]));
 
@@ -501,8 +564,9 @@ function KnockoutQualificationPreviewPanel({
           Qualifikationsvorschau
         </h3>
         <p className="text-[13px] leading-relaxed text-muted">
-          Unverbindliche Vorschau aus der aktuellen Gruppentabelle. Die Erzeugung der
-          K.-o.-Runde bleibt serverseitig maßgeblich.
+          {isLeague
+            ? "Unverbindliche Vorschau aus der aktuellen Ligatabelle (Gesamttabelle). Die Erzeugung der K.-o.-Runde bleibt serverseitig maßgeblich."
+            : "Unverbindliche Vorschau aus der aktuellen Gruppentabelle. Die Erzeugung der K.-o.-Runde bleibt serverseitig maßgeblich."}
         </p>
       </div>
 
@@ -535,14 +599,16 @@ function KnockoutQualificationPreviewPanel({
         <div className="grid gap-4">
           <div className="grid gap-3">
             <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-              Aktuelle Gruppentabellen
+              {isLeague ? "Ligatabelle (Gesamttabelle)" : "Aktuelle Gruppentabellen"}
             </h4>
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className={`grid gap-3 ${isLeague ? "" : "lg:grid-cols-2"}`}>
               {groups.map((group) => {
                 const standings = preview.standingsByGroupId[group.id] ?? [];
                 return (
                   <div key={group.id} className="border border-line bg-white p-3">
-                    <p className="text-[13px] font-semibold text-ink">{group.name}</p>
+                    {isLeague ? null : (
+                      <p className="text-[13px] font-semibold text-ink">{group.name}</p>
+                    )}
                     {standings.length === 0 ? (
                       <p className="mt-2 text-[13px] text-muted">Noch keine Teams in dieser Gruppe.</p>
                     ) : (
@@ -571,7 +637,7 @@ function KnockoutQualificationPreviewPanel({
                     >
                       <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
                         {qualifier.seedLabel} · Rang {qualifier.rank}
-                        {group ? ` · ${groupNameById[group.id] ?? group.name}` : ""}
+                        {!isLeague && group ? ` · ${groupNameById[group.id] ?? group.name}` : ""}
                       </p>
                       <p className="mt-1 text-[14px] text-ink break-words">
                         {teamLabel(teamLabels, qualifier.applicationId, "Team")}
@@ -582,6 +648,31 @@ function KnockoutQualificationPreviewPanel({
               </ul>
             )}
           </div>
+
+          {placeholderBracket.length > 0 ? (
+            <div className="grid gap-3">
+              <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+                Geplante Endrunde (Platzhalter)
+              </h4>
+              <p className="text-[12px] leading-relaxed text-muted">
+                Die vollständige Endrunde steht schon vor Turnierbeginn fest. Die tatsächlichen
+                Mannschaften werden nach Abschluss der {isLeague ? "Ligaphase" : "Gruppenphase"} in
+                diese Platzhalter eingesetzt.
+              </p>
+              <ul className="grid gap-1.5">
+                {placeholderBracket.map((slot) => (
+                  <li key={slot.key} className="border border-line bg-white px-3 py-2 text-[13px]">
+                    <span className="text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">
+                      {slot.roundLabel}
+                    </span>
+                    <span className="mt-0.5 block text-ink">
+                      {slot.homeLabel} <span className="text-muted">gegen</span> {slot.awayLabel}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <div className="grid gap-3">
             <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">

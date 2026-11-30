@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - fix/cl-release-6-admin-workflow-pdf
+      - fix/cl-release-6-1-league-no-duplicate-pairings
 
 concurrency:
   group: cl6-e2e-${{ github.ref }}
@@ -153,8 +154,8 @@ jobs:
           grep -Eq 'Platz 16' e2e/pdf/champions-league-3-felder.txt
           grep -Eq 'Finale' e2e/pdf/champions-league-3-felder.txt
           grep -Eq 'FC Nöttingen' e2e/pdf/champions-league-3-felder.txt
-          grep -Eq 'VfL Kirchheim I' e2e/pdf/champions-league-3-felder.txt
-          grep -Eq 'VfL Kirchheim II' e2e/pdf/champions-league-3-felder.txt
+          grep -Eq 'VfL Kirchheim 1' e2e/pdf/champions-league-3-felder.txt
+          grep -Eq 'VfL Kirchheim 2' e2e/pdf/champions-league-3-felder.txt
           ! grep -Eq 'FC Nöttingen U15' e2e/pdf/champions-league-3-felder.txt
           ! grep -Eq 'Termin offen|Feld offen' e2e/pdf/champions-league-3-felder.txt
           test "$(pdfinfo e2e/pdf/bambini-turnier.pdf | awk '/^Pages:/ {print $2}')" -eq 1
