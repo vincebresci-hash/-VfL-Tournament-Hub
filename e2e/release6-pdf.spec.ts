@@ -157,8 +157,8 @@ test("legacy club/team repetitions are cleaned consistently and same-club teams 
     "SG Sonnenhof Großaspach",
     "SV Böblingen",
     "SSV Reutlingen",
-    "VfL Kirchheim I",
-    "VfL Kirchheim II",
+    "VfL Kirchheim 1",
+    "VfL Kirchheim 2",
   ]) {
     await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
   }
@@ -166,8 +166,9 @@ test("legacy club/team repetitions are cleaned consistently and same-club teams 
   await expect(page.locator("body")).not.toContainText("SSV Reutlingen U15");
 
   await page.goto("/turniere/cl6-pdf-cl-three");
-  await expect(page.locator("body")).toContainText("VfL Kirchheim I");
-  await expect(page.locator("body")).toContainText("VfL Kirchheim II");
+  // CL Release 6.1 §B: same-club teams are numbered consistently (I/II → 1/2).
+  await expect(page.locator("body")).toContainText("VfL Kirchheim 1");
+  await expect(page.locator("body")).toContainText("VfL Kirchheim 2");
   await expect(page.locator("body")).not.toContainText("FC Nöttingen · FC Nöttingen U15");
 });
 
