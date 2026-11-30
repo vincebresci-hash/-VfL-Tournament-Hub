@@ -1,8 +1,8 @@
 import { TeamNameWithLogo } from "@/components/tournaments/TeamNameWithLogo";
 import {
-  championsLeagueQualificationBand,
   championsLeagueQualificationState,
   championsLeagueQualificationStateLabel,
+  championsLeagueRowQualification,
 } from "@/lib/tournaments/champions-league-public";
 import type { StandingRow } from "@/types/schedule";
 
@@ -123,7 +123,7 @@ export function ChampionsLeagueStandings({
                 </thead>
                 <tbody>
                   {standings.map((row) => {
-                    const qualified = showQualificationMarks && championsLeagueQualificationBand(row.rank, knockoutCutoff) === "knockout";
+                    const qualified = showQualificationMarks && championsLeagueRowQualification({ rank: row.rank, state: qualificationState, knockoutCutoff }) !== "none";
                     const mark = teamMarks[row.applicationId];
                     const boundary = row.rank === knockoutCutoff;
                     return (
@@ -208,7 +208,7 @@ export function ChampionsLeagueStandings({
                 </thead>
                 <tbody>
                   {standings.map((row) => {
-                    const qualified = showQualificationMarks && championsLeagueQualificationBand(row.rank, knockoutCutoff) === "knockout";
+                    const qualified = showQualificationMarks && championsLeagueRowQualification({ rank: row.rank, state: qualificationState, knockoutCutoff }) !== "none";
                     const mark = teamMarks[row.applicationId];
                     const boundary = row.rank === knockoutCutoff;
                     return (

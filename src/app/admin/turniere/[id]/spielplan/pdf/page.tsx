@@ -33,6 +33,10 @@ import {
   type PdfTimelineRow,
 } from "@/lib/schedule/pdf-layout";
 import { computeGroupStandings, formatGoals } from "@/lib/schedule/standings";
+import {
+  championsLeagueQualificationState,
+  championsLeagueRowQualification,
+} from "@/lib/tournaments/champions-league-public";
 import type { TournamentMatchRecord } from "@/types/schedule";
 
 type PdfPageProps = {
@@ -205,8 +209,16 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
       memberIds: string[],
       matches: TournamentMatchRecord[],
       groupIndex: number,
-    ): PdfStandingRow[] =>
-      computeGroupStandings(memberIds, matches).map((row) => {
+    ): PdfStandingRow[] => {
+      const computed = computeGroupStandings(memberIds, matches);
+      // §G: derive the qualification state once and mark rows from the single
+      // shared source, so a 0-game table marks nobody (matching the public
+      // table, admin board and live view) instead of marking the top-N by rank.
+      const state = championsLeagueQualificationState({
+        complete: preliminaryComplete,
+        standings: computed,
+      });
+      return computed.map((row) => {
         if (preliminaryComplete) {
           const seed = isChampionsLeague || stage.groups.length === 1
             ? `Platz ${row.rank}`
@@ -223,9 +235,14 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
         goals: formatGoals(row.goalsFor, row.goalsAgainst),
         goalDiff: row.goalDiff,
         points: row.points,
-        qualified: isChampionsLeague && cutoff != null && row.rank <= cutoff,
+        qualified:
+          isChampionsLeague &&
+          cutoff != null &&
+          championsLeagueRowQualification({ rank: row.rank, state, knockoutCutoff: cutoff }) !==
+            "none",
         };
       });
+    };
     if (isChampionsLeague) {
       const leagueGroup = stage.groups[0];
       if (leagueGroup) {

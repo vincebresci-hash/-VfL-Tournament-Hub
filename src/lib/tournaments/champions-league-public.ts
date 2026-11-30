@@ -175,6 +175,29 @@ export function championsLeagueQualificationState(input: {
   return input.standings.some((row) => row.played > 0) ? "provisional" : "none";
 }
 
+/**
+ * CL Release 6.2 §G — the single authoritative per-row qualification mark used
+ * by EVERY view (public table, admin board, live, PDF). It gates the rank band
+ * on the central qualification state, so a 0-game table ("none") marks nobody,
+ * a running league shows "provisional" spots, and only a finished league shows
+ * binding "qualified" places. No view may mark qualifiers by rank alone.
+ */
+export type ChampionsLeagueRowQualification = "qualified" | "provisional" | "none";
+
+export function championsLeagueRowQualification(input: {
+  rank: number;
+  state: ChampionsLeagueQualificationState;
+  knockoutCutoff: 4 | 8 | 16;
+}): ChampionsLeagueRowQualification {
+  if (input.state === "none") {
+    return "none";
+  }
+  if (championsLeagueQualificationBand(input.rank, input.knockoutCutoff) !== "knockout") {
+    return "none";
+  }
+  return input.state === "final" ? "qualified" : "provisional";
+}
+
 export function championsLeagueQualificationStateLabel(input: {
   state: ChampionsLeagueQualificationState;
   knockoutCutoff: 4 | 8 | 16;

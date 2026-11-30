@@ -7,6 +7,7 @@ import {
   championsLeagueQualificationLabel,
   championsLeagueQualificationState,
   championsLeagueQualificationStateLabel,
+  championsLeagueRowQualification,
   isChampionsLeagueKnockoutQualificationConsistent,
   isChampionsLeaguePhaseComplete,
   standingRowIsConsistent,
@@ -279,4 +280,76 @@ test("CL public components stay read-only and classic presenters remain wired", 
   assert.match(stage, /TournamentGroupCards/);
   assert.match(stage, /TournamentStandingsSection/);
   assert.match(stage, /TournamentScheduleCards/);
+});
+
+// CL Release 6.2 §G — the shared per-row qualification mark.
+test("§G: a 0-game table marks NO team as qualified (Top 8)", () => {
+  // The observed production defect: Top 8, zero games played, yet teams shown
+  // with a qualification mark. The central helper must mark nobody at "none".
+  for (const rank of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+    assert.equal(
+      championsLeagueRowQualification({ rank, state: "none", knockoutCutoff: 8 }),
+      "none",
+      `rank ${rank} must not be marked while no game has been played`,
+    );
+  }
+});
+
+test("§G: a running league marks the band as provisional, never final", () => {
+  assert.equal(
+    championsLeagueRowQualification({ rank: 1, state: "provisional", knockoutCutoff: 8 }),
+    "provisional",
+  );
+  assert.equal(
+    championsLeagueRowQualification({ rank: 8, state: "provisional", knockoutCutoff: 8 }),
+    "provisional",
+  );
+  // Outside the band → none, even while provisional.
+  assert.equal(
+    championsLeagueRowQualification({ rank: 9, state: "provisional", knockoutCutoff: 8 }),
+    "none",
+  );
+});
+
+test("§G: a finished league marks exactly the top-N as qualified", () => {
+  for (const rank of [1, 4, 8]) {
+    assert.equal(
+      championsLeagueRowQualification({ rank, state: "final", knockoutCutoff: 8 }),
+      "qualified",
+    );
+  }
+  assert.equal(
+    championsLeagueRowQualification({ rank: 9, state: "final", knockoutCutoff: 8 }),
+    "none",
+  );
+  // Top 4 and Top 16 cutoffs behave the same way.
+  assert.equal(
+    championsLeagueRowQualification({ rank: 4, state: "final", knockoutCutoff: 4 }),
+    "qualified",
+  );
+  assert.equal(
+    championsLeagueRowQualification({ rank: 5, state: "final", knockoutCutoff: 4 }),
+    "none",
+  );
+  assert.equal(
+    championsLeagueRowQualification({ rank: 16, state: "final", knockoutCutoff: 16 }),
+    "qualified",
+  );
+});
+
+test("§G: the PDF page derives qualified from the shared helper, not from rank alone", () => {
+  const src = read("src/app/admin/turniere/[id]/spielplan/pdf/page.tsx");
+  assert.ok(
+    src.includes("championsLeagueRowQualification("),
+    "the PDF must mark qualifiers via the shared helper",
+  );
+  assert.ok(
+    !/qualified:\s*isChampionsLeague && cutoff != null && row\.rank <= cutoff/.test(src),
+    "the PDF must not mark qualifiers by rank alone",
+  );
+});
+
+test("§G: the public standings table uses the same shared helper", () => {
+  const src = read("src/components/tournaments/ChampionsLeagueStandings.tsx");
+  assert.ok(src.includes("championsLeagueRowQualification("));
 });
