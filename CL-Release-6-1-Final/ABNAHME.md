@@ -46,10 +46,11 @@ Finaler Code-Commit: `85738a8`. Branch lokal = entfernt. PR #138 aktualisiert.
 | E | Platzhalter-Endrunde (Anzeige) | `b94fa52` |
 | E-Persistenz | Endrunde vor Qualifikation speichern + Auto-Einsetzung + **M3** | `b35b1c9` |
 | §5 | Kompakte Vereinsschutz-Zusammenfassung statt Zuordnungs-Panel; „Verein"-Anzeigefehler behoben | `5df9204`, `85738a8` |
+| §6 | Atomare, transaktionssichere Endrundenspeicherung per SECURITY-DEFINER-RPC + **M4** | `5b4b58c` |
 
 ## 4. Migrationen, Rollback, Kompatibilität
 
-Alle drei additiv (keine produktive Anwendung in diesem Zyklus):
+Alle drei vier Migrationen additiv (keine produktive Anwendung in diesem Zyklus):
 
 - **M2** `20261128120000` — `cl_club_name_key(text)` + Neudefinition der Apply-RPC
   (kein `MISSING_CLUB_IDENTITY`; Same-Club aus DB-Daten `club_id` ODER Namensschlüssel
@@ -58,28 +59,38 @@ Alle drei additiv (keine produktive Anwendung in diesem Zyklus):
   cl_club_name_key(text)`.
 - **M3** `20261130120000` — additive, nullable `home_seed`/`away_seed` (+ CHECKs).
   Rollback: `DROP COLUMN home_seed, away_seed`.
-- **Deployment-Reihenfolge (bei Freigabe):** M2 + M3 anwenden, dann App deployen.
+- **M4** `20261201120000` — neue Funktion `apply_champions_league_knockout_plan`
+  (atomare Endrundenspeicherung, SECURITY DEFINER, authenticated-only). Rein additiv,
+  **keine Daten**. Rollback: `DROP FUNCTION apply_champions_league_knockout_plan(
+  uuid, timestamptz, jsonb)` (die App fällt dann auf die Fehlermeldung „RPC nicht
+  vorhanden" zurück und schreibt nichts).
+- **Deployment-Reihenfolge (bei Freigabe):** M2 → M3 → M4 (chronologisch) anwenden,
+  **dann** die App deployen. Die aktuell produktive R6-App nutzt die neuen Spalten/
+  RPCs nicht und ruft dieselbe (relaxte) Liga-RPC-Signatur auf → **vorwärts- und
+  rückwärtskompatibel**; die Migrationen können daher sicher vor dem App-Deploy laufen.
 
 **§8 Migrationstest auf Bestands-DB (R6 → 6.1):**
 `scripts/tests/migration-compat-r6.mjs` baut eine DB auf R6-Stand, legt Bestandsdaten
 an (klassisches Gruppenturnier mit gespeicherter K.-o.-Endrunde, CL-Turnier mit
 Ergebnissen, Bambini, Bewerbungen mit/ohne club_id, externes Team mit Vereinslink),
-snapshotet, wendet M2+M3 an und vergleicht. Nachgewiesen: **keine verlorenen Zeilen,
-kein Modus/Format automatisch geändert, bestehende Endrunde intakt, Seed-Spalten
-additiv (NULL auf allen Bestandszeilen), M2 gelockert** — ohne Datenänderung.
-Läuft lokal und im `cl-postgres`-CI-Job.
+snapshotet, wendet **M2+M3+M4** an und vergleicht. Nachgewiesen: **keine verlorenen
+Zeilen, kein Modus/Format automatisch geändert, bestehende Endrunde intakt,
+Seed-Spalten additiv (NULL auf allen Bestandszeilen), M2 gelockert, M4-RPC vorhanden**
+— ohne Datenänderung. Läuft lokal und im `cl-postgres`-CI-Job.
 
-## 5. Technische Abnahme (finaler Commit, lokal + CI)
+## 5. Technische Abnahme (finaler Commit `5b4b58c`, lokal + CI)
 
 - `tsc` 0 Fehler · `eslint` 0 Fehler (1 vorbestehende unabhängige Warnung) · `build` OK.
-- **16 Node-Suiten grün** (u. a. cl-club-identity 14, cl-team-numbering 11,
+- **Node-Suiten grün** (u. a. cl-club-identity 14, cl-team-numbering 11,
   cl-ko-persistence 10, cl-ko-placeholders 7, cl-public 11, cl-scenarios 14,
   cl-no-dup-pairings 9, draft-pdf, pdf-layout, club-security).
-- **PG17-Vertragstests 58/0** (inkl. 11-Team-P0, name-based/mixed SAME_CLUB, M3-Seeds).
-- **R6→6.1-Migrationstest** PASS.
-- **GitHub Actions (Commit `85738a8`):**
-  - „Champions League Tests" — ✓ Unit/Build, ✓ Disposable-PG17 (Run 46460587376).
-  - „CL Release 6.1 E2E" — ✓ (Run 46460570001).
+- **PG17-Vertragstests 65/0** (inkl. 11-Team-P0, name-based/mixed SAME_CLUB, M3-Seeds,
+  **M4-Atomar-/Sicherheitstests**).
+- **R6→6.1-Migrationstest** (M2+M3+M4) PASS.
+- **GitHub Actions (Commit `5b4b58c`) — alle grün:**
+  - „Champions League Tests" — ✓ Unit/Build, ✓ Disposable-PG17 (Run 46473236401).
+  - „CL Release 6.1 E2E" — ✓ (Browser, Desktop+Mobile).
+  - „CL Release 6 E2E (PDF-Matrix)" — ✓.
 
 ## 6. Verbindlicher Browser-E2E (vollständig migrierte isolierte Umgebung)
 
@@ -129,26 +140,72 @@ bambini-turnier. Seitenzahlen: `pdf/pdf-page-counts.txt`. Desktop- und
 Mobile-Ansichten laufen im selben Workflow. Das abgenommene R6-PDF-Design bleibt
 unverändert.
 
-## 9. Offene Risiken (nicht blockierend)
+## 9. §6 Atomare Endrundenspeicherung (behoben) + Sicherheitstests
 
-- **§6 Replace-Transaktionalität:** `saveChampionsLeagueKnockoutPlanAction` ersetzt
-  einen ergebnislosen Platzhalter-Bracket per delete+insert über RLS (gleiche,
-  bereits akzeptierte Methode wie `generateKnockoutAction`); gespielte Endrunden
-  sind geschützt (Guard). Voll-transaktionale Atomarität gegen gleichzeitige
-  Plan-Saves würde eine SECURITY-DEFINER-RPC erfordern — dokumentiert, nicht blockierend.
+Die Platzhalter-Speicherung läuft jetzt über die SECURITY-DEFINER-RPC
+`apply_champions_league_knockout_plan` (M4): RBAC (tournaments.manage UND
+schedule.manage), `FOR UPDATE`-Lock + optimistische Nebenläufigkeit
+(`p_expected_updated_at`), und DELETE+INSERT+Verknüpfungen in **einer Transaktion**.
+`saveChampionsLeagueKnockoutPlanAction` ruft nur noch diese RPC auf.
+
+**PG17-Sicherheitstests (§2), alle grün:**
+- Erfolgreiche Speicherung — Seeds, Anstoßzeiten, Felder, Sieger-Verknüpfung persistiert.
+- Wiederholte Speicherung — idempotent, keine doppelte Endrunde.
+- Zwei parallele Speicheranfragen — über Lock serialisiert; die veraltete Version wird
+  mit `STALE_CONFIGURATION` abgewiesen (= zweiter paralleler Saver).
+- Erzwungener Fehler nach Transaktionsbeginn — **vollständiger Rollback; die bestehende
+  Endrunde bleibt erhalten** (kein Teil-/Doppelschreiben, verbindungsabbruchsicher).
+- Schutz bereits gespielter Begegnungen — `KNOCKOUT_RESULTS_EXIST`, nichts ersetzt.
+- Unberechtigter direkter RPC-Aufruf — `FORBIDDEN`.
+- Erhalt von Anstoßzeiten/Feldern/Verknüpfungen; Ligaphase unberührt.
+
+**Automatische Qualifikation + Weiterführung:** `fillKnockoutSeeds` (idempotent, nur
+leere Seed-Slots, nie gespielte Spiele) im Ligaergebnis-Pfad; Sieger/Verlierer-
+Weiterführung bis Finale und Spiel um Platz 3 über die bestehende Propagation
+(`persistPropagatedMatches`). Zeiten/Felder/IDs bleiben beim Einsetzen erhalten.
+
+## 10. Offene Risiken (nicht blockierend)
+
 - **M2 Restrisiko:** exotische, nur über manipulierte Direktaufrufe erreichbare
   mehrstufige Vereins-„Brücke" mit unterschiedlichen Namen — DB-Backstop prüft
   paarweise, nicht transitiv; der ehrliche App-Pfad (Union-Find) ist nicht betroffen.
 
-## 10. Bewertung
+## 11. Produktions-Preflight (read-only)
 
-**PASS.** Funktionaler Umfang A–E inkl. Endrunden-Persistenz, §2-P0-Fix (als reiner
-Migrationsstand nachgewiesen und im Browser gegen eine vollständig migrierte DB
-erfolgreich übernommen), §5-UI, §8-Migrationssicherheit und §9-PDF-/Browser-Matrix —
-alle verifiziert durch TypeScript/Lint/Build, 16 Node-Suiten, PG17-Vertragstests
-(58/0), R6→6.1-Migrationstest und **drei grüne GitHub-Actions-Läufe** (Unit/PG17,
-11-Team-Browser-E2E Desktop+Mobile, volle PDF-Matrix) auf Commit-Stand `e293a88`.
+- **PR #138** HEAD `5b4b58c`, Basis `main` — **MERGEABLE** (Status UNSTABLE bis zum
+  Abschluss aller nicht-erforderlichen Checks; kein Konflikt). Kein Merge ausgeführt.
+- **CI auf `5b4b58c`:** alle vier Workflows grün (Unit/PG17 65/0, 6.1-E2E,
+  PDF-Matrix, Inbox-SQL).
+- **Migrationsstand produktiv:** Aus dieser Umgebung **nicht direkt abfragbar** (keine
+  produktiven Zugangsdaten; kein Zugriff gewünscht/erlaubt). Indizkette: die
+  Preview/Prod zeigt den `MISSING_CLUB_IDENTITY`-Fehler → **M2/M3/M4 sind dort noch
+  nicht angewandt** (Prod liegt auf ~R6-Stand bis `20261126120000`). Rollback-Ziel-App:
+  `main` = `420a1e7`.
+- **Empfohlene Deployment-Reihenfolge:** 1) Datensicherung der Produktions-Supabase
+  prüfen/erstellen; 2) M2 (`20261128120000`), M3 (`20261130120000`), M4
+  (`20261201120000`) in dieser Reihenfolge anwenden; 3) App (PR #138) deployen.
+- **Rollback-Strategie:** App-Rollback via Vercel auf den vorherigen Build (R6).
+  DB-Rollback via dokumentierte Umkehrungen (M4: `DROP FUNCTION
+  apply_champions_league_knockout_plan`; M3: `DROP COLUMN home_seed, away_seed`; M2:
+  alte RPC-Definition aus `20261125190218` + `DROP FUNCTION cl_club_name_key`).
+  **Wichtig:** Ein Vercel-Rollback macht **weder Migrationen noch zwischenzeitliche
+  Datenänderungen rückgängig** — daher vor dem DB-Rollback prüfen, ob nach dem Deploy
+  bereits neue CL-Endrunden/Seed-Daten geschrieben wurden.
+- **Auswirkung auf Bestandsturniere:** keine (additive Migrationen; §8-Test weist
+  Datenerhalt nach). Die R6-App ist mit M2/M3/M4 kompatibel (nutzt neue Spalten/RPCs
+  nicht), daher ist „Migrationen zuerst" sicher.
+
+## 12. Bewertung
+
+**PASS — Sicherheitsabschluss erreicht.** Funktionaler Umfang A–E inkl.
+Endrunden-Persistenz, §2-P0-Fix (als reiner Migrationsstand nachgewiesen und im
+Browser gegen eine vollständig migrierte DB erfolgreich übernommen), §5-UI,
+**§6 atomare/transaktionssichere Endrundenspeicherung (M4)**, §8-Migrationssicherheit
+(M2+M3+M4) und §9-PDF-/Browser-Matrix — alle verifiziert durch TypeScript/Lint/Build,
+Node-Suiten, PG17-Vertragstests (**65/0**, inkl. M4-Atomar-/Sicherheitstests),
+R6→6.1-Migrationstest und **drei grüne GitHub-Actions-Läufe** (Unit/PG17,
+11-Team-Browser-E2E Desktop+Mobile, volle PDF-Matrix) auf Commit-Stand `5b4b58c`.
 
 Kein Merge/Deploy/produktive Migration ohne deine ausdrückliche Produktionsfreigabe.
-Vor dem Produktions-Deploy: M2 (`20261128120000`) und M3 (`20261130120000`) anwenden,
-dann die App deployen.
+Vor dem Produktions-Deploy: M2 (`20261128120000`) → M3 (`20261130120000`) →
+M4 (`20261201120000`) anwenden, dann die App deployen.
