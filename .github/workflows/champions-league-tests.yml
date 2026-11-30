@@ -175,3 +175,8 @@ jobs:
         env:
           DISPOSABLE_PG17_BIN: ${{ steps.pg.outputs.root }}
         run: npm run test:competition-postgres
+
+      - name: Release 6 → 6.1 migration data-safety test
+        env:
+          DISPOSABLE_PG17_BIN: ${{ steps.pg.outputs.root }}
+        run: npm run test:migration-compat-r6
