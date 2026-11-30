@@ -127,9 +127,64 @@ async function ensureScenario({ slug, assigned }) {
   }
 }
 
+// CL Release 6.1 §3: the exact 11-team acceptance roster. Only two teams carry a
+// stored club_id (VfL Kirchheim 1 and SG Sonnenhof Großaspach); nine are
+// recognised by name alone. VfL Kirchheim 1 + VfL Kirchheim 2 are one club.
+const kirchheimClubId = await ensureClub("VfL Kirchheim");
+const aspachClubId = await ensureClub("SG Sonnenhof Großaspach");
+const ELEVEN_ROSTER = [
+  { team: "SGM Neckartenzlingen/Grafenberg", clubId: null },
+  { team: "SG Sonnenhof Großaspach", clubId: aspachClubId },
+  { team: "TSG Ehingen", clubId: null },
+  { team: "TV Altenstadt B2", clubId: null },
+  { team: "FC Esslingen", clubId: null },
+  { team: "VfL Kirchheim 2", clubId: null },
+  { team: "TSV Ötlingen", clubId: null },
+  { team: "TSV Jesingen", clubId: null },
+  { team: "SC Altbach", clubId: null },
+  { team: "FV 09 Nürtingen", clubId: null },
+  { team: "VfL Kirchheim 1", clubId: kirchheimClubId },
+];
+
+async function ensureElevenTeamScenario(slug) {
+  const tournamentId = await ensureTournament(
+    slug,
+    `CL6.1 11-Team-Abnahme (${slug.endsWith("mobile") ? "Mobile" : "Desktop"})`,
+  );
+  const existingApplications = await db
+    .from("applications")
+    .select("id")
+    .eq("tournament_id", tournamentId)
+    .eq("status", "accepted");
+  if (existingApplications.error) fail(`application lookup failed (${slug}): ${existingApplications.error.message}`);
+  if ((existingApplications.data?.length ?? 0) < ELEVEN_ROSTER.length) {
+    const rows = ELEVEN_ROSTER.map((entry, index) => ({
+      tournament_id: tournamentId,
+      status: "accepted",
+      contact_email: `${slug}-team-${index + 1}@example.test`,
+      contact_first_name: entry.team,
+      team_name: entry.team,
+      club_name: entry.clubId ? entry.team : null,
+      club_id: entry.clubId,
+    }));
+    const inserted = await db.from("applications").insert(rows).select("id");
+    if (inserted.error) fail(`application insert failed (${slug}): ${inserted.error.message}`);
+  }
+  const existingFields = await db.from("tournament_fields").select("id").eq("tournament_id", tournamentId);
+  if (existingFields.error) fail(`field lookup failed (${slug}): ${existingFields.error.message}`);
+  if ((existingFields.data?.length ?? 0) < 1) {
+    const inserted = await db
+      .from("tournament_fields")
+      .insert({ tournament_id: tournamentId, name: "Platz 1", sort_order: 0 })
+      .select("id");
+    if (inserted.error) fail(`field insert failed (${slug}): ${inserted.error.message}`);
+  }
+}
+
 for (const viewport of ["desktop", "mobile"]) {
   await ensureScenario({ slug: `${slugPrefix}-${viewport}`, assigned: true });
   await ensureScenario({ slug: `${slugPrefix}-missing-${viewport}`, assigned: false });
+  await ensureElevenTeamScenario(`${slugPrefix}-eleven-${viewport}`);
 }
 
 console.log("ci-seed ok: synthetic admin, 2 synthetic clubs, 4 isolated ten-team tournaments, 3 fields each");

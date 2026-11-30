@@ -16,6 +16,10 @@ function scenarioSlug(info: TestInfo, missing = false) {
   return `${SLUG_PREFIX}${missing ? "-missing" : ""}-${viewportKey(info)}`;
 }
 
+function elevenSlug(info: TestInfo) {
+  return `${SLUG_PREFIX}-eleven-${viewportKey(info)}`;
+}
+
 async function shot(page: Page, info: TestInfo, name: string) {
   mkdirSync("e2e/screenshots", { recursive: true });
   await page.screenshot({
@@ -120,29 +124,66 @@ test("Spielzeit, Wechselzeit und Mindestruhezeit bleiben nach Speicherung und Re
   await shot(page, info, "parameters-saved-reload");
 });
 
-test("Same-Club blockiert fehlende Identitäten; akzeptierte Teams sind direkt im Spielplan zuordenbar", async ({ page }, info) => {
-  await openSchedule(page, scenarioSlug(info, true));
+test("§2/§A/§B/§C/§E: 11 Teams, 2 club_ids — Erkennung, Nummerierung, 22/22-Übernahme, Endrunde", async ({ page }, info) => {
+  await openSchedule(page, elevenSlug(info));
   await page.getByLabel("Wettbewerbsmodus").selectOption("champions-league");
+  await page.getByLabel("Spiele pro Team").fill("4");
+  await page.getByLabel("K.-o.-Qualifikation").selectOption("8");
   await page.getByRole("checkbox", { name: /Mannschaften desselben Vereins/ }).check();
 
-  await expect(page.getByRole("alert").filter({ hasText: /10 Teams haben keine eindeutige/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Vorschau erstellen" })).toBeDisabled();
-  await expect(page.getByRole("link", { name: /Vereinszuordnung in der Teilnehmerverwaltung/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Vereinszuordnung", exact: true })).toBeVisible();
+  // §A/§5: automatic recognition, compact summary, NO manual assignment block.
+  await expect(page.getByText("Vereinsschutz aktiv")).toBeVisible();
+  await expect(page.getByText(/11 Mannschaften · 10 erkannte Vereine · 1 Mehrfachmeldung/)).toBeVisible();
+  await expect(page.getByText("Keine manuelle Vereinszuordnung erforderlich.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vereinszuordnung", exact: true })).toHaveCount(0);
+  await expect(page.getByText(/keine eindeutige Vereinszuordnung/)).toHaveCount(0);
+  // §B numbering of the one multi-entry club.
+  await expect(page.getByText("VfL Kirchheim 1", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("VfL Kirchheim 2", { exact: false }).first()).toBeVisible();
 
-  const newClubName = `R6 E2E Club ${viewportKey(info)}`;
-  await page.getByLabel("Neuer Vereinsname").fill(newClubName);
-  await page.getByLabel("Stadt (optional)").fill("Kirchheim Test");
-  await page.getByRole("button", { name: "Verein anlegen", exact: true }).click();
-  await expect(page.getByText(new RegExp(`${newClubName}.*angelegt`))).toBeVisible();
+  // §2 P0: the preview is NOT blocked and produces 22 league games.
+  const previewBtn = page.getByRole("button", { name: /Vorschau erstellen|Vorschau aktualisieren/ });
+  await expect(previewBtn).toBeEnabled();
+  await previewBtn.click();
+  await expect(page.getByText(/22\s*\/\s*22 Ligabegegnungen/).first()).toBeVisible({ timeout: 20_000 });
+  const rows = previewRows(page);
+  await expect(rows).toHaveCount(22);
 
-  const selectors = page.getByLabel(/^Verein für /);
-  await expect(selectors).toHaveCount(10);
-  await selectors.first().selectOption({ label: "Blue Test Club" });
-  await page.getByRole("button", { name: "Zuordnen", exact: true }).first().click();
-  await expect(selectors).toHaveCount(9);
-  await expect(page.getByRole("button", { name: "Vorschau erstellen" })).toBeDisabled();
-  await shot(page, info, "same-club-missing-identity-block");
+  // No VfL Kirchheim 1 vs VfL Kirchheim 2 pairing anywhere in the league.
+  const timingRows = await readTimingRows(rows);
+  for (const row of timingRows) {
+    const bothKirchheim =
+      (row.home.includes("Kirchheim 1") && row.away.includes("Kirchheim 2")) ||
+      (row.home.includes("Kirchheim 2") && row.away.includes("Kirchheim 1"));
+    expect(bothKirchheim, `${row.home} vs ${row.away} must not pair the two Kirchheim teams`).toBeFalsy();
+  }
+  await shot(page, info, "eleven-preview-22");
+
+  // §2 P0: apply succeeds against the fully-migrated DB (no MISSING_CLUB_IDENTITY).
+  await page.getByRole("button", { name: "Spielplan übernehmen", exact: true }).click();
+  const replace = page.getByRole("button", { name: "Spielplan ersetzen", exact: true });
+  if (await replace.isVisible().catch(() => false)) await replace.click();
+  await expect(page.getByText("Der Spielplan wurde erfolgreich übernommen.")).toBeVisible({ timeout: 20_000 });
+  await shot(page, info, "eleven-apply-success");
+
+  // Reload → saved Champions League schedule with 22 games.
+  await page.reload();
+  await expect(page.getByLabel("Wettbewerbsmodus")).toHaveValue("champions-league");
+  await expect(page.getByRole("button", { name: "Spiel speichern", exact: true })).toHaveCount(22);
+
+  // §C + §E: knockout page shows a single league table (no "Gruppe A") and the
+  // full final round can be planned and saved before any league game is played.
+  await page.goto(`/admin/turniere/${elevenSlug(info)}/ko-runde`);
+  await expect(page.getByRole("heading", { name: "Gruppe A", exact: true })).toHaveCount(0);
+  const planBtn = page.getByRole("button", { name: /Endrunde vorab planen/ });
+  await expect(planBtn).toBeVisible();
+  await planBtn.click();
+  await expect(page.getByText(/Endrundenspiele mit Platzhaltern geplant/)).toBeVisible({ timeout: 20_000 });
+  await shot(page, info, "eleven-endrunde-planned");
+
+  // Reload → the persisted placeholder bracket survives (delete button proves it exists).
+  await page.reload();
+  await expect(page.getByRole("button", { name: /KO-System löschen/ })).toBeVisible({ timeout: 15_000 });
 });
 
 test("10 Teams × 4 Spiele: 20/20, Reihenfolge, Anstoß und Feld werden vollständig übernommen", async ({ page }, info) => {
