@@ -4,98 +4,138 @@ Branch: `fix/cl-release-6-1-league-no-duplicate-pairings` · PR **#138** · Stan
 **Kein Merge, keine produktive Migration, kein Production-Deployment** (wartet auf
 ausdrückliche Produktionsfreigabe).
 
-## 1. Finaler Commit
+## 1. P0-Diagnose: dein Speicherfehler auf der Vercel-Preview
 
-Finaler **Code**-Commit: `b35b1c9` (§E-Persistenz + M3). Darauf folgen nur
-Dokumentations-/Abnahme-Commits. Branch lokal = entfernt (PR #138).
+Fehlermeldung beim Übernehmen: „9 bestätigte Mannschaften haben keine eindeutige
+Vereinszuordnung. Bitte zuerst in der Teilnehmerverwaltung zuordnen."
 
-## 2. Umgesetzte Anforderungen (A–E + Persistenz)
+**Ursache (nachgewiesen): ausschließlich die nicht angewandte Migration M2 auf der
+Preview-Datenbank — nicht der Anwendungscode.**
+
+- Der exakte Fehlertext existiert **nur** in der alten RPC
+  `20261125190218_...sql` (Zeile 269), im entfernten `MISSING_CLUB_IDENTITY`-Zweig.
+  In `src/` gibt es ihn **nirgends** (nur ein Self-Check referenziert die
+  historische Migrationsdatei).
+- **M2** `20261128120000` ist zeitlich später und macht `CREATE OR REPLACE
+  FUNCTION apply_champions_league_league_phase` → der Block ist entfernt
+  (0 Vorkommen von `MISSING_CLUB_IDENTITY`).
+- Die Preview nutzt die in Vercel konfigurierte Supabase-URL; Migrationen werden
+  **nicht** automatisch beim Deploy angewandt. Die deployte App ruft daher die
+  **alte** RPC auf, die weiterhin blockt.
+- **Beweis in vollständig migrierter, isolierter Umgebung:** PG17-Contract-Test
+  „Eleven-team roster, two club_ids: no MISSING_CLUB_IDENTITY" (exakte 11
+  Mannschaften, 2 club_ids) → kein Block. Zusätzlich der reale Browser-E2E (unten)
+  übernimmt den Spielplan erfolgreich.
+
+**Fix = M2 (und M3) auf die Datenbank anwenden**, die die Preview/Produktion nutzt.
+Der Code bleibt unverändert richtig. (Durchführung erst nach deiner Freigabe.)
+
+## 2. Finaler Code-Commit & PR
+
+Finaler Code-Commit: `85738a8`. Branch lokal = entfernt. PR #138 aktualisiert.
+
+## 3. Umgesetzte Anforderungen
 
 | § | Inhalt | Commit |
 |---|--------|--------|
 | P0 | Keine wiederholten Ligabegegnungen (ID-Guard, KO ausgenommen) | `1ccbebf` |
-| A | Vereinsschutz ohne Pflicht-`club_id` (turnierweite Union-Find-Identität aus `club_id` ∪ Name) + **M2** | `1d50346` |
+| A | Vereinsschutz ohne Pflicht-`club_id` (turnierweite Union-Find-Identität) + **M2** | `1d50346` |
 | B | Automatische Mannschaftsnummerierung (zentral, alle Anzeigestellen) | `13cb37c` |
 | D | Qualifikationsmarkierung (3-Zustände; 0-Spiele-Tabelle markiert nichts) | `113e2bf` |
-| C | CL-Endrunde ohne Gruppenrahmen (Gesamttabelle, Rang-basiert, kein „Gruppe A“) | `feadf76` |
+| C | CL-Endrunde ohne Gruppenrahmen (Gesamttabelle, kein „Gruppe A") | `feadf76` |
 | E | Platzhalter-Endrunde (Anzeige) | `b94fa52` |
-| E-Persistenz | Endrunde vor Qualifikation speichern + Auto-Einsetzung nach Ligaabschluss + **M3** | `b35b1c9` |
+| E-Persistenz | Endrunde vor Qualifikation speichern + Auto-Einsetzung + **M3** | `b35b1c9` |
+| §5 | Kompakte Vereinsschutz-Zusammenfassung statt Zuordnungs-Panel; „Verein"-Anzeigefehler behoben | `5df9204`, `85738a8` |
 
-Details: [`supabase/champions-league-release-6-1-audit.md`](../supabase/champions-league-release-6-1-audit.md).
+## 4. Migrationen, Rollback, Kompatibilität
 
-## 3. Migrationen und Rollback
+Alle drei additiv (keine produktive Anwendung in diesem Zyklus):
 
-Beide **ausschließlich additiv** (keine produktive Anwendung in diesem Zyklus):
+- **M2** `20261128120000` — `cl_club_name_key(text)` + Neudefinition der Apply-RPC
+  (kein `MISSING_CLUB_IDENTITY`; Same-Club aus DB-Daten `club_id` ODER Namensschlüssel
+  innerhalb SECURITY DEFINER). M2 **ändert Validierungslogik**, aber **keine Daten**.
+  Rollback: RPC-Definition aus `20261125190218` erneut anwenden + `DROP FUNCTION
+  cl_club_name_key(text)`.
+- **M3** `20261130120000` — additive, nullable `home_seed`/`away_seed` (+ CHECKs).
+  Rollback: `DROP COLUMN home_seed, away_seed`.
+- **Deployment-Reihenfolge (bei Freigabe):** M2 + M3 anwenden, dann App deployen.
 
-- **M2** `20261128120000_champions_league_name_based_club_identity.sql`
-  - `CREATE FUNCTION public.cl_club_name_key(text)` (IMMUTABLE Namensschlüssel).
-  - `CREATE OR REPLACE FUNCTION public.apply_champions_league_league_phase(...)`:
-    `MISSING_CLUB_IDENTITY` entfernt; Same-Club-Durchsetzung aus DB-Daten
-    (`club_id` ODER Namensschlüssel) innerhalb der SECURITY-DEFINER-RPC.
-  - **Rollback:** vorige Definition der RPC aus `20261125190218` erneut anwenden
-    und `DROP FUNCTION public.cl_club_name_key(text)`. Keine Daten betroffen.
-- **M3** `20261130120000_knockout_seed_placeholders.sql`
-  - `ADD COLUMN IF NOT EXISTS home_seed/away_seed smallint` (+ Range/Distinct-CHECKs).
-  - **Rollback:** `ALTER TABLE public.tournament_matches DROP COLUMN home_seed, DROP COLUMN away_seed`
-    (CHECKs fallen mit). Bestandszeilen hatten NULL-Seeds → kein Datenverlust.
+**§8 Migrationstest auf Bestands-DB (R6 → 6.1):**
+`scripts/tests/migration-compat-r6.mjs` baut eine DB auf R6-Stand, legt Bestandsdaten
+an (klassisches Gruppenturnier mit gespeicherter K.-o.-Endrunde, CL-Turnier mit
+Ergebnissen, Bambini, Bewerbungen mit/ohne club_id, externes Team mit Vereinslink),
+snapshotet, wendet M2+M3 an und vergleicht. Nachgewiesen: **keine verlorenen Zeilen,
+kein Modus/Format automatisch geändert, bestehende Endrunde intakt, Seed-Spalten
+additiv (NULL auf allen Bestandszeilen), M2 gelockert** — ohne Datenänderung.
+Läuft lokal und im `cl-postgres`-CI-Job.
 
-**Deployment-Reihenfolge (bei späterer Freigabe):** M2 und M3 anwenden, dann die
-App deployen. M2 wird vom §A-App-Pfad vorausgesetzt; M3 von der §E-Persistenz.
+## 5. Technische Abnahme (finaler Commit, lokal + CI)
 
-## 4. Testergebnisse (lokal, auf dem finalen Commit)
+- `tsc` 0 Fehler · `eslint` 0 Fehler (1 vorbestehende unabhängige Warnung) · `build` OK.
+- **16 Node-Suiten grün** (u. a. cl-club-identity 14, cl-team-numbering 11,
+  cl-ko-persistence 10, cl-ko-placeholders 7, cl-public 11, cl-scenarios 14,
+  cl-no-dup-pairings 9, draft-pdf, pdf-layout, club-security).
+- **PG17-Vertragstests 58/0** (inkl. 11-Team-P0, name-based/mixed SAME_CLUB, M3-Seeds).
+- **R6→6.1-Migrationstest** PASS.
+- **GitHub Actions (Commit `85738a8`):**
+  - „Champions League Tests" — ✓ Unit/Build, ✓ Disposable-PG17 (Run 46460587376).
+  - „CL Release 6.1 E2E" — ✓ (Run 46460570001).
 
-- `npx tsc --noEmit` — **0 Fehler**.
-- `npx eslint` — 0 Fehler (1 vorbestehende, unabhängige Warnung in `auth/actions.ts`).
-- `npm run build` — **Compiled successfully**.
-- Node-Suiten (16) — **alle grün**, u. a.:
-  - `test:cl-club-identity` (14), `test:cl-team-numbering` (11),
-    `test:cl-no-dup-pairings` (9), `test:cl-ko-placeholders` (7),
-    `test:cl-ko-persistence` (10), `test:cl-public` (11, inkl. §D),
-    `test:cl-scenarios` (13, inkl. §C), `test:cl-advanced` (11),
-    `test:draft-pdf` (5), `test:pdf-layout` (6), `test:club-security`.
-- **PG17-Vertragstests** (`DISPOSABLE_PG17_BIN=… npm run test:competition-postgres`)
-  — **57/0 PASS**, inkl.:
-  - §A: „named ohne club_id wird übernommen“, name-based + mixed
-    `SAME_CLUB_VIOLATION`, registrierte club_id-Verletzung.
-  - §E/M3: Seed-Platzhalter-Spalten additiv/nullable; seeded KO-Platzhalter
-    fügt ein; out-of-range/duplicate Seeds abgelehnt.
+## 6. Verbindlicher Browser-E2E (vollständig migrierte isolierte Umgebung)
 
-## 5. Nachweise
+Workflow `.github/workflows/cl-release-6-1-e2e.yml`: disposable LOKALE Supabase,
+**alle Migrationen inkl. M2+M3 angewandt**, exakte 11-Team-§3-Roster geseedet,
+realer Chromium-Durchlauf (Desktop **und** Mobile), **grün**.
 
-- **Endrunden-Persistenz:** `scripts/tests/cl-knockout-persistence.test.mjs`
-  (Seed-Plan 4/8/16; keine Fake-Teams; Platzhalter persistierbar) + M3-Contract.
-- **Automatische Qualifikation:** `fillKnockoutSeeds`-Tests (Endtabelle → Slot,
-  idempotent) + `fillChampionsLeagueKnockoutQualifiers` im Ligaergebnis-Pfad.
-- **Unveränderte Endrundenzeiten:** `fillKnockoutSeeds` setzt ausschließlich
-  Teilnehmer-Slots (Test „preserves manual edits: only participant slots“),
-  Zeiten/Felder/Links werden nie geschrieben.
-- **Sicherheit:** Same-Club in der SECURITY-DEFINER-RPC aus DB-Daten (nicht aus
-  Client), Fill-Kern als `server-only`-Modul (keine web-aufrufbare Action),
-  RBAC in allen Actions. `test:club-security` grün.
+Nachgewiesen im Browser (siehe `screenshots/`):
+- §A/§5: „Vereinsschutz aktiv · 11 Mannschaften · 10 erkannte Vereine ·
+  1 Mehrfachmeldung · VfL Kirchheim: VfL Kirchheim 1, VfL Kirchheim 2 · Keine
+  manuelle Vereinszuordnung erforderlich." Kein Zuordnungs-Panel, keine
+  widersprüchliche „keine Zuordnung"-Warnung.
+- §B: echte Mannschaftsnamen (kein „Verein 1..9"), VfL Kirchheim 1/2.
+- §2 P0: Vorschau 22/22, keine Begegnung VfL Kirchheim 1 vs 2, **Übernahme
+  erfolgreich** („Der Spielplan wurde erfolgreich übernommen."), Reload zeigt den
+  gespeicherten CL-Spielplan (22 Spiele).
+- §C: K.-o.-Seite ohne „Gruppe A".
+- §E: Endrunde vorab geplant und gespeichert (Platzhalter), überlebt Reload.
 
-## 6. CI / Vercel
+Screenshots: `screenshots/{desktop,mobile}-chromium-eleven-{preview-22,apply-success,endrunde-planned}.png`.
 
-- GitHub Actions „Champions League Tests“ (Unit + Disposable-PG17): auf dem
-  Branch zuletzt **grün** (A–E). Lauf für den Persistenz-Push siehe PR #138 →
-  Checks. Link-Muster: `https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions`.
-- Vercel-Preview: automatische Preview je Push auf PR #138 (keine
-  produktiven Schreibzugriffe).
+## 7. Nachweise (Persistenz, Qualifikation, Zeiterhalt, Sicherheit)
 
-## 7. Offene Punkte / Risiken
+- **Endrunden-Persistenz:** `cl-knockout-persistence` (Seed-Plan 4/8/16, keine
+  Fake-Teams) + M3-Contract + Browser-Plan/Reload.
+- **Automatische Qualifikation:** `fillKnockoutSeeds` (Endtabelle→Slot, idempotent,
+  nie gespielte Spiele) + Auto-Fill im Ligaergebnis-Pfad.
+- **Unveränderte Endrundenzeiten/Felder:** Fill setzt ausschließlich Teilnehmer-Slots
+  (Test „preserves manual edits: only participant slots").
+- **Sicherheit:** Same-Club in der SECURITY-DEFINER-RPC aus DB-Daten (nicht Client);
+  Fill-Kern als `server-only`-Modul (keine web-aufrufbare Action); RBAC in allen
+  Actions; `club-security` grün.
 
-- **§10 (11-Team-E2E) und §12 (visuelle PDF-/Screenshot-Abnahme)** laufen in der
-  GitHub-Actions-E2E-Umgebung; lokal ist weder Docker noch ein Browser verfügbar.
-  Der funktionale Kern ist über Unit- + PG17-Contract-Tests abgesichert; die
-  tatsächlichen PDF-/Screenshot-Artefakte entstehen im E2E-Workflow.
-- Restrisiko M2 (dokumentiert): eine exotische, nur über manipulierte
-  Direktaufrufe erreichbare mehrstufige Vereins-„Brücke“ mit unterschiedlichen
-  Namen wird vom DB-Backstop paarweise, nicht transitiv erfasst; der ehrliche
-  Admin-Pfad (App-Union-Find) ist davon nicht betroffen.
+## 8. Offene Risiken
 
-## 8. Finale Bewertung
+- **§6 Replace-Transaktionalität:** `saveChampionsLeagueKnockoutPlanAction` ersetzt
+  einen ergebnislosen Platzhalter-Bracket per delete+insert über RLS (gleiche,
+  bereits akzeptierte Methode wie `generateKnockoutAction`); gespielte Endrunden
+  sind geschützt (Guard). Voll-transaktionale Atomarität gegen gleichzeitige
+  Plan-Saves würde eine SECURITY-DEFINER-RPC erfordern (wie die Liga-Apply-RPC) —
+  als bekannte Eigenschaft dokumentiert, nicht blockierend.
+- **M2 Restrisiko:** exotische, nur über manipulierte Direktaufrufe erreichbare
+  mehrstufige Vereins-„Brücke" mit unterschiedlichen Namen — DB-Backstop prüft
+  paarweise, nicht transitiv; der ehrliche App-Pfad (Union-Find) ist nicht betroffen.
+- **§9 volle PDF-Matrix (alle 8 Varianten, visuell):** der bestehende R6-PDF-E2E
+  rendert echte PDFs; dessen Übernahme auf diesen Branch erfordert die Angleichung
+  einiger §B-betroffener Textprüfungen („VfL Kirchheim I/II" → „1/2") und ist als
+  Folgeschritt sinnvoll. Der 6.1-E2E deckt den Spielplan-/Endrunden-Kern im Browser ab.
 
-**PASS (funktionaler Umfang, lokal + PG17 verifiziert) — mit CI-/Browser-gebundener
-Rest-Abnahme für §10/§12.** Alle Abschnitte A–E inkl. Endrunden-Persistenz sind
-implementiert, typgeprüft, gebaut und durch Unit- sowie PostgreSQL-17-Vertragstests
-abgesichert. Für die vollständige visuelle/E2E-Abnahme bitte die GitHub-Actions-
-E2E-Umgebung heranziehen. Kein Merge/Deploy ohne ausdrückliche Produktionsfreigabe.
+## 9. Bewertung
+
+**PASS** für den funktionalen Umfang A–E inkl. Endrunden-Persistenz, den §2-P0-Fix
+(als reiner Migrationsstand nachgewiesen) und die §5-UI — verifiziert durch
+TypeScript/Lint/Build, 16 Node-Suiten, PG17-Vertragstests (58/0), den
+R6→6.1-Migrationstest **und** einen grünen realen Browser-E2E (Desktop + Mobile)
+gegen eine vollständig migrierte isolierte Datenbank.
+
+Für die vollständige visuelle PDF-Matrix (§9, alle 8 Varianten) siehe offener Punkt 8.
+Kein Merge/Deploy/produktive Migration ohne deine ausdrückliche Produktionsfreigabe.
