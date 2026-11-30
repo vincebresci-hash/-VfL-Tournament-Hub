@@ -105,8 +105,10 @@ test("§E wiring: the knockout actions persist placeholders and fill qualifiers"
   const actions = readSrc("src/lib/db/knockout-actions.ts");
   assert.ok(actions.includes("export async function saveChampionsLeagueKnockoutPlanAction"));
   assert.ok(actions.includes("export async function fillChampionsLeagueKnockoutQualifiersAction"));
-  assert.ok(actions.includes("home_seed: row.homeSeed"), "first-round slots persist their seed");
   assert.ok(actions.includes("buildChampionsLeagueKnockoutSeedPlan("));
+  // §6: persistence goes through the atomic SECURITY DEFINER RPC (M4), not RLS delete+insert.
+  assert.ok(actions.includes('rpc("apply_champions_league_knockout_plan"'), "plan save uses the atomic RPC");
+  assert.ok(actions.includes("homeSeed: row.homeSeed"), "first-round slots carry their seed into the RPC payload");
 });
 
 test("§E wiring: a placeholder-only bracket does not lock league result entry, and results auto-fill", () => {

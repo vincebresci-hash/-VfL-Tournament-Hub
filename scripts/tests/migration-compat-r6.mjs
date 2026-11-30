@@ -27,6 +27,7 @@ const migrationsDir = path.join(repoRoot, "supabase", "migrations");
 const R6_TERMINAL = "20261126120000_champions_league_relax_resultless_legacy_conversion.sql";
 const M2 = "20261128120000_champions_league_name_based_club_identity.sql";
 const M3 = "20261130120000_knockout_seed_placeholders.sql";
+const M4 = "20261201120000_champions_league_knockout_plan_rpc.sql";
 
 const SEED_SQL = `
 DO $$
@@ -141,6 +142,7 @@ try {
     // Apply the Release 6.1 migrations on top of the existing data.
     await client.query(readFileSync(path.join(migrationsDir, M2), "utf8"));
     await client.query(readFileSync(path.join(migrationsDir, M3), "utf8"));
+    await client.query(readFileSync(path.join(migrationsDir, M4), "utf8"));
 
     const after = await snapshot(client);
 
@@ -163,6 +165,10 @@ try {
     assert.ok(fnDef.rows[0].def.includes("cl_club_name_key"), "M2 enforces same-club via the name key");
     const helper = await client.query(`SELECT to_regprocedure('public.cl_club_name_key(text)') AS fn;`);
     assert.ok(helper.rows[0].fn, "cl_club_name_key exists");
+
+    // 3b) M4 added the atomic knockout-plan RPC (authenticated-only).
+    const koFn = await client.query(`SELECT to_regprocedure('public.apply_champions_league_knockout_plan(uuid,timestamptz,jsonb)') AS fn;`);
+    assert.ok(koFn.rows[0].fn, "apply_champions_league_knockout_plan exists after M4");
 
     // 4) No tournament's competition mode or play format changed.
     assert.deepEqual(after.formats, before.formats, "no tournament mode auto-converted");

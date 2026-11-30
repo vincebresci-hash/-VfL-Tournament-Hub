@@ -1266,3 +1266,126 @@ BEGIN
   );
 END
 $$;
+
+-- CL Release 6.1 §6/§2 — atomic knockout-plan RPC (M4) security + transaction tests.
+CREATE OR REPLACE FUNCTION public.test_apply_ko_plan(
+  p_user uuid, p_tournament uuid, p_expected timestamptz, p_matches jsonb
+) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE v_result jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', COALESCE(p_user::text, ''), true);
+  v_result := public.apply_champions_league_knockout_plan(p_tournament, p_expected, p_matches);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  RETURN v_result;
+END;
+$$;
+
+-- Grants: authenticated only; anon/service_role/public rejected.
+DO $$
+DECLARE v_fn text := 'public.apply_champions_league_knockout_plan(uuid,timestamptz,jsonb)';
+BEGIN
+  IF to_regprocedure(v_fn) IS NULL THEN RAISE EXCEPTION 'FAIL knockout-plan RPC missing'; END IF;
+  IF NOT has_function_privilege('authenticated', v_fn, 'EXECUTE')
+    OR has_function_privilege('anon', v_fn, 'EXECUTE')
+    OR has_function_privilege('service_role', v_fn, 'EXECUTE')
+    OR has_function_privilege('public', v_fn, 'EXECUTE')
+  THEN RAISE EXCEPTION 'FAIL knockout-plan RPC grants'; END IF;
+  PERFORM public.test_pass_league('Knockout-plan RPC grants (M4)', 'authenticated-only execute');
+END $$;
+
+DO $$
+DECLARE
+  v_manager uuid := '11111111-1111-4111-8111-111111111111';
+  v_id uuid := public.test_new_tournament('contract-ko-plan-atomic');
+  v_field uuid;
+  v_ts timestamptz;
+  v_plan jsonb;
+  v_result jsonb;
+  v_errored boolean;
+  v_count integer;
+BEGIN
+  UPDATE public.tournaments SET competition_format = 'champions-league', league_matches_per_team = 4, knockout_cutoff = 8 WHERE id = v_id;
+  INSERT INTO public.tournament_fields (tournament_id, name, sort_order) VALUES (v_id, 'Platz 1', 0) RETURNING id INTO v_field;
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  v_plan := jsonb_build_array(
+    jsonb_build_object('key','qf1','round','quarterfinal','homeSeed',1,'awaySeed',8,
+      'fieldId',v_field::text,'scheduledAt','2026-12-27T14:00:00+01','durationMinutes',12,'sortOrder',0,
+      'nextKey','sf1','nextSlot','home'),
+    jsonb_build_object('key','sf1','round','semifinal',
+      'fieldId',v_field::text,'scheduledAt','2026-12-27T14:20:00+01','durationMinutes',12,'sortOrder',1)
+  );
+
+  -- 1) Successful save: seeds, times, field and link persisted.
+  v_result := public.test_apply_ko_plan(v_manager, v_id, v_ts, v_plan);
+  IF v_result->>'status' IS DISTINCT FROM 'success' THEN RAISE EXCEPTION 'FAIL ko-plan save: %', v_result; END IF;
+  IF (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = v_id AND phase='knockout') <> 2 THEN RAISE EXCEPTION 'FAIL expected 2 ko matches'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id=v_id AND round='quarterfinal' AND home_seed=1 AND away_seed=8 AND field_id=v_field AND scheduled_at IS NOT NULL AND next_match_id IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL qf1 seeds/time/field/link not persisted';
+  END IF;
+  PERFORM public.test_pass_league('Knockout-plan atomic save (M4)', 'seeds, kick-off, field and winner link persisted');
+
+  -- 2) Repeated save is idempotent (replaced, not duplicated). Refresh version.
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  v_result := public.test_apply_ko_plan(v_manager, v_id, v_ts, v_plan);
+  IF v_result->>'status' IS DISTINCT FROM 'success'
+    OR (SELECT count(*) FROM public.tournament_matches WHERE tournament_id=v_id AND phase='knockout') <> 2 THEN
+    RAISE EXCEPTION 'FAIL repeated ko-plan save not idempotent: %', v_result;
+  END IF;
+  PERFORM public.test_pass_league('Knockout-plan repeated save idempotent (M4)', 'no duplicate end round');
+
+  -- 3) Optimistic concurrency: a stale expected_updated_at is rejected.
+  v_result := public.test_apply_ko_plan(v_manager, v_id, TIMESTAMPTZ '2000-01-01', v_plan);
+  IF v_result->>'code' IS DISTINCT FROM 'STALE_CONFIGURATION' THEN RAISE EXCEPTION 'FAIL stale not rejected: %', v_result; END IF;
+  PERFORM public.test_pass_league('Knockout-plan optimistic concurrency (M4)', 'stale version rejected');
+
+  -- 4) Played-match protection: a knockout result blocks re-planning.
+  UPDATE public.tournament_matches SET home_score = 2, away_score = 1, status = 'completed'
+  WHERE tournament_id = v_id AND round = 'quarterfinal';
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  v_result := public.test_apply_ko_plan(v_manager, v_id, v_ts, v_plan);
+  IF v_result->>'code' IS DISTINCT FROM 'KNOCKOUT_RESULTS_EXIST' THEN RAISE EXCEPTION 'FAIL played guard: %', v_result; END IF;
+  PERFORM public.test_pass_league('Knockout-plan protects played matches (M4)', 'KNOCKOUT_RESULTS_EXIST, nothing replaced');
+
+  -- 5) Unauthorized call (no jwt sub) is rejected without writing.
+  v_result := public.apply_champions_league_knockout_plan(v_id, NULL, v_plan);
+  IF v_result->>'code' IS DISTINCT FROM 'FORBIDDEN' THEN RAISE EXCEPTION 'FAIL unauthorized not rejected: %', v_result; END IF;
+  PERFORM public.test_pass_league('Knockout-plan rejects unauthorized (M4)', 'FORBIDDEN');
+END $$;
+
+-- 6) Forced error after transaction start → full rollback, existing end round kept.
+DO $$
+DECLARE
+  v_manager uuid := '11111111-1111-4111-8111-111111111111';
+  v_id uuid := public.test_new_tournament('contract-ko-plan-rollback');
+  v_field uuid;
+  v_ts timestamptz;
+  v_errored boolean := false;
+  v_before integer;
+  v_after integer;
+BEGIN
+  UPDATE public.tournaments SET competition_format = 'champions-league', league_matches_per_team = 4, knockout_cutoff = 8 WHERE id = v_id;
+  INSERT INTO public.tournament_fields (tournament_id, name, sort_order) VALUES (v_id, 'Platz 1', 0) RETURNING id INTO v_field;
+  -- A valid existing placeholder end round.
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  PERFORM public.test_apply_ko_plan(v_manager, v_id, v_ts, jsonb_build_array(
+    jsonb_build_object('key','qf1','round','quarterfinal','homeSeed',2,'awaySeed',7,'fieldId',v_field::text,'sortOrder',0)
+  ));
+  v_before := (SELECT count(*) FROM public.tournament_matches WHERE tournament_id=v_id AND phase='knockout');
+
+  -- Submit an INVALID plan (out-of-range seed) → the RPC aborts; the DELETE of
+  -- the existing end round rolls back with it.
+  SELECT updated_at INTO v_ts FROM public.tournaments WHERE id = v_id;
+  BEGIN
+    PERFORM public.test_apply_ko_plan(v_manager, v_id, v_ts, jsonb_build_array(
+      jsonb_build_object('key','bad','round','final','homeSeed',99,'awaySeed',1,'sortOrder',0)
+    ));
+  EXCEPTION WHEN check_violation OR others THEN v_errored := true;
+  END;
+  v_after := (SELECT count(*) FROM public.tournament_matches WHERE tournament_id=v_id AND phase='knockout');
+  IF NOT v_errored THEN RAISE EXCEPTION 'FAIL invalid plan did not error'; END IF;
+  IF v_after <> v_before OR v_before = 0 THEN RAISE EXCEPTION 'FAIL rollback: before=% after=%', v_before, v_after; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.tournament_matches WHERE tournament_id=v_id AND home_seed=2 AND away_seed=7) THEN
+    RAISE EXCEPTION 'FAIL existing end round not preserved after rollback';
+  END IF;
+  PERFORM public.test_pass_league('Knockout-plan full rollback on error (M4)', 'existing end round preserved, no partial write');
+END $$;

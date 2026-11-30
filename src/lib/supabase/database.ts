@@ -1309,6 +1309,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      apply_champions_league_knockout_plan: {
+        Args: {
+          p_tournament_id: string;
+          p_expected_updated_at: string | null;
+          p_matches: Json;
+        };
+        Returns: Json;
+      };
       get_application_hard_delete_dependency_counts: {
         Args: { p_application_id: string };
         Returns: Json;

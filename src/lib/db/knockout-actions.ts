@@ -33,6 +33,7 @@ import {
   syncLifecycleAfterKnockoutPersisted,
   syncLifecycleAfterKnockoutRemoved,
 } from "@/lib/db/tournament-lifecycle";
+import type { Json } from "@/lib/supabase/database";
 import type { AdminTournamentRecord } from "@/types/admin";
 import type { DecidedBy, TournamentMatchRecord } from "@/types/schedule";
 
@@ -457,66 +458,59 @@ export async function saveChampionsLeagueKnockoutPlanAction(
     timetable.matches.map((match) => [match.key, { fieldId: match.fieldId, scheduledAt: match.scheduledAt }]),
   );
 
-  const ids = Object.fromEntries(seedPlan.rows.map((row) => [row.key, crypto.randomUUID()]));
   const supabase = await createClient();
-  const { error: deleteError } = await supabase
-    .from("tournament_matches")
-    .delete()
-    .eq("tournament_id", tournamentId)
-    .eq("phase", "knockout");
-  if (deleteError) {
-    return {
-      error: toUserFacingDbError("Bestehende Endrundenspiele konnten nicht ersetzt werden.", deleteError),
-      notice: null,
-    };
-  }
-
-  const rows = seedPlan.rows.map((row) => {
+  // CL Release 6.1 §6: persist the whole bracket atomically via the SECURITY
+  // DEFINER RPC (row lock + optimistic concurrency + transactional replace).
+  // Any failure rolls back fully; the existing end round is preserved.
+  const planMatches = seedPlan.rows.map((row) => {
     const time = scheduled.get(row.key);
     return {
-      id: ids[row.key],
-      tournament_id: tournamentId,
-      group_id: null,
-      field_id: time?.fieldId ?? fields[0]?.id ?? null,
-      ...matchSideDbColumns("home", emptyScheduleParticipantRef()),
-      ...matchSideDbColumns("away", emptyScheduleParticipantRef()),
-      home_seed: row.homeSeed,
-      away_seed: row.awaySeed,
-      scheduled_at: time?.scheduledAt.toISOString() ?? null,
-      duration_minutes: duration,
-      status: "scheduled" as const,
-      phase: "knockout" as const,
+      key: row.key,
       round: row.round,
-      sort_order: row.sortOrder,
-      decided_by: "regular" as const,
+      homeSeed: row.homeSeed,
+      awaySeed: row.awaySeed,
+      fieldId: time?.fieldId ?? fields[0]?.id ?? null,
+      scheduledAt: time?.scheduledAt.toISOString() ?? null,
+      durationMinutes: duration,
+      sortOrder: row.sortOrder,
+      nextKey: row.nextKey,
+      nextSlot: row.nextSlot,
+      loserNextKey: row.loserNextKey,
+      loserNextSlot: row.loserNextSlot,
     };
   });
-  const { error: insertError } = await supabase.from("tournament_matches").insert(rows);
-  if (insertError) {
-    return {
-      error: toUserFacingDbError("Die Endrunde konnte nicht gespeichert werden.", insertError),
-      notice: null,
-    };
-  }
 
-  for (const row of seedPlan.rows) {
-    const id = ids[row.key];
-    const { error } = await supabase
-      .from("tournament_matches")
-      .update({
-        next_match_id: row.nextKey ? ids[row.nextKey] ?? null : null,
-        next_match_slot: row.nextSlot,
-        loser_next_match_id: row.loserNextKey ? ids[row.loserNextKey] ?? null : null,
-        loser_next_match_slot: row.loserNextSlot,
-      })
-      .eq("id", id)
-      .eq("tournament_id", tournamentId);
-    if (error) {
+  const current = await supabase
+    .from("tournaments")
+    .select("updated_at")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  const expectedUpdatedAt = (current.data?.updated_at as string | undefined) ?? null;
+
+  const applied = await supabase.rpc("apply_champions_league_knockout_plan", {
+    p_tournament_id: tournamentId,
+    p_expected_updated_at: expectedUpdatedAt,
+    p_matches: planMatches as unknown as Json,
+  });
+  if (applied.error) {
+    const message = (applied.error.message ?? "").toLowerCase();
+    if (applied.error.code === "PGRST202" || message.includes("apply_champions_league_knockout_plan")) {
       return {
-        error: toUserFacingDbError("Die Endrunden-Verknüpfungen konnten nicht gespeichert werden.", error),
+        error: "Die atomare Endrunden-Speicherung ist in der Datenbank noch nicht vorhanden. Es wurde nichts gespeichert.",
         notice: null,
       };
     }
+    return {
+      error: toUserFacingDbError("Die Endrunde konnte nicht gespeichert werden.", applied.error),
+      notice: null,
+    };
+  }
+  const payload = (applied.data ?? {}) as { status?: string; error?: string | null };
+  if (payload.status !== "success") {
+    return {
+      error: payload.error ?? "Die Endrunde konnte nicht gespeichert werden.",
+      notice: null,
+    };
   }
 
   // If the league already finished, insert the qualified teams immediately.
@@ -529,7 +523,7 @@ export async function saveChampionsLeagueKnockoutPlanAction(
   const suffix = fill.filled > 0 ? ` ${fill.filled} qualifizierte Plätze wurden bereits eingesetzt.` : "";
   return {
     error: null,
-    notice: `${rows.length} Endrundenspiele mit Platzhaltern geplant und gespeichert.${suffix}`,
+    notice: `${planMatches.length} Endrundenspiele mit Platzhaltern geplant und gespeichert.${suffix}`,
   };
 }
 
