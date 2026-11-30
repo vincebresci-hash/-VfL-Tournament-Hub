@@ -17,6 +17,7 @@
     "test:cl-no-dup-pairings": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-league-no-duplicate-pairings.test.mjs",
     "test:cl-club-identity": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-club-identity.test.mjs",
     "test:cl-team-numbering": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-team-numbering.test.mjs",
+    "test:cl-ko-placeholders": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-placeholders.test.mjs",
     "test:pdf-layout": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/pdf-layout.test.mjs",
     "test:draft-pdf": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/draft-schedule-pdf.test.mjs",
     "test:club-security": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/club-service-role-security.test.mjs",

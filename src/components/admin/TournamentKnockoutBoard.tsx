@@ -29,6 +29,7 @@ import {
 } from "@/lib/schedule/knockout";
 import { buildLeagueQualificationPreview } from "@/lib/schedule/league-knockout-preview";
 import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-preview";
+import { buildKnockoutPlaceholderBracket } from "@/lib/schedule/knockout-placeholders";
 import { formatGoals } from "@/lib/schedule/standings";
 import { teamLabel } from "@/lib/schedule/names";
 import {
@@ -265,6 +266,7 @@ export function TournamentKnockoutBoard({
             seedLabelByParticipantId={seedLabelByParticipantId}
             isLeague={Boolean(leagueSchedule)}
             provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
+            placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
           />
 
           <button
@@ -487,6 +489,7 @@ function KnockoutQualificationPreviewPanel({
   seedLabelByParticipantId,
   isLeague = false,
   provisionalLeague = false,
+  placeholderBracket = [],
 }: {
   groups: TournamentGroupRecord[];
   teamLabels: Record<string, string>;
@@ -495,6 +498,7 @@ function KnockoutQualificationPreviewPanel({
   seedLabelByParticipantId: Record<string, string>;
   isLeague?: boolean;
   provisionalLeague?: boolean;
+  placeholderBracket?: ReturnType<typeof buildKnockoutPlaceholderBracket>["matches"];
 }) {
   const groupNameById = Object.fromEntries(groups.map((group) => [group.id, group.name]));
 
@@ -595,6 +599,31 @@ function KnockoutQualificationPreviewPanel({
               </ul>
             )}
           </div>
+
+          {placeholderBracket.length > 0 ? (
+            <div className="grid gap-3">
+              <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+                Geplante Endrunde (Platzhalter)
+              </h4>
+              <p className="text-[12px] leading-relaxed text-muted">
+                Die vollständige Endrunde steht schon vor Turnierbeginn fest. Die tatsächlichen
+                Mannschaften werden nach Abschluss der {isLeague ? "Ligaphase" : "Gruppenphase"} in
+                diese Platzhalter eingesetzt.
+              </p>
+              <ul className="grid gap-1.5">
+                {placeholderBracket.map((slot) => (
+                  <li key={slot.key} className="border border-line bg-white px-3 py-2 text-[13px]">
+                    <span className="text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">
+                      {slot.roundLabel}
+                    </span>
+                    <span className="mt-0.5 block text-ink">
+                      {slot.homeLabel} <span className="text-muted">gegen</span> {slot.awayLabel}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <div className="grid gap-3">
             <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">

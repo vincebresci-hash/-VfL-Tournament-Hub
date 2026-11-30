@@ -110,6 +110,9 @@ jobs:
       - name: Champions League team-numbering tests
         run: npm run test:cl-team-numbering
 
+      - name: Champions League knockout placeholder bracket tests
+        run: npm run test:cl-ko-placeholders
+
       - name: PDF layout tests
         run: npm run test:pdf-layout
 
