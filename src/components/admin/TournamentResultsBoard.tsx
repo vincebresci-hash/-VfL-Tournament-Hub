@@ -114,7 +114,39 @@ export function TournamentResultsBoard({
           </AdminCard>
         );
       })}
+
+      {groups.length === 0 ? <RoundRobinStandingsCard matches={groupMatches} teamLabels={teamLabels} /> : null}
     </div>
+  );
+}
+
+// §E: Jeder gegen jeden has no groups — one admin Gesamttabelle over every team
+// that appears in the league matches, using the same full-column StandingsTable.
+function RoundRobinStandingsCard({
+  matches,
+  teamLabels,
+}: {
+  matches: TournamentMatchRecord[];
+  teamLabels: Record<string, string>;
+}) {
+  const memberIds = Array.from(
+    new Set(
+      matches
+        .flatMap((match) => [
+          match.homeApplicationId ?? match.homeExternalTeamId,
+          match.awayApplicationId ?? match.awayExternalTeamId,
+        ])
+        .filter((participantId): participantId is string => participantId != null),
+    ),
+  );
+  if (memberIds.length === 0) {
+    return null;
+  }
+  const standings = computeGroupStandings(memberIds, matches);
+  return (
+    <AdminCard title="Gesamttabelle">
+      <StandingsTable standings={standings} teamLabels={teamLabels} />
+    </AdminCard>
   );
 }
 

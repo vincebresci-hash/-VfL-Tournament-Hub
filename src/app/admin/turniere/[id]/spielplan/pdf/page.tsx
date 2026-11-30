@@ -255,6 +255,25 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
           ),
         });
       }
+    } else if (stage.groups.length === 0) {
+      // §E: Jeder gegen jeden has no groups — one full Gesamttabelle over all
+      // teams that appear in the league matches, same columns as every table.
+      const roundRobinMemberIds = Array.from(
+        new Set(
+          leagueMatches
+            .flatMap((match) => [
+              matchSideParticipantId(match, "home"),
+              matchSideParticipantId(match, "away"),
+            ])
+            .filter((participantId): participantId is string => participantId != null),
+        ),
+      );
+      if (roundRobinMemberIds.length > 0) {
+        standings.push({
+          title: "Gesamttabelle",
+          rows: toStandingRows(roundRobinMemberIds, leagueMatches, 0),
+        });
+      }
     } else {
       for (const [groupIndex, group] of stage.groups.entries()) {
         standings.push({

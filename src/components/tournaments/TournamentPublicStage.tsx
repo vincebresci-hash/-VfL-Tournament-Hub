@@ -423,12 +423,29 @@ export function TournamentPublicStage({
       {current === "tabelle" ? (
         <section className="mt-8">
           {stage.groups.length === 0 ? (
-            <>
-              <h2 className="font-display text-2xl font-bold tracking-wide text-ink uppercase">
-                Tabelle
-              </h2>
-              <p className="mt-4 text-[15px] text-muted">Die Tabelle ist aktuell nicht verfügbar.</p>
-            </>
+            // §E: Jeder gegen jeden has no groups — show one full standings
+            // table (Gesamttabelle) over all teams, with the same columns and
+            // tie-breakers as every grouped table and no qualification marks.
+            leagueMemberIds.length > 0 ? (
+              <TournamentStandingsSection
+                groups={[
+                  {
+                    id: "gesamttabelle",
+                    name: "Gesamttabelle",
+                    standings: computeGroupStandings(leagueMemberIds, groupMatches),
+                  },
+                ]}
+                teamLabels={teamLabels}
+                teamMarks={teamMarks}
+              />
+            ) : (
+              <>
+                <h2 className="font-display text-2xl font-bold tracking-wide text-ink uppercase">
+                  Tabelle
+                </h2>
+                <p className="mt-4 text-[15px] text-muted">Die Tabelle ist aktuell nicht verfügbar.</p>
+              </>
+            )
           ) : (
             <TournamentStandingsSection
               groups={stage.groups.map((group) => {
