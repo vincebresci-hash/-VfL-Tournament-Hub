@@ -1,4 +1,5 @@
 import { publicTeamLabel } from "@/lib/schedule/names";
+import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
 
 export type TournamentParticipantSource = "application" | "mein-turnierplan" | "manual";
 
@@ -163,6 +164,25 @@ export function mergeTournamentParticipants(input: {
       customLogoUrl: storedLogo,
       confirmed: true,
     });
+  }
+
+  // CL Release 6.1 §B: number same-club teams tournament-scoped so every public
+  // and admin surface shows "VfL Kirchheim 1" / "VfL Kirchheim 2" consistently.
+  // Distinct and single-team clubs keep their normal label; ids are unchanged.
+  const numbered = assignTeamDisplayNames(
+    participants.map((participant) => ({
+      participantId: participant.applicationId ?? participant.externalTeamId ?? participant.id,
+      clubId: participant.clubId,
+      clubName: participant.clubName,
+      teamName: participant.teamName,
+    })),
+  );
+  for (const participant of participants) {
+    const key = participant.applicationId ?? participant.externalTeamId ?? participant.id;
+    const label = numbered[key];
+    if (label) {
+      participant.displayName = label;
+    }
   }
 
   return participants.sort((left, right) =>

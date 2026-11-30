@@ -107,6 +107,9 @@ jobs:
       - name: Champions League name-based club-identity tests
         run: npm run test:cl-club-identity
 
+      - name: Champions League team-numbering tests
+        run: npm run test:cl-team-numbering
+
       - name: PDF layout tests
         run: npm run test:pdf-layout
 

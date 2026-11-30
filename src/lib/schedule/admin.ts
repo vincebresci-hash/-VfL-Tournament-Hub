@@ -1,4 +1,5 @@
 import { deriveTeamDisplayName } from "@/lib/schedule/team-display-name";
+import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
 import { standingsParticipantId } from "@/lib/schedule/standings";
 import { resolveTournamentStageStatus } from "@/lib/schedule/status";
 import type { TournamentParticipant } from "@/lib/tournament-participants";
@@ -38,22 +39,20 @@ export function scheduleParticipantId(
 }
 
 export function teamLabelsFromParticipants(participants: TournamentParticipant[]) {
-  return Object.fromEntries(
+  // CL Release 6.1 §B: number same-club teams tournament-scoped (e.g.
+  // "VfL Kirchheim 1" / "VfL Kirchheim 2"). Distinct and single-team clubs are
+  // unchanged. Source values and ids are never modified.
+  return assignTeamDisplayNames(
     participants.flatMap((participant) => {
       const id = scheduleParticipantId(participant);
-      if (!id) {
-        return [];
-      }
-
-      return [
-        [
-          id,
-          deriveTeamDisplayName({
+      return id
+        ? [{
+            participantId: id,
+            clubId: participant.clubId,
             clubName: participant.clubName,
             teamName: participant.teamName,
-          }),
-        ],
-      ];
+          }]
+        : [];
     }),
   );
 }
