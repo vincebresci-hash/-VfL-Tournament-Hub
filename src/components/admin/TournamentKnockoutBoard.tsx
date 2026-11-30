@@ -24,7 +24,6 @@ import { isoToDatetimeLocal, formatBerlinClock } from "@/lib/schedule/datetime";
 import {
   computeKnockoutPlacements,
   isGroupStageComplete,
-  knockoutRoundLabel,
   resolveKnockoutOutcome,
   type KnockoutFormat,
   type KnockoutOptions,
@@ -32,6 +31,12 @@ import {
 import { buildLeagueQualificationPreview } from "@/lib/schedule/league-knockout-preview";
 import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-preview";
 import { buildKnockoutPlaceholderBracket } from "@/lib/schedule/knockout-placeholders";
+import {
+  buildKnockoutBracketView,
+  type BracketMatch,
+} from "@/lib/schedule/knockout-bracket-view";
+import { bracketViewToRoundViews } from "@/lib/live/knockout-round-views";
+import { TournamentKnockoutRounds } from "@/components/tournaments/TournamentKnockoutRounds";
 import { formatGoals } from "@/lib/schedule/standings";
 import { teamLabel } from "@/lib/schedule/names";
 import {
@@ -42,7 +47,6 @@ import type { TournamentParticipant } from "@/lib/tournament-participants";
 import type { AdminTournamentRecord } from "@/types/admin";
 import type {
   DecidedBy,
-  KnockoutRound,
   StandingRow,
   TournamentFieldRecord,
   TournamentGroupRecord,
@@ -60,13 +64,8 @@ type TournamentKnockoutBoardProps = {
   leagueSchedule: { matchesPerTeam: number; knockoutCutoff: 4 | 8 | 16 } | null;
 };
 
-const bracketColumns: KnockoutRound[][] = [
-  ["quarterfinal"],
-  ["semifinal"],
-  ["final", "third-place"],
-];
-
-const placementRounds: KnockoutRound[] = ["placement-5", "placement-7"];
+// §F: the knockout cockpit has three clear views.
+type CockpitView = "planung" | "baum" | "ergebnisse";
 
 export function TournamentKnockoutBoard({
   tournament,
@@ -81,13 +80,6 @@ export function TournamentKnockoutBoard({
   const router = useRouter();
   const knockout = matches.filter((match) => match.phase === "knockout");
   const defaultFormat: KnockoutFormat = leagueSchedule?.knockoutCutoff ?? (groups.length >= 4 ? 8 : 4);
-  const matchesByRound = new Map<KnockoutRound, TournamentMatchRecord[]>();
-  for (const round of [...bracketColumns.flat(), ...placementRounds]) {
-    const items = knockout.filter((match) => match.round === round);
-    if (items.length > 0) {
-      matchesByRound.set(round, items);
-    }
-  }
   const [format, setFormat] = useState<KnockoutFormat>(defaultFormat);
   const activeFormat: KnockoutFormat = leagueSchedule?.knockoutCutoff ?? format;
   const [includeThirdPlace, setIncludeThirdPlace] = useState(true);
@@ -102,6 +94,8 @@ export function TournamentKnockoutBoard({
   const [completeOpen, setCompleteOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearPending, setClearPending] = useState(false);
+  // §F: the cockpit has three clear views instead of one long form page.
+  const [view, setView] = useState<CockpitView>("planung");
 
   const placements = computeKnockoutPlacements(knockout);
   const finalMatch = knockout.find((match) => match.round === "final");
@@ -138,6 +132,32 @@ export function TournamentKnockoutBoard({
       qualifier.applicationId,
       qualifier.seedLabel,
     ]),
+  );
+
+  // §F/§I: the admin cockpit derives its bracket from the SAME shared core the
+  // public page, live view and PDF use. One calculation, one set of labels.
+  const fieldNameById = new Map(fields.map((field) => [field.id, field.name]));
+  const resolveAdminTeam = (participantId: string) => ({
+    label: teamLabel(teamLabels, participantId),
+    logoUrl: null,
+    clubName: null,
+  });
+  const bracketView = buildKnockoutBracketView({
+    matches,
+    resolveTeam: resolveAdminTeam,
+    fieldName: (fieldId) => fieldNameById.get(fieldId) ?? null,
+  });
+  const bracketRoundViews = bracketViewToRoundViews(bracketView, resolveAdminTeam);
+  // Stable 1-based game numbers across the whole end round, in schedule order.
+  const knockoutNumberById = new Map<string, number>();
+  [...knockout]
+    .sort(
+      (a, b) =>
+        (a.scheduledAt ?? "~").localeCompare(b.scheduledAt ?? "~") || a.sortOrder - b.sortOrder,
+    )
+    .forEach((match, index) => knockoutNumberById.set(match.id, index + 1));
+  const bracketMatchById = new Map(
+    bracketView.rounds.flatMap((round) => round.matches.map((match) => [match.id, match])),
   );
 
   async function run(task: () => Promise<{ error: string | null; notice?: string | null }>) {
@@ -187,6 +207,135 @@ export function TournamentKnockoutBoard({
     await run(() => fillChampionsLeagueKnockoutQualifiersAction(tournament.id));
   }
 
+  const planConfigForm = (
+    <AdminCard title="Planung">
+      <form
+        className="grid gap-4"
+        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          if (!progress.complete) {
+            if (leagueSchedule) {
+              setError(
+                "Die Ligaphase ist noch nicht abgeschlossen. Eine vorläufige Tabelle wird nicht als K.-o.-Ergebnis übernommen.",
+              );
+              return;
+            }
+            setForceOpen(true);
+            return;
+          }
+          if (knockout.length > 0) {
+            setReplaceOpen(true);
+            return;
+          }
+          void generate(false);
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field id="ko-format" label="Endrundenformat">
+            <SelectInput
+              id="ko-format"
+              value={String(activeFormat)}
+              disabled={Boolean(leagueSchedule)}
+              onChange={(event) => setFormat(Number(event.target.value) as KnockoutFormat)}
+            >
+              <option value="4">4 Teams · Halbfinale</option>
+              <option value="8">8 Teams · Viertelfinale</option>
+            </SelectInput>
+          </Field>
+          <Field id="ko-start" label="Startzeit" optional>
+            <TextInput
+              id="ko-start"
+              type="datetime-local"
+              value={startAt}
+              onChange={(event) => setStartAt(event.target.value)}
+            />
+          </Field>
+        </div>
+        <label className="flex items-center gap-2 text-[14px] text-ink">
+          <input
+            type="checkbox"
+            checked={includeThirdPlace}
+            onChange={(event) => setIncludeThirdPlace(event.target.checked)}
+          />
+          Spiel um Platz 3
+        </label>
+        {activeFormat === 8 ? (
+          <>
+            <label className="flex items-center gap-2 text-[14px] text-ink">
+              <input
+                type="checkbox"
+                checked={includePlacement5}
+                onChange={(event) => setIncludePlacement5(event.target.checked)}
+              />
+              Platz 5/6
+            </label>
+            <label className="flex items-center gap-2 text-[14px] text-ink">
+              <input
+                type="checkbox"
+                checked={includePlacement7}
+                onChange={(event) => setIncludePlacement7(event.target.checked)}
+              />
+              Platz 7/8
+            </label>
+          </>
+        ) : null}
+
+        <KnockoutQualificationPreviewPanel
+          groups={groups}
+          teamLabels={teamLabels}
+          knockoutExists={knockout.length > 0}
+          preview={qualificationPreview}
+          seedLabelByParticipantId={seedLabelByParticipantId}
+          isLeague={Boolean(leagueSchedule)}
+          provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
+          placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
+        />
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex h-11 w-fit items-center bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase disabled:opacity-60"
+          >
+            Endrunde erzeugen
+          </button>
+          {leagueSchedule ? (
+            <>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void savePlan()}
+                className="inline-flex h-11 w-fit items-center border border-navy bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-surface disabled:opacity-60"
+              >
+                Endrunde vorab planen &amp; speichern
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void fillQualifiers()}
+                className="inline-flex h-11 w-fit items-center border border-line bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase hover:bg-surface disabled:opacity-60"
+              >
+                Qualifizierte einsetzen
+              </button>
+            </>
+          ) : null}
+        </div>
+        {leagueSchedule ? (
+          <p className="text-[12px] leading-relaxed text-muted">
+            „Endrunde vorab planen“ speichert die vollständige Endrunde mit Platzhaltern, Zeiten
+            und Spielfeldern – auch vor dem ersten Ligaspiel. Nach Abschluss der Ligaphase werden
+            die qualifizierten Mannschaften automatisch eingesetzt; die geplanten Zeiten bleiben
+            erhalten.
+          </p>
+        ) : null}
+      </form>
+    </AdminCard>
+  );
+
+  const sortedKnockout = [...knockout].sort(
+    (a, b) => (knockoutNumberById.get(a.id) ?? 0) - (knockoutNumberById.get(b.id) ?? 0),
+  );
+
   return (
     <div className="grid gap-5">
       {error ? (
@@ -197,268 +346,146 @@ export function TournamentKnockoutBoard({
       {notice ? (
         <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-muted`}>{notice}</p>
       ) : null}
-      {!progress.complete ? (
-        <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-muted`}>
-          {leagueSchedule
-            ? "Die Ligaphase ist noch nicht vollständig abgeschlossen. Die Vorschau ist vorläufig und kein Endergebnis."
-            : "Die Gruppenphase ist noch nicht vollständig abgeschlossen."}
-        </p>
-      ) : null}
 
-      <AdminCard title="KO-Format">
-        <form
-          className="grid gap-4"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            if (!progress.complete) {
-              if (leagueSchedule) {
-                setError(
-                  "Die Ligaphase ist noch nicht abgeschlossen. Eine vorläufige Tabelle wird nicht als K.-o.-Ergebnis übernommen.",
-                );
-                return;
-              }
-              setForceOpen(true);
-              return;
+      <nav className="flex flex-wrap gap-2" aria-label="K.-o.-Cockpit">
+        {([
+          ["planung", "Planung"],
+          ["baum", "Turnierbaum"],
+          ["ergebnisse", "Ergebnisse"],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setView(key)}
+            aria-current={view === key ? "page" : undefined}
+            className={
+              view === key
+                ? "inline-flex h-9 items-center rounded-lg border border-brand-yellow bg-[#fff8e0] px-4 text-[12px] font-semibold tracking-[0.06em] text-navy uppercase"
+                : "inline-flex h-9 items-center rounded-lg border border-line bg-white px-4 text-[12px] font-semibold tracking-[0.06em] text-ink uppercase hover:border-navy/20 hover:bg-surface"
             }
-            if (knockout.length > 0) {
-              setReplaceOpen(true);
-              return;
-            }
-            void generate(false);
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field id="ko-format" label="Format">
-              <SelectInput
-                id="ko-format"
-                value={String(activeFormat)}
-                disabled={Boolean(leagueSchedule)}
-                onChange={(event) => setFormat(Number(event.target.value) as KnockoutFormat)}
-              >
-                <option value="4">4 Teams · Halbfinale</option>
-                <option value="8">8 Teams · Viertelfinale</option>
-              </SelectInput>
-            </Field>
-            <Field id="ko-start" label="KO-Start" optional>
-              <TextInput
-                id="ko-start"
-                type="datetime-local"
-                value={startAt}
-                onChange={(event) => setStartAt(event.target.value)}
-              />
-            </Field>
-          </div>
-          <label className="flex items-center gap-2 text-[14px] text-ink">
-            <input
-              type="checkbox"
-              checked={includeThirdPlace}
-              onChange={(event) => setIncludeThirdPlace(event.target.checked)}
-            />
-            Spiel um Platz 3
-          </label>
-          {activeFormat === 8 ? (
-            <>
-              <label className="flex items-center gap-2 text-[14px] text-ink">
-                <input
-                  type="checkbox"
-                  checked={includePlacement5}
-                  onChange={(event) => setIncludePlacement5(event.target.checked)}
-                />
-                Platz 5/6
-              </label>
-              <label className="flex items-center gap-2 text-[14px] text-ink">
-                <input
-                  type="checkbox"
-                  checked={includePlacement7}
-                  onChange={(event) => setIncludePlacement7(event.target.checked)}
-                />
-                Platz 7/8
-              </label>
-            </>
-          ) : null}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
 
-          <KnockoutQualificationPreviewPanel
-            groups={groups}
-            teamLabels={teamLabels}
-            knockoutExists={knockout.length > 0}
-            preview={qualificationPreview}
-            seedLabelByParticipantId={seedLabelByParticipantId}
-            isLeague={Boolean(leagueSchedule)}
-            provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
-            placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
-          />
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              disabled={pending}
-              className="inline-flex h-11 w-fit items-center bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase disabled:opacity-60"
-            >
-              KO-Runde erzeugen
-            </button>
-            {leagueSchedule ? (
-              <>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => void savePlan()}
-                  className="inline-flex h-11 w-fit items-center border border-navy bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-surface disabled:opacity-60"
-                >
-                  Endrunde vorab planen &amp; speichern
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => void fillQualifiers()}
-                  className="inline-flex h-11 w-fit items-center border border-line bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase hover:bg-surface disabled:opacity-60"
-                >
-                  Qualifizierte einsetzen
-                </button>
-              </>
-            ) : null}
-          </div>
-          {leagueSchedule ? (
-            <p className="text-[12px] leading-relaxed text-muted">
-              „Endrunde vorab planen“ speichert die vollständige Endrunde mit Platzhaltern, Zeiten
-              und Spielfeldern – auch vor dem ersten Ligaspiel. Nach Abschluss der Ligaphase werden
-              die qualifizierten Mannschaften automatisch eingesetzt; die geplanten Zeiten bleiben
-              erhalten.
+      {view === "planung" ? (
+        <div className="grid gap-5">
+          {!progress.complete ? (
+            <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-muted`}>
+              {leagueSchedule
+                ? "Die Ligaphase ist noch nicht vollständig abgeschlossen. Die Vorschau ist vorläufig und kein Endergebnis."
+                : "Die Gruppenphase ist noch nicht vollständig abgeschlossen."}
             </p>
           ) : null}
-        </form>
-      </AdminCard>
 
-      {knockout.length > 0 ? (
-        <div className="grid gap-5">
-          <div className="flex flex-wrap items-center gap-3">
+          {planConfigForm}
+
+          {knockout.length > 0 ? (
+            <AdminCard title="Spielübersicht">
+              <div className="grid gap-2">
+                {sortedKnockout.map((match) => (
+                  <KnockoutPlanRow
+                    key={match.id}
+                    match={match}
+                    core={bracketMatchById.get(match.id) ?? null}
+                    number={knockoutNumberById.get(match.id) ?? 0}
+                    fields={fields}
+                    participants={participants}
+                    teamLabels={teamLabels}
+                    pending={pending}
+                    onSaveMatch={(payload, confirmCompletedChange) =>
+                      run(() =>
+                        saveKnockoutMatchAction(tournament.id, {
+                          ...payload,
+                          matchId: match.id,
+                          confirmCompletedChange,
+                        }),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setClearOpen(true)}
+                  className={adminDestructiveButtonClass}
+                >
+                  {clearPending ? "Wird gelöscht…" : "KO-System löschen"}
+                </button>
+              </div>
+            </AdminCard>
+          ) : (
+            <AdminEmpty>Noch keine KO-Spiele vorhanden.</AdminEmpty>
+          )}
+
+          {finalReady && tournament.status !== "completed" ? (
             <button
               type="button"
               disabled={pending}
-              onClick={() => setClearOpen(true)}
-              className={adminDestructiveButtonClass}
+              onClick={() => setCompleteOpen(true)}
+              className="inline-flex h-11 w-fit items-center bg-brand-yellow px-4 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase disabled:opacity-60"
             >
-              {clearPending ? "Wird gelöscht…" : "KO-System löschen"}
+              Turnier abschließen
             </button>
-          </div>
-          <div className="grid gap-5 lg:grid-cols-3">
-            {bracketColumns.map((rounds) => {
-              const columnMatches = rounds.flatMap((round) => matchesByRound.get(round) ?? []);
-              if (columnMatches.length === 0) {
-                return null;
-              }
-
-              return (
-                <div key={rounds.join("-")} className="grid gap-5">
-                  {rounds.map((round) => {
-                    const roundMatches = matchesByRound.get(round);
-                    if (!roundMatches) {
-                      return null;
-                    }
-
-                    return (
-                      <section key={round} className={`${adminCardShellClass} p-4 sm:p-5`}>
-                        <h2 className={adminSectionTitleClass}>
-                          {knockoutRoundLabel[round]}
-                        </h2>
-                        <div className="mt-4 grid gap-4">
-                          {roundMatches.map((match) => (
-                            <KnockoutMatchCard
-                              key={match.id}
-                              match={match}
-                              fields={fields}
-                              participants={participants}
-                              teamLabels={teamLabels}
-                              pending={pending}
-                              onSaveMatch={(payload, confirmCompletedChange) =>
-                                run(() =>
-                                  saveKnockoutMatchAction(tournament.id, {
-                                    ...payload,
-                                    matchId: match.id,
-                                    confirmCompletedChange,
-                                  }),
-                                )
-                              }
-                              onSaveResult={(payload) =>
-                                run(() => saveKnockoutResultAction(tournament.id, match.id, payload))
-                              }
-                            />
-                          ))}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-          {placementRounds.some((round) => matchesByRound.has(round)) ? (
-            <div className="grid gap-5 lg:grid-cols-2">
-              {placementRounds.map((round) => {
-                const roundMatches = matchesByRound.get(round);
-                if (!roundMatches) {
-                  return null;
-                }
-
-                return (
-                  <section key={round} className={`${adminCardShellClass} p-4 sm:p-5`}>
-                    <h2 className={adminSectionTitleClass}>
-                      {knockoutRoundLabel[round]}
-                    </h2>
-                    <div className="mt-4 grid gap-4">
-                      {roundMatches.map((match) => (
-                        <KnockoutMatchCard
-                          key={match.id}
-                          match={match}
-                          fields={fields}
-                          participants={participants}
-                          teamLabels={teamLabels}
-                          pending={pending}
-                          onSaveMatch={(payload, confirmCompletedChange) =>
-                            run(() =>
-                              saveKnockoutMatchAction(tournament.id, {
-                                ...payload,
-                                matchId: match.id,
-                                confirmCompletedChange,
-                              }),
-                            )
-                          }
-                          onSaveResult={(payload) =>
-                            run(() => saveKnockoutResultAction(tournament.id, match.id, payload))
-                          }
-                        />
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
           ) : null}
         </div>
-      ) : (
-        <AdminEmpty>Noch keine KO-Spiele vorhanden.</AdminEmpty>
-      )}
-
-      {placements.length > 0 ? (
-        <AdminCard title="Abschlussplatzierung">
-          <ol className="grid gap-2">
-            {placements.map((row) => (
-              <li key={`${row.place}-${row.applicationId}`} className="text-[15px] text-ink">
-                {row.place}. {teamLabel(teamLabels, row.applicationId)}
-              </li>
-            ))}
-          </ol>
-        </AdminCard>
       ) : null}
 
-      {finalReady && tournament.status !== "completed" ? (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => setCompleteOpen(true)}
-          className="inline-flex h-11 w-fit items-center bg-brand-yellow px-4 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase disabled:opacity-60"
-        >
-          Turnier abschließen
-        </button>
+      {view === "baum" ? (
+        knockout.length > 0 ? (
+          <TournamentKnockoutRounds
+            heading="Turnierbaum"
+            description="Platzhalter, Uhrzeiten, Spielfelder, Ergebnisse und Sieger-/Verliererverbindungen."
+            rounds={bracketRoundViews.rounds}
+            placements={bracketRoundViews.placements}
+            showStatus
+            logoFallback="initial"
+            layout="bracket"
+          />
+        ) : (
+          <AdminEmpty>Der Turnierbaum erscheint, sobald die Endrunde geplant ist.</AdminEmpty>
+        )
+      ) : null}
+
+      {view === "ergebnisse" ? (
+        knockout.length > 0 ? (
+          <div className="grid gap-5">
+            {bracketView.rounds.map((round) => (
+              <section key={round.round} className={`${adminCardShellClass} p-4 sm:p-5`}>
+                <h2 className={adminSectionTitleClass}>{round.label}</h2>
+                <div className="mt-4 grid gap-3">
+                  {round.matches.map((coreMatch) => (
+                    <KnockoutResultCard
+                      key={coreMatch.id}
+                      match={coreMatch}
+                      number={knockoutNumberById.get(coreMatch.id) ?? 0}
+                      pending={pending}
+                      onSaveResult={(payload) =>
+                        run(() => saveKnockoutResultAction(tournament.id, coreMatch.id, payload))
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+            {placements.length > 0 ? (
+              <AdminCard title="Abschlussplatzierung">
+                <ol className="grid gap-2">
+                  {placements.map((row) => (
+                    <li key={`${row.place}-${row.applicationId}`} className="text-[15px] text-ink">
+                      {row.place}. {teamLabel(teamLabels, row.applicationId)}
+                    </li>
+                  ))}
+                </ol>
+              </AdminCard>
+            ) : null}
+          </div>
+        ) : (
+          <AdminEmpty>Ergebnisse können eingetragen werden, sobald die Endrunde geplant ist.</AdminEmpty>
+        )
       ) : null}
 
       <ConfirmModal
@@ -784,16 +811,28 @@ function PreviewStandingsTable({
   );
 }
 
-function KnockoutMatchCard({
+const KNOCKOUT_STATUS_LABEL: Record<string, string> = {
+  scheduled: "Geplant",
+  live: "Live",
+  completed: "Beendet",
+  cancelled: "Abgesagt",
+};
+
+// §F: a compact, collapsible planning row — the pairing/time/field edit is behind
+// a toggle instead of a permanently expanded form.
+function KnockoutPlanRow({
   match,
+  core,
+  number,
   fields,
   participants,
   teamLabels,
   pending,
   onSaveMatch,
-  onSaveResult,
 }: {
   match: TournamentMatchRecord;
+  core: BracketMatch | null;
+  number: number;
   fields: TournamentFieldRecord[];
   participants: TournamentParticipant[];
   teamLabels: Record<string, string>;
@@ -808,36 +847,18 @@ function KnockoutMatchCard({
     },
     confirmCompletedChange: boolean,
   ) => Promise<boolean>;
-  onSaveResult: (payload: {
-    homeScore: string;
-    awayScore: string;
-    decidedBy: DecidedBy;
-    homePenalties: string;
-    awayPenalties: string;
-  }) => Promise<boolean>;
 }) {
+  const [open, setOpen] = useState(false);
   const [homeId, setHomeId] = useState(matchSideParticipantId(match, "home") ?? "");
   const [awayId, setAwayId] = useState(matchSideParticipantId(match, "away") ?? "");
   const [fieldId, setFieldId] = useState(match.fieldId ?? fields[0]?.id ?? "");
   const [scheduledAt, setScheduledAt] = useState(isoToDatetimeLocal(match.scheduledAt));
   const [duration, setDuration] = useState(String(match.durationMinutes));
-  const [homeScore, setHomeScore] = useState(match.homeScore == null ? "" : String(match.homeScore));
-  const [awayScore, setAwayScore] = useState(match.awayScore == null ? "" : String(match.awayScore));
-  const [decidedBy, setDecidedBy] = useState<DecidedBy>(match.decidedBy);
-  const [homePenalties, setHomePenalties] = useState(
-    match.homePenalties == null ? "" : String(match.homePenalties),
-  );
-  const [awayPenalties, setAwayPenalties] = useState(
-    match.awayPenalties == null ? "" : String(match.awayPenalties),
-  );
   const [confirmChange, setConfirmChange] = useState(false);
-  const outcome = resolveKnockoutOutcome(match);
   const hasResult = match.status === "completed" || match.homeScore != null;
-  const homeLabel = teamLabel(teamLabels, matchSideParticipantId(match, "home"));
-  const awayLabel = teamLabel(teamLabels, matchSideParticipantId(match, "away"));
-  const winnerLabel = outcome.winnerId
-    ? teamLabel(teamLabels, outcome.winnerId)
-    : null;
+  const homeLabel = core?.home.label ?? teamLabel(teamLabels, matchSideParticipantId(match, "home"));
+  const awayLabel = core?.away.label ?? teamLabel(teamLabels, matchSideParticipantId(match, "away"));
+  const field = fields.find((entry) => entry.id === match.fieldId)?.name ?? "Feld";
   const selectableParticipants = participants.flatMap((participant) => {
     const id = scheduleParticipantId(participant);
     if (!id) {
@@ -846,174 +867,226 @@ function KnockoutMatchCard({
     return [{ id, label: teamLabels[id] ?? participant.displayName }];
   });
 
+  const submitPairing = (confirmCompletedChange: boolean) =>
+    onSaveMatch(
+      {
+        homeApplicationId: homeId,
+        awayApplicationId: awayId,
+        fieldId,
+        scheduledAt,
+        durationMinutes: duration,
+      },
+      confirmCompletedChange,
+    );
+
   return (
-    <article className="border border-line p-4">
-      <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-        {fields.find((field) => field.id === match.fieldId)?.name ?? "Feld"} · {formatBerlinClock(match.scheduledAt)}
-      </p>
-      <p className="mt-2 font-display text-lg font-bold tracking-wide text-ink uppercase">
-        {homeLabel} vs {awayLabel}
-      </p>
-      {match.status === "completed" && match.homeScore != null && match.awayScore != null ? (
-        <p className="mt-1 text-[15px] text-ink">
-          {match.homeScore}:{match.awayScore}
-          {match.decidedBy === "penalties"
-            ? ` · n.E. ${match.homePenalties ?? 0}:${match.awayPenalties ?? 0}`
-            : ""}
-          {winnerLabel ? ` · Sieger ${winnerLabel}` : ""}
-        </p>
-      ) : (
-        <p className="mt-1 text-[13px] text-muted">Ergebnis folgt</p>
-      )}
-
-      <form
-        className="mt-4 grid gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (hasResult) {
-            setConfirmChange(true);
-            return;
-          }
-          void onSaveMatch(
-            {
-              homeApplicationId: homeId,
-              awayApplicationId: awayId,
-              fieldId,
-              scheduledAt,
-              durationMinutes: duration,
-            },
-            false,
-          );
-        }}
+    <div className="border border-line">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
+        aria-expanded={open}
       >
-        <SelectInput value={homeId} onChange={(event) => setHomeId(event.target.value)} aria-label="Heimteam">
-          <option value="">steht noch nicht fest</option>
-          {selectableParticipants.map((participant) => (
-            <option key={participant.id} value={participant.id}>
-              {participant.label}
-            </option>
-          ))}
-        </SelectInput>
-        <SelectInput value={awayId} onChange={(event) => setAwayId(event.target.value)} aria-label="Auswärtsteam">
-          <option value="">steht noch nicht fest</option>
-          {selectableParticipants.map((participant) => (
-            <option key={participant.id} value={participant.id}>
-              {participant.label}
-            </option>
-          ))}
-        </SelectInput>
-        <SelectInput value={fieldId} onChange={(event) => setFieldId(event.target.value)} aria-label="Spielfeld">
-          {fields.map((field) => (
-            <option key={field.id} value={field.id}>
-              {field.name}
-            </option>
-          ))}
-        </SelectInput>
-        <TextInput
-          type="datetime-local"
-          value={scheduledAt}
-          onChange={(event) => setScheduledAt(event.target.value)}
-          aria-label="Uhrzeit"
-        />
-        <TextInput
-          value={duration}
-          onChange={(event) => setDuration(event.target.value)}
-          aria-label="Spielzeit"
-        />
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex h-10 items-center border border-line px-3 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase disabled:opacity-60"
+        <span className="min-w-0">
+          <span className="block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+            #{number} · {core ? `${core.roundLabel} ${core.indexInRound}` : "K.-o.-Spiel"} · {field} ·{" "}
+            {formatBerlinClock(match.scheduledAt)}
+          </span>
+          <span className="mt-0.5 block truncate text-[14px] font-medium text-ink">
+            {homeLabel} <span className="text-muted">vs</span> {awayLabel}
+          </span>
+        </span>
+        <span className="shrink-0 text-[12px] font-semibold tracking-[0.06em] text-brand-blue uppercase">
+          {open ? "Schließen" : "Bearbeiten"}
+        </span>
+      </button>
+      {open ? (
+        <form
+          className="grid gap-3 border-t border-line p-3"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            if (hasResult) {
+              setConfirmChange(true);
+              return;
+            }
+            void submitPairing(false);
+          }}
         >
-          Paarung speichern
-        </button>
-      </form>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectInput value={homeId} onChange={(event) => setHomeId(event.target.value)} aria-label="Heimteam">
+              <option value="">steht noch nicht fest</option>
+              {selectableParticipants.map((participant) => (
+                <option key={participant.id} value={participant.id}>
+                  {participant.label}
+                </option>
+              ))}
+            </SelectInput>
+            <SelectInput value={awayId} onChange={(event) => setAwayId(event.target.value)} aria-label="Auswärtsteam">
+              <option value="">steht noch nicht fest</option>
+              {selectableParticipants.map((participant) => (
+                <option key={participant.id} value={participant.id}>
+                  {participant.label}
+                </option>
+              ))}
+            </SelectInput>
+            <SelectInput value={fieldId} onChange={(event) => setFieldId(event.target.value)} aria-label="Spielfeld">
+              {fields.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </SelectInput>
+            <TextInput
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(event) => setScheduledAt(event.target.value)}
+              aria-label="Uhrzeit"
+            />
+            <TextInput
+              value={duration}
+              onChange={(event) => setDuration(event.target.value)}
+              aria-label="Spielzeit (Minuten)"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex h-10 w-fit items-center border border-line px-3 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase disabled:opacity-60"
+          >
+            Paarung speichern
+          </button>
+          <ConfirmModal
+            open={confirmChange}
+            title="Bestehende Ergebnisse oder Folgepaarungen können dadurch zurückgesetzt werden."
+            confirmLabel="Trotzdem ändern"
+            onCancel={() => setConfirmChange(false)}
+            onConfirm={() => {
+              setConfirmChange(false);
+              void submitPairing(true);
+            }}
+          />
+        </form>
+      ) : null}
+    </div>
+  );
+}
 
-      <form
-        className="mt-4 grid gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void onSaveResult({
-            homeScore,
-            awayScore,
-            decidedBy,
-            homePenalties,
-            awayPenalties,
-          });
-        }}
-      >
-        <div className="flex items-center gap-2">
+// §F: a compact result card. Result entry is disabled until both participants are
+// known (the server guard in saveKnockoutResultAction enforces the same rule).
+function KnockoutResultCard({
+  match,
+  number,
+  pending,
+  onSaveResult,
+}: {
+  match: BracketMatch;
+  number: number;
+  pending: boolean;
+  onSaveResult: (payload: {
+    homeScore: string;
+    awayScore: string;
+    decidedBy: DecidedBy;
+    homePenalties: string;
+    awayPenalties: string;
+  }) => Promise<boolean>;
+}) {
+  const canEnter = match.home.kind === "team" && match.away.kind === "team";
+  const [homeScore, setHomeScore] = useState(match.homeScore == null ? "" : String(match.homeScore));
+  const [awayScore, setAwayScore] = useState(match.awayScore == null ? "" : String(match.awayScore));
+  const [decidedBy, setDecidedBy] = useState<DecidedBy>(match.decidedBy ?? "regular");
+  const [homePenalties, setHomePenalties] = useState(
+    match.homePenalties == null ? "" : String(match.homePenalties),
+  );
+  const [awayPenalties, setAwayPenalties] = useState(
+    match.awayPenalties == null ? "" : String(match.awayPenalties),
+  );
+  const completed = match.status === "completed" && match.homeScore != null && match.awayScore != null;
+
+  return (
+    <article className="border border-line p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+          #{number} · {match.roundLabel} {match.indexInRound} · {match.fieldName ?? "Feld"} ·{" "}
+          {formatBerlinClock(match.kickoff)}
+        </p>
+        <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-muted uppercase">
+          {KNOCKOUT_STATUS_LABEL[match.status] ?? "Geplant"}
+        </span>
+      </div>
+      <p className="mt-2 text-[15px] font-semibold text-ink">
+        {match.home.label} <span className="text-muted">vs</span> {match.away.label}
+        {completed ? (
+          <span className="ml-2 text-ink">
+            · {match.homeScore}:{match.awayScore}
+            {match.decidedBy === "penalties"
+              ? ` n.E. ${match.homePenalties ?? 0}:${match.awayPenalties ?? 0}`
+              : ""}
+          </span>
+        ) : null}
+      </p>
+      {canEnter ? (
+        <form
+          className="mt-3 flex flex-wrap items-center gap-2"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            void onSaveResult({ homeScore, awayScore, decidedBy, homePenalties, awayPenalties });
+          }}
+        >
           <TextInput
             inputMode="numeric"
             value={homeScore}
             onChange={(event) => setHomeScore(event.target.value)}
             aria-label="Heimtore"
-            className="w-16"
+            className="w-14"
           />
-          <span>:</span>
+          <span aria-hidden="true">:</span>
           <TextInput
             inputMode="numeric"
             value={awayScore}
             onChange={(event) => setAwayScore(event.target.value)}
             aria-label="Gasttore"
-            className="w-16"
+            className="w-14"
           />
-        </div>
-        <SelectInput
-          value={decidedBy}
-          onChange={(event) => setDecidedBy(event.target.value as DecidedBy)}
-          aria-label="Entscheidung"
-        >
-          <option value="regular">Reguläre Spielzeit</option>
-          <option value="penalties">Elfmeterschießen</option>
-        </SelectInput>
-        {decidedBy === "penalties" ? (
-          <div className="flex items-center gap-2">
-            <TextInput
-              inputMode="numeric"
-              value={homePenalties}
-              onChange={(event) => setHomePenalties(event.target.value)}
-              aria-label="Heim-Elfmeter"
-              className="w-16"
-            />
-            <span>n.E.</span>
-            <TextInput
-              inputMode="numeric"
-              value={awayPenalties}
-              onChange={(event) => setAwayPenalties(event.target.value)}
-              aria-label="Gast-Elfmeter"
-              className="w-16"
-            />
-          </div>
-        ) : null}
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex h-10 items-center bg-brand-yellow px-3 text-[11px] font-semibold tracking-[0.08em] text-navy uppercase disabled:opacity-60"
-        >
-          Ergebnis speichern
-        </button>
-      </form>
-
-      <ConfirmModal
-        open={confirmChange}
-        title="Bestehende Ergebnisse oder Folgepaarungen können dadurch zurückgesetzt werden."
-        confirmLabel="Trotzdem ändern"
-        onCancel={() => setConfirmChange(false)}
-        onConfirm={() => {
-          setConfirmChange(false);
-          void onSaveMatch(
-            {
-              homeApplicationId: homeId,
-              awayApplicationId: awayId,
-              fieldId,
-              scheduledAt,
-              durationMinutes: duration,
-            },
-            true,
-          );
-        }}
-      />
+          <SelectInput
+            value={decidedBy}
+            onChange={(event) => setDecidedBy(event.target.value as DecidedBy)}
+            aria-label="Entscheidung"
+          >
+            <option value="regular">Reguläre Spielzeit</option>
+            <option value="penalties">Elfmeterschießen</option>
+          </SelectInput>
+          {decidedBy === "penalties" ? (
+            <span className="inline-flex items-center gap-2">
+              <TextInput
+                inputMode="numeric"
+                value={homePenalties}
+                onChange={(event) => setHomePenalties(event.target.value)}
+                aria-label="Heim-Elfmeter"
+                className="w-14"
+              />
+              <span aria-hidden="true">n.E.</span>
+              <TextInput
+                inputMode="numeric"
+                value={awayPenalties}
+                onChange={(event) => setAwayPenalties(event.target.value)}
+                aria-label="Gast-Elfmeter"
+                className="w-14"
+              />
+            </span>
+          ) : null}
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex h-10 items-center bg-brand-yellow px-3 text-[11px] font-semibold tracking-[0.08em] text-navy uppercase disabled:opacity-60"
+          >
+            Speichern
+          </button>
+        </form>
+      ) : (
+        <p className="mt-3 text-[13px] text-muted">
+          Teilnehmer stehen noch nicht fest – die Ergebniseingabe ist deaktiviert.
+        </p>
+      )}
     </article>
   );
 }

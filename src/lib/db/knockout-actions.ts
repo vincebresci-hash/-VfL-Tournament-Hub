@@ -722,6 +722,18 @@ export async function saveKnockoutResultAction(
     return { error: "Das KO-Spiel wurde nicht gefunden." };
   }
 
+  // §F: a result can only be entered once BOTH participants are known. A saved
+  // placeholder slot (seed/feeder, no team yet) must not receive a result — the
+  // client disables the inputs, and this is the authoritative server guard.
+  const homeKnown = current.homeApplicationId ?? current.homeExternalTeamId ?? null;
+  const awayKnown = current.awayApplicationId ?? current.awayExternalTeamId ?? null;
+  if (!homeKnown || !awayKnown) {
+    return {
+      error:
+        "Für dieses K.-o.-Spiel stehen die Mannschaften noch nicht fest. Das Ergebnis kann erst nach der Qualifikation eingetragen werden.",
+    };
+  }
+
   const proposed = {
     ...current,
     homeScore,

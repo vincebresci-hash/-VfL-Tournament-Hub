@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+
+test("§F: the cockpit has the three views Planung / Turnierbaum / Ergebnisse", () => {
+  const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
+  assert.ok(src.includes('type CockpitView = "planung" | "baum" | "ergebnisse"'));
+  assert.ok(src.includes('view === "planung"'));
+  assert.ok(src.includes('view === "baum"'));
+  assert.ok(src.includes('view === "ergebnisse"'));
+});
+
+test("§F/§I: the cockpit draws the graphical bracket from the shared core", () => {
+  const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
+  assert.ok(src.includes("buildKnockoutBracketView("), "cockpit uses the shared bracket core");
+  assert.ok(src.includes('layout="bracket"'), "Turnierbaum uses the graphical bracket layout");
+});
+
+test("§F: the compact result card replaces the permanently-open forms", () => {
+  const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
+  assert.ok(src.includes("function KnockoutResultCard"));
+  assert.ok(src.includes("function KnockoutPlanRow"));
+  // the old always-expanded dual-form card is gone
+  assert.ok(!src.includes("function KnockoutMatchCard"), "the big dual-form card is removed");
+});
+
+test("§F: result entry is disabled for unknown participants (client)", () => {
+  const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
+  assert.ok(
+    src.includes('match.home.kind === "team" && match.away.kind === "team"'),
+    "result card only enables entry when both teams are known",
+  );
+  assert.ok(src.includes("die Ergebniseingabe ist deaktiviert"));
+});
+
+test("§F: result entry has an authoritative server guard for unknown participants", () => {
+  const src = read("src/lib/db/knockout-actions.ts");
+  assert.ok(
+    src.includes("const homeKnown = current.homeApplicationId ?? current.homeExternalTeamId"),
+    "server rejects results when a participant is not yet known",
+  );
+  assert.ok(src.includes("stehen die Mannschaften noch nicht fest"));
+});
+
+test("§F: Elfmeterschießen stays supported", () => {
+  const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
+  assert.ok(src.includes('value="penalties"'));
+  assert.ok(src.includes("Elfmeterschießen"));
+});
