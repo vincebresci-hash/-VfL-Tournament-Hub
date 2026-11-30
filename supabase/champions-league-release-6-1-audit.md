@@ -122,11 +122,42 @@ App-/Darstellungslogik).
   gespeicherten Format). Commit `feadf76`.
 - **§E** — vollständige Platzhalter-Endrunde vor Qualifikation
   (`buildKnockoutPlaceholderBracket`, Anzeige im KO-Panel), 4/8/16 mit „Platz n /
-  Sieger VF n / Verlierer HF n“. Commit `b94fa52`. **Offen:** die
-  Persistenz-Teilschritte (KO-Zeiten/Felder vor Qualifikation speichern und die
-  qualifizierten Teams unter Erhalt der Zeiten in die gespeicherten Slots
-  einsetzen) brauchen einen eigenen, live/E2E-getesteten Zyklus an der
-  Knockout-Apply-RPC.
+  Sieger VF n / Verlierer HF n“. Commit `b94fa52`.
+- **§E-Persistenz** (Commit `b35b1c9`) — **umgesetzt + verifiziert**:
+  - **M3** `20261130120000`: additive, nullable `home_seed`/`away_seed`
+    smallint-Spalten (+ Range/Distinct-CHECKs). Erststrunden-Slot merkt sich den
+    Ligarang; Teilnehmer bleiben NULL bis zur Qualifikation (keine Fake-Teams).
+    Bestandszeilen behalten NULL-Seeds (R6-kompatibel). PG17-Contract 57/0.
+  - Reine Logik (`league-knockout-persistence.ts`, 10 Tests):
+    `buildChampionsLeagueKnockoutSeedPlan` + `fillKnockoutSeeds` (idempotent,
+    rührt gespielte Spiele nie an, fail-closed bei unvollständiger Tabelle,
+    setzt ausschließlich Teilnehmer-Slots).
+  - `saveChampionsLeagueKnockoutPlanAction` (Platzhalter + Zeiten/Felder
+    speichern, idempotenter Replace nur ohne Ergebnisse) + Auto-Fill nach
+    Ligaabschluss (`fillChampionsLeagueKnockoutQualifiers`, wiederverwendet im
+    Ligaergebnis-Pfad). Ein reiner Platzhalter-Bracket sperrt die
+    Ligaergebnis-Eingabe NICHT mehr (`tournamentHasActiveKnockout`).
+    Sieger/Verlierer-Weiterführung nutzt die bestehende Propagation.
+
+## §7 PDF / §9 Migrationstest
+
+- **§7:** Das Entwurfs-PDF baut bereits das vollständige KO-Bracket-Template mit
+  Platzhaltern (`draft-schedule-pdf.ts`) und überlagert gespeicherte KO-Spiele.
+  Mit der §E-Persistenz zeigt das PDF vor der Qualifikation Platzhalter und nach
+  dem Auto-Fill die echten Mannschaften. `test:draft-pdf` grün. Das abgenommene
+  R6-Design bleibt unverändert.
+- **§9:** Alle 6.1-Migrationen (M2, M3) sind rein additiv
+  (`ADD COLUMN IF NOT EXISTS`, `CREATE OR REPLACE`). Die disponible
+  PG17-Contract-Suite legt Gruppen- und KO-Spiele im R6-Stil (ohne Seeds) an und
+  läuft nach Anwendung der 6.1-Migrationen 57/0 → keine Datenänderung, keine
+  automatische Umstellung, Seeds defaulten auf NULL. Eine frische Installation
+  ist durch denselben Lauf (leere DB → alle Migrationen) abgedeckt.
+
+## Offen (benötigen die Browser-/CI-Umgebung)
+
+- §10 vollständiger 11-Team-E2E-Durchlauf und §12 visuelle PDF-/Screenshot-
+  Abnahme laufen in der GitHub-Actions-E2E-Umgebung (lokal kein Docker/Browser).
+  Der funktionale Kern ist über Unit- + PG17-Contract-Tests abgesichert.
 
 ## Empfehlung
 
