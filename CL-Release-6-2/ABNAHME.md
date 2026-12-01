@@ -84,7 +84,14 @@ alle Migrationen, synthetische Daten, echtes Chromium, Desktop + Mobile):
 - Artefakte: Screenshots (`e2e/screenshots/*.png`, Desktop + Mobile) und echte A4-PDFs
   (`*-schedule.pdf`) im Workflow-Artefakt `cl62-e2e-artifacts`.
 
-> **E2E-Lauf-Status:** <!-- CI_STATUS --> wird nach Abschluss des CI-Laufs eingetragen.
+> **E2E-Lauf-Status: PASS.** GitHub-Actions-Lauf `46541182361` (Workflow „CL Release 6.2 E2E",
+> Ubuntu, isolierte lokale Supabase PG17, echtes Chromium), Dauer ~4 min, Fazit **success**:
+> - 6.1-Regression `admin-schedule`: **8 passed** (Desktop + Mobile).
+> - 6.2-Abnahme `cl-release-6-2`: **4 passed** (Desktop + Mobile) — CL-Cockpit (3 Ansichten,
+>   grafischer Baum mit Platzhaltern), öffentlicher K.-o.-Baum mit Platzhaltern, deaktivierte
+>   Ergebniseingabe bei unbekannten Teilnehmern, öffentliche Gesamttabelle ohne Gruppen-Tab.
+> - Artefakt `cl62-e2e-artifacts` (~18 MB): Screenshots (Desktop + Mobile) + A4-PDF-Beispiele.
+> Kein Remote-Projekt, keine Produktionsgeheimnisse, keine Produktionsdatenbank berührt.
 
 ## 6. Offene Punkte
 
