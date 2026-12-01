@@ -54,9 +54,11 @@ test("§B/§C/§F: Champions-League-Cockpit (Planung/Turnierbaum/Ergebnisse) + �
   await expect(page.getByText(/Endrundenspiele mit Platzhaltern geplant/)).toBeVisible({ timeout: 20_000 });
   await shot(page, info, "cockpit-planung");
 
-  // §F: Turnierbaum view shows the graphical bracket with seed/feeder placeholders.
+  // §F/P1: Turnierbaum view shows the REAL graphical bracket with seed/feeder
+  // placeholders and connector lines.
   await page.getByRole("button", { name: "Turnierbaum", exact: true }).click();
-  await expect(page.getByText("Platz 1", { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Platz 1", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Sieger VF 1", { exact: false }).first()).toBeVisible();
   await shot(page, info, "cockpit-turnierbaum");
 
@@ -64,6 +66,22 @@ test("§B/§C/§F: Champions-League-Cockpit (Planung/Turnierbaum/Ergebnisse) + �
   await page.getByRole("button", { name: "Ergebnisse", exact: true }).click();
   await expect(page.getByText(/Ergebniseingabe ist deaktiviert/).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, info, "cockpit-ergebnisse");
+
+  // P0 §G: at zero games the qualification details mark NOBODY as qualified.
+  await page.getByRole("button", { name: "Planung", exact: true }).click();
+  await page.getByText("Qualifikationsdetails anzeigen").click();
+  await expect(page.getByText(/Noch keine Spiele absolviert/).first()).toBeVisible({ timeout: 15_000 });
+
+  // P0: a pre-planned placeholder bracket must NOT activate the knockout phase
+  // and must NOT lock league result entry.
+  await page.goto(`/admin/turniere/${slug}`);
+  await expect(page.getByText("K.-o.-Phase läuft")).toHaveCount(0);
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+  await expect(page.getByText(/Gruppenergebnisse sind gesperrt/)).toHaveCount(0);
+  // the first league result input is enabled and a result can be saved
+  const firstResultSave = page.getByRole("button", { name: "Ergebnis speichern", exact: true }).first();
+  await expect(firstResultSave).toBeEnabled({ timeout: 15_000 });
+  await shot(page, info, "ergebnisse-not-locked");
 
   // §C: the public KO tab shows the saved bracket with placeholders before the
   // league finishes (real names appear only after qualification).
