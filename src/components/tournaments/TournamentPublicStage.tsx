@@ -6,8 +6,13 @@ import {
   knockoutRoundLabel,
   type PlacementRow,
 } from "@/lib/schedule/knockout";
-import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
+import {
+  buildKnockoutBracketView,
+  chronologicalBracketRounds,
+} from "@/lib/schedule/knockout-bracket-view";
+import { assignTournamentGameNumbers } from "@/lib/schedule/game-numbers";
 import { bracketViewToRoundViews } from "@/lib/live/knockout-round-views";
+import { KnockoutBracketToggle } from "@/components/tournaments/KnockoutBracketToggle";
 import { computeGroupStandings } from "@/lib/schedule/standings";
 import type { PublicTournamentStage } from "@/lib/db/schedule-queries";
 import { MeinTurnierplanLiveSection } from "@/components/tournaments/MeinTurnierplanLiveSection";
@@ -15,7 +20,6 @@ import { TournamentParticipantCards } from "@/components/tournaments/TournamentP
 import { TournamentGroupCards } from "@/components/tournaments/TournamentGroupCards";
 import { TournamentScheduleCards } from "@/components/tournaments/TournamentScheduleCards";
 import { TournamentStandingsSection } from "@/components/tournaments/TournamentStandingsSection";
-import { TournamentKnockoutRounds } from "@/components/tournaments/TournamentKnockoutRounds";
 import { TournamentPlacementsList } from "@/components/tournaments/TournamentPlacementsList";
 import { ChampionsLeagueStandings } from "@/components/tournaments/ChampionsLeagueStandings";
 import { ChampionsLeagueSchedule } from "@/components/tournaments/ChampionsLeagueSchedule";
@@ -209,8 +213,16 @@ export function TournamentPublicStage({
     fieldName: (id) => fieldName(id),
     revealParticipants: revealKnockoutParticipants,
   });
+  // The graphical bracket keeps structural (display) order; the list view is
+  // chronological so placement games appear before the final (§C/P1).
   const { rounds: knockoutRoundViews, placements: knockoutPlacementViews } =
-    bracketViewToRoundViews(knockoutBracketView, resolvePublicTeam);
+    bracketViewToRoundViews(
+      {
+        rounds: chronologicalBracketRounds(knockoutBracketView.rounds),
+        placements: knockoutBracketView.placements,
+      },
+      resolvePublicTeam,
+    );
   const knockoutEmptyState = !leagueComplete
     ? "Die K.-o.-Teilnehmer stehen erst nach der vollständigen Ligaphase fest."
     : knockoutMatches.length === 0
@@ -436,21 +448,17 @@ export function TournamentPublicStage({
       ) : null}
 
       {current === "ko-runde" ? (
-        <TournamentKnockoutRounds
+        <KnockoutBracketToggle
           heading={isChampionsLeague ? "K.-o.-Baum" : "KO-Runde"}
           description={isChampionsLeague ? "Der Weg vom ersten K.-o.-Spiel bis zum Finale." : null}
           notice={
-            isChampionsLeague && knockoutMatches.length > 0 && !revealKnockoutParticipants
-              ? knockoutEmptyState
-              : null
+            knockoutMatches.length > 0 && !revealKnockoutParticipants ? knockoutEmptyState : null
           }
-          emptyState={isChampionsLeague ? knockoutEmptyState : null}
-          rounds={knockoutRoundViews}
+          emptyState={knockoutEmptyState}
+          bracketRounds={knockoutBracketView.rounds}
+          listRounds={knockoutRoundViews}
           placements={knockoutPlacementViews}
-          showStatus={isChampionsLeague}
-          logoFallback={isChampionsLeague ? "initial" : "none"}
-          layout={isChampionsLeague ? "bracket" : "stack"}
-          className={isChampionsLeague ? "pb-20 sm:pb-24 lg:pb-0" : undefined}
+          numberEntries={[...assignTournamentGameNumbers(stage.matches)]}
         />
       ) : null}
       {current === "live" && isChampionsLeague ? (

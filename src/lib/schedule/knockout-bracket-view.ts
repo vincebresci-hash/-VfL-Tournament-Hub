@@ -272,3 +272,27 @@ export function buildKnockoutBracketView(
 
   return { rounds, placements };
 }
+
+/**
+ * CL Release 6.2 P1 — chronological ordering for LIST views (schedule and
+ * results). Rounds and the matches inside them are ordered by the stored kick
+ * off time (then sort order), so a placement game that is played before the
+ * final appears before it and the final is listed last. The graphical bracket
+ * keeps its structural display order (final as the climax) instead.
+ */
+export function chronologicalBracketRounds(rounds: readonly BracketRound[]): BracketRound[] {
+  const minKickoff = (round: BracketRound) =>
+    round.matches.reduce<string>(
+      (earliest, match) =>
+        match.kickoff && match.kickoff < earliest ? match.kickoff : earliest,
+      "~",
+    );
+  return [...rounds]
+    .map((round) => ({
+      ...round,
+      matches: [...round.matches].sort(
+        (a, b) => (a.kickoff ?? "~").localeCompare(b.kickoff ?? "~") || a.sortOrder - b.sortOrder,
+      ),
+    }))
+    .sort((a, b) => minKickoff(a).localeCompare(minKickoff(b)));
+}

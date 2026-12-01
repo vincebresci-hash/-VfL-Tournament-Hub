@@ -15,7 +15,7 @@ test("§F: the cockpit has the three views Planung / Turnierbaum / Ergebnisse", 
 test("§F/§I: the cockpit draws the graphical bracket from the shared core", () => {
   const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
   assert.ok(src.includes("buildKnockoutBracketView("), "cockpit uses the shared bracket core");
-  assert.ok(src.includes('layout="bracket"'), "Turnierbaum uses the graphical bracket layout");
+  assert.ok(src.includes("<KnockoutBracket "), "Turnierbaum uses the graphical bracket component");
 });
 
 test("§F: the compact result card replaces the permanently-open forms", () => {

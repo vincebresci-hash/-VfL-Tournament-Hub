@@ -34,10 +34,13 @@ import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-previ
 import { buildKnockoutPlaceholderBracket } from "@/lib/schedule/knockout-placeholders";
 import {
   buildKnockoutBracketView,
+  chronologicalBracketRounds,
   type BracketMatch,
 } from "@/lib/schedule/knockout-bracket-view";
 import { bracketViewToRoundViews } from "@/lib/live/knockout-round-views";
+import { assignTournamentGameNumbers } from "@/lib/schedule/game-numbers";
 import { TournamentKnockoutRounds } from "@/components/tournaments/TournamentKnockoutRounds";
+import { KnockoutBracket } from "@/components/tournaments/KnockoutBracket";
 import { formatGoals } from "@/lib/schedule/standings";
 import { teamLabel } from "@/lib/schedule/names";
 import {
@@ -149,14 +152,9 @@ export function TournamentKnockoutBoard({
     fieldName: (fieldId) => fieldNameById.get(fieldId) ?? null,
   });
   const bracketRoundViews = bracketViewToRoundViews(bracketView, resolveAdminTeam);
-  // Stable 1-based game numbers across the whole end round, in schedule order.
-  const knockoutNumberById = new Map<string, number>();
-  [...knockout]
-    .sort(
-      (a, b) =>
-        (a.scheduledAt ?? "~").localeCompare(b.scheduledAt ?? "~") || a.sortOrder - b.sortOrder,
-    )
-    .forEach((match, index) => knockoutNumberById.set(match.id, index + 1));
+  // P1: tournament-wide game numbers shared with the public page and the PDF
+  // (league 1..N, end round continues the sequence).
+  const knockoutNumberById = assignTournamentGameNumbers(matches);
   const bracketMatchById = new Map(
     bracketView.rounds.flatMap((round) => round.matches.map((match) => [match.id, match])),
   );
@@ -281,17 +279,26 @@ export function TournamentKnockoutBoard({
           </>
         ) : null}
 
-        <KnockoutQualificationPreviewPanel
-          groups={groups}
-          teamLabels={teamLabels}
-          knockoutExists={knockoutHasStarted(knockout)}
-          preview={qualificationPreview}
-          seedLabelByParticipantId={seedLabelByParticipantId}
-          isLeague={Boolean(leagueSchedule)}
-          knockoutCutoff={activeFormat}
-          provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
-          placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
-        />
+        {/* §F/P1: qualification details are collapsible so the planning page
+            stays compact (no permanently expanded preview). */}
+        <details className="group rounded-[8px] border border-line bg-white">
+          <summary className="cursor-pointer list-none px-3.5 py-2.5 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase">
+            Qualifikationsdetails anzeigen
+          </summary>
+          <div className="border-t border-line p-3">
+            <KnockoutQualificationPreviewPanel
+              groups={groups}
+              teamLabels={teamLabels}
+              knockoutExists={knockoutHasStarted(knockout)}
+              preview={qualificationPreview}
+              seedLabelByParticipantId={seedLabelByParticipantId}
+              isLeague={Boolean(leagueSchedule)}
+              knockoutCutoff={activeFormat}
+              provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
+              placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
+            />
+          </div>
+        </details>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -337,6 +344,19 @@ export function TournamentKnockoutBoard({
   const sortedKnockout = [...knockout].sort(
     (a, b) => (knockoutNumberById.get(a.id) ?? 0) - (knockoutNumberById.get(b.id) ?? 0),
   );
+  // §F/P1: a compact planning summary — count, start, end, fields.
+  const knockoutKickoffs = knockout
+    .map((match) => (match.scheduledAt ? new Date(match.scheduledAt).getTime() : null))
+    .filter((value): value is number => value != null);
+  const knockoutStart = knockoutKickoffs.length ? Math.min(...knockoutKickoffs) : null;
+  const knockoutEndMs = knockout.reduce<number | null>((latest, match) => {
+    if (!match.scheduledAt) return latest;
+    const end = new Date(match.scheduledAt).getTime() + match.durationMinutes * 60_000;
+    return latest == null || end > latest ? end : latest;
+  }, null);
+  const knockoutFieldCount = new Set(knockout.map((match) => match.fieldId).filter(Boolean)).size;
+  const clock = (ms: number | null) =>
+    ms == null ? "—" : formatBerlinClock(new Date(ms).toISOString());
 
   return (
     <div className="grid gap-5">
@@ -385,6 +405,19 @@ export function TournamentKnockoutBoard({
 
           {knockout.length > 0 ? (
             <AdminCard title="Spielübersicht">
+              <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ["Spiele", String(knockout.length)],
+                  ["Beginn", clock(knockoutStart)],
+                  ["Ende", clock(knockoutEndMs)],
+                  ["Spielfelder", String(knockoutFieldCount || fields.length)],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-md border border-line bg-surface/50 px-3 py-2">
+                    <dt className="text-[10px] font-semibold tracking-[0.08em] text-muted uppercase">{label}</dt>
+                    <dd className="mt-0.5 font-display text-lg font-bold tabular-nums text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
               <div className="grid gap-2">
                 {sortedKnockout.map((match) => (
                   <KnockoutPlanRow
@@ -438,15 +471,16 @@ export function TournamentKnockoutBoard({
 
       {view === "baum" ? (
         knockout.length > 0 ? (
-          <TournamentKnockoutRounds
-            heading="Turnierbaum"
-            description="Platzhalter, Uhrzeiten, Spielfelder, Ergebnisse und Sieger-/Verliererverbindungen."
-            rounds={bracketRoundViews.rounds}
-            placements={bracketRoundViews.placements}
-            showStatus
-            logoFallback="initial"
-            layout="bracket"
-          />
+          <div className="grid gap-4">
+            <p className="text-[13px] leading-6 text-muted">
+              Platzhalter, Spielnummern, Uhrzeiten, Spielfelder, Ergebnisse und Sieger-/
+              Verliererverbindungen. Auf schmalen Bildschirmen seitlich scrollbar.
+            </p>
+            <KnockoutBracket rounds={bracketView.rounds} numberById={knockoutNumberById} />
+            {bracketRoundViews.placements.length > 0 ? (
+              <TournamentKnockoutRounds heading="Abschlussplatzierung" rounds={[]} placements={bracketRoundViews.placements} />
+            ) : null}
+          </div>
         ) : (
           <AdminEmpty>Der Turnierbaum erscheint, sobald die Endrunde geplant ist.</AdminEmpty>
         )
@@ -455,7 +489,7 @@ export function TournamentKnockoutBoard({
       {view === "ergebnisse" ? (
         knockout.length > 0 ? (
           <div className="grid gap-5">
-            {bracketView.rounds.map((round) => (
+            {chronologicalBracketRounds(bracketView.rounds).map((round) => (
               <section key={round.round} className={`${adminCardShellClass} p-4 sm:p-5`}>
                 <h2 className={adminSectionTitleClass}>{round.label}</h2>
                 <div className="mt-4 grid gap-3">

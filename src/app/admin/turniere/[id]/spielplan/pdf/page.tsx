@@ -27,12 +27,12 @@ import { isGroupStageComplete, knockoutRoundLabel } from "@/lib/schedule/knockou
 import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
 import { expectedLeagueMatchCount } from "@/lib/schedule/league-phase";
 import {
-  assignGameNumbers,
   groupMatchesByTimeslot,
   pdfLayoutShowsStandings,
   resolvePdfLayout,
   type PdfTimelineRow,
 } from "@/lib/schedule/pdf-layout";
+import { assignTournamentGameNumbers } from "@/lib/schedule/game-numbers";
 import { computeGroupStandings, formatGoals } from "@/lib/schedule/standings";
 import {
   championsLeagueQualificationState,
@@ -139,17 +139,12 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const numbers = assignGameNumbers(
-    leagueMatches.map((match) => ({
-      key: match.id,
-      scheduledAt: match.scheduledAt,
-      fieldId: match.fieldId,
-      sortOrder: match.sortOrder,
-    })),
-  );
+  // P1: one tournament-wide numbering shared with the admin cockpit and public
+  // page (league 1..N, end round continues the sequence).
+  const tournamentNumbers = assignTournamentGameNumbers(stage.matches);
   const toRow = (match: TournamentMatchRecord): PdfMatchRow => ({
     key: match.id,
-    number: numbers.get(match.id) ?? 0,
+    number: tournamentNumbers.get(match.id) ?? 0,
     time: match.scheduledAt ? formatBerlinClock(match.scheduledAt) : "—",
     fieldName: fieldName(match.fieldId),
     homeName: teamName(matchSideParticipantId(match, "home")),
@@ -340,7 +335,12 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     bracketTemplate,
     persistedKnockout,
     singleColumnMatches.length + 1,
-  );
+  ).map((row) => ({
+    // P1: saved end-round games keep their tournament-wide number; template-only
+    // placeholder rows keep the sequential fallback from completePdfKnockoutRows.
+    ...row,
+    number: tournamentNumbers.get(row.key) ?? row.number,
+  }));
 
   const participantNames = participants
     .map((participant) => {
