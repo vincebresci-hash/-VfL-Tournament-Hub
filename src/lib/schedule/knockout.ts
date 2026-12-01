@@ -502,6 +502,40 @@ export function sameKnockoutSide(a: KnockoutSideRef, b: KnockoutSideRef): boolea
   );
 }
 
+export type KnockoutStartSignal = {
+  phase?: string | null;
+  homeApplicationId?: string | null;
+  awayApplicationId?: string | null;
+  homeExternalTeamId?: string | null;
+  awayExternalTeamId?: string | null;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  status?: string | null;
+};
+
+/**
+ * CL Release 6.2 P0 — the single definition of a *started* knockout: a knockout
+ * match that carries a real participant or a result (or is live/completed). A
+ * pre-planned placeholder bracket (seeds only, no teams, no results) is planned,
+ * not started — it must NOT flip the tournament into the knockout phase and must
+ * NOT lock league result entry. Used by the lifecycle, the group-result lock and
+ * the server result-save guard (one calculation).
+ */
+export function knockoutHasStarted(matches: readonly KnockoutStartSignal[]): boolean {
+  return matches.some(
+    (match) =>
+      match.phase === "knockout" &&
+      (match.status === "completed" ||
+        match.status === "live" ||
+        match.homeScore != null ||
+        match.awayScore != null ||
+        match.homeApplicationId != null ||
+        match.awayApplicationId != null ||
+        match.homeExternalTeamId != null ||
+        match.awayExternalTeamId != null),
+  );
+}
+
 export function resolveKnockoutOutcome(match: KnockoutMatchLike): {
   winnerId: string | null;
   loserId: string | null;

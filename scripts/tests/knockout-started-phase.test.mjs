@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { knockoutHasStarted } from "../../src/lib/schedule/knockout.ts";
+import { resolveEffectiveTournamentLifecycle } from "../../src/lib/schedule/tournament-lifecycle.ts";
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+
+const placeholder = (over = {}) => ({
+  phase: "knockout",
+  homeApplicationId: null,
+  awayApplicationId: null,
+  homeExternalTeamId: null,
+  awayExternalTeamId: null,
+  homeScore: null,
+  awayScore: null,
+  status: "scheduled",
+  ...over,
+});
+
+test("P0: a pre-planned placeholder bracket is NOT a started knockout", () => {
+  const bracket = [placeholder({ homeScore: null }), placeholder(), placeholder()];
+  assert.equal(knockoutHasStarted(bracket), false);
+});
+
+test("P0: a knockout is started once a team is assigned or a result exists", () => {
+  assert.equal(knockoutHasStarted([placeholder({ homeApplicationId: "team-1" })]), true);
+  assert.equal(knockoutHasStarted([placeholder({ awayExternalTeamId: "ext-9" })]), true);
+  assert.equal(knockoutHasStarted([placeholder({ homeScore: 0, awayScore: 0 })]), true);
+  assert.equal(knockoutHasStarted([placeholder({ status: "completed" })]), true);
+  assert.equal(knockoutHasStarted([placeholder({ status: "live" })]), true);
+});
+
+test("P0: non-knockout matches never count as a started knockout", () => {
+  assert.equal(
+    knockoutHasStarted([
+      { phase: "group", homeApplicationId: "a", awayApplicationId: "b", homeScore: 3, awayScore: 1, status: "completed" },
+    ]),
+    false,
+  );
+});
+
+test("P0: a placeholder bracket keeps the tournament in the group/league phase", () => {
+  // knockoutExists is now the STARTED signal; a placeholder bracket → false.
+  const effective = resolveEffectiveTournamentLifecycle({
+    intended: null,
+    facts: {
+      marketingStatusCompleted: false,
+      groupsExist: true,
+      groupScheduleExists: true,
+      groupStageComplete: false,
+      knockoutExists: false,
+      completionEligible: false,
+    },
+  });
+  assert.equal(effective, "group_stage");
+  // Once the knockout has started, it moves to the knockout stage.
+  const started = resolveEffectiveTournamentLifecycle({
+    intended: null,
+    facts: {
+      marketingStatusCompleted: false,
+      groupsExist: true,
+      groupScheduleExists: true,
+      groupStageComplete: true,
+      knockoutExists: true,
+      completionEligible: false,
+    },
+  });
+  assert.equal(started, "knockout_stage");
+});
+
+test("P0 wiring: lifecycle facts, UI locks and the server guard all use knockoutHasStarted", () => {
+  assert.ok(read("src/lib/db/tournament-lifecycle.ts").includes("knockoutHasStarted("));
+  assert.ok(read("src/lib/db/schedule-actions.ts").includes("knockoutHasStarted("));
+  assert.ok(read("src/components/admin/TournamentResultsBoard.tsx").includes("knockoutHasStarted("));
+  assert.ok(read("src/components/admin/TournamentScheduleBoard.tsx").includes("knockoutHasStarted("));
+});

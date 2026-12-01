@@ -49,3 +49,18 @@ test("§F: Elfmeterschießen stays supported", () => {
   assert.ok(src.includes('value="penalties"'));
   assert.ok(src.includes("Elfmeterschießen"));
 });
+
+test("P0 §G: the admin qualification preview marks places via state + cutoff, not hardcoded rank 1|2", () => {
+  const src = read("src/components/admin/TournamentKnockoutBoard.tsx");
+  assert.ok(src.includes("showMarks && row.rank <= markLimit"), "Q/marks use state + cutoff");
+  assert.ok(!/const qualifying = row\.rank === 1 \|\| row\.rank === 2/.test(src), "no hardcoded rank 1|2 marks");
+  // NONE state gates the concrete qualifier + first-round lists and shows the hint.
+  assert.ok(src.includes('qualificationState === "none"'));
+  assert.ok(src.includes("Noch keine Spiele absolviert"));
+});
+
+test("P0 §G: the PDF qualification hint does not mention yellow marks when none are shown", () => {
+  const src = read("src/components/admin/SchedulePdfDocument.tsx");
+  assert.ok(src.includes("row.qualified"), "hint is gated on whether any row is actually marked");
+  assert.ok(src.includes("Noch keine Spiele absolviert"));
+});

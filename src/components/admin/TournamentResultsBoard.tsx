@@ -16,6 +16,7 @@ import {
   canMutateGroupResults,
 } from "@/lib/schedule/group-result-lock";
 import { GROUP_RESULT_LOCK_CORRECTION_MESSAGE } from "@/lib/schedule/group-result-lock-ux";
+import { knockoutHasStarted } from "@/lib/schedule/knockout";
 import { computeGroupStandings } from "@/lib/schedule/standings";
 import { StandingsTable } from "@/components/tournaments/StandingsTable";
 import { teamLabel } from "@/lib/schedule/names";
@@ -42,8 +43,12 @@ export function TournamentResultsBoard({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
-  // Informational UI lock from loaded stage matches (includes KO). D1 server guard remains authoritative.
-  const groupResultsLocked = !canMutateGroupResults(matches).allowed;
+  // P0: lock league/group results only once the knockout has actually STARTED
+  // (a team assigned or a result) — a pre-planned placeholder bracket must not
+  // block result entry. D1 server guard remains authoritative.
+  const groupResultsLocked = !canMutateGroupResults(
+    knockoutHasStarted(matches) ? [{ phase: "knockout" }] : [],
+  ).allowed;
 
   return (
     <div className="grid gap-5">

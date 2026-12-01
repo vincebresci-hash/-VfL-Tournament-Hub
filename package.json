@@ -30,7 +30,8 @@
     "test:round-robin-table": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/round-robin-gesamttabelle.test.mjs",
     "test:nav": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/tournament-navigation.test.mjs",
     "test:ko-bracket-view": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-bracket-view.test.mjs",
-    "test:ko-cockpit": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-cockpit.test.mjs"
+    "test:ko-cockpit": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-cockpit.test.mjs",
+    "test:ko-started": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-started-phase.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

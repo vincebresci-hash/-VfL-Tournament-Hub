@@ -44,8 +44,10 @@ export type TournamentLifecycleFacts = {
    */
   groupStageComplete: boolean;
   /**
-   * True when ANY match has `phase === "knockout"` (status ignored).
-   * Same presence semantics as C6-F / C6-B KO_STARTED.
+   * CL Release 6.2 P0: true when the knockout has actually STARTED — a knockout
+   * match carries a real participant or a result (see knockoutHasStarted). A
+   * pre-planned placeholder bracket (seeds only, no teams, no results) is planned,
+   * not started, so it does not flip the tournament into the knockout phase.
    */
   knockoutExists: boolean;
   /**

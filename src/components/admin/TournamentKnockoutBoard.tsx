@@ -24,6 +24,7 @@ import { isoToDatetimeLocal, formatBerlinClock } from "@/lib/schedule/datetime";
 import {
   computeKnockoutPlacements,
   isGroupStageComplete,
+  knockoutHasStarted,
   resolveKnockoutOutcome,
   type KnockoutFormat,
   type KnockoutOptions,
@@ -283,10 +284,11 @@ export function TournamentKnockoutBoard({
         <KnockoutQualificationPreviewPanel
           groups={groups}
           teamLabels={teamLabels}
-          knockoutExists={knockout.length > 0}
+          knockoutExists={knockoutHasStarted(knockout)}
           preview={qualificationPreview}
           seedLabelByParticipantId={seedLabelByParticipantId}
           isLeague={Boolean(leagueSchedule)}
+          knockoutCutoff={activeFormat}
           provisionalLeague={Boolean(leagueSchedule) && !qualificationPreview.progress.complete}
           placeholderBracket={buildKnockoutPlaceholderBracket(previewOptions).matches}
         />
@@ -564,6 +566,7 @@ function KnockoutQualificationPreviewPanel({
   preview,
   seedLabelByParticipantId,
   isLeague = false,
+  knockoutCutoff,
   provisionalLeague = false,
   placeholderBracket = [],
 }: {
@@ -573,10 +576,25 @@ function KnockoutQualificationPreviewPanel({
   preview: ReturnType<typeof buildKnockoutQualificationPreview>;
   seedLabelByParticipantId: Record<string, string>;
   isLeague?: boolean;
+  knockoutCutoff: number;
   provisionalLeague?: boolean;
   placeholderBracket?: ReturnType<typeof buildKnockoutPlaceholderBracket>["matches"];
 }) {
   const groupNameById = Object.fromEntries(groups.map((group) => [group.id, group.name]));
+
+  // P0 §G: the single none/provisional/final state drives every mark in this
+  // panel. NONE (no game played) marks nobody and shows only placeholders.
+  const anyPlayed = Object.values(preview.standingsByGroupId).some((rows) =>
+    rows.some((row) => row.played > 0),
+  );
+  const qualificationState: "none" | "provisional" | "final" = preview.progress.complete
+    ? "final"
+    : anyPlayed
+      ? "provisional"
+      : "none";
+  const showMarks = qualificationState !== "none";
+  // League: the top N of one table. Classic groups: the top two per group.
+  const markLimit = isLeague ? knockoutCutoff : 2;
 
   return (
     <section
@@ -597,7 +615,16 @@ function KnockoutQualificationPreviewPanel({
         </p>
       </div>
 
-      {!preview.progress.complete ? (
+      {qualificationState === "none" ? (
+        <div className="border border-line bg-white px-3.5 py-3" role="status">
+          <p className="text-[13px] font-semibold text-ink">Noch keine Spiele absolviert</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">
+            Die besten {markLimit} Mannschaften qualifizieren sich. Vor den ersten Ergebnissen
+            steht die Endrunde nur mit Platzhaltern – es werden keine Platzierungen oder
+            qualifizierten Mannschaften vorweggenommen.
+          </p>
+        </div>
+      ) : qualificationState === "provisional" ? (
         <div
           className="border border-brand-yellow/50 bg-brand-yellow/10 px-3.5 py-3"
           role="status"
@@ -639,7 +666,12 @@ function KnockoutQualificationPreviewPanel({
                     {standings.length === 0 ? (
                       <p className="mt-2 text-[13px] text-muted">Noch keine Teams in dieser Gruppe.</p>
                     ) : (
-                      <PreviewStandingsTable standings={standings} teamLabels={teamLabels} />
+                      <PreviewStandingsTable
+                        standings={standings}
+                        teamLabels={teamLabels}
+                        showMarks={showMarks}
+                        markLimit={markLimit}
+                      />
                     )}
                   </div>
                 );
@@ -647,9 +679,10 @@ function KnockoutQualificationPreviewPanel({
             </div>
           </div>
 
+          {showMarks ? (
           <div className="grid gap-3">
             <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-              {provisionalLeague ? "Vorläufige Platzierungen" : "Qualifizierte Teams"}
+              {qualificationState === "final" ? "Qualifizierte Teams" : "Vorläufige Platzierungen"}
             </h4>
             {preview.qualifiers.length === 0 ? (
               <p className="text-[14px] text-muted">Noch keine Qualifikationsplätze ableitbar.</p>
@@ -675,6 +708,7 @@ function KnockoutQualificationPreviewPanel({
               </ul>
             )}
           </div>
+          ) : null}
 
           {placeholderBracket.length > 0 ? (
             <div className="grid gap-3">
@@ -701,9 +735,10 @@ function KnockoutQualificationPreviewPanel({
             </div>
           ) : null}
 
+          {showMarks ? (
           <div className="grid gap-3">
             <h4 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-              Erste K.-o.-Runde
+              Erste K.-o.-Runde {qualificationState === "final" ? "" : "(vorläufig)"}
             </h4>
             {preview.plan.error ? (
               <p className="text-[14px] text-[#9a2b2b]" role="status">
@@ -752,6 +787,7 @@ function KnockoutQualificationPreviewPanel({
               </ul>
             )}
           </div>
+          ) : null}
         </div>
       )}
     </section>
@@ -761,9 +797,14 @@ function KnockoutQualificationPreviewPanel({
 function PreviewStandingsTable({
   standings,
   teamLabels,
+  showMarks,
+  markLimit,
 }: {
   standings: StandingRow[];
   teamLabels: Record<string, string>;
+  // P0 §G: only mark qualification places when a game has actually been played.
+  showMarks: boolean;
+  markLimit: number;
 }) {
   return (
     <div className="mt-2 overflow-x-auto">
@@ -779,7 +820,7 @@ function PreviewStandingsTable({
         </thead>
         <tbody>
           {standings.map((row) => {
-            const qualifying = row.rank === 1 || row.rank === 2;
+            const qualifying = showMarks && row.rank <= markLimit;
             return (
               <tr
                 key={row.applicationId}

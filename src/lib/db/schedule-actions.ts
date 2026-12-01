@@ -30,6 +30,7 @@ import {
   canMutateGroupResults,
 } from "@/lib/schedule/group-result-lock";
 import { datetimeLocalToIso } from "@/lib/schedule/datetime";
+import { knockoutHasStarted } from "@/lib/schedule/knockout";
 import { prepareTournamentPlanFromDb } from "@/lib/db/plan-preview-prepare";
 import { persistPreparedGroupSchedule } from "@/lib/db/plan-schedule-persist";
 import {
@@ -183,15 +184,18 @@ async function tournamentHasActiveKnockout(tournamentId: string): Promise<{
     };
   }
 
-  const active = (data ?? []).some(
-    (match) =>
-      match.status === "completed" ||
-      match.home_score != null ||
-      match.away_score != null ||
-      match.home_application_id != null ||
-      match.away_application_id != null ||
-      match.home_external_team_id != null ||
-      match.away_external_team_id != null,
+  // P0/§I: one shared definition of a started knockout.
+  const active = knockoutHasStarted(
+    (data ?? []).map((match) => ({
+      phase: "knockout",
+      homeApplicationId: match.home_application_id,
+      awayApplicationId: match.away_application_id,
+      homeExternalTeamId: match.home_external_team_id,
+      awayExternalTeamId: match.away_external_team_id,
+      homeScore: match.home_score,
+      awayScore: match.away_score,
+      status: match.status,
+    })),
   );
   return { active, error: null };
 }
