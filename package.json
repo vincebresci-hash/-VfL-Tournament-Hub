@@ -38,12 +38,12 @@
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",
     "imapflow": "^2.3.0",
-    "mailparser": "^3.9.37",
-    "next": "16.3.1",
+    "mailparser": "3.9.43",
+    "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "sanitize-html": "^2.18.0",
+    "sanitize-html": "2.18.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
@@ -55,7 +55,7 @@
     "@types/react-dom": "^19",
     "@types/sanitize-html": "^2.16.2",
     "eslint": "^9",
-    "eslint-config-next": "16.3.1",
+    "eslint-config-next": "16.4.6",
     "pg": "^8.16.3",
     "tailwindcss": "^4",
     "typescript": "^5"
