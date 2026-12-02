@@ -129,6 +129,9 @@ jobs:
       - name: Release 7 live, sponsor and QR tests
         run: npm run test:release7
 
+      - name: Release 7 design and age-group checks
+        run: npm run test:release7-design
+
       # CL Release 6.2 shared-core suites (navigation, bracket view, cockpit,
       # knockout-started 4-state, game numbers, round-robin table, KO timetable).
       # Previously defined but not wired into the gate — added so they cannot

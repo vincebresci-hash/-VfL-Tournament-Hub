@@ -1,0 +1,120 @@
+import type { AgeGroup } from "@/types/tournament";
+
+/**
+ * Categories for the tournament image picker. Add a new category here (and a
+ * label below) to introduce another image series without touching AGE_GROUPS.
+ */
+export type TournamentImageCategory = "standard" | "ksk";
+
+export type TournamentImageOption = {
+  /** Stable, unique identifier. Also used as the React key. */
+  id: string;
+  /** Human-readable name shown in the picker. */
+  label: string;
+  /** Public file path (served from /public). */
+  src: string;
+  /** Grouping for the categorized picker. */
+  category: TournamentImageCategory;
+  /** Optional age group this image is associated with. Purely informational. */
+  ageGroup?: AgeGroup;
+};
+
+export const TOURNAMENT_IMAGE_CATEGORY_LABELS: Record<TournamentImageCategory, string> = {
+  standard: "Standard-Turnierbilder",
+  ksk: "Kreissparkassen Next Generation Cup",
+};
+
+/** Display order of the categories in the picker. */
+export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = ["standard", "ksk"];
+
+/**
+ * Central, extensible registry of selectable tournament images.
+ *
+ * This is the single source of truth for the "Vorhandenes Bild" picker. It is
+ * intentionally NOT derived from AGE_GROUPS so that future tournament series or
+ * sponsor images can be added here without overwriting existing files or being
+ * tied to a specific age group. Every `id`, `label` and `src` must stay unique.
+ *
+ * The standard images below are the original tournament photos and must not be
+ * replaced. The KSK (Kreissparkassen Next Generation Cup) graphics are an
+ * additional set. KSK U17 is intentionally absent until a real graphic is
+ * supplied — no mislabeled placeholder is used.
+ */
+export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
+  { id: "std-u7", label: "U7 Bild", src: "/u7.webp", category: "standard", ageGroup: "U7" },
+  { id: "std-u8", label: "U8 Bild", src: "/u8.webp", category: "standard", ageGroup: "U8" },
+  { id: "std-u9", label: "U9 Bild", src: "/u9.webp", category: "standard", ageGroup: "U9" },
+  { id: "std-u10", label: "U10 Bild", src: "/u10.webp", category: "standard", ageGroup: "U10" },
+  { id: "std-u11", label: "U11 Bild", src: "/u11.webp", category: "standard", ageGroup: "U11" },
+  { id: "std-u12", label: "U12 Bild", src: "/u12.webp", category: "standard", ageGroup: "U12" },
+  { id: "std-u13", label: "U13 Bild", src: "/u13.webp", category: "standard", ageGroup: "U13" },
+  { id: "std-u14", label: "U14 Bild", src: "/u14.webp", category: "standard", ageGroup: "U14" },
+  { id: "std-u15", label: "U15 Bild", src: "/u15.webp", category: "standard", ageGroup: "U15" },
+  {
+    id: "std-firmenturnier",
+    label: "Firmenturnier Bild",
+    src: "/firmenturnier.webp",
+    category: "standard",
+    ageGroup: "Firmenturnier",
+  },
+  { id: "ksk-u7", label: "KSK U7", src: "/ksk-u7.webp", category: "ksk", ageGroup: "U7" },
+  { id: "ksk-u8", label: "KSK U8", src: "/ksk-u8.webp", category: "ksk", ageGroup: "U8" },
+  { id: "ksk-u9", label: "KSK U9", src: "/ksk-u9.webp", category: "ksk", ageGroup: "U9" },
+  { id: "ksk-u10", label: "KSK U10", src: "/ksk-u10.webp", category: "ksk", ageGroup: "U10" },
+  { id: "ksk-u11", label: "KSK U11", src: "/ksk-u11.webp", category: "ksk", ageGroup: "U11" },
+  { id: "ksk-u12", label: "KSK U12", src: "/ksk-u12.webp", category: "ksk", ageGroup: "U12" },
+  { id: "ksk-u13", label: "KSK U13", src: "/ksk-u13.webp", category: "ksk", ageGroup: "U13" },
+  { id: "ksk-u14", label: "KSK U14", src: "/ksk-u14.webp", category: "ksk", ageGroup: "U14" },
+  { id: "ksk-u15", label: "KSK U15", src: "/ksk-u15.webp", category: "ksk", ageGroup: "U15" },
+  { id: "ksk-u16", label: "KSK U16", src: "/ksk-u16.webp", category: "ksk", ageGroup: "U16" },
+];
+
+/** All known image paths, used to detect whether a value is a preset or a custom URL. */
+export const TOURNAMENT_IMAGE_SRCS: readonly string[] = TOURNAMENT_IMAGES.map((image) => image.src);
+
+export function isKnownTournamentImageSrc(src: string): boolean {
+  return TOURNAMENT_IMAGE_SRCS.includes(src);
+}
+
+export type TournamentImageGroup = {
+  category: TournamentImageCategory;
+  label: string;
+  images: TournamentImageOption[];
+};
+
+/** Registry grouped by category in display order; empty categories are dropped. */
+export function tournamentImagesByCategory(): TournamentImageGroup[] {
+  return TOURNAMENT_IMAGE_CATEGORY_ORDER.map((category) => ({
+    category,
+    label: TOURNAMENT_IMAGE_CATEGORY_LABELS[category],
+    images: TOURNAMENT_IMAGES.filter((image) => image.category === category),
+  })).filter((group) => group.images.length > 0);
+}
+
+export function resolveImageAfterAgeGroupChange(input: {
+  currentImage: string;
+  nextAgeGroup: AgeGroup;
+  imageSelectionTouched: boolean;
+}): string {
+  if (input.imageSelectionTouched) {
+    return input.currentImage;
+  }
+
+  return ageGroupDefaultImage(input.nextAgeGroup);
+}
+
+function ageGroupDefaultImage(ageGroup: AgeGroup): string {
+  const image = TOURNAMENT_IMAGES.find(
+    (option) => option.category === "standard" && option.ageGroup === ageGroup,
+  );
+
+  // U16/U17 intentionally share the neutral U15 standard photo until original
+  // age-specific standard assets are supplied. The admin form imports the
+  // authoritative fallback map, so keep this registry helper focused on picker
+  // entries and return the neutral path for those two age groups.
+  if (!image && (ageGroup === "U16" || ageGroup === "U17")) {
+    return "/u15.webp";
+  }
+
+  return image?.src ?? "/u10.webp";
+}

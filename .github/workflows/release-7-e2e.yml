@@ -53,6 +53,7 @@ jobs:
       - run: node scripts/ci/inbox-sql/apply-migrations.mjs
       - run: node e2e/seed/ci-seed.mjs
       - run: npm run test:release7
+      - run: npm run test:release7-design
       - run: npm run build
       - name: Start app
         run: |
@@ -69,6 +70,8 @@ jobs:
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
       - run: mkdir -p e2e/screenshots e2e/pdfs e2e/metrics
+      - name: Verify U16/U17 and tournament image persistence
+        run: npx playwright test --config e2e/playwright.config.ts release-7-design-polish.spec
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
       - name: Complete 30-game tournament and generate bracket/multipage artifacts
         run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium

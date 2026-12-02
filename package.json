@@ -33,7 +33,8 @@
     "test:ko-cockpit": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-cockpit.test.mjs",
     "test:ko-started": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-started-phase.test.mjs",
     "test:bracket-numbers": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/bracket-and-numbers.test.mjs",
-    "test:release7": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-live-qr.test.mjs"
+    "test:release7": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-live-qr.test.mjs",
+    "test:release7-design": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-design-polish.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

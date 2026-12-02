@@ -15,6 +15,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 const contractFile = path.join(repoRoot, "supabase", "tests", "save_competition_configuration.sql");
 const leagueApplyFile = path.join(repoRoot, "supabase", "tests", "apply_champions_league_league_phase.sql");
 const sponsorFile = path.join(repoRoot, "supabase", "tests", "set_tournament_sponsor_assignments.sql");
+const ageGroupsFile = path.join(repoRoot, "supabase", "tests", "age_groups_u16_u17.sql");
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -125,6 +126,7 @@ try {
   const contract = await runContract(cluster);
   const leagueApply = await runContract(cluster, leagueApplyFile, "league-apply");
   const sponsorAssignments = await runContract(cluster, sponsorFile, "sponsor-assignments");
+  const ageGroups = await runContract(cluster, ageGroupsFile, "age-groups");
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -150,7 +152,7 @@ try {
         detail: `seed groups ${afterCounts.groups}, matches ${afterCounts.matches}`,
         ms: 0,
       }];
-  const tests = [...contract, ...leagueApply, ...sponsorAssignments, ...concurrency, ...drift];
+  const tests = [...contract, ...leagueApply, ...sponsorAssignments, ...ageGroups, ...concurrency, ...drift];
   const counts = { PASS: 0, FAIL: 0, BLOCKED: 0, SKIPPED: 0 };
   for (const test of tests) counts[test.status] += 1;
   const status = counts.BLOCKED > 0 && counts.FAIL === 0 ? "BLOCKED" : counts.FAIL || counts.SKIPPED ? "FAIL" : "PASS";
