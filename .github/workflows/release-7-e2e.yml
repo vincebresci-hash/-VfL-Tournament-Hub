@@ -51,6 +51,21 @@ jobs:
       - run: supabase start
       - run: node e2e/verify-local-environment.mjs
       - run: node scripts/ci/inbox-sql/apply-migrations.mjs
+      # The migration adds tournament_matches/tournaments to the supabase_realtime
+      # publication. The Realtime service snapshots the publication at boot, so
+      # restart it AFTER migrations to pick up the new tables; otherwise the
+      # spectator postgres_changes channel errors and only polling works.
+      - name: Reload Realtime so it tracks the migrated publication
+        run: |
+          set -euo pipefail
+          cid="$(docker ps --filter 'name=supabase_realtime' --format '{{.ID}}' | head -n1)"
+          if [ -n "$cid" ]; then
+            echo "Restarting Realtime container $cid"
+            docker restart "$cid"
+            sleep 8
+          else
+            echo "No realtime container found; continuing (test tolerates polling fallback)"
+          fi
       - run: node e2e/seed/ci-seed.mjs
       - run: npm run test:release7
       - run: npm run build
