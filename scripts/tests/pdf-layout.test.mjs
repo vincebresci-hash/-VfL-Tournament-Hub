@@ -115,5 +115,8 @@ test("A4 and A3 poster QR SVGs are constrained to their printable frame", () => 
   );
 
   assert.match(posterSource, /\.poster-qr svg \{ display: block; width: 100%; height: auto; \}/);
-  assert.match(posterSource, /className="poster-qr min-w-0 overflow-hidden/);
+  assert.match(posterSource, /data-testid="poster-qr-code"/);
+  assert.match(posterSource, /poster-qr min-w-0 overflow-hidden/);
+  assert.match(posterSource, /width: isA3 \? "297mm" : "210mm"/);
+  assert.match(posterSource, /height: isA3 \? "420mm" : "297mm"/);
 });
