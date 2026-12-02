@@ -71,7 +71,10 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
   await expect(page.getByRole("heading", { name: "Meine Mannschaft" })).toBeVisible();
   const favorite = page.getByRole("button", { name: /Blue Team|Yellow Team/ }).first();
   await favorite.click();
-  await expect(page.getByText("Nächstes Spiel")).toBeVisible();
+  // Confirm the favorite registered (the chip toggles aria-pressed). "Nächstes
+  // Spiel" is a per-match label that appears many times page-wide, so it is not a
+  // reliable signal; the share button only renders once a favorite is selected.
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Team-Link teilen" }).click();
   await shot(page, info, "livecenter-favorite");
 
