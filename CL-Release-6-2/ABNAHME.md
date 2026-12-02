@@ -84,14 +84,63 @@ alle Migrationen, synthetische Daten, echtes Chromium, Desktop + Mobile):
 - Artefakte: Screenshots (`e2e/screenshots/*.png`, Desktop + Mobile) und echte A4-PDFs
   (`*-schedule.pdf`) im Workflow-Artefakt `cl62-e2e-artifacts`.
 
-> **E2E-Lauf-Status: PASS.** GitHub-Actions-Lauf `46541182361` (Workflow „CL Release 6.2 E2E",
-> Ubuntu, isolierte lokale Supabase PG17, echtes Chromium), Dauer ~4 min, Fazit **success**:
+> **E2E-Lauf-Status: PASS** (nach der visuellen Prüfung erneut). GitHub-Actions-Lauf
+> `46774362208` (Workflow „CL Release 6.2 E2E", Ubuntu, isolierte lokale Supabase PG17,
+> echtes Chromium), Fazit **success**:
 > - 6.1-Regression `admin-schedule`: **8 passed** (Desktop + Mobile).
-> - 6.2-Abnahme `cl-release-6-2`: **4 passed** (Desktop + Mobile) — CL-Cockpit (3 Ansichten,
->   grafischer Baum mit Platzhaltern), öffentlicher K.-o.-Baum mit Platzhaltern, deaktivierte
->   Ergebniseingabe bei unbekannten Teilnehmern, öffentliche Gesamttabelle ohne Gruppen-Tab.
-> - Artefakt `cl62-e2e-artifacts` (~18 MB): Screenshots (Desktop + Mobile) + A4-PDF-Beispiele.
+> - 6.2-Abnahme `cl-release-6-2`: **4 passed** (Desktop + Mobile) — CL-Cockpit (3 Ansichten),
+>   **echter grafischer Turnierbaum** (`.vflko-bracket`), öffentlicher K.-o.-Baum mit
+>   Platzhaltern, deaktivierte Ergebniseingabe bei unbekannten Teilnehmern, **NONE-
+>   Qualifikationshinweis** (keine „Q"), **keine K.-o.-Phasen-Aktivierung durch den
+>   Platzhalter-Baum**, **Ligaergebnis bleibt speicherbar**, öffentliche Gesamttabelle ohne
+>   Gruppen-Tab.
+> - Artefakt `cl62-e2e-artifacts`: Screenshots (Desktop + Mobile, inkl. `*-cockpit-turnierbaum`,
+>   `*-ergebnisse-not-locked`) + A4-PDF-Beispiele.
 > Kein Remote-Projekt, keine Produktionsgeheimnisse, keine Produktionsdatenbank berührt.
+
+## 5b. Nachtrag — Finale visuelle Prüfung (Korrekturen aus der Screenshot-Durchsicht)
+
+Nach der persönlichen Screenshot-Prüfung behoben (gleicher Branch):
+
+- **P0 Phasenstatus/Ergebnissperre:** Eine vorgeplante Endrunde mit Platzhaltern
+  aktiviert die K.-o.-Phase nicht mehr und sperrt die Liga-Ergebniseingabe nicht.
+  Eine K.-o.-Runde gilt erst als „gestartet", wenn eine Mannschaft eingesetzt ist
+  oder ein Ergebnis vorliegt (`knockoutHasStarted`, von Lifecycle, UI-Sperre und
+  Server-Guard gemeinsam genutzt). Vor Turnierbeginn bleibt der Status
+  Vorbereitung/Ligaphase; CL nutzt überall „Ligaphase".
+- **P0 Qualifikationslogik:** Die Admin-Vorschau markierte fix Rang 1|2 als „Q".
+  Jetzt steuert der zentrale Zustand none/provisional/final alle Marken: NONE
+  markiert niemanden, zeigt nur Platzhalter + Hinweis „Noch keine Spiele
+  absolviert", keine konkreten Mannschaften in Qualifikationsplätzen; PROVISIONAL
+  markiert Top-N als vorläufig; FINAL die Qualifizierten. PDF-Hinweis dynamisch
+  (keine Erwähnung gelber Marken, wenn keine vorhanden).
+- **P1 Grafischer Turnierbaum:** Neue `KnockoutBracket`-Komponente — echte
+  horizontale Rundenspalten mit Verbindungslinien, hervorgehobenem Finale (VfL-
+  Design), Sieger-Markierung, separaten Platzierungsspielen, responsiv (seitlich
+  scrollbar) + Umschalter Turnierbaum/Liste öffentlich. Aus dem gemeinsamen
+  `buildKnockoutBracketView`-Kern; wiederverwendbar für 7.0/7.2.
+- **P1 Chronologie:** Listen-/Ergebnisansichten sind nach gespeicherten Zeiten
+  sortiert (Spiel um Platz 3 vor dem Finale, Finale zuletzt); der grafische Baum
+  behält das Finale zentral.
+- **P1 Einheitliche Spielnummern:** `assignTournamentGameNumbers` — eine
+  turnierweite Nummerierung (Liga 1..N, Endrunde fortlaufend) für Cockpit,
+  öffentliche Seite und PDF; Rundenlabels (VF 1/HF 2) bleiben; DB-IDs unverändert.
+- **P1 Planungsseite kompakter:** Qualifikationsdetails einklappbar, kompakte
+  Zusammenfassung (Spiele/Beginn/Ende/Spielfelder), chronologische Spielübersicht,
+  einzelne Begegnungen einklappbar bearbeiten, destruktive Aktion separat.
+- **P1 Mindestruhezeit:** zwischen abhängigen Endrundenspielen durch die
+  Wellen-Lücke `Spielzeit + max(Wechselzeit, Mindestruhe)` gewährleistet
+  (Timetable-Test).
+- **„Firmenturnier" beim B-Jugend-Turnier:** Ursache ist gespeicherte Daten
+  (`age_group = 'Firmenturnier'`); der Code zeigt den gespeicherten Wert korrekt,
+  der Mapper-Fallback ist U10 — kein Code erzwingt „Firmenturnier". **Nicht
+  automatisch geändert** (Vorgabe). Empfehlung: Altersklasse im Adminbereich
+  korrigieren; „B-Jugend" als Kategorie wäre eine Produktentscheidung
+  (neue Altersklasse + Bild).
+
+Neue/erweiterte Tests: `knockout-started-phase` (5), Qualifikations-/PDF-Guards,
+`bracket-and-numbers` (4), E2E `cl-release-6-2` erweitert (grafischer Baum, NONE,
+keine KO-Aktivierung, Ligaergebnis speicherbar).
 
 ## 6. Offene Punkte
 
@@ -99,6 +148,13 @@ alle Migrationen, synthetische Daten, echtes Chromium, Desktop + Mobile):
   abgedeckt; ein dediziertes Tablet-Viewport kann bei Bedarf ergänzt werden.
 - Bambini-ohne-Wertung: aus Altersklasse/`playFormat` abgeleitet (kein eigener gespeicherter
   Modus). Falls später ein expliziter Schalter gewünscht ist, wäre das eine kleine Migration.
+- Automatische Qualifikation + Sieger-/Verliererweitergabe über alle 22 Ligaspiele: durch
+  Unit-/Vertragstests abgedeckt (`fillKnockoutSeeds`, `knockout-qualifier-fill`, M4-RPC
+  „atomic/idempotent/played-guard/rollback") und durch das Baum-E2E (Platzhalter→reale Teams).
+  Der vollständige 22-Spiele-Browserdurchlauf kann als zusätzlicher E2E ergänzt werden, falls
+  gewünscht (läuft wegen 22 UI-Eingaben deutlich länger in der CI).
+- „B-Jugend"-Altersklasse: aktuell nicht im Katalog (`AGE_GROUPS`); bei Bedarf als
+  Produktentscheidung ergänzen.
 
 ## 7. Eventuell erforderliche Migrationen
 
