@@ -19,6 +19,7 @@ import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
+import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 import type { Permission } from "@/types/rbac";
 
 type SchedulePageProps = {
@@ -103,10 +104,18 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
       }
     : null;
 
+  const mode = resolveTournamentMode({
+    competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+    groupCount: stage.groups.length,
+    ageGroup: tournament.ageGroup,
+    playFormat: tournament.playFormat,
+  });
+
   return (
     <TournamentAdminChrome
       tournament={tournament}
       lifecycle={lifecycle.model}
+      mode={mode}
       current="schedule"
     >
       {!stage.ready ? (

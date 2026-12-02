@@ -464,8 +464,17 @@ export function LivePageView({ data }: LivePageViewProps) {
 
                 {groups.length > 0 ? (
                   <section>
-                    <SectionHeading>Gruppen &amp; Tabellen</SectionHeading>
-                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    <SectionHeading>
+                      {groups.length === 1 && groups[0]?.id === "gesamttabelle"
+                        ? "Tabelle"
+                        : "Gruppen & Tabellen"}
+                    </SectionHeading>
+                    <div
+                      className={cn(
+                        "mt-4 grid gap-4",
+                        groups.length > 1 && "md:grid-cols-2",
+                      )}
+                    >
                       {groups.map((group) => (
                         <article key={group.id} className="bg-white p-4 ring-1 ring-line sm:p-5">
                           <h3 className="font-display text-base font-bold tracking-wide text-ink uppercase sm:text-lg">
@@ -479,6 +488,12 @@ export function LivePageView({ data }: LivePageViewProps) {
                                   <th className="pb-2 pr-2 font-semibold">Team</th>
                                   <th className="hidden pb-2 pr-2 font-semibold sm:table-cell">
                                     Sp
+                                  </th>
+                                  <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">S</th>
+                                  <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">U</th>
+                                  <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">N</th>
+                                  <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">
+                                    Tore
                                   </th>
                                   <th className="hidden pb-2 pr-2 font-semibold md:table-cell">
                                     TD
@@ -513,6 +528,18 @@ export function LivePageView({ data }: LivePageViewProps) {
                                     </td>
                                     <td className="hidden py-2.5 pr-2 tabular-nums text-ink sm:table-cell">
                                       {row.played}
+                                    </td>
+                                    <td className="hidden py-2.5 pr-2 tabular-nums text-ink lg:table-cell">
+                                      {row.won}
+                                    </td>
+                                    <td className="hidden py-2.5 pr-2 tabular-nums text-ink lg:table-cell">
+                                      {row.drawn}
+                                    </td>
+                                    <td className="hidden py-2.5 pr-2 tabular-nums text-ink lg:table-cell">
+                                      {row.lost}
+                                    </td>
+                                    <td className="hidden py-2.5 pr-2 whitespace-nowrap tabular-nums text-ink lg:table-cell">
+                                      {row.goalsFor}:{row.goalsAgainst}
                                     </td>
                                     <td className="hidden py-2.5 pr-2 tabular-nums text-ink md:table-cell">
                                       {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}

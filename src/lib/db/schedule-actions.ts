@@ -30,6 +30,7 @@ import {
   canMutateGroupResults,
 } from "@/lib/schedule/group-result-lock";
 import { datetimeLocalToIso } from "@/lib/schedule/datetime";
+import { knockoutHasResults } from "@/lib/schedule/knockout";
 import { prepareTournamentPlanFromDb } from "@/lib/db/plan-preview-prepare";
 import { persistPreparedGroupSchedule } from "@/lib/db/plan-schedule-persist";
 import {
@@ -158,10 +159,11 @@ async function tournamentHasKnockoutPhase(tournamentId: string): Promise<{
 }
 
 /**
- * CL Release 6.1 §E: a knockout is "active" only once it carries a result or an
- * assigned team. A pre-planned placeholder bracket (seeds only, no teams, no
- * results) does NOT lock league result entry — league games must still be
- * playable after the final round has been planned in advance.
+ * CL Release 6.2: league/group result editing is locked only once a knockout
+ * game has actually been PLAYED (a result). Neither a pre-planned placeholder
+ * bracket nor a bracket with the qualified teams just placed locks it, so
+ * corrections stay possible until the knockout really begins — while a played
+ * knockout game is protected from retroactive league changes.
  */
 async function tournamentHasActiveKnockout(tournamentId: string): Promise<{
   active: boolean;
@@ -170,9 +172,7 @@ async function tournamentHasActiveKnockout(tournamentId: string): Promise<{
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("tournament_matches")
-    .select(
-      "home_application_id, away_application_id, home_external_team_id, away_external_team_id, home_score, away_score, status",
-    )
+    .select("home_score, away_score, status")
     .eq("tournament_id", tournamentId)
     .eq("phase", "knockout");
 
@@ -183,15 +183,13 @@ async function tournamentHasActiveKnockout(tournamentId: string): Promise<{
     };
   }
 
-  const active = (data ?? []).some(
-    (match) =>
-      match.status === "completed" ||
-      match.home_score != null ||
-      match.away_score != null ||
-      match.home_application_id != null ||
-      match.away_application_id != null ||
-      match.home_external_team_id != null ||
-      match.away_external_team_id != null,
+  const active = knockoutHasResults(
+    (data ?? []).map((match) => ({
+      phase: "knockout",
+      homeScore: match.home_score,
+      awayScore: match.away_score,
+      status: match.status,
+    })),
   );
   return { active, error: null };
 }

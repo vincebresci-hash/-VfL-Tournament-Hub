@@ -1,0 +1,128 @@
+# CL Release 6.2 — real-browser acceptance on a FULLY MIGRATED isolated runner.
+#
+# Starts a disposable LOCAL Supabase stack (Docker on the GitHub-hosted runner),
+# applies ALL repository migrations, seeds synthetic data (incl. the 6.2 CL and
+# round-robin scenarios), then drives the admin schedule/knockout cockpit, the
+# public bracket and the public Gesamttabelle in a real Chromium browser on both
+# desktop and mobile viewports. Proves §B/§C/§E/§F end-to-end and keeps the 6.1
+# flow as a regression. Never links a remote project, never uses production
+# secrets, never touches the production database.
+
+name: CL Release 6.2 E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/cl-release-6-2-professional-tournament-ux
+
+concurrency:
+  group: cl62-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Isolated fully-migrated local Supabase browser acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SUPABASE_ACCESS_TOKEN: ""
+      SUPABASE_DB_PASSWORD: ""
+      INBOX_SQL_CI: "1"
+      E2E_ADMIN_EMAIL: "cl62-admin@example.test"
+      E2E_ADMIN_PASSWORD: "cl62-ReleaseSixTwo-test"
+      E2E_SLUG_B: "cl62-scenario"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Security preflight (no remote / no production secrets)
+        run: |
+          set -euo pipefail
+          if [[ -n "${SUPABASE_ACCESS_TOKEN:-}" ]]; then echo "SUPABASE_ACCESS_TOKEN must be empty" >&2; exit 1; fi
+          if [[ -n "${DATABASE_URL:-}" ]]; then echo "DATABASE_URL must not be set" >&2; exit 1; fi
+          test "$(sed -n 's/^project_id = "\([^"]*\)"/\1/p' supabase/config.toml | head -n1)" = "vfl-tournament-hub-local"
+          test "$(sed -n 's/^major_version = \([0-9]*\)/\1/p' supabase/config.toml | head -n1)" = "17"
+          test ! -f supabase/.temp/project-ref
+          docker info >/dev/null
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+
+      - name: Disable CLI auto migration apply (runner config only)
+        run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
+
+      - name: Start local Supabase (no project migrations)
+        run: supabase start
+
+      - name: Verify LOCAL endpoints and PostgreSQL 17 before first application write
+        run: node e2e/verify-local-environment.mjs
+
+      - name: Apply ALL migrations
+        run: node scripts/ci/inbox-sql/apply-migrations.mjs
+
+      - name: Seed synthetic admin + scenarios (incl. 6.2 CL + round-robin)
+        run: node e2e/seed/ci-seed.mjs
+
+      - name: Build app
+        run: npm run build
+
+      - name: Start app and wait for readiness
+        run: |
+          set -euo pipefail
+          (npm run start > .next-start.log 2>&1 &)
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/admin/login >/dev/null; then echo "app up"; exit 0; fi
+            sleep 2
+          done
+          echo "app did not start in time" >&2; cat .next-start.log >&2; exit 1
+
+      - name: Install Playwright (Chromium)
+        run: |
+          npm i --no-save @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+
+      - name: Prepare artifact directories
+        run: mkdir -p e2e/screenshots
+
+      - name: 6.1 regression — admin schedule + knockout (desktop + mobile)
+        run: npx playwright test --config e2e/playwright.config.ts admin-schedule
+
+      - name: 6.2 acceptance — cockpit, public bracket, Gesamttabelle (desktop + mobile)
+        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2.spec
+
+      - name: 6.2 full tournament — 22 league + auto-qualification + 8 end round + completion
+        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full
+
+      - name: Upload screenshots + PDFs + report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cl62-e2e-artifacts
+          path: |
+            e2e/screenshots/
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop local Supabase (destroy data)
+        if: always()
+        run: supabase stop --no-backup

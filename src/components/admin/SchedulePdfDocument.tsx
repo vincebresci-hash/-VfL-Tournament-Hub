@@ -486,9 +486,13 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           ))}
           {props.layout.startsWith("cl") ? (
             <p style={{ fontSize: "9.5px", color: "#5a6a85", margin: "6px 0 0" }}>
-              {props.standingsFinalized
-                ? "Die gelb markierten Plätze sind nach Abschluss der Ligaphase für die K.-o.-Runde qualifiziert."
-                : "Gelb markierter Qualifikationsbereich: Die Mannschaften stehen erst nach vollständigem Abschluss der Ligaphase fest."}
+              {/* P0: the hint must match the actual state — no mention of yellow
+                  markings when none are shown (no games played yet). */}
+              {!props.standings.some((table) => table.rows.some((row) => row.qualified))
+                ? "Noch keine Spiele absolviert – die Qualifikationsplätze stehen erst nach Abschluss der Ligaphase fest."
+                : props.standingsFinalized
+                  ? "Die gelb markierten Plätze sind nach Abschluss der Ligaphase für die K.-o.-Runde qualifiziert."
+                  : "Gelb markierter Qualifikationsbereich (vorläufig): Die Mannschaften stehen erst nach vollständigem Abschluss der Ligaphase fest."}
             </p>
           ) : null}
         </section>

@@ -18,6 +18,7 @@
     "test:cl-club-identity": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-club-identity.test.mjs",
     "test:cl-team-numbering": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-team-numbering.test.mjs",
     "test:cl-ko-placeholders": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-placeholders.test.mjs",
+    "test:cl-ko-timetable": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-timetable.test.mjs",
     "test:cl-ko-persistence": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-persistence.test.mjs",
     "test:pdf-layout": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/pdf-layout.test.mjs",
     "test:draft-pdf": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/draft-schedule-pdf.test.mjs",
@@ -25,7 +26,13 @@
     "test:cl-baseline": "node scripts/baseline-reconciliation/run.mjs",
     "test:inbox-sql": "node scripts/ci/inbox-sql/run.mjs",
     "test:competition-postgres": "node scripts/competition-postgres/run.mjs",
-    "test:migration-compat-r6": "node scripts/tests/migration-compat-r6.mjs"
+    "test:migration-compat-r6": "node scripts/tests/migration-compat-r6.mjs",
+    "test:round-robin-table": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/round-robin-gesamttabelle.test.mjs",
+    "test:nav": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/tournament-navigation.test.mjs",
+    "test:ko-bracket-view": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-bracket-view.test.mjs",
+    "test:ko-cockpit": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-cockpit.test.mjs",
+    "test:ko-started": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/knockout-started-phase.test.mjs",
+    "test:bracket-numbers": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/bracket-and-numbers.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

@@ -21,6 +21,32 @@ export type TimedKnockoutMatch = {
 };
 
 /**
+ * CL Release 6.2 §H — the minimum gap that must separate two tournament phases
+ * (league → knockout, or one knockout wave → the next). A field always needs
+ * the changeover (`breakMinutes`) before the next kickoff; a team that advances
+ * needs its minimum rest. The gap is therefore the larger of the two, so the
+ * changeover is never silently dropped at a phase boundary (the 17:30→17:39
+ * production defect — it should be 17:40 with 9′ play + 1′ changeover).
+ */
+export function phaseTransitionGapMinutes(settings: {
+  breakMinutes: number;
+  minimumRestMinutes: number;
+}): number {
+  return Math.max(settings.breakMinutes, settings.minimumRestMinutes);
+}
+
+/**
+ * Earliest knockout kickoff after the league phase: the last league match end
+ * plus the phase-transition gap (changeover, or minimum rest if larger).
+ */
+export function knockoutStartFromLeagueEnd(
+  lastLeagueEndMs: number,
+  settings: { breakMinutes: number; minimumRestMinutes: number },
+): Date {
+  return new Date(lastLeagueEndMs + phaseTransitionGapMinutes(settings) * 60_000);
+}
+
+/**
  * Time every configured knockout round in dependency waves. Unknown future
  * participants receive match-local planning identities; the gap between waves
  * enforces duration plus minimum rest for every possible advancing team.
@@ -71,9 +97,11 @@ export function buildKnockoutTimetable(
       (latest, match) => Math.max(latest, match.scheduledAt.getTime()),
       waveStart.getTime(),
     );
+    // §H: the next wave can only start once the field is free again (duration +
+    // changeover) and every possible advancing team has had its minimum rest.
     waveStart = addMinutes(
       new Date(lastKickoff),
-      settings.durationMinutes + settings.minimumRestMinutes,
+      settings.durationMinutes + phaseTransitionGapMinutes(settings),
     );
   }
 

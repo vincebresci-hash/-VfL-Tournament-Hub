@@ -24,15 +24,20 @@ import {
   sortPdfKnockoutSchedule,
 } from "@/lib/schedule/draft-schedule-pdf";
 import { isGroupStageComplete, knockoutRoundLabel } from "@/lib/schedule/knockout";
+import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
 import { expectedLeagueMatchCount } from "@/lib/schedule/league-phase";
 import {
-  assignGameNumbers,
   groupMatchesByTimeslot,
   pdfLayoutShowsStandings,
   resolvePdfLayout,
   type PdfTimelineRow,
 } from "@/lib/schedule/pdf-layout";
+import { assignTournamentGameNumbers } from "@/lib/schedule/game-numbers";
 import { computeGroupStandings, formatGoals } from "@/lib/schedule/standings";
+import {
+  championsLeagueQualificationState,
+  championsLeagueRowQualification,
+} from "@/lib/tournaments/champions-league-public";
 import type { TournamentMatchRecord } from "@/types/schedule";
 
 type PdfPageProps = {
@@ -134,17 +139,12 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const numbers = assignGameNumbers(
-    leagueMatches.map((match) => ({
-      key: match.id,
-      scheduledAt: match.scheduledAt,
-      fieldId: match.fieldId,
-      sortOrder: match.sortOrder,
-    })),
-  );
+  // P1: one tournament-wide numbering shared with the admin cockpit and public
+  // page (league 1..N, end round continues the sequence).
+  const tournamentNumbers = assignTournamentGameNumbers(stage.matches);
   const toRow = (match: TournamentMatchRecord): PdfMatchRow => ({
     key: match.id,
-    number: numbers.get(match.id) ?? 0,
+    number: tournamentNumbers.get(match.id) ?? 0,
     time: match.scheduledAt ? formatBerlinClock(match.scheduledAt) : "—",
     fieldName: fieldName(match.fieldId),
     homeName: teamName(matchSideParticipantId(match, "home")),
@@ -205,8 +205,16 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
       memberIds: string[],
       matches: TournamentMatchRecord[],
       groupIndex: number,
-    ): PdfStandingRow[] =>
-      computeGroupStandings(memberIds, matches).map((row) => {
+    ): PdfStandingRow[] => {
+      const computed = computeGroupStandings(memberIds, matches);
+      // §G: derive the qualification state once and mark rows from the single
+      // shared source, so a 0-game table marks nobody (matching the public
+      // table, admin board and live view) instead of marking the top-N by rank.
+      const state = championsLeagueQualificationState({
+        complete: preliminaryComplete,
+        standings: computed,
+      });
+      return computed.map((row) => {
         if (preliminaryComplete) {
           const seed = isChampionsLeague || stage.groups.length === 1
             ? `Platz ${row.rank}`
@@ -223,9 +231,14 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
         goals: formatGoals(row.goalsFor, row.goalsAgainst),
         goalDiff: row.goalDiff,
         points: row.points,
-        qualified: isChampionsLeague && cutoff != null && row.rank <= cutoff,
+        qualified:
+          isChampionsLeague &&
+          cutoff != null &&
+          championsLeagueRowQualification({ rank: row.rank, state, knockoutCutoff: cutoff }) !==
+            "none",
         };
       });
+    };
     if (isChampionsLeague) {
       const leagueGroup = stage.groups[0];
       if (leagueGroup) {
@@ -236,6 +249,25 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
             leagueMatches.filter((match) => match.groupId === leagueGroup.id),
             0,
           ),
+        });
+      }
+    } else if (stage.groups.length === 0) {
+      // §E: Jeder gegen jeden has no groups — one full Gesamttabelle over all
+      // teams that appear in the league matches, same columns as every table.
+      const roundRobinMemberIds = Array.from(
+        new Set(
+          leagueMatches
+            .flatMap((match) => [
+              matchSideParticipantId(match, "home"),
+              matchSideParticipantId(match, "away"),
+            ])
+            .filter((participantId): participantId is string => participantId != null),
+        ),
+      );
+      if (roundRobinMemberIds.length > 0) {
+        standings.push({
+          title: "Gesamttabelle",
+          rows: toStandingRows(roundRobinMemberIds, leagueMatches, 0),
         });
       }
     } else {
@@ -269,19 +301,30 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
       homeName: qualifiedNameBySeed.get(row.homeName) ?? row.homeName,
       awayName: qualifiedNameBySeed.get(row.awayName) ?? row.awayName,
     }));
-  const templateIndexByRound = new Map<string, number>();
+  // §D/§I: derive the knockout slot labels (placeholder seed/feeder or real team)
+  // from the same shared bracket core the admin, public and live views use —
+  // never positional template guessing. Stored kick-off times and fields on the
+  // match are shown as-is (no "Termin offen"/"Feld offen" when a value exists).
+  const bracketView = buildKnockoutBracketView({
+    matches: stage.matches,
+    resolveTeam: (participantId) => ({
+      label: teamName(participantId),
+      logoUrl: null,
+      clubName: null,
+    }),
+    fieldName: (fieldId) => fieldName(fieldId),
+  });
+  const coreMatchById = new Map(
+    bracketView.rounds.flatMap((round) => round.matches.map((match) => [match.id, match])),
+  );
   const persistedKnockout: PdfMatchRow[] = knockoutMatches.map((match) => {
     const round = match.round;
-    const roundIndex = round ? (templateIndexByRound.get(round) ?? 0) : 0;
-    if (round) templateIndexByRound.set(round, roundIndex + 1);
-    const placeholder = round
-      ? bracketTemplate.filter((row) => row.round === round)[roundIndex]
-      : null;
+    const core = coreMatchById.get(match.id);
     const row = toRow(match);
     return {
       ...row,
-      homeName: matchSideParticipantId(match, "home") ? row.homeName : (placeholder?.homeName ?? "Offen"),
-      awayName: matchSideParticipantId(match, "away") ? row.awayName : (placeholder?.awayName ?? "Offen"),
+      homeName: core?.home.label ?? row.homeName,
+      awayName: core?.away.label ?? row.awayName,
       round,
       nextKey: match.nextMatchId,
       roundLabel: round ? knockoutRoundLabel[round] : "K.-o.-Spiel",
@@ -292,7 +335,12 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     bracketTemplate,
     persistedKnockout,
     singleColumnMatches.length + 1,
-  );
+  ).map((row) => ({
+    // P1: saved end-round games keep their tournament-wide number; template-only
+    // placeholder rows keep the sequential fallback from completePdfKnockoutRows.
+    ...row,
+    number: tournamentNumbers.get(row.key) ?? row.number,
+  }));
 
   const participantNames = participants
     .map((participant) => {

@@ -16,6 +16,7 @@ import {
   canMutateGroupResults,
 } from "@/lib/schedule/group-result-lock";
 import { GROUP_RESULT_LOCK_CORRECTION_MESSAGE } from "@/lib/schedule/group-result-lock-ux";
+import { knockoutHasResults } from "@/lib/schedule/knockout";
 import { computeGroupStandings } from "@/lib/schedule/standings";
 import { StandingsTable } from "@/components/tournaments/StandingsTable";
 import { teamLabel } from "@/lib/schedule/names";
@@ -39,20 +40,16 @@ export function TournamentResultsBoard({
   teamLabels,
 }: TournamentResultsBoardProps) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
-  // Informational UI lock from loaded stage matches (includes KO). D1 server guard remains authoritative.
-  const groupResultsLocked = !canMutateGroupResults(matches).allowed;
+  // P0: lock league/group results only once a knockout game has actually been
+  // PLAYED (a result) — a pre-planned placeholder bracket AND a bracket with the
+  // qualified teams just placed must both stay editable for corrections.
+  const groupResultsLocked = !canMutateGroupResults(
+    knockoutHasResults(matches) ? [{ phase: "knockout" }] : [],
+  ).allowed;
 
   return (
     <div className="grid gap-5">
-      {error ? (
-        <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-[#9a2b2b]`} role="alert">
-          {error}
-        </p>
-      ) : null}
-
       {groupResultsLocked ? (
         <div
           className={`${adminCardShellClass} border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3.5`}
@@ -78,19 +75,15 @@ export function TournamentResultsBoard({
                 fieldName={fields.find((field) => field.id === match.fieldId)?.name ?? "Feld"}
                 groupName={groups.find((group) => group.id === match.groupId)?.name ?? "Gruppe"}
                 teamLabels={teamLabels}
-                pending={pending}
                 locked={groupResultsLocked}
-                onSave={async (home, away) => {
-                  setPending(true);
-                  setError(null);
+                saveResult={async (home, away) => {
                   const result = await saveMatchResultAction(tournamentId, match.id, home, away);
-                  setPending(false);
-                  if (result.error) {
-                    // Surfaces D1 lock message (and other errors) for stale-UI races.
-                    setError(result.error);
-                    return;
+                  if (!result.error) {
+                    // Refresh the standings only; each row owns its own pending
+                    // state so rapid saves of different rows never block or race.
+                    router.refresh();
                   }
-                  router.refresh();
+                  return result;
                 }}
               />
             ))}
@@ -114,41 +107,115 @@ export function TournamentResultsBoard({
           </AdminCard>
         );
       })}
+
+      {groups.length === 0 ? <RoundRobinStandingsCard matches={groupMatches} teamLabels={teamLabels} /> : null}
     </div>
   );
 }
 
+// §E: Jeder gegen jeden has no groups — one admin Gesamttabelle over every team
+// that appears in the league matches, using the same full-column StandingsTable.
+function RoundRobinStandingsCard({
+  matches,
+  teamLabels,
+}: {
+  matches: TournamentMatchRecord[];
+  teamLabels: Record<string, string>;
+}) {
+  const memberIds = Array.from(
+    new Set(
+      matches
+        .flatMap((match) => [
+          match.homeApplicationId ?? match.homeExternalTeamId,
+          match.awayApplicationId ?? match.awayExternalTeamId,
+        ])
+        .filter((participantId): participantId is string => participantId != null),
+    ),
+  );
+  if (memberIds.length === 0) {
+    return null;
+  }
+  const standings = computeGroupStandings(memberIds, matches);
+  return (
+    <AdminCard title="Gesamttabelle">
+      <StandingsTable standings={standings} teamLabels={teamLabels} />
+    </AdminCard>
+  );
+}
+
+/**
+ * CL Release 6.2 — a self-contained, reliable single-result row. It owns its own
+ * pending/saved/error state so rapid saves of different rows never block or race,
+ * a save is only confirmed AFTER the server persisted it, unsaved edits are shown
+ * as "nicht gespeichert" (never as saved), and a per-row error is surfaced on
+ * failure. Important groundwork for 7.0 live results / 7.1 the control cockpit.
+ */
 function ResultRow({
   match,
   fieldName,
   groupName,
   teamLabels,
-  pending,
   locked,
-  onSave,
+  saveResult,
 }: {
   match: TournamentMatchRecord;
   fieldName: string;
   groupName: string;
   teamLabels: Record<string, string>;
-  pending: boolean;
   locked: boolean;
-  onSave: (home: string, away: string) => Promise<void>;
+  saveResult: (home: string, away: string) => Promise<{ error: string | null }>;
 }) {
-  const [home, setHome] = useState(match.homeScore == null ? "" : String(match.homeScore));
-  const [away, setAway] = useState(match.awayScore == null ? "" : String(match.awayScore));
-  const controlsDisabled = pending || locked;
+  const persistedHome = match.homeScore == null ? "" : String(match.homeScore);
+  const persistedAway = match.awayScore == null ? "" : String(match.awayScore);
+  const [home, setHome] = useState(persistedHome);
+  const [away, setAway] = useState(persistedAway);
+  // The last values confirmed persisted by the server (not just typed).
+  const [saved, setSaved] = useState({ home: persistedHome, away: persistedAway });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+
+  const dirty = !locked && (home !== saved.home || away !== saved.away);
+  const wasPersisted = saved.home !== "" && saved.away !== "";
+  const canSave = !locked && !pending && dirty && home.trim() !== "" && away.trim() !== "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (locked) {
+    if (!canSave) {
       return;
     }
-    await onSave(home, away);
+    setPending(true);
+    setError(null);
+    setJustSaved(false);
+    const submitted = { home, away };
+    const result = await saveResult(submitted.home, submitted.away);
+    setPending(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    // Confirm only AFTER successful persistence.
+    setSaved(submitted);
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 2500);
   }
 
+  const status = locked
+    ? null
+    : pending
+      ? { text: "Wird gespeichert…", className: "text-muted" }
+      : error
+        ? { text: error, className: "text-[#9a2b2b] font-semibold" }
+        : dirty
+          ? { text: "● Nicht gespeichert", className: "text-[#b8860b] font-semibold" }
+          : justSaved
+            ? { text: "✓ Gespeichert", className: "text-[#1a7f4b] font-semibold" }
+            : wasPersisted
+              ? { text: "Gespeichert", className: "text-muted" }
+              : null;
+
   return (
-    <form onSubmit={handleSubmit} className={`grid gap-3 ${adminMobileCardClass} lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}>
+    <form onSubmit={handleSubmit} className={`grid gap-2 ${adminMobileCardClass} lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}>
       <div>
         <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
           {groupName} · {fieldName} · {formatBerlinClock(match.scheduledAt)}
@@ -156,6 +223,7 @@ function ResultRow({
         <p className="mt-1 text-[15px] text-ink">
           {teamLabel(teamLabels, match.homeApplicationId, "Heim")} vs {teamLabel(teamLabels, match.awayApplicationId, "Gast")}
         </p>
+        {status ? <p className={`mt-1 text-[12px] ${status.className}`} role={error ? "alert" : "status"}>{status.text}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <TextInput
@@ -163,7 +231,7 @@ function ResultRow({
           value={home}
           onChange={(event) => setHome(event.target.value)}
           aria-label="Heimtore"
-          disabled={controlsDisabled}
+          disabled={pending}
           readOnly={locked}
           className="w-16 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
         />
@@ -173,14 +241,14 @@ function ResultRow({
           value={away}
           onChange={(event) => setAway(event.target.value)}
           aria-label="Gasttore"
-          disabled={controlsDisabled}
+          disabled={pending}
           readOnly={locked}
           className="w-16 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
         />
         <button
           type="submit"
-          disabled={controlsDisabled}
-          aria-disabled={controlsDisabled}
+          disabled={!canSave}
+          aria-disabled={!canSave}
           className={adminPrimaryButtonClass}
         >
           Ergebnis speichern

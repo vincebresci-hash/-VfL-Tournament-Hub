@@ -502,6 +502,59 @@ export function sameKnockoutSide(a: KnockoutSideRef, b: KnockoutSideRef): boolea
   );
 }
 
+export type KnockoutStartSignal = {
+  phase?: string | null;
+  homeApplicationId?: string | null;
+  awayApplicationId?: string | null;
+  homeExternalTeamId?: string | null;
+  awayExternalTeamId?: string | null;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  status?: string | null;
+};
+
+/**
+ * CL Release 6.2 P0 — the single definition of a *started* knockout: a knockout
+ * match that carries a real participant or a result (or is live/completed). A
+ * pre-planned placeholder bracket (seeds only, no teams, no results) is planned,
+ * not started — it must NOT flip the tournament into the knockout phase and must
+ * NOT lock league result entry. Used by the lifecycle, the group-result lock and
+ * the server result-save guard (one calculation).
+ */
+export function knockoutHasStarted(matches: readonly KnockoutStartSignal[]): boolean {
+  return matches.some(
+    (match) =>
+      match.phase === "knockout" &&
+      (match.status === "completed" ||
+        match.status === "live" ||
+        match.homeScore != null ||
+        match.awayScore != null ||
+        match.homeApplicationId != null ||
+        match.awayApplicationId != null ||
+        match.homeExternalTeamId != null ||
+        match.awayExternalTeamId != null),
+  );
+}
+
+/**
+ * CL Release 6.2 — a knockout game has actually been PLAYED (has a result or is
+ * live/completed). This is stricter than knockoutHasStarted: assigning the
+ * qualified teams to the bracket does NOT count. It is the signal that locks
+ * league/group result editing, so corrections remain possible after the
+ * qualified teams are placed but before the first knockout game is played, while
+ * a played knockout game is still protected from retroactive league changes.
+ */
+export function knockoutHasResults(matches: readonly KnockoutStartSignal[]): boolean {
+  return matches.some(
+    (match) =>
+      match.phase === "knockout" &&
+      (match.status === "completed" ||
+        match.status === "live" ||
+        match.homeScore != null ||
+        match.awayScore != null),
+  );
+}
+
 export function resolveKnockoutOutcome(match: KnockoutMatchLike): {
   winnerId: string | null;
   loserId: string | null;
@@ -645,11 +698,17 @@ export function computeKnockoutPlacements(matches: KnockoutMatchLike[]): Placeme
   return rows.sort((a, b) => a.place - b.place);
 }
 
+// CL Release 6.2 §H — placement games are scheduled BEFORE the final so the
+// final is the climax and is played last. placement-5/placement-7 feed from the
+// quarterfinals (QF1/QF2 losers → p5, QF3/QF4 losers → p7), so they share the
+// semifinal wave; third-place feeds from the semifinal losers, so it needs its
+// own wave after the semifinals and before the final.
 export const KNOCKOUT_SCHEDULE_WAVES: KnockoutRound[][] = [
   ["round-of-16"],
   ["quarterfinal"],
   ["semifinal", "placement-5", "placement-7"],
-  ["third-place", "final"],
+  ["third-place"],
+  ["final"],
 ];
 
 function assignSlot<T extends KnockoutMatchLike>(

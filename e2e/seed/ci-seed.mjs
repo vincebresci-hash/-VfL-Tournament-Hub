@@ -181,10 +181,69 @@ async function ensureElevenTeamScenario(slug) {
   }
 }
 
+// CL Release 6.2 §E: seed a ready round-robin schedule (no groups) directly, so
+// the public Gesamttabelle and the mode-dependent navigation can be verified
+// without driving the admin apply flow. Idempotent.
+async function ensureRoundRobinMatches(slug) {
+  const tournament = await db.from("tournaments").select("id").eq("slug", slug).maybeSingle();
+  if (tournament.error || !tournament.data) fail(`round-robin tournament missing (${slug})`);
+  const tournamentId = tournament.data.id;
+
+  const existing = await db
+    .from("tournament_matches")
+    .select("id")
+    .eq("tournament_id", tournamentId);
+  if (existing.error) fail(`match lookup failed (${slug}): ${existing.error.message}`);
+  if ((existing.data?.length ?? 0) > 0) return;
+
+  const apps = await db
+    .from("applications")
+    .select("id")
+    .eq("tournament_id", tournamentId)
+    .eq("status", "accepted")
+    .order("id", { ascending: true });
+  if (apps.error || (apps.data?.length ?? 0) < 4) fail(`round-robin needs >=4 teams (${slug})`);
+  const field = await db
+    .from("tournament_fields")
+    .select("id")
+    .eq("tournament_id", tournamentId)
+    .order("sort_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (field.error || !field.data) fail(`round-robin field missing (${slug})`);
+
+  const ids = apps.data.map((row) => row.id);
+  const rows = [];
+  for (let index = 0; index + 1 < ids.length; index += 2) {
+    rows.push({
+      tournament_id: tournamentId,
+      group_id: null,
+      field_id: field.data.id,
+      home_application_id: ids[index],
+      away_application_id: ids[index + 1],
+      scheduled_at: new Date(Date.UTC(2026, 11, 27, 9, index * 5)).toISOString(),
+      duration_minutes: 10,
+      status: "scheduled",
+      phase: "group",
+      sort_order: index / 2,
+    });
+  }
+  const inserted = await db.from("tournament_matches").insert(rows).select("id");
+  if (inserted.error) fail(`round-robin match insert failed (${slug}): ${inserted.error.message}`);
+}
+
 for (const viewport of ["desktop", "mobile"]) {
   await ensureScenario({ slug: `${slugPrefix}-${viewport}`, assigned: true });
   await ensureScenario({ slug: `${slugPrefix}-missing-${viewport}`, assigned: false });
   await ensureElevenTeamScenario(`${slugPrefix}-eleven-${viewport}`);
+  // CL Release 6.2 acceptance scenarios: a dedicated Champions League tournament
+  // (cockpit + public bracket) and a round-robin tournament (Gesamttabelle + nav),
+  // each isolated per viewport so they never collide with the 6.1 flow.
+  await ensureScenario({ slug: `${slugPrefix}-62cl-${viewport}`, assigned: true });
+  await ensureScenario({ slug: `${slugPrefix}-62rr-${viewport}`, assigned: true });
+  await ensureRoundRobinMatches(`${slugPrefix}-62rr-${viewport}`);
+  // Dedicated 11-team CL tournament for the full 30-game browser acceptance.
+  await ensureElevenTeamScenario(`${slugPrefix}-62full-${viewport}`);
 }
 
-console.log("ci-seed ok: synthetic admin, 2 synthetic clubs, 4 isolated ten-team tournaments, 3 fields each");
+console.log("ci-seed ok: synthetic admin, synthetic clubs, isolated ten-/eleven-team tournaments incl. 6.2 CL + round-robin, 3 fields each");

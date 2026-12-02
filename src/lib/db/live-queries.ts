@@ -7,8 +7,17 @@ import {
   showsMeinTurnierplanLiveTab,
 } from "@/lib/mein-turnierplan";
 import { getDisplayCapacity } from "@/lib/public-tournament";
-import { computeGroupStandings } from "@/lib/schedule/standings";
 import { publicTeamLabel } from "@/lib/schedule/names";
+import {
+  buildGroupSummaries,
+  resolveLiveTeam,
+  rosterTeamMap,
+} from "@/lib/live/live-standings";
+import type {
+  LiveGroupSummary,
+  LiveStandingRow,
+  LiveTeamRef,
+} from "@/lib/live/live-standings";
 import { buildLiveKnockoutViews } from "@/lib/live/build-live-knockout-views";
 import { selectLiveMatchHighlights } from "@/lib/live/live-matches";
 import {
@@ -21,28 +30,12 @@ import type {
   KnockoutRoundView,
 } from "@/components/tournaments/TournamentKnockoutRounds";
 import type { PublicTournament } from "@/types/tournament";
-import type { PublicRosterEntry, TournamentMatchRecord } from "@/types/schedule";
+import type { TournamentMatchRecord } from "@/types/schedule";
 
-export type LiveTeamRef = {
-  id: string;
-  label: string;
-  clubName: string;
-  teamName: string;
-  logoUrl: string | null;
-};
-
-export type LiveGroupSummary = {
-  id: string;
-  name: string;
-  teams: LiveTeamRef[];
-  standings: Array<{
-    rank: number;
-    team: LiveTeamRef;
-    played: number;
-    points: number;
-    goalDiff: number;
-  }>;
-};
+// §E/§I: the live standings types + builders live in a pure, server-free module
+// so they can be unit tested; re-exported here for existing importers.
+export { buildGroupSummaries, resolveLiveTeam, rosterTeamMap };
+export type { LiveGroupSummary, LiveStandingRow, LiveTeamRef };
 
 export type LivePageData = {
   selection: LiveTournamentSelection;
@@ -62,82 +55,6 @@ export type LivePageData = {
   /** Optional external presentation link only – /live itself is Hub-native. */
   showLiveSpielplanCta: boolean;
 };
-
-export function rosterTeamMap(roster: PublicRosterEntry[]) {
-  const map = new Map<string, LiveTeamRef>();
-  for (const entry of roster) {
-    const id = entry.externalTeamId ?? entry.applicationId;
-    const ref: LiveTeamRef = {
-      id,
-      label: publicTeamLabel(entry.clubName, entry.teamName),
-      clubName: entry.clubName,
-      teamName: entry.teamName,
-      logoUrl: entry.logoUrl ?? null,
-    };
-    map.set(id, ref);
-    map.set(entry.applicationId, ref);
-    if (entry.externalTeamId) {
-      map.set(entry.externalTeamId, ref);
-    }
-  }
-  return map;
-}
-
-export function resolveLiveTeam(
-  map: Map<string, LiveTeamRef>,
-  applicationId: string | null | undefined,
-  externalTeamId: string | null | undefined,
-): LiveTeamRef {
-  const id = applicationId ?? externalTeamId ?? null;
-  if (id && map.has(id)) {
-    return map.get(id)!;
-  }
-
-  return {
-    id: id ?? "unknown",
-    label: "steht noch nicht fest",
-    clubName: "Team",
-    teamName: "",
-    logoUrl: null,
-  };
-}
-
-function buildGroupSummaries(
-  stage: PublicTournamentStage,
-  teams: Map<string, LiveTeamRef>,
-): LiveGroupSummary[] {
-  return stage.groups.map((group) => {
-    const members = stage.roster
-      .filter((entry) => entry.groupId === group.id)
-      .sort((a, b) => a.clubName.localeCompare(b.clubName, "de"));
-
-    const memberIds = members.map((entry) => entry.externalTeamId ?? entry.applicationId);
-    const groupMatches = stage.matches.filter(
-      (match) => match.phase === "group" && match.groupId === group.id,
-    );
-    // Full Hub standings – no truncation; same computeGroupStandings as tournament detail.
-    const standings = computeGroupStandings(memberIds, groupMatches);
-
-    return {
-      id: group.id,
-      name: group.name,
-      teams: members.map((entry) => ({
-        id: entry.externalTeamId ?? entry.applicationId,
-        label: publicTeamLabel(entry.clubName, entry.teamName),
-        clubName: entry.clubName,
-        teamName: entry.teamName,
-        logoUrl: entry.logoUrl ?? null,
-      })),
-      standings: standings.map((row) => ({
-        rank: row.rank,
-        team: resolveLiveTeam(teams, row.applicationId, null),
-        played: row.played,
-        points: row.points,
-        goalDiff: row.goalDiff,
-      })),
-    };
-  });
-}
 
 function emptyLivePageData(
   selection: LiveTournamentSelection,

@@ -12,7 +12,7 @@
 export const GROUP_RESULT_LOCKED_BY_KNOCKOUT = "GROUP_RESULT_LOCKED_BY_KNOCKOUT" as const;
 
 export const GROUP_RESULT_LOCKED_MESSAGE =
-  "Gruppenergebnisse sind gesperrt, da die K.-o.-Phase bereits erstellt wurde.";
+  "Gruppenergebnisse sind gesperrt, da die K.-o.-Phase bereits läuft.";
 
 export type GroupResultLockReason = "knockout_exists";
 
