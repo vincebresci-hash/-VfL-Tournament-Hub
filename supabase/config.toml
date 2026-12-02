@@ -86,8 +86,9 @@ allowed_cidrs_v6 = ["::/0"]
 # enabled = true
 
 [realtime]
-# Not required for inbox SQL integration tests.
-enabled = false
+# Required for local Release 7 live acceptance and normal development parity.
+# CI remains isolated on localhost; no hosted Supabase project is contacted.
+enabled = true
 
 [studio]
 # Disabled in CI — no Studio / no OpenAI key required.

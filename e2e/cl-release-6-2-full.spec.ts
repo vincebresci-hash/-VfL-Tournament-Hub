@@ -176,11 +176,13 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.reload();
   await expect(page.getByRole("button", { name: "Turnier abschließen" })).toHaveCount(0, { timeout: 15_000 });
   await shot(page, "08-completed");
+  await shot(page, "09-completed-tournament");
 
   // --- Öffentlicher Turnierbaum (Desktop) + Mobile-Ansichten ---
   await page.goto(`/turniere/${slug}?tab=ko-runde`);
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
   await shot(page, "09-public-bracket-desktop");
+  await shot(page, "08-graphical-tournament-bracket");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
@@ -193,5 +195,7 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
   await expect(page.locator("[data-match-key]").first()).toBeVisible({ timeout: 15_000 });
   await shot(page, "12-pdf-view");
+  mkdirSync("e2e/pdfs", { recursive: true });
+  await page.pdf({ path: "e2e/pdfs/11-multipage-schedule.pdf", format: "A4", printBackground: true });
   await page.pdf({ path: "e2e/screenshots/full-13-tournament.pdf", format: "A4", printBackground: true });
 });

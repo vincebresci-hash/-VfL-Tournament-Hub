@@ -18,6 +18,9 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
   const [manualPending, setManualPending] = useState(false);
   const [connection, setConnection] = useState<ConnectionState>(() => tournamentId ? "connecting" : "fallback");
   const [lastRefresh, setLastRefresh] = useState<Date>(() => new Date());
+  const [pageVisible, setPageVisible] = useState(true);
+  const [browserOnline, setBrowserOnline] = useState(true);
+  const displayConnection: ConnectionState = browserOnline && tournamentId ? connection : "fallback";
 
   const refresh = useCallback(() => {
     router.refresh();
@@ -25,13 +28,36 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
   }, [router]);
 
   useEffect(() => {
-    if (!enabled) return;
-    const pollId = window.setInterval(refresh, intervalMs);
-    if (!tournamentId) {
-      return () => window.clearInterval(pollId);
+    function syncVisibility() {
+      setPageVisible(document.visibilityState === "visible");
     }
+    function syncOnline() {
+      setBrowserOnline(navigator.onLine);
+    }
+    syncVisibility();
+    syncOnline();
+    document.addEventListener("visibilitychange", syncVisibility);
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
+  useEffect(() => {
+    if (!enabled || !pageVisible) return;
+    if (!tournamentId || !browserOnline) return;
+
+    let disposed = false;
+    queueMicrotask(() => {
+      if (!disposed) setConnection("connecting");
+    });
     const supabase = createClient();
+    const subscribeTimeout = window.setTimeout(() => {
+      if (!disposed) setConnection((current) => current === "connecting" ? "fallback" : current);
+    }, 10_000);
     const channel = supabase
       .channel(`live-tournament-${tournamentId}`)
       .on(
@@ -45,23 +71,38 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
         refresh,
       )
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") setConnection("live");
+        if (disposed) return;
+        if (status === "SUBSCRIBED") {
+          window.clearTimeout(subscribeTimeout);
+          setConnection("live");
+        }
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           setConnection("fallback");
         }
       });
 
     return () => {
-      window.clearInterval(pollId);
+      disposed = true;
+      window.clearTimeout(subscribeTimeout);
       void supabase.removeChannel(channel);
     };
-  }, [enabled, intervalMs, refresh, tournamentId]);
+  }, [browserOnline, enabled, pageVisible, refresh, tournamentId]);
+
+  useEffect(() => {
+    if (!browserOnline || !enabled || !pageVisible || displayConnection !== "fallback") return;
+    const pollId = window.setInterval(refresh, intervalMs);
+    return () => window.clearInterval(pollId);
+  }, [browserOnline, displayConnection, enabled, intervalMs, pageVisible, refresh]);
 
   if (!enabled) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-3" aria-live="polite">
+    <div
+      className="flex flex-wrap items-center gap-2 sm:gap-3"
+      aria-live="polite"
+      data-live-transport={displayConnection}
+    >
       <div className="text-[12px] leading-5 text-muted sm:text-[13px]">
-        <p>{connection === "live" ? "Live verbunden" : connection === "connecting" ? "Live-Verbindung wird aufgebaut…" : `Fallback: Aktualisierung alle ${Math.round(intervalMs / 1000)} Sek.`}</p>
+        <p>{displayConnection === "live" ? "Live verbunden" : displayConnection === "connecting" ? "Live-Verbindung wird aufgebaut…" : `Fallback: Aktualisierung alle ${Math.round(intervalMs / 1000)} Sek.`}</p>
         <p>Letzter Abruf {lastRefresh.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
       </div>
       <button

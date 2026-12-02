@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { requireTournamentsManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function setTournamentLivePublishedAction(
   tournamentId: string,
   published: boolean,
@@ -13,7 +16,7 @@ export async function setTournamentLivePublishedAction(
   if (access.error || !access.session) return { error: access.error };
 
   const id = tournamentId.trim();
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Ungültiges Turnier." };
+  if (!UUID_RE.test(id)) return { error: "Ungültiges Turnier." };
   const supabase = await createClient();
   const { data: tournament, error: loadError } = await supabase
     .from("tournaments")

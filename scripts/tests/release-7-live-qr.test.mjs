@@ -39,3 +39,18 @@ test("migration enforces live gate and one main sponsor", async () => {
   assert.match(sql, /REVOKE ALL ON FUNCTION[\s\S]+FROM PUBLIC/i);
   assert.match(sql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.tournament_matches/i);
 });
+
+test("live transport is environment-neutral and pauses unnecessary work", async () => {
+  const [refreshSource, liveViewSource, localConfig] = await Promise.all([
+    readFile(new URL("../../src/components/live/LiveAutoRefresh.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../src/components/live/LivePageView.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../supabase/config.toml", import.meta.url), "utf8"),
+  ]);
+  assert.match(refreshSource, /postgres_changes/);
+  assert.doesNotMatch(refreshSource, /GITHUB_ACTIONS|process\.env\.(?:CI|NODE_ENV)/);
+  assert.match(refreshSource, /document\.visibilityState === "visible"/);
+  assert.match(refreshSource, /displayConnection !== "fallback"/);
+  assert.match(refreshSource, /!browserOnline/);
+  assert.match(liveViewSource, /enabled=\{!tournamentDayFinished\}/);
+  assert.match(localConfig, /\[realtime\][\s\S]*?enabled\s*=\s*true/);
+});

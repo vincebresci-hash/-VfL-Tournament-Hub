@@ -1,12 +1,20 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me";
 const SLUG_PREFIX = process.env.E2E_SLUG_B ?? "cl5-scenario-b";
 const viewportKey = (info: TestInfo) => info.project.name.startsWith("mobile") ? "mobile" : "desktop";
 const slugFor = (info: TestInfo) => `${SLUG_PREFIX}-62rr-${viewportKey(info)}`;
+
+test.describe.configure({ mode: "serial" });
 
 async function login(page: Page) {
   await page.goto("/admin/login");
@@ -18,116 +26,198 @@ async function login(page: Page) {
   ]);
 }
 
-async function shot(page: Page, info: TestInfo, name: string) {
+async function shot(page: Page, name: string) {
   mkdirSync("e2e/screenshots", { recursive: true });
-  await page.screenshot({ path: `e2e/screenshots/${info.project.name}-70-${name}.png`, fullPage: true });
+  await page.screenshot({ path: `e2e/screenshots/${name}.png`, fullPage: true });
 }
 
-test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realtime", async ({ page, context }, info) => {
-  await login(page);
-  const slug = slugFor(info);
-  const sponsorName = `R7 Test Hauptsponsor ${viewportKey(info)}`;
-
+async function createSponsor(page: Page, name: string, withCrest = false) {
   await page.goto("/admin/partner/neu");
-  await page.getByLabel(/Partnername/).fill(sponsorName);
+  await page.getByLabel(/Partnername/).fill(name);
   await page.getByLabel("Website").fill("https://example.test/sponsor");
-  await page.getByLabel("Kurzbeschreibung").fill("Synthetischer Sponsor der isolierten Release-7-Abnahme.");
+  await page.getByLabel("Kurzbeschreibung").fill("Synthetischer Partner der isolierten Release-7-Abnahme.");
   await page.getByRole("button", { name: "Partner anlegen" }).click();
   await expect(page).toHaveURL(/\/admin\/partner\/[0-9a-f-]+$/);
-  await page.locator('input[name="logoFile"]').setInputFiles(resolve("public/vfl-logo.png"));
-  await page.getByRole("button", { name: "Logo hochladen" }).click();
-  await expect(page.getByText(/Logo gespeichert/).first()).toBeVisible({ timeout: 15_000 });
-  await shot(page, info, "sponsor-management");
+  if (withCrest) {
+    await page.locator('input[name="logoFile"]').setInputFiles(resolve("public/vfl-logo-transparent.png"));
+    await page.getByRole("button", { name: "Logo hochladen" }).click();
+    await expect(page.getByText(/Logo gespeichert/).first()).toBeVisible({ timeout: 15_000 });
+  }
+}
+
+async function openAnonymousLive(browser: Browser, page: Page, path: string) {
+  const context = await browser.newContext({
+    viewport: page.viewportSize() ?? { width: 1280, height: 900 },
+  });
+  const spectator = await context.newPage();
+  const sockets: string[] = [];
+  spectator.on("websocket", (socket) => {
+    if (socket.url().includes("/realtime/v1/websocket")) sockets.push(socket.url());
+  });
+  await spectator.goto(path);
+  return { context, spectator, sockets };
+}
+
+function saveMetrics(info: TestInfo, name: string, metrics: Record<string, unknown>) {
+  mkdirSync("e2e/metrics", { recursive: true });
+  writeFileSync(
+    `e2e/metrics/${info.project.name}-${name}.json`,
+    `${JSON.stringify({ project: info.project.name, ...metrics }, null, 2)}\n`,
+    "utf8",
+  );
+}
+
+test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefakte", async ({ page, browser }, info) => {
+  test.setTimeout(180_000);
+  await login(page);
+  const viewport = viewportKey(info);
+  const slug = slugFor(info);
+  const mainSponsor = `VfL Test-Hauptsponsor ${viewport}`;
+  const partners = [`R7 Partner Jugend ${viewport}`, `R7 Partner Region ${viewport}`];
+
+  await createSponsor(page, mainSponsor, true);
+  for (const partner of partners) await createSponsor(page, partner);
+  await page.goto("/admin/partner");
+  if (viewport === "desktop") await shot(page, "04-sponsor-management");
+
+  await page.goto(`/turniere/${SLUG_PREFIX}-missing-${viewport}`);
+  await expect(page.locator('[aria-label="Turniersponsoren"]')).toHaveCount(0);
+  if (viewport === "desktop") await shot(page, "14-tournament-no-sponsors");
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
   const liveUrlText = await page.locator("section").filter({ hasText: "Smart Live & QR" }).locator("p.font-mono").textContent();
   const liveUrl = new URL(liveUrlText!.trim());
   const publicId = liveUrl.pathname.split("/").at(-1)!;
-  const anonymousPage = await context.newPage();
-  const draftResponse = await anonymousPage.goto(liveUrl.pathname);
-  expect(draftResponse?.status()).toBe(404);
 
-  await page.getByLabel(`${sponsorName} zuordnen`).check();
-  // The "Hauptsponsor" radio exists per selected partner row (and the sponsor
-  // name itself contains the word), so scope to this sponsor's row and match
-  // the role label exactly before promoting it to main.
-  const sponsorRow = page.locator("li").filter({ hasText: sponsorName });
+  const draft = await browser.newPage();
+  const draftResponse = await draft.goto(liveUrl.pathname);
+  expect(draftResponse?.status()).toBe(404);
+  await draft.close();
+
+  for (const name of [mainSponsor, ...partners]) {
+    await page.getByLabel(`${name} zuordnen`).check();
+  }
+  const sponsorRow = page.locator("li").filter({ hasText: mainSponsor });
   await sponsorRow.getByLabel("Hauptsponsor", { exact: true }).check();
   await page.getByRole("button", { name: "Sponsor-Zuordnung speichern" }).click();
   await expect(page.getByText("Sponsor-Zuordnung gespeichert.")).toBeVisible();
-  await shot(page, info, "tournament-main-sponsor");
+  if (viewport === "desktop") await shot(page, "05-tournament-edit-main-sponsor-partners");
 
   await page.getByRole("button", { name: "Live-Seite veröffentlichen" }).click();
   await expect(page.getByText("Öffentlich freigegeben")).toBeVisible({ timeout: 15_000 });
-  // "Live-Seite öffnen" opens the public page in a new tab (target=_blank), so
-  // validate the link target and then navigate this page to the live path.
   const openLiveLink = page.getByRole("link", { name: "Live-Seite öffnen" });
   await expect(openLiveLink).toHaveAttribute("href", new RegExp(`/live/${publicId}$`));
-  await expect(openLiveLink).toHaveAttribute("target", "_blank");
-  await page.goto(liveUrl.pathname);
-  await expect(page).toHaveURL(new RegExp(`/live/${publicId}$`));
-  await expect(page.getByRole("heading", { name: /CL6\.2 11-Team|CL5 20\/20/ }).first()).toBeVisible();
-  await expect(page.getByAltText(`${sponsorName} Logo`)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Meine Mannschaft" })).toBeVisible();
-  const favorite = page.getByRole("button", { name: /Blue Team|Yellow Team/ }).first();
+
+  const { context: spectatorContext, spectator, sockets } = await openAnonymousLive(browser, page, liveUrl.pathname);
+  await expect(spectator.locator('[data-live-transport="live"]')).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => sockets.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect(spectator.getByAltText(`${mainSponsor} Logo`)).toBeVisible();
+
+  const favorite = spectator.getByRole("button", { name: /Blue Team|Yellow Team/ }).first();
   await favorite.click();
-  // Confirm the favorite registered (the chip toggles aria-pressed). "Nächstes
-  // Spiel" is a per-match label that appears many times page-wide, so it is not a
-  // reliable signal; the share button only renders once a favorite is selected.
   await expect(favorite).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Team-Link teilen" }).click();
-  await shot(page, info, "livecenter-favorite");
+  await spectator.getByRole("button", { name: "Team-Link teilen" }).click();
+  await shot(spectator, viewport === "desktop" ? "01-desktop-livecenter" : "02-mobile-live-page");
+  await shot(spectator, `06-team-favorites-${viewport}`);
 
-  await page.goto(`/live/${publicId}/qr`);
-  // Target the rendered QR specifically; the page also has decorative aria-hidden icons.
-  await expect(page.locator('[data-testid="tournament-qr"] svg')).toBeVisible();
-  await expect(page.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
-  await shot(page, info, "qr-downloads");
+  await spectator.goto(`/turniere/${slug}`);
+  await expect(spectator.locator('[aria-label="Turniersponsoren"]')).toBeVisible();
+  if (viewport === "desktop") await shot(spectator, "03-public-tournament");
 
-  await page.goto(`/live/${publicId}/poster/a4`);
-  await expect(page.getByText("Jetzt scannen")).toBeVisible();
-  await expect(page.getByAltText(`${sponsorName} Logo`)).toBeVisible();
-  await shot(page, info, "poster-a4");
-  if (!info.project.name.startsWith("mobile")) {
+  await spectator.goto(`/live/${publicId}/qr`);
+  await expect(spectator.locator('[data-testid="tournament-qr"] svg')).toBeVisible();
+  await expect(spectator.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
+
+  await spectator.goto(`/live/${publicId}/poster/a4`);
+  await expect(spectator.getByText("Jetzt scannen")).toBeVisible();
+  await expect(spectator.getByAltText(`${mainSponsor} Logo`)).toBeVisible();
+  if (viewport === "desktop") {
     mkdirSync("e2e/pdfs", { recursive: true });
-    await page.pdf({ path: "e2e/pdfs/release-7-a4-poster.pdf", format: "A4", printBackground: true });
-    await page.goto(`/live/${publicId}/poster/a3`);
-    await page.pdf({ path: "e2e/pdfs/release-7-a3-poster.pdf", format: "A3", printBackground: true });
+    await spectator.pdf({ path: "e2e/pdfs/12-a4-qr-poster.pdf", format: "A4", printBackground: true });
+    await spectator.goto(`/live/${publicId}/poster/a3`);
+    await spectator.pdf({ path: "e2e/pdfs/13-a3-qr-poster.pdf", format: "A3", printBackground: true });
   }
 
   await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
   await expect(page.getByText("Präsentiert von")).toBeVisible();
-  // The VfL crest in the PDF header is a PNG <img> (not inline SVG).
   await expect(page.locator(".pdf-document-header img").first()).toBeVisible();
-  await shot(page, info, "schedule-pdf");
+  if (viewport === "desktop") {
+    await shot(page, "10-schedule-main-sponsor-partners");
+    await page.pdf({ path: "e2e/pdfs/10-schedule-main-sponsor-partners.pdf", format: "A4", printBackground: true });
+  }
 
-  await anonymousPage.goto(liveUrl.pathname);
-  // The spectator auto-refresh initialises with a definite transport: Realtime
-  // ("Live verbunden") or the conservative polling fallback. Supabase Realtime is
-  // provisioned for production; the isolated CI stack may fall back to polling.
-  // Either way the automatic update (below) must arrive without a manual reload.
-  await expect(
-    anonymousPage.getByText(/Live verbunden|Fallback: Aktualisierung/),
-  ).toBeVisible({ timeout: 20_000 });
-  const liveTransport = (await anonymousPage.getByText("Live verbunden").count()) > 0 ? "realtime" : "polling";
-  console.log(`[release-7 e2e] spectator live transport: ${liveTransport}`);
+  await spectator.goto(liveUrl.pathname);
+  await expect(spectator.locator('[data-live-transport="live"]')).toBeVisible({ timeout: 20_000 });
   await page.goto(`/admin/turniere/${slug}/ergebnisse`);
   const firstRow = page.locator("form").filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) }).first();
   await firstRow.getByLabel("Heimtore").fill("2");
   await firstRow.getByLabel("Gasttore").fill("1");
+  const realtimeStartedAt = Date.now();
+  const realtimeUpdate = spectator.waitForFunction(() => document.body.innerText.includes("2 : 1"), null, { timeout: 20_000 });
   await firstRow.getByRole("button", { name: "Ergebnis speichern", exact: true }).click();
   await expect(firstRow.getByText(/Gespeichert/)).toBeVisible({ timeout: 15_000 });
-  // Automatic live update WITHOUT a manual reload of the spectator page: the
-  // saved result reaches the spectator DOM on its own. The live page renders the
-  // score across responsive layout blocks (lg:hidden / hidden lg:block) and a
-  // "Letzte Ergebnisse" section, so assert DOM presence (viewport-independent)
-  // rather than visibility at one breakpoint. Timeout covers the polling-fallback
-  // interval; realtime (production-provisioned) is near-instant.
-  await expect(anonymousPage.getByText("2 : 1").first()).toBeAttached({ timeout: 60_000 });
+  await realtimeUpdate;
+  const realtimeUpdateMs = Date.now() - realtimeStartedAt;
+  await shot(spectator, `07-live-table-${viewport}`);
+
+  await spectatorContext.setOffline(true);
+  await expect(spectator.locator('[data-live-transport="fallback"]')).toBeVisible({ timeout: 10_000 });
+  const reconnectStartedAt = Date.now();
+  await spectatorContext.setOffline(false);
+  await expect(spectator.locator('[data-live-transport="live"]')).toBeVisible({ timeout: 20_000 });
+  const reconnectMs = Date.now() - reconnectStartedAt;
+
+  saveMetrics(info, "realtime", {
+    transport: "supabase-postgres-changes",
+    websocketConnectionsObserved: sockets.length,
+    realtimeUpdateMs,
+    reconnectMs,
+    liveUrl: liveUrl.toString(),
+  });
+  console.log(`[release-7 realtime] update=${realtimeUpdateMs}ms reconnect=${reconnectMs}ms sockets=${sockets.length}`);
+  await spectatorContext.close();
+
+  if (viewport === "mobile") {
+    await page.goto(`/admin/turniere/${slug}/bearbeiten`);
+    await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
+    await expect(page.getByText("Entwurf – nicht öffentlich")).toBeVisible();
+  }
+});
+
+test("Release 7.0: separater Polling-Fallback mit gemessener Aktualisierungsdauer", async ({ page, browser }, info) => {
+  test.skip(viewportKey(info) !== "desktop", "Der ressourcenintensive 45-Sekunden-Fallback wird einmal separat geprüft.");
+  test.setTimeout(120_000);
+  await login(page);
+  const slug = slugFor(info);
+  await page.goto(`/admin/turniere/${slug}/bearbeiten`);
+  const liveUrlText = await page.locator("section").filter({ hasText: "Smart Live & QR" }).locator("p.font-mono").textContent();
+  const livePath = new URL(liveUrlText!.trim()).pathname;
+
+  const fallbackContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const fallbackPage = await fallbackContext.newPage();
+  await fallbackPage.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => socket.close());
+  await fallbackPage.goto(livePath);
+  await expect(fallbackPage.locator('[data-live-transport="fallback"]')).toBeVisible({ timeout: 20_000 });
+
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+  const secondRow = page.locator("form").filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) }).nth(1);
+  await secondRow.getByLabel("Heimtore").fill("3");
+  await secondRow.getByLabel("Gasttore").fill("2");
+  const pollingStartedAt = Date.now();
+  const pollingUpdate = fallbackPage.waitForFunction(() => document.body.innerText.includes("3 : 2"), null, { timeout: 70_000 });
+  await secondRow.getByRole("button", { name: "Ergebnis speichern", exact: true }).click();
+  await expect(secondRow.getByText(/Gespeichert/)).toBeVisible({ timeout: 15_000 });
+  await pollingUpdate;
+  const pollingUpdateMs = Date.now() - pollingStartedAt;
+  expect(pollingUpdateMs).toBeGreaterThan(30_000);
+  expect(pollingUpdateMs).toBeLessThan(70_000);
+  saveMetrics(info, "polling-fallback", { transport: "polling", pollingIntervalMs: 45_000, pollingUpdateMs });
+  console.log(`[release-7 polling] update=${pollingUpdateMs}ms`);
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
   await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
   await expect(page.getByText("Entwurf – nicht öffentlich")).toBeVisible();
-  const unpublished = await anonymousPage.goto(liveUrl.pathname);
+  const unpublished = await fallbackPage.goto(livePath);
   expect(unpublished?.status()).toBe(404);
+  await fallbackContext.close();
 });

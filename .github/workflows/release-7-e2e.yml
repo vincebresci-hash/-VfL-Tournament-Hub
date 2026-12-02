@@ -68,8 +68,20 @@ jobs:
         run: |
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
-      - run: mkdir -p e2e/screenshots e2e/pdfs
+      - run: mkdir -p e2e/screenshots e2e/pdfs e2e/metrics
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
+      - name: Complete 30-game tournament and generate bracket/multipage artifacts
+        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
+      - name: Decode QR codes from the actual generated PDFs
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          mkdir -p e2e/qr-renders
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/10-schedule-main-sponsor-partners.pdf e2e/qr-renders/10-schedule
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/qr-renders/12-a4-poster
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/qr-renders/13-a3-poster
+          node scripts/tests/decode-release7-pdf-qr.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -77,6 +89,8 @@ jobs:
           path: |
             e2e/screenshots/
             e2e/pdfs/
+            e2e/metrics/
+            e2e/qr-renders/
             e2e/playwright-report/
             e2e/test-results/
           if-no-files-found: warn
