@@ -347,7 +347,8 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-root th { padding: 3px 5px !important; font-size: 8px !important; }
           .pdf-root td { padding: 2.4px 5px !important; font-size: 8.4px !important; line-height: 1.18 !important; }
           .pdf-root .pdf-document-header { gap: 9px !important; padding-bottom: 6px !important; }
-          .pdf-root .pdf-document-header img { width: 42px !important; height: 42px !important; }
+          .pdf-root .pdf-document-header .pdf-club-logo { width: 42px !important; height: 42px !important; }
+          .pdf-root .pdf-live-qr svg { display: block; width: 64px !important; height: 64px !important; }
           .pdf-root .pdf-document-title { font-size: 18px !important; }
           .pdf-root .pdf-description { margin-top: 6px !important; font-size: 9px !important; line-height: 1.3 !important; }
           .pdf-root .pdf-content-section { margin-top: 7px !important; }
@@ -408,7 +409,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       {/* Header */}
       <div className="pdf-document-header" style={{ display: "flex", alignItems: "center", gap: "14px", borderBottom: `3px solid ${YELLOW}`, paddingBottom: "10px" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/vfl-logo-transparent.png" alt="VfL Kirchheim/Teck" width={56} height={56} style={{ objectFit: "contain" }} />
+        <img className="pdf-club-logo" src="/vfl-logo-transparent.png" alt="VfL Kirchheim/Teck" width={56} height={56} style={{ objectFit: "contain" }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <h1 className="pdf-document-title" style={{ color: NAVY, fontSize: "22px", fontWeight: 800, margin: 0 }}>{props.tournamentName}</h1>
@@ -438,7 +439,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           </div>
         ) : null}
         {props.qrSvg && props.liveUrl ? (
-          <div style={{ width: "64px", flex: "none", textAlign: "center" }}>
+          <div className="pdf-live-qr" style={{ width: "64px", flex: "none", textAlign: "center" }}>
             <div style={{ width: "64px", height: "64px" }} dangerouslySetInnerHTML={{ __html: props.qrSvg }} />
             <span style={{ color: NAVY, fontSize: "7px", fontWeight: 700 }}>LIVE</span>
           </div>

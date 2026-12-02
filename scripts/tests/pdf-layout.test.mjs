@@ -94,6 +94,9 @@ test("print stylesheet renders exactly one page counter with total pages", () =>
   assert.doesNotMatch(documentSource, /\.pdf-standings-section[^\n]+break-inside: avoid/);
   assert.match(documentSource, /className="pdf-bracket-placement"/);
   assert.match(documentSource, /\.pdf-document-footer \{ display: none !important/);
+  assert.match(documentSource, /\.pdf-live-qr svg \{ display: block; width: 64px !important; height: 64px !important/);
+  assert.match(documentSource, /className="pdf-club-logo"/);
+  assert.doesNotMatch(documentSource, /\.pdf-document-header img \{ width: 42px/);
   assert.doesNotMatch(artifactSource, /displayHeaderFooter|footerTemplate/);
 });
 

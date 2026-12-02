@@ -78,9 +78,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y poppler-utils
           mkdir -p e2e/qr-renders
-          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/10-schedule-main-sponsor-partners.pdf e2e/qr-renders/10-schedule
-          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/qr-renders/12-a4-poster
-          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/qr-renders/13-a3-poster
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/10-schedule-main-sponsor-partners.pdf e2e/qr-renders/10-schedule
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/qr-renders/12-a4-poster
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/qr-renders/13-a3-poster
           node scripts/tests/decode-release7-pdf-qr.mjs
       - if: always()
         uses: actions/upload-artifact@v4
