@@ -59,7 +59,12 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
 
   await page.getByRole("button", { name: "Live-Seite veröffentlichen" }).click();
   await expect(page.getByText("Öffentlich freigegeben")).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("link", { name: "Live-Seite öffnen" }).click();
+  // "Live-Seite öffnen" opens the public page in a new tab (target=_blank), so
+  // validate the link target and then navigate this page to the live path.
+  const openLiveLink = page.getByRole("link", { name: "Live-Seite öffnen" });
+  await expect(openLiveLink).toHaveAttribute("href", new RegExp(`/live/${publicId}$`));
+  await expect(openLiveLink).toHaveAttribute("target", "_blank");
+  await page.goto(liveUrl.pathname);
   await expect(page).toHaveURL(new RegExp(`/live/${publicId}$`));
   await expect(page.getByRole("heading", { name: /CL6\.2 11-Team|CL5 20\/20/ }).first()).toBeVisible();
   await expect(page.getByAltText(`${sponsorName} Logo`)).toBeVisible();
@@ -88,7 +93,8 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
 
   await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
   await expect(page.getByText("Präsentiert von")).toBeVisible();
-  await expect(page.locator(".pdf-document-header svg")).toBeVisible();
+  // The VfL crest in the PDF header is a PNG <img> (not inline SVG).
+  await expect(page.locator(".pdf-document-header img").first()).toBeVisible();
   await shot(page, info, "schedule-pdf");
 
   await anonymousPage.goto(liveUrl.pathname);
