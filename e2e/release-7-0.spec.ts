@@ -160,16 +160,19 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   const realtimeUpdateMs = Date.now() - realtimeStartedAt;
   await shot(spectator, `07-live-table-${viewport}`);
 
+  const websocketCountBeforeReconnect = sockets.length;
   await spectatorContext.setOffline(true);
   await expect(spectator.locator('[data-live-transport="fallback"]')).toBeVisible({ timeout: 10_000 });
   const reconnectStartedAt = Date.now();
   await spectatorContext.setOffline(false);
   await expect(spectator.locator('[data-live-transport="live"]')).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => sockets.length, { timeout: 20_000 }).toBeGreaterThan(websocketCountBeforeReconnect);
   const reconnectMs = Date.now() - reconnectStartedAt;
 
   saveMetrics(info, "realtime", {
     transport: "supabase-postgres-changes",
     websocketConnectionsObserved: sockets.length,
+    reconnectWebsocketConnectionsObserved: sockets.length - websocketCountBeforeReconnect,
     realtimeUpdateMs,
     reconnectMs,
     liveUrl: liveUrl.toString(),

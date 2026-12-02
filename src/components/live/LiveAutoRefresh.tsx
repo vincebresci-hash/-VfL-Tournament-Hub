@@ -32,7 +32,9 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
       setPageVisible(document.visibilityState === "visible");
     }
     function syncOnline() {
-      setBrowserOnline(navigator.onLine);
+      const online = navigator.onLine;
+      setBrowserOnline(online);
+      if (!online) setConnection("fallback");
     }
     syncVisibility();
     syncOnline();
