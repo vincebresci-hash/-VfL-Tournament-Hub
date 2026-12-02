@@ -1,5 +1,4 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
 import {
   expect,
   test,
@@ -39,9 +38,11 @@ async function createSponsor(page: Page, name: string, withCrest = false) {
   await page.getByRole("button", { name: "Partner anlegen" }).click();
   await expect(page).toHaveURL(/\/admin\/partner\/[0-9a-f-]+$/);
   if (withCrest) {
-    await page.locator('input[name="logoFile"]').setInputFiles(resolve("public/vfl-logo-transparent.png"));
-    await page.getByRole("button", { name: "Logo hochladen" }).click();
-    await expect(page.getByText(/Logo gespeichert/).first()).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel("Logo-URL").fill(new URL("/vfl-logo-transparent.png", page.url()).toString());
+    await page.getByRole("button", { name: "Logo-URL übernehmen" }).click();
+    await expect(page.getByText("Logo-URL wurde gespeichert.")).toBeVisible({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByAltText(`${name} Logo`)).toBeVisible();
   }
 }
 
