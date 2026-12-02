@@ -107,3 +107,13 @@ test("stored Top-16 matches retain their round when read from PostgreSQL", () =>
   );
   assert.match(querySource, /value === "round-of-16"/);
 });
+
+test("A4 and A3 poster QR SVGs are constrained to their printable frame", () => {
+  const posterSource = readFileSync(
+    new URL("../../src/app/live/[publicId]/poster/[format]/page.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(posterSource, /\.poster-qr svg \{ display: block; width: 100%; height: auto; \}/);
+  assert.match(posterSource, /className="poster-qr min-w-0 overflow-hidden/);
+});

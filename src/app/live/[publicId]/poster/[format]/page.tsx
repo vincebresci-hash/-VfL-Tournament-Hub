@@ -26,7 +26,11 @@ export default async function TournamentPosterPage({ params }: { params: Promise
 
   return (
     <main className="mx-auto min-h-screen bg-white p-[12mm] text-navy print:p-0" style={{ width: format === "a3" ? "297mm" : "210mm", minHeight: format === "a3" ? "420mm" : "297mm" }}>
-      <style>{`@page { size: ${pageSize} portrait; margin: 0; } @media print { body { background: white; } }`}</style>
+      <style>{`
+        @page { size: ${pageSize} portrait; margin: 0; }
+        .poster-qr svg { display: block; width: 100%; height: auto; }
+        @media print { body { background: white; } }
+      `}</style>
       <header className="rounded-[6mm] bg-navy p-[8mm] text-white">
         <div className="flex items-start gap-[7mm]">
           <Logo className="h-[26mm]" preload />
@@ -53,7 +57,7 @@ export default async function TournamentPosterPage({ params }: { params: Promise
           <p className="mt-[4mm] max-w-[105mm] text-[12pt] leading-relaxed text-ink">Alle Begegnungen, Ergebnisse, Tabellen und die Endrunde direkt auf dem Smartphone verfolgen.</p>
           <p className="mt-[5mm] break-all font-mono text-[8pt] text-muted">{qr.url}</p>
         </div>
-        <div className="rounded-[5mm] border-[1.5mm] border-brand-yellow bg-white p-[3mm]" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+        <div className="poster-qr min-w-0 overflow-hidden rounded-[5mm] border-[1.5mm] border-brand-yellow bg-white p-[3mm]" dangerouslySetInnerHTML={{ __html: qr.svg }} />
       </section>
 
       {matches.length > 0 ? (
