@@ -52,11 +52,17 @@ async function openAnonymousLive(browser: Browser, page: Page, path: string) {
   });
   const spectator = await context.newPage();
   const sockets: string[] = [];
+  const realtimeFrames: string[] = [];
   spectator.on("websocket", (socket) => {
-    if (socket.url().includes("/realtime/v1/websocket")) sockets.push(socket.url());
+    if (!socket.url().includes("/realtime/v1/websocket")) return;
+    sockets.push(socket.url());
+    socket.on("framesent", (frame) => {
+      const payload = typeof frame.payload === "string" ? frame.payload : frame.payload.toString("utf8");
+      realtimeFrames.push(payload);
+    });
   });
   await spectator.goto(path);
-  return { context, spectator, sockets };
+  return { context, spectator, sockets, realtimeFrames };
 }
 
 function saveMetrics(info: TestInfo, name: string, metrics: Record<string, unknown>) {
@@ -109,7 +115,7 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   const openLiveLink = page.getByRole("link", { name: "Live-Seite öffnen" });
   await expect(openLiveLink).toHaveAttribute("href", new RegExp(`/live/${publicId}$`));
 
-  const { context: spectatorContext, spectator, sockets } = await openAnonymousLive(browser, page, liveUrl.pathname);
+  const { context: spectatorContext, spectator, sockets, realtimeFrames } = await openAnonymousLive(browser, page, liveUrl.pathname);
   await expect(spectator.locator('[data-live-transport="live"]')).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => sockets.length, { timeout: 20_000 }).toBeGreaterThan(0);
   await expect(spectator.getByAltText(`${mainSponsor} Logo`)).toBeVisible();
@@ -161,19 +167,22 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   const realtimeUpdateMs = Date.now() - realtimeStartedAt;
   await shot(spectator, `07-live-table-${viewport}`);
 
-  const websocketCountBeforeReconnect = sockets.length;
+  const channelTopic = `live-tournament-${publicId}`;
+  const joinCount = () => realtimeFrames.filter((payload) => payload.includes(channelTopic) && payload.includes("phx_join")).length;
+  const joinCountBeforeReconnect = joinCount();
+  expect(joinCountBeforeReconnect).toBeGreaterThan(0);
   await spectatorContext.setOffline(true);
   await expect(spectator.locator('[data-live-transport="fallback"]')).toBeVisible({ timeout: 10_000 });
   const reconnectStartedAt = Date.now();
   await spectatorContext.setOffline(false);
   await expect(spectator.locator('[data-live-transport="live"]')).toBeVisible({ timeout: 20_000 });
-  await expect.poll(() => sockets.length, { timeout: 20_000 }).toBeGreaterThan(websocketCountBeforeReconnect);
+  await expect.poll(joinCount, { timeout: 20_000 }).toBeGreaterThan(joinCountBeforeReconnect);
   const reconnectMs = Date.now() - reconnectStartedAt;
 
   saveMetrics(info, "realtime", {
     transport: "supabase-postgres-changes",
     websocketConnectionsObserved: sockets.length,
-    reconnectWebsocketConnectionsObserved: sockets.length - websocketCountBeforeReconnect,
+    reconnectChannelJoinsObserved: joinCount() - joinCountBeforeReconnect,
     realtimeUpdateMs,
     reconnectMs,
     liveUrl: liveUrl.toString(),
