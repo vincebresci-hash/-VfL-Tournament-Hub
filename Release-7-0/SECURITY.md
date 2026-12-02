@@ -1,6 +1,6 @@
 # Release 7.0 – Security
 
-Stand: 2026-12-02
+Stand: 2026-12-03
 
 ## Ergebnis
 
@@ -32,7 +32,8 @@ Der isolierte PG17-Vertrag bestätigte unter anderem:
 - Rückwärtskompatibilität bestehender Release-6-Zeilen;
 - portable Migration mit und ohne Supabase-Realtime-Publication.
 
-Gesamtergebnis des PG17-Harness: 78 PASS, 0 FAIL.
+Gesamtergebnis des PG17-Harness: 80 PASS, 0 FAIL. Darin enthalten sind zwei
+zusätzliche Persistenzverträge für U16/U17-Turniere und -Bewerbungen.
 
 ## Publish-Gate und öffentliche Daten
 
@@ -79,7 +80,8 @@ Produktions-Sponsorenlogos waren nicht in der isolierten Umgebung vorhanden.
 - Merge-Zeit: 2026-12-02 13:59:49 UTC
 - PR-Checks: PG17, Inbox SQL, Type/Lint/Build/Node und Vercel jeweils erfolgreich
 - Produktionsbericht: `PRODUCTION-RELEASE-6-2-1.md`
-- erneuter Read-only-Smoke am 2026-12-02: `/`, `/turniere`, `/admin/login` = 200
+- erneuter Read-only-Smoke am 2026-12-03:
+  `/`, `/turniere`, `/admin/login` jeweils HTTP 200
 
 Der Hotfix enthielt nur Dependency-Änderungen und keine Migration. Sein
 Produktionsstatus erteilt keine Freigabe für Release 7.0.
@@ -89,4 +91,8 @@ Produktionsstatus erteilt keine Freigabe für Release 7.0.
 - keine produktive Release-7-Migration;
 - kein Release-7-Deployment;
 - kein Release-7-Merge nach `main`;
-- keine Runtime-Log-Prüfung über eine authentifizierte Vercel-API.
+- keine Runtime-Log-Prüfung über eine authentifizierte Vercel-API;
+- kein autorisierter lesender Zugriff auf das produktive Supabase-Projekt
+  `ogopebvpojuvheimzged` aus dieser Umgebung (nur lokale Konfiguration
+  `vfl-tournament-hub-local`); produktiver Migrationsstand, Realtime-Publication
+  und produktive Umgebungsvariablen wurden nicht direkt ausgelesen.

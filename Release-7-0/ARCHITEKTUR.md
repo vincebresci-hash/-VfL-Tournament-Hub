@@ -1,42 +1,72 @@
-# Release 7.0 – Zielarchitektur
+# Release 7.0 – Architektur
 
-## Öffentliche Identität und Freigabe
+Stand: 2026-12-03
 
-- Canonical Live-URL: `/live/{tournament.id}`. Die UUID ist bereits stabil und unabhängig von Umbenennungen.
-- `live_published_at timestamptz NULL` ist das ausdrückliche Freigabe-Gate. `NULL` bedeutet Entwurf/kein öffentlicher Live- oder QR-Zugriff.
-- Bestehende `/turniere/[slug]`-URLs und der Marketingstatus bleiben unverändert.
-- Ein gespeicherter Spielplan ist zusätzliche Voraussetzung für QR-/Exportaktionen; die Freigabe allein erzeugt keine erfundenen Inhalte.
+## Systemgrenzen
 
-## Sponsorenmodell
+Release 7.0 bleibt vollständig im bestehenden Next.js- und Supabase-System. Es
+gibt keinen zweiten Live-Dienst und keine dauerhafte Server-Synchronisation. Die
+öffentliche Live-Route verwendet die unveränderliche Turnier-UUID:
+`/live/[publicId]`. Erst `live_published_at` schaltet Live-Seite, QR und Poster frei.
 
-`partners` bleibt die zentrale Stammdatentabelle und erhält nur den optionalen Beschreibungstext. `tournament_partners` wird additiv erweitert:
+## Live-Transport
 
-- `role`: `main` oder `partner`
-- `sort_order`: turnierlokale Reihenfolge
-- `show_live`, `show_public`, `show_pdf`, `show_poster`: Ausgabefreigaben
-- partieller Unique-Index garantiert höchstens einen Hauptsponsor je Turnier
-- bestehende Zuordnungen werden als normale Partner sichtbar weitergeführt
-- dieselbe Partner-ID kann in verschiedenen Turnieren unterschiedliche Rollen haben
+`LiveAutoRefresh` öffnet im sichtbaren Browser genau einen gefilterten
+Supabase-Realtime-Channel. Er beobachtet ausschließlich Änderungen des betroffenen
+Turniers in `tournament_matches` und `tournaments`. Nach einem Ereignis aktualisiert
+der Next-Router die Serverprojektion.
 
-Ein gemeinsames ViewModel teilt die Daten in `mainSponsor` und geordnete `partners`. Alle Web-, PDF- und Poster-Consumer verwenden dieses Modell.
+Der 45-Sekunden-Polling-Fallback startet nur, wenn Realtime nicht `SUBSCRIBED` ist.
+Er pausiert bei verborgenem Tab, Offline-Zustand und abgeschlossenem Turnier.
+Unmount, Sichtbarkeitswechsel und Offline/Online entfernen beziehungsweise erneuern
+den Channel. Es existiert kein CI- oder `NODE_ENV`-Sonderpfad.
 
-## Datenfluss Livecenter
+## QR und stabile Origin
 
-1. Server Component validiert UUID und lädt ausschließlich ein live-freigegebenes, nicht archiviertes Turnier.
-2. Server lädt Stage, Wettbewerbskonfiguration, freigegebene Sponsoren und Teilnehmerlogos.
-3. Reine Selektoren erzeugen aktuelle, nächste und letzte Spiele, Tabelle, Qualifikationszustand, Baum und Platzierungen.
-4. Ein kleiner Client-Controller abonniert nur Änderungen der aktuellen `tournament_id` und ruft anschließend `router.refresh()` auf.
-5. Bei Kanalfehlern greift ein moderates Polling. UI zeigt Verbindungszustand, letzten erfolgreichen Refresh und eine manuelle Aktion.
+Alle QR-Flächen nutzen `buildTournamentQr` und `tournamentLiveUrl`. In Produktion
+ist `NEXT_PUBLIC_SITE_URL` maßgeblich; ohne diese Variable verwendet ein
+Vercel-Runtime-Prozess die fest definierte Produktions-Origin
+`https://vf-l-tournament-hub.vercel.app`. Ein Preview-Hostname wird nie als
+dauerhaftes QR-Ziel verwendet.
 
-Es werden keine Service-Role-Schlüssel oder internen Kontaktdaten an den Browser gegeben.
+## Sponsoren
 
-## QR und Druck
+Partner werden zentral gespeichert. Die atomare RPC
+`set_tournament_sponsor_assignments(uuid, jsonb)` erzwingt höchstens einen
+Hauptsponsor, verhindert Duplikate und speichert Reihenfolge sowie Sichtbarkeit je
+Live-, Public-, PDF- und Posterfläche. Alle Ausgaben lesen dieselbe Projektion über
+`listTournamentSponsorsForSurface`.
 
-- QR-Daten enthalten ausschließlich die stabile Canonical-URL aus `NEXT_PUBLIC_SITE_URL` bzw. dem fest definierten Produktionsfallback.
-- SVG wird lokal mit `qrcode` erzeugt. PNG entsteht clientseitig aus demselben SVG/Canvas, ohne Fremddienst.
-- Poster sind eigene druckoptimierte Routen mit `A4`/`A3` als validiertem Format und Browser-PDF-Export.
-- Das Spielplan-PDF verwendet dieselbe URL und dasselbe Sponsor-ViewModel.
+Logo-Uploads liegen im privaten Schreibmodell des Buckets `partner-logos`; nur
+freigegebene öffentliche URLs werden ausgegeben. Logos werden mit `object-contain`
+dargestellt. Ohne Sponsor wird kein leerer Sponsorplatz reserviert.
 
-## Zukunftskompatibilität
+## Turnierbilder und Altersklassen
 
-Die Livecenter-ViewModels bleiben präsentationsneutral. 7.2 kann sie später für TV/Slideshow lesen; 7.3 kann Favoriten/Benachrichtigungen ergänzen. Release 7.0 implementiert diese späteren Oberflächen nicht.
+Die Altersklassen sind zentral als U7 bis U17 plus Firmenturnier definiert. U16 und
+U17 verwenden mangels eigener Standardfotos neutral `/u15.webp`; dies ist nur der
+Default. Die erweiterbare Registry in `src/data/tournament-images.ts` trennt
+Standardbilder und KSK-Grafiken. KSK ist exakt für U7 bis U16 verfügbar. Eine
+bewusst gewählte oder bereits gespeicherte Grafik bleibt bei späteren Änderungen
+der Altersklasse erhalten.
+
+## Datenbank und Kompatibilität
+
+Die bestehenden `age_group`-Spalten sind Textfelder und benötigen für U16/U17
+keine Migration. Ein isolierter PostgreSQL-17-Vertrag prüft U16-/U17-Turniere und
+Bewerbungen. Die Release-7-Migration ist additiv; Release-6-Daten bleiben lesbar.
+
+## Ausgabe und Druck
+
+Spielplan-PDF und A4-/A3-Poster beziehen QR und Sponsoren aus denselben Quellen.
+Poster verwenden exakte Seitengrößen, ein prominentes Hauptsponsor-Feld, einen
+großen QR-Code, formatabhängige Typografie und einen flexiblen Inhaltsbereich. Das
+Hilfe-Widget wird auf Poster-Routen nicht gemountet und ist zusätzlich
+`print:hidden`.
+
+## Betriebsgrenze
+
+Die Architektur vermeidet Presence, Broadcast, paralleles Polling und inaktive
+Dauersubscriptions. Sie ist damit für typische Vereinsturniere im Supabase-Free-
+Tarif ausgelegt. Vor großen Veranstaltungen nahe dem dokumentierten
+Verbindungslimit müssen Realtime-Reports und Tarif geprüft werden.

@@ -1,12 +1,15 @@
 # Release 7.0 – Status
 
-Stand: 2026-12-02
+Stand: 2026-12-03
 
 ## Aktueller Stand
 
 - Branch: `feat/release-7-0-smart-live-qr-sponsors`
-- Finaler technischer HEAD: `4a9934c`
-- Technische CI-Abnahme abgeschlossen; persönliche visuelle Freigabe offen.
+- Finaler technischer HEAD (vor dem Dokumentationscommit): `7883956`
+- Enthält die beiden letzten Korrekturen: QR-Download-Layout (`7ab269d`) und
+  vollständig geladene Galerie-Miniaturen im E2E (`7883956`).
+- Technische CI-Abnahme am HEAD `7883956` abgeschlossen; persönliche visuelle
+  Freigabe offen.
 - Kein Release-7-Merge, kein Release-7-Deployment, keine produktive Migration.
 
 ## Abgeschlossen
@@ -19,22 +22,34 @@ Stand: 2026-12-02
 - Hauptsponsor, Partnerreihenfolge und Sichtbarkeit je Live/Public/PDF/Poster.
 - Favoriten, Live-Tabelle, grafischer K.-o.-Baum, QR-Downloads, A4/A3-Poster und
   sponsorengebrandete Spielplan-PDFs.
-- Vollständiger 30-Spiele-Browserlauf und 14 finale visuelle Artefaktgruppen.
+- Vollständiger 30-Spiele-Browserlauf und 26 finale visuelle Artefaktgruppen.
 - Dependency-Audit: 0 Produktions- und 0 Gesamtbefunde.
-- PG17-Verträge: 78 PASS; Migration und Release-6-Kompatibilität bestätigt.
+- U16/U17 systemweit sowie erweiterbare Turnierbild-Auswahl; KSK-Grafiken exakt
+  U7–U16, bestehende Standardbilder U7–U15 bytegenau unverändert.
+- A4/A3 vollflächig überarbeitet; Hilfewidget ausgeschlossen; Hauptsponsor
+  prominent, ohne missbräuchliche Nutzung des VfL-Wappens als Sponsor.
+- PG17-Verträge: 80 PASS; Migration und Release-6-Kompatibilität bestätigt.
 
-## Finale CI
+## Finale CI (HEAD `7883956`)
 
-- Quality/PG17: [46921932636](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/46921932636) — success
-- Realtime/E2E/Artefakte: [46922062442](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/46922062442) — success
-- Artefaktpaket: [release70-e2e-artifacts #15630705533](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/46922062442/artifacts/15630705533)
-- Artefakte und Messwerte: siehe `ABNAHME.md`.
+- Quality/PG17 (push): [46993858908](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/46993858908) — success
+- Realtime/E2E/Artefakte (push): [46993858830](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/46993858830) — success
+- Inbox-SQL-Integration (PR #141): [46993865532](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/46993865532) — success
+- Alle PR-#141-Checks (PG17, Inbox SQL, Type/Lint/Build/Node, Vercel-Preview) grün.
+- Die früheren Läufe 46992027532/46992027409 (`4e43619`) sind historisch und
+  wurden durch die Läufe am finalen HEAD ersetzt.
+- Realtime-Messwerte (Lauf 46993858830): Desktop `2294 ms`, Mobil `2773 ms`,
+  Polling-Fallback `44732 ms` (Intervall `45000 ms`), Reconnect Desktop `53 ms`,
+  Mobil `62 ms`, je 2 WebSocket-Verbindungen und 1 zusätzlicher `phx_join`.
+- Artefakt `release70-e2e-artifacts`, ID `15666927774`; Pfade und PDF-/QR-Belege:
+  siehe `ABNAHME.md`.
 
 ## Separater Security-Hotfix 6.2.1
 
 PR [#140](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/140) ist
 tatsächlich gemergt (`3ee4074`, 2026-12-02 13:59:49 UTC). Alle PR-Checks waren
-grün; die drei Produktions-Smoke-URLs antworteten am 2026-12-02 erneut mit 200.
+grün; die drei Produktions-Smoke-URLs antworteten nach der Abschlussarbeit am
+2026-12-02 erneut mit HTTP 200.
 Dieser Status ändert keine Release-7-Freigabe.
 
 ## Nächster menschlicher Schritt

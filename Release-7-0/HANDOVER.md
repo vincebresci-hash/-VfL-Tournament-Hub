@@ -1,13 +1,15 @@
 # Release 7.0 – Handover
 
-Stand: 2026-12-02
+Stand: 2026-12-03
 
 ## Übergabepunkt
 
 Der technische Release-7-Stand befindet sich auf
-`feat/release-7-0-smart-live-qr-sponsors` bei `4a9934c`. Der Branch ist gepusht,
+`feat/release-7-0-smart-live-qr-sponsors` bei `7883956` (vor dem finalen
+Dokumentationscommit). Der Branch ist gepusht und mit `origin` synchron,
 aber bewusst nicht nach `main` gemergt. Produktion und produktive Supabase-Daten
-wurden für Release 7 nicht verändert.
+wurden für Release 7 nicht verändert. Die Arbeit wurde von Codex an diesem Stand
+übernommen und ohne Neuentwicklung bereits erledigter Funktionen finalisiert.
 
 ## Architektur in Kürze
 
@@ -20,6 +22,10 @@ wurden für Release 7 nicht verändert.
 - Realtime-Ereignisse führen zu `router.refresh()`; ausschließlich im Fehlerfall
   läuft ein 45-Sekunden-Fallback.
 - Cleanup erfolgt bei Unmount, verstecktem Tab, Offline und Turnierende.
+- U16/U17 benötigen keine Schemaänderung; die Bildauswahl wird über eine
+  erweiterbare Registry mit stabilen IDs und kategorisierten Assets aufgebaut.
+- Poster verwenden exakte A4/A3-Rahmen; das Hilfe-Widget wird auf Posterpfaden
+  nicht gemountet und bleibt zusätzlich druckseitig verborgen.
 
 ## Ressourcen / Free-Tarif
 
@@ -43,8 +49,10 @@ Artefaktlink. `SECURITY.md` dokumentiert RLS/RBAC, Dependency-Status und PR #140
 ## Logo-Hinweis
 
 Das originale VfL-Wappen ist enthalten. Originale Produktions-Sponsorenlogos
-waren in der isolierten Umgebung nicht vorhanden; die Testpartner sind daher klar
-synthetisch benannt und nutzen keine erfundenen Markenlogos.
+waren in der isolierten Umgebung nicht vorhanden; der Test-Hauptsponsor ist daher
+klar synthetisch benannt und verwendet ein synthetisches geometrisches Logo. Die
+gelieferten KSK-Rastergrafiken wurden unverändert übernommen; für eine saubere
+Korrektur ihrer eingebetteten Wappen werden freigegebene Quelldateien benötigt.
 
 ## Nicht ausführen ohne neue Freigabe
 
