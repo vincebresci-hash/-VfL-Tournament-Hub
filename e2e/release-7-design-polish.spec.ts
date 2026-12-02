@@ -39,6 +39,21 @@ function imageChoice(page: Page, src: string) {
   return page.locator(`[role="radio"][data-image-src="${src}"]`);
 }
 
+async function loadImageGallery(page: Page) {
+  const images = page.locator('[data-testid^="tournament-image-group-"] img');
+  const count = await images.count();
+  expect(count).toBeGreaterThan(0);
+  for (let index = 0; index < count; index += 1) {
+    const image = images.nth(index);
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(
+      () => image.evaluate((node) => node.complete && node.naturalWidth > 0),
+      { message: `Galeriebild ${index + 1}/${count} wurde nicht geladen` },
+    ).toBe(true);
+  }
+  await page.getByTestId("tournament-image-group-standard").scrollIntoViewIfNeeded();
+}
+
 test.describe.configure({ mode: "serial" });
 
 test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", async ({ page }, info) => {
@@ -60,6 +75,9 @@ test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", as
   await expect(page.getByTestId("tournament-image-group-ksk")).toBeVisible();
   await expect(imageChoice(page, "/ksk-u16.webp")).toBeVisible();
   await expect(imageChoice(page, "/ksk-u17.webp")).toHaveCount(0);
+  await ageSelect.selectOption("U16");
+  await expect(ageSelect).toHaveValue("U16");
+  await loadImageGallery(page);
 
   if (viewport === "desktop") {
     await shot(page, "18-age-selector-u16-u17");
