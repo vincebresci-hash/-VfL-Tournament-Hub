@@ -64,13 +64,16 @@ Geändert: `knockout-timetable.ts`, `knockout.ts` (Wellen), `db/knockout-actions
 ## 4. Testresultate (lokal, grün)
 
 - `tsc --noEmit`: sauber. `eslint`: sauber. `next build`: erfolgreich.
-- Node-Unit-Suites: 20 Suites, alle grün, davon neu für 6.2:
+- Node-Unit-Suites: 23 Suites, alle grün, davon neu für 6.2:
   `cl-knockout-timetable` (5, §H), `champions-league-public` §G (5),
   `round-robin-gesamttabelle` (4, §E), `tournament-navigation` (7, §B),
-  `knockout-bracket-view` (8, §C/§D/§I), `knockout-cockpit` (6, §F).
+  `knockout-bracket-view` (8, §C/§D/§I), `knockout-cockpit` (8, §F + P0),
+  `knockout-started-phase` (9, P0 Phase/Lock/4-Zustände), `bracket-and-numbers`
+  (4, P1 Baum/Nummern/Chronologie).
 - PG17-Vertragstests (6.1-Sicherheit): **65/0** — RBAC, atomare RPC (M4), Versionsprüfung,
   Schutz gespielter Spiele, Same-Club-Verletzung, unauthorisierte Ablehnung, voller Rollback.
 - R6→6.2-Migrationskompatibilität: PASS (Bambini/CL/Classic + Knockout, additiv).
+- Vollständiger 30-Spiele-Browser-E2E: **PASS** (siehe §5c).
 
 ## 5. Echte Browser-E2E, Screenshots & PDF-Beispiele (§J)
 
@@ -84,9 +87,9 @@ alle Migrationen, synthetische Daten, echtes Chromium, Desktop + Mobile):
 - Artefakte: Screenshots (`e2e/screenshots/*.png`, Desktop + Mobile) und echte A4-PDFs
   (`*-schedule.pdf`) im Workflow-Artefakt `cl62-e2e-artifacts`.
 
-> **E2E-Lauf-Status: PASS** (nach der visuellen Prüfung erneut). GitHub-Actions-Lauf
-> `46774362208` (Workflow „CL Release 6.2 E2E", Ubuntu, isolierte lokale Supabase PG17,
-> echtes Chromium), Fazit **success**:
+> **E2E-Lauf-Status: PASS.** Finaler GitHub-Actions-Lauf **`46844747336`** (Workflow
+> „CL Release 6.2 E2E", Ubuntu, isolierte lokale Supabase PG17, echtes Chromium),
+> Fazit **success** — inkl. des vollständigen 30-Spiele-Durchlaufs (siehe §5c):
 > - 6.1-Regression `admin-schedule`: **8 passed** (Desktop + Mobile).
 > - 6.2-Abnahme `cl-release-6-2`: **4 passed** (Desktop + Mobile) — CL-Cockpit (3 Ansichten),
 >   **echter grafischer Turnierbaum** (`.vflko-bracket`), öffentlicher K.-o.-Baum mit
@@ -142,6 +145,48 @@ Neue/erweiterte Tests: `knockout-started-phase` (5), Qualifikations-/PDF-Guards,
 `bracket-and-numbers` (4), E2E `cl-release-6-2` erweitert (grafischer Baum, NONE,
 keine KO-Aktivierung, Ligaergebnis speicherbar).
 
+## 5c. Finaler vollständiger 30-Spiele-Browser-Durchlauf (verbindliches Kriterium)
+
+Vollständiges Turnier im echten Chromium (11 Teams, CL, 4 Gegner, Top 8, 1 Feld,
+9′+1′) **bis zum Turnierabschluss** – GitHub-Actions-Lauf **`46844747336`**,
+Schritt „6.2 full tournament": **1 passed** (Desktop; Mobile-Ansichten per
+Viewport im selben Lauf), zusammen mit 6.1-Regression (8) und 6.2-Abnahme (4).
+
+Nachgewiesen (echte UI-Eingaben, keine Direkt-DB-Befüllung):
+- Ligaspielplan erzeugt + gespeichert; Endrunde vorgeplant + gespeichert; Reload;
+  Platzhalter/Zeiten/Felder korrekt; **keine falschen Q-Markierungen**; **keine
+  falsche K.-o.-Aktivierung**; Liga-Ergebniseingabe möglich.
+- **Alle 22 Ligaergebnisse** über die Oberfläche eingegeben und gespeichert
+  (unterschiedliche Tabellenplätze); automatische Tabelle; korrekte Top-8.
+- **Automatische Qualifikation** unmittelbar nach dem letzten Ligaergebnis: die
+  acht Mannschaften werden ohne manuelle Aktion in die Seeds 1–8/4–5/2–7/3–6
+  eingesetzt; gespeicherte Zeiten/Felder bleiben; keine doppelte Endrunde.
+- **Alle 8 Endrundenspiele** über das Cockpit gespielt, inkl. **einem
+  Elfmeterschießen** (HF 1 · n.E. 4:3); automatische Sieger-/Verliererweitergabe;
+  korrekte Teilnehmer im Spiel um Platz 3 und im Finale; Schutz gespielter Spiele.
+- **Turnierabschluss**: eindeutiger Sieger, Abschlussplatzierung 1.–4., Status
+  „abgeschlossen".
+- Grafischer Desktop-Turnierbaum + Mobile-Baum/Liste; vollständige Ergebnis-PDF.
+- Artefakt `cl62-e2e-artifacts` mit `full-01-before-start` … `full-08-completed`,
+  `full-09-public-bracket-desktop`, `full-10/11` (Mobile Baum/Liste),
+  `full-12-pdf-view`, `full-13-tournament.pdf`.
+
+### Zuverlässige Ergebnis-Speicherung (für 7.0/7.1 relevant)
+Die Speicherung wurde in der **Anwendung** robust gemacht (nicht nur im Test):
+- `ResultRow` ist eigenständig – **pro Zeile** eigener Pending-/Saved-/Fehler-
+  Zustand. Schnelles Speichern mehrerer Ergebnisse blockiert und verliert nichts
+  (kein gemeinsamer Pending-Riegel, keine Verluste durch `router.refresh`).
+- **Bestätigung erst nach Persistierung** („✓ Gespeichert"); **ungespeicherte
+  Eingaben** werden als „● Nicht gespeichert" angezeigt (nie als gespeichert);
+  **Fehlermeldung pro Zeile**; gespeicherte Werte bleiben nach Reload erhalten.
+- **Vier eindeutige Zustände** (`knockoutHasStarted`/`knockoutHasResults`):
+  vorgeplante Endrunde → Ligaphase (editierbar); qualifizierte Teams eingesetzt,
+  kein KO-Ergebnis → Ligaphase/„Qualifikation bereit" (**Korrekturen möglich**);
+  gespieltes KO-Spiel → K.-o.-Phase (Liga gesperrt, gespielte Spiele geschützt);
+  Finale entschieden → abgeschlossen. CL zeigt überall **Ligaphase**.
+- Teamnamen konsistent (Admin/öffentlich/PDF): die Ergebnisseite nutzt die
+  Roster-Labels statt der fabrizierten „Verein"-Clubbezeichnung.
+
 ## 6. Offene Punkte
 
 - Smartphone/Tablet: über die beiden Playwright-Projekte (Desktop Chrome / Pixel 7)
@@ -155,6 +200,14 @@ keine KO-Aktivierung, Ligaergebnis speicherbar).
   gewünscht (läuft wegen 22 UI-Eingaben deutlich länger in der CI).
 - „B-Jugend"-Altersklasse: aktuell nicht im Katalog (`AGE_GROUPS`); bei Bedarf als
   Produktentscheidung ergänzen.
+
+### Altersklasse korrekt einstellen (Punkt 4 – keine Code-Änderung)
+Die gespeicherte Altersklasse „Firmenturnier" wird **nicht automatisch geändert**
+und es wird **keine neue Altersklassen-Systematik** eingeführt. So wird sie im
+Adminbereich korrigiert: Turnier öffnen → **Bearbeiten** (`/admin/turniere/<id>/bearbeiten`)
+→ Feld **Altersklasse** auf den gewünschten Wert setzen (U7–U15 bzw. Firmenturnier)
+→ speichern. Der Wert steuert nur Anzeige/Titelbild; der Wettbewerbsmodus bleibt
+davon unberührt. Verfügbare Werte: `AGE_GROUPS` in `src/types/tournament.ts`.
 
 ## 7. Eventuell erforderliche Migrationen
 
