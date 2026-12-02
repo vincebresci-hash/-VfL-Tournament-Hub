@@ -78,9 +78,17 @@ test("§B/§C/§F: Champions-League-Cockpit (Planung/Turnierbaum/Ergebnisse) + �
   await expect(page.getByText("K.-o.-Phase läuft")).toHaveCount(0);
   await page.goto(`/admin/turniere/${slug}/ergebnisse`);
   await expect(page.getByText(/Gruppenergebnisse sind gesperrt/)).toHaveCount(0);
-  // the first league result input is enabled and a result can be saved
-  const firstResultSave = page.getByRole("button", { name: "Ergebnis speichern", exact: true }).first();
-  await expect(firstResultSave).toBeEnabled({ timeout: 15_000 });
+  // The first league result is editable (not locked): typing a score enables the
+  // save button (which is deliberately disabled for an untouched row).
+  const firstRow = page
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) })
+    .first();
+  await firstRow.getByLabel("Heimtore").fill("1");
+  await firstRow.getByLabel("Gasttore").fill("0");
+  await expect(firstRow.getByRole("button", { name: "Ergebnis speichern", exact: true })).toBeEnabled({
+    timeout: 15_000,
+  });
   await shot(page, info, "ergebnisse-not-locked");
 
   // §C: the public KO tab shows the saved bracket with placeholders before the
