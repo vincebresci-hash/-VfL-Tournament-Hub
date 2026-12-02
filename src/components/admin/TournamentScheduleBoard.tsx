@@ -61,7 +61,7 @@ import {
   canMutateGroupResults,
 } from "@/lib/schedule/group-result-lock";
 import { GROUP_RESULT_LOCK_CORRECTION_MESSAGE } from "@/lib/schedule/group-result-lock-ux";
-import { knockoutHasStarted } from "@/lib/schedule/knockout";
+import { knockoutHasResults } from "@/lib/schedule/knockout";
 import { fieldDisplayName } from "@/lib/schedule/names";
 import { matchSideParticipantId } from "@/lib/schedule/admin";
 import { MATCH_STATUSES, type MatchStatus, type TournamentFieldRecord, type TournamentGroupRecord, type TournamentMatchRecord } from "@/types/schedule";
@@ -177,10 +177,10 @@ export function TournamentScheduleBoard({
 }: TournamentScheduleBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
-  // P0: lock only once the knockout has actually STARTED (team assigned or
-  // result) — a pre-planned placeholder bracket must not block result entry.
+  // P0: lock only once a knockout game has actually been PLAYED (a result) — a
+  // placeholder bracket and freshly placed qualified teams stay editable.
   const groupResultsLocked = !canMutateGroupResults(
-    knockoutHasStarted(matches) ? [{ phase: "knockout" }] : [],
+    knockoutHasResults(matches) ? [{ phase: "knockout" }] : [],
   ).allowed;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

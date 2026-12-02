@@ -69,11 +69,13 @@ test("P0: a placeholder bracket keeps the tournament in the group/league phase",
   assert.equal(started, "knockout_stage");
 });
 
-test("P0 wiring: lifecycle facts, UI locks and the server guard all use knockoutHasStarted", () => {
+test("P0 wiring: phase uses knockoutHasStarted; the league lock uses knockoutHasResults", () => {
+  // The lifecycle phase flips once teams are placed (started); the league/group
+  // result lock only triggers once a knockout game has actually been PLAYED.
   assert.ok(read("src/lib/db/tournament-lifecycle.ts").includes("knockoutHasStarted("));
-  assert.ok(read("src/lib/db/schedule-actions.ts").includes("knockoutHasStarted("));
-  assert.ok(read("src/components/admin/TournamentResultsBoard.tsx").includes("knockoutHasStarted("));
-  assert.ok(read("src/components/admin/TournamentScheduleBoard.tsx").includes("knockoutHasStarted("));
+  assert.ok(read("src/lib/db/schedule-actions.ts").includes("knockoutHasResults("));
+  assert.ok(read("src/components/admin/TournamentResultsBoard.tsx").includes("knockoutHasResults("));
+  assert.ok(read("src/components/admin/TournamentScheduleBoard.tsx").includes("knockoutHasResults("));
 });
 
 test("P0: Champions League shows 'Ligaphase' in the admin chrome (not Gruppenphase)", () => {
@@ -85,4 +87,31 @@ test("P0/§I: the Ergebnisse page uses the roster label source (consistent team 
   const src = read("src/app/admin/turniere/[id]/ergebnisse/page.tsx");
   assert.ok(src.includes("teamLabelsFromParticipants("), "ergebnisse uses the roster labels");
   assert.ok(!src.includes("teamLabelsFromApplications("), "no fabricated 'Verein' label source");
+});
+
+import { knockoutHasResults } from "../../src/lib/schedule/knockout.ts";
+
+test("P0: knockoutHasResults distinguishes placed teams from a played knockout", () => {
+  // 1) pre-planned placeholder: not started, no results.
+  assert.equal(knockoutHasStarted([placeholder()]), false);
+  assert.equal(knockoutHasResults([placeholder()]), false);
+  // 2) qualified teams placed, no result yet: STARTED but NO results → league editable.
+  const placed = placeholder({ homeApplicationId: "team-1", awayApplicationId: "team-8" });
+  assert.equal(knockoutHasStarted([placed]), true);
+  assert.equal(knockoutHasResults([placed]), false);
+  // 3) a knockout game played: results → league locked.
+  const played = placeholder({ homeApplicationId: "team-1", awayApplicationId: "team-8", homeScore: 2, awayScore: 1, status: "completed" });
+  assert.equal(knockoutHasResults([played]), true);
+  // a live KO game also counts as played.
+  assert.equal(knockoutHasResults([placeholder({ status: "live" })]), true);
+});
+
+test("P0: the league result entry is reliable and self-contained (per-row state)", () => {
+  const src = read("src/components/admin/TournamentResultsBoard.tsx");
+  // each row owns pending/saved/error — no single board-level pending gate
+  assert.ok(src.includes("saveResult:"), "rows get a saveResult that returns the result");
+  assert.ok(src.includes("Nicht gespeichert"), "unsaved edits are shown, never as saved");
+  assert.ok(src.includes("✓ Gespeichert"), "a persisted save is explicitly confirmed");
+  assert.ok(src.includes("const dirty ="), "a dirty flag distinguishes typed vs saved");
+  assert.ok(!/pending\?: boolean;|pending: boolean;/.test(src), "no shared pending prop blocking all rows");
 });

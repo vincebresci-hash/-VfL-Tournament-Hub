@@ -536,6 +536,25 @@ export function knockoutHasStarted(matches: readonly KnockoutStartSignal[]): boo
   );
 }
 
+/**
+ * CL Release 6.2 — a knockout game has actually been PLAYED (has a result or is
+ * live/completed). This is stricter than knockoutHasStarted: assigning the
+ * qualified teams to the bracket does NOT count. It is the signal that locks
+ * league/group result editing, so corrections remain possible after the
+ * qualified teams are placed but before the first knockout game is played, while
+ * a played knockout game is still protected from retroactive league changes.
+ */
+export function knockoutHasResults(matches: readonly KnockoutStartSignal[]): boolean {
+  return matches.some(
+    (match) =>
+      match.phase === "knockout" &&
+      (match.status === "completed" ||
+        match.status === "live" ||
+        match.homeScore != null ||
+        match.awayScore != null),
+  );
+}
+
 export function resolveKnockoutOutcome(match: KnockoutMatchLike): {
   winnerId: string | null;
   loserId: string | null;

@@ -117,8 +117,16 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
       const row = rows.nth(i);
       await row.getByLabel("Heimtore").fill(String((i % 4) + 1));
       await row.getByLabel("Gasttore").fill(String(i % 3));
+      if (pass === 0 && i === empties[0]) {
+        // App reliability: an unsaved edit is shown as such, and a save is only
+        // confirmed after the server persisted it.
+        await expect(row.getByText("● Nicht gespeichert")).toBeVisible();
+      }
       await saveAndWait(page, row.getByRole("button", leagueSave));
-      await page.waitForTimeout(250); // let router.refresh settle before the next save
+      if (pass === 0 && i === empties[0]) {
+        await expect(row.getByText("✓ Gespeichert")).toBeVisible({ timeout: 10_000 });
+      }
+      await page.waitForTimeout(150); // let router.refresh settle before the next save
       if (!during && i >= 10) {
         await shot(page, "02-during-league");
         during = true;
