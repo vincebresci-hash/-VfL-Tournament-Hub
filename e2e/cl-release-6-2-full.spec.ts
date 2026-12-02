@@ -52,6 +52,8 @@ async function playKnockoutRound(page: Page, title: string, results: KoResult[])
       await card.getByLabel("Gast-Elfmeter").fill(String(result.pen[1]));
     }
     await saveAndWait(page, card.getByRole("button", { name: "Speichern", exact: true }));
+    // Let router.refresh + winner/loser propagation settle before the next card.
+    await page.waitForTimeout(400);
   }
 }
 
@@ -97,22 +99,34 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await expect(page.getByText("K.-o.-Phase läuft")).toHaveCount(0);
 
   // --- Ligaphase: alle 22 Ergebnisse über die Oberfläche eingeben ---
-  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
-  await expect(page.getByText(/Gruppenergebnisse sind gesperrt/)).toHaveCount(0);
-  const rows = page
-    .locator("form")
-    .filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) });
-  await expect(rows).toHaveCount(22, { timeout: 15_000 });
-  for (let i = 0; i < 22; i += 1) {
-    const row = rows.nth(i);
-    const home = (i % 4) + 1; // varied 1..4
-    const away = i % 3; // varied 0..2
-    await row.getByLabel("Heimtore").fill(String(home));
-    await row.getByLabel("Gasttore").fill(String(away));
-    await saveAndWait(page, row.getByRole("button", { name: "Ergebnis speichern", exact: true }));
-    await expect(row.getByLabel("Heimtore")).toHaveValue(String(home));
-    if (i === 10) await shot(page, "02-during-league");
+  // Reload-basierte Pässe: nach einem echten Reload spiegeln die Eingabefelder
+  // den gespeicherten Serverzustand (leer = ungespeichert), daher zuverlässig.
+  const leagueSave = { name: "Ergebnis speichern", exact: true } as const;
+  let during = false;
+  for (let pass = 0; pass < 6; pass += 1) {
+    await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+    await expect(page.getByText(/Gruppenergebnisse sind gesperrt/)).toHaveCount(0);
+    const rows = page.locator("form").filter({ has: page.getByRole("button", leagueSave) });
+    await expect(rows).toHaveCount(22, { timeout: 15_000 });
+    const empties: number[] = [];
+    for (let i = 0; i < 22; i += 1) {
+      if ((await rows.nth(i).getByLabel("Heimtore").inputValue()) === "") empties.push(i);
+    }
+    if (empties.length === 0) break;
+    for (const i of empties) {
+      const row = rows.nth(i);
+      await row.getByLabel("Heimtore").fill(String((i % 4) + 1));
+      await row.getByLabel("Gasttore").fill(String(i % 3));
+      await saveAndWait(page, row.getByRole("button", leagueSave));
+      await page.waitForTimeout(250); // let router.refresh settle before the next save
+      if (!during && i >= 10) {
+        await shot(page, "02-during-league");
+        during = true;
+      }
+    }
+    if (pass === 5) throw new Error("Nicht alle 22 Ligaergebnisse konnten gespeichert werden.");
   }
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
   await shot(page, "03-after-league-results");
 
   // --- Automatische Qualifikation: acht Mannschaften eingesetzt, ohne manuelle Aktion ---

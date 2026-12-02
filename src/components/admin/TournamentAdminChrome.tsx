@@ -141,11 +141,12 @@ export function TournamentAdminChrome({
           </div>
         </div>
 
+        {/* P0: Champions League says "Ligaphase" everywhere, not "Gruppenphase". */}
         {lifecycle ? (
           <TournamentLifecyclePanel
             tournamentId={tournament.id}
             model={lifecycle}
-            leaguePhase={leaguePhase}
+            leaguePhase={leaguePhase || mode === "champions-league"}
           />
         ) : null}
       </div>

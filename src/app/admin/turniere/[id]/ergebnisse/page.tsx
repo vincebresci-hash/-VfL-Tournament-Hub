@@ -6,11 +6,11 @@ import {
   getAdminTournamentById,
   getAdminTournamentBySlug,
 } from "@/lib/db/admin-queries";
-import { listAdminApplications } from "@/lib/db/queries";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
-import { acceptedParticipants, teamLabelsFromApplications } from "@/lib/schedule/admin";
+import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
+import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 
 type ResultsPageProps = {
@@ -34,21 +34,21 @@ export async function generateMetadata({ params }: ResultsPageProps): Promise<Me
 
 export default async function AdminTournamentResultsPage({ params }: ResultsPageProps) {
   const { id } = await params;
-  const [tournament, applicationsResult] = await Promise.all([
-    loadTournament(id),
-    listAdminApplications(),
-  ]);
+  const tournament = await loadTournament(id);
 
   if (!tournament) {
     notFound();
   }
 
-  const [stage, lifecycle, leagueConfig] = await Promise.all([
+  const [stage, lifecycle, leagueConfig, rosterParticipants] = await Promise.all([
     getAdminTournamentStage(tournament.id),
     getAdminLifecyclePanelModel(tournament.id),
     readStoredLeagueScheduleConfig(tournament.id),
+    getTournamentParticipants(tournament.id),
   ]);
-  const participants = acceptedParticipants(applicationsResult.applications, tournament);
+  // P0/§I: use the SAME roster label source as the schedule/cockpit/public views
+  // (team name wins over a fabricated "Verein" club) so names are consistent.
+  const teamLabels = teamLabelsFromParticipants(rosterParticipants);
   const mode = resolveTournamentMode({
     competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
     groupCount: stage.groups.length,
@@ -75,7 +75,7 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
           fields={stage.fields}
           matches={stage.matches}
           memberIdsByGroupId={stage.memberIdsByGroupId}
-          teamLabels={teamLabelsFromApplications(participants)}
+          teamLabels={teamLabels}
         />
       )}
     </TournamentAdminChrome>

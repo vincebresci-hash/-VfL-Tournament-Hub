@@ -75,3 +75,14 @@ test("P0 wiring: lifecycle facts, UI locks and the server guard all use knockout
   assert.ok(read("src/components/admin/TournamentResultsBoard.tsx").includes("knockoutHasStarted("));
   assert.ok(read("src/components/admin/TournamentScheduleBoard.tsx").includes("knockoutHasStarted("));
 });
+
+test("P0: Champions League shows 'Ligaphase' in the admin chrome (not Gruppenphase)", () => {
+  const chrome = read("src/components/admin/TournamentAdminChrome.tsx");
+  assert.ok(chrome.includes('leaguePhase || mode === "champions-league"'), "chrome derives Ligaphase from the CL mode");
+});
+
+test("P0/§I: the Ergebnisse page uses the roster label source (consistent team names)", () => {
+  const src = read("src/app/admin/turniere/[id]/ergebnisse/page.tsx");
+  assert.ok(src.includes("teamLabelsFromParticipants("), "ergebnisse uses the roster labels");
+  assert.ok(!src.includes("teamLabelsFromApplications("), "no fabricated 'Verein' label source");
+});
