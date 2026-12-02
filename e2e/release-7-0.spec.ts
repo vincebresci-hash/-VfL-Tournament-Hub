@@ -40,7 +40,7 @@ async function createSponsor(page: Page, name: string, withCrest = false) {
   if (withCrest) {
     await page.getByLabel("Logo-URL").fill("http://127.0.0.1:3000/vfl-logo-transparent.png");
     await page.getByRole("button", { name: "Logo-URL übernehmen" }).click();
-    await expect(page.getByText("Logo-URL wurde gespeichert.")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Logo-URL wurde gespeichert.").first()).toBeVisible({ timeout: 15_000 });
     await page.reload();
     await expect(page.getByAltText(`${name} Logo`)).toBeVisible();
   }
