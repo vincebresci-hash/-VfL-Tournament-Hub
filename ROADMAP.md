@@ -14,12 +14,60 @@ Grundlage schafft. **Die Releases 7.0–7.3 werden jetzt NICHT implementiert.**
 
 ## Zukünftige Roadmap (noch nicht umsetzen)
 
-- **Release 7.0 – Smart Live & QR** — dauerhafte öffentliche Live-Links und QR-Codes
-  pro Turnier/Mannschaft/Spiel; QR im PDF-Kopf; Live-Turniercenter.
+- **Release 7.0 – Smart Live, QR & Sponsors** — dauerhafte öffentliche Live-Links und
+  QR-Codes pro Turnier/Mannschaft/Spiel; QR im PDF-Kopf; Live-Turniercenter; **plus
+  zentrale Sponsoren-/Partnerverwaltung** (siehe „Release 7.0 — verbindliche
+  Anforderungen" unten). Vor der Umsetzung führende Turnierplattformen und
+  professionelle Sponsorenintegrationen vergleichen.
 - **Release 7.1 – Smart Tournament Control** — erweiterte Turniersteuerung während des
   laufenden Betriebs.
-- **Release 7.2 – Smart Arena** — TV-/Großbild-Modus, Arena-Darstellung.
+- **Release 7.2 – Smart Arena** — TV-/Großbild-Modus, Arena-Darstellung; Siegerehrungs-
+  anzeige (nutzt die Sponsorendarstellung aus 7.0).
 - **Release 7.3 – Mobile Experience** — dedizierte mobile Bedienung.
+
+## Release 7.0 — verbindliche Anforderungen (nur dokumentiert, noch NICHT umsetzen)
+
+Neuer Release-Name: **Release 7.0 – Smart Live, QR & Sponsors**. Zusätzlich zu den
+bereits vereinbarten Live- und QR-Funktionen gilt verbindlich:
+
+### Zentrale Sponsorenverwaltung
+- Wiederverwendbare Sponsoren und Partner (einmalig anlegen, mehrfach zuordnen).
+- Felder: Firmenname, Logo-Upload, Webseite, optionaler Beschreibungstext, Aktivstatus.
+- Sichere Logo-Verarbeitung und Storage-Berechtigungen (RLS/Storage-Policies).
+- Keine mehrfachen Uploads desselben Sponsors erforderlich.
+
+### Turnierspezifische Zuordnung
+- Optional **ein Hauptsponsor** pro Turnier; beliebig viele weitere Partner.
+- Auswahl direkt bei Turniererstellung/-bearbeitung; neue Sponsoren auch direkt aus
+  der Turnierbearbeitung anlegbar.
+- Individuelle Sichtbarkeit pro Turnier und Ausgabebereich; Reihenfolge der weiteren
+  Partner konfigurierbar.
+- Der Hauptsponsor darf nicht zusätzlich als normaler Partner desselben Turniers
+  erscheinen.
+
+### Professionelle Darstellung
+- Hauptsponsor stets deutlich prominenter als weitere Partner.
+- Ausgabe in: öffentlicher Turnierseite, Live-Turniercenter, Mannschaftsansicht,
+  Spielplan-PDF, QR-Code-Plakate **A4 und A3**; Vorbereitung für Hallen-TV und
+  Siegerehrungsanzeige (7.2).
+
+### PDF
+- Bestehendes VfL-PDF-Design erhalten.
+- Hauptsponsor prominent im Kopfbereich; QR-Code oben rechts; weitere Partner im
+  geeigneten Fußbereich.
+- Keine Überlagerungen, keine verzerrten Logos; dynamische Anpassung an vorhandenen
+  Platz und Seitenformat; ohne Sponsoren keine unnötigen Leerflächen; mehrseitige
+  PDFs berücksichtigen.
+
+### Architektur
+- Vollständig im bestehenden VfL Tournament Hub; bestehendes Supabase- und Vercel-
+  Projekt verwenden.
+- Gemeinsame Sponsoren-Datenquelle für alle Ansichten (eine Berechnungs-/Datenquelle,
+  wie in den Architektur-Leitlinien).
+- Bestehende Turniere bleiben vollständig kompatibel; möglichst keine zusätzlichen
+  laufenden Kosten.
+- Öffentliche Ansichten dürfen ausschließlich **freigegebene** Sponsorendaten
+  enthalten.
 
 ## Architektur-Leitlinien (ab Release 6.2 verbindlich)
 
