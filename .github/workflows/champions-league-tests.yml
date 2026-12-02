@@ -129,6 +129,31 @@ jobs:
       - name: Release 7 live, sponsor and QR tests
         run: npm run test:release7
 
+      # CL Release 6.2 shared-core suites (navigation, bracket view, cockpit,
+      # knockout-started 4-state, game numbers, round-robin table, KO timetable).
+      # Previously defined but not wired into the gate — added so they cannot
+      # regress silently.
+      - name: Tournament navigation model tests
+        run: npm run test:nav
+
+      - name: Knockout bracket-view core tests
+        run: npm run test:ko-bracket-view
+
+      - name: Knockout cockpit tests
+        run: npm run test:ko-cockpit
+
+      - name: Knockout started 4-state tests
+        run: npm run test:ko-started
+
+      - name: Bracket and game-numbering tests
+        run: npm run test:bracket-numbers
+
+      - name: Round-robin Gesamttabelle tests
+        run: npm run test:round-robin-table
+
+      - name: Champions League knockout timetable tests
+        run: npm run test:cl-ko-timetable
+
       - name: Production build
         run: npm run build
 
