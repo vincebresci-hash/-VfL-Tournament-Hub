@@ -1,0 +1,85 @@
+name: Release 7.0 E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/release-7-0-smart-live-qr-sponsors
+
+concurrency:
+  group: release70-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SUPABASE_ACCESS_TOKEN: ""
+      SUPABASE_DB_PASSWORD: ""
+      INBOX_SQL_CI: "1"
+      E2E_ADMIN_EMAIL: "release70-admin@example.test"
+      E2E_ADMIN_PASSWORD: "release70-isolated-test"
+      E2E_SLUG_B: "release70-scenario"
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Security preflight
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          test "$(sed -n 's/^project_id = "\([^"]*\)"/\1/p' supabase/config.toml | head -n1)" = "vfl-tournament-hub-local"
+          test "$(sed -n 's/^major_version = \([0-9]*\)/\1/p' supabase/config.toml | head -n1)" = "17"
+          test ! -f supabase/.temp/project-ref
+          docker info >/dev/null
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+      - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
+      - run: supabase start
+      - run: node e2e/verify-local-environment.mjs
+      - run: node scripts/ci/inbox-sql/apply-migrations.mjs
+      - run: node e2e/seed/ci-seed.mjs
+      - run: npm run test:release7
+      - run: npm run build
+      - name: Start app
+        run: |
+          set -euo pipefail
+          (npm run start > .next-start.log 2>&1 &)
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/admin/login >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat .next-start.log >&2
+          exit 1
+      - name: Install Chromium
+        run: |
+          npm i --no-save @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+      - run: mkdir -p e2e/screenshots e2e/pdfs
+      - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release70-e2e-artifacts
+          path: |
+            e2e/screenshots/
+            e2e/pdfs/
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - if: always()
+        run: supabase stop --no-backup

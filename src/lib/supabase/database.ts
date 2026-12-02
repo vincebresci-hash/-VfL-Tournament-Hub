@@ -145,6 +145,7 @@ export type TournamentRow = {
   allow_multiple_teams: boolean;
   applications_open: boolean;
   archived_at: string | null;
+  live_published_at?: string | null;
   match_duration_minutes?: number | null;
   break_minutes?: number | null;
   minimum_rest_minutes?: number | null;
@@ -392,6 +393,7 @@ export type PartnerRow = {
   name: string;
   logo_url: string | null;
   website_url: string | null;
+  description?: string | null;
   is_active: boolean;
   sort_order: number;
   created_at: string;
@@ -402,6 +404,12 @@ export type TournamentPartnerRow = {
   id: string;
   tournament_id: string;
   partner_id: string;
+  role?: "main" | "partner";
+  sort_order?: number;
+  show_live?: boolean;
+  show_public?: boolean;
+  show_pdf?: boolean;
+  show_poster?: boolean;
   created_at: string;
 };
 
@@ -1328,6 +1336,10 @@ export type Database = {
       set_tournament_partner_assignments: {
         Args: { p_tournament_id: string; p_partner_ids: string[] | null };
         Returns: string[];
+      };
+      set_tournament_sponsor_assignments: {
+        Args: { p_tournament_id: string; p_assignments: Json };
+        Returns: Json;
       };
       count_active_super_admins: {
         Args: { p_exclude_user_id?: string | null };

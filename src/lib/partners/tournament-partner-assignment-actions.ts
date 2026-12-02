@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireTournamentsManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
+import type { Json } from "@/lib/supabase/database";
+import type { TournamentSponsorInput } from "@/types/partner";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -13,84 +15,91 @@ function isUuid(value: string) {
 }
 
 function mapAssignmentRpcError(message: string): string | null {
-  if (message.includes("Nicht autorisiert.")) {
-    return "Nicht autorisiert.";
-  }
-  if (message.includes("Ungültiger Partner.")) {
-    return "Ungültiger Partner.";
-  }
+  if (message.includes("Nicht autorisiert.")) return "Nicht autorisiert.";
+  if (message.includes("Ungültiger Partner.")) return "Ungültiger Partner.";
   if (message.includes("Inaktive Partner können nicht neu zugeordnet werden.")) {
     return "Inaktive Partner können nicht neu zugeordnet werden.";
   }
   if (message.includes("Turnier fehlt.") || message.includes("Turnier nicht gefunden.")) {
     return "Turnier nicht gefunden.";
   }
+  if (message.includes("nur ein Hauptsponsor")) {
+    return "Es ist nur ein Hauptsponsor erlaubt.";
+  }
+  if (message.includes("Ungültige Sponsor-Zuordnung.")) {
+    return "Ungültige Sponsor-Zuordnung.";
+  }
   return null;
 }
 
-/**
- * Phase 2B-B: replace-set tournament ↔ partner assignments via verified RPC.
- * Authorization: tournaments.manage only (Partner Management permission is not used).
- */
+/** Atomically replaces the tournament-local sponsor presentation. */
 export async function setTournamentPartnerAssignmentsAction(
   tournamentId: string,
-  partnerIds: string[],
+  assignments: TournamentSponsorInput[],
 ): Promise<{ error: string | null }> {
   const access = await requireTournamentsManage();
-  if (access.error || !access.session) {
-    return { error: access.error };
-  }
+  if (access.error || !access.session) return { error: access.error };
 
   const id = typeof tournamentId === "string" ? tournamentId.trim() : "";
-  if (!id || !isUuid(id)) {
-    return { error: "Ungültiges Turnier." };
-  }
+  if (!id || !isUuid(id)) return { error: "Ungültiges Turnier." };
+  if (!Array.isArray(assignments)) return { error: "Ungültige Partner-Auswahl." };
 
-  if (!Array.isArray(partnerIds)) {
-    return { error: "Ungültige Partner-Auswahl." };
-  }
-
-  const normalized: string[] = [];
+  const normalized: Array<{
+    partner_id: string;
+    role: "main" | "partner";
+    sort_order: number;
+    show_live: boolean;
+    show_public: boolean;
+    show_pdf: boolean;
+    show_poster: boolean;
+  }> = [];
   const seen = new Set<string>();
-  for (const raw of partnerIds) {
-    if (typeof raw !== "string") {
+  let mainSponsorCount = 0;
+
+  for (const raw of assignments) {
+    if (!raw || typeof raw.partnerId !== "string") {
       return { error: "Ungültige Partner-Auswahl." };
     }
-    const value = raw.trim();
-    if (!value) {
-      continue;
-    }
-    if (!isUuid(value)) {
+    const partnerId = raw.partnerId.trim();
+    if (!partnerId || !isUuid(partnerId) || seen.has(partnerId)) {
       return { error: "Ungültige Partner-Auswahl." };
     }
-    if (seen.has(value)) {
-      continue;
-    }
-    seen.add(value);
-    normalized.push(value);
+    seen.add(partnerId);
+    const role = raw.role === "main" ? "main" : "partner";
+    if (role === "main") mainSponsorCount += 1;
+
+    normalized.push({
+      partner_id: partnerId,
+      role,
+      sort_order: Number.isFinite(raw.sortOrder)
+        ? Math.min(9999, Math.max(0, Math.trunc(raw.sortOrder)))
+        : 0,
+      show_live: Boolean(raw.showLive),
+      show_public: Boolean(raw.showPublic),
+      show_pdf: Boolean(raw.showPdf),
+      show_poster: Boolean(raw.showPoster),
+    });
   }
+
+  if (mainSponsorCount > 1) return { error: "Es ist nur ein Hauptsponsor erlaubt." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_tournament_partner_assignments", {
+  const { error } = await supabase.rpc("set_tournament_sponsor_assignments", {
     p_tournament_id: id,
-    p_partner_ids: normalized,
+    p_assignments: normalized as Json,
   });
 
   if (error) {
-    const mapped = mapAssignmentRpcError(error.message ?? "");
     return {
       error:
-        mapped ??
-        toUserFacingDbError(
-          "Die Partner-Zuordnung konnte nicht gespeichert werden.",
-          error,
-        ),
+        mapAssignmentRpcError(error.message ?? "") ??
+        toUserFacingDbError("Die Sponsor-Zuordnung konnte nicht gespeichert werden.", error),
     };
   }
 
   revalidatePath(`/admin/turniere/${id}`);
   revalidatePath(`/admin/turniere/${id}/bearbeiten`);
+  revalidatePath(`/live/${id}`);
   revalidatePath("/admin/turniere");
-
   return { error: null };
 }

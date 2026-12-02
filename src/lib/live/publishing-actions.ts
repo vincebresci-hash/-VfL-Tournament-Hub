@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { requireTournamentsManage } from "@/lib/rbac/action-access";
+import { toUserFacingDbError } from "@/lib/db/errors";
+
+export async function setTournamentLivePublishedAction(
+  tournamentId: string,
+  published: boolean,
+): Promise<{ error: string | null; publishedAt?: string | null }> {
+  const access = await requireTournamentsManage();
+  if (access.error || !access.session) return { error: access.error };
+
+  const id = tournamentId.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Ungültiges Turnier." };
+  const supabase = await createClient();
+  const { data: tournament, error: loadError } = await supabase
+    .from("tournaments")
+    .select("id, archived_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (loadError || !tournament) return { error: "Turnier nicht gefunden." };
+  if (published && tournament.archived_at) {
+    return { error: "Archivierte Turniere können nicht veröffentlicht werden." };
+  }
+
+  if (published) {
+    const { data: match, error: matchError } = await supabase
+      .from("tournament_matches")
+      .select("id")
+      .eq("tournament_id", id)
+      .limit(1)
+      .maybeSingle();
+    if (matchError) {
+      return { error: toUserFacingDbError("Der Spielplan konnte nicht geprüft werden.", matchError) };
+    }
+    if (!match) return { error: "Live-Freigabe erst nach dem Speichern eines Spielplans möglich." };
+  }
+
+  const publishedAt = published ? new Date().toISOString() : null;
+  const { error } = await supabase
+    .from("tournaments")
+    .update({ live_published_at: publishedAt })
+    .eq("id", id);
+  if (error) {
+    return { error: toUserFacingDbError("Die Live-Freigabe konnte nicht gespeichert werden.", error) };
+  }
+
+  revalidatePath(`/live/${id}`);
+  revalidatePath(`/admin/turniere/${id}`);
+  revalidatePath(`/admin/turniere/${id}/bearbeiten`);
+  return { error: null, publishedAt };
+}

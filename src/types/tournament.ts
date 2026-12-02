@@ -66,6 +66,7 @@ export type Tournament = {
   allowMultipleTeams: boolean;
   applicationsOpen: boolean;
   archivedAt: string | null;
+  livePublishedAt: string | null;
   availableSlots: number;
   isFull: boolean;
   meinTurnierplanUrl: string | null;

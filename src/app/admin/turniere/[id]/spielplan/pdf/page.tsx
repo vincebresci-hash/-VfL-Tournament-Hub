@@ -39,6 +39,8 @@ import {
   championsLeagueRowQualification,
 } from "@/lib/tournaments/champions-league-public";
 import type { TournamentMatchRecord } from "@/types/schedule";
+import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
+import { buildTournamentQr } from "@/lib/qr/tournament-qr";
 
 type PdfPageProps = {
   params: Promise<{ id: string }>;
@@ -107,11 +109,15 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     );
   }
 
-  const [stage, participants, leagueConfig] = await Promise.all([
+  const [stage, participants, leagueConfig, sponsors] = await Promise.all([
     getAdminTournamentStage(tournament.id),
     getTournamentParticipants(tournament.id),
     readStoredLeagueScheduleConfig(tournament.id),
+    listTournamentSponsorsForSurface(tournament.id, "pdf"),
   ]);
+  const qr = tournament.livePublishedAt
+    ? await buildTournamentQr(tournament.id, 360)
+    : null;
 
   const teamLabels = teamLabelsFromParticipants(participants);
   const teamName = (participantId: string | null) =>
@@ -406,6 +412,9 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
             knockoutTitle={isChampionsLeague ? "K.-o.-Runde (Endrunde)" : "K.-o.-Runde"}
             knockoutSchedule={sortPdfKnockoutSchedule(knockout)}
             knockout={knockout}
+            sponsors={sponsors}
+            qrSvg={qr?.svg ?? null}
+            liveUrl={qr?.url ?? null}
           />
         )}
       </div>

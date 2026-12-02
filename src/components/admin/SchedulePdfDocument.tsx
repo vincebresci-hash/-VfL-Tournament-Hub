@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { PdfLayout, PdfTimelineRow } from "@/lib/schedule/pdf-layout";
 import type { KnockoutRound } from "@/types/schedule";
+import type { TournamentSponsors } from "@/types/partner";
 
 const NAVY = "#0b2a5e";
 const BLUE = "#0b4aa0";
@@ -57,6 +58,9 @@ export type SchedulePdfDocumentProps = {
   knockoutTitle: string;
   knockoutSchedule: PdfMatchRow[];
   knockout: PdfMatchRow[];
+  sponsors?: TournamentSponsors;
+  qrSvg?: string | null;
+  liveUrl?: string | null;
 };
 
 const th: CSSProperties = {
@@ -423,6 +427,22 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
             {props.modeLabel} · {props.metaLine}
           </p>
         </div>
+
+        {props.sponsors?.mainSponsor ? (
+          <div style={{ width: "126px", flex: "none", textAlign: "center" }}>
+            <p style={{ margin: "0 0 3px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Präsentiert von</p>
+            {props.sponsors.mainSponsor.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={props.sponsors.mainSponsor.logoUrl} alt={`${props.sponsors.mainSponsor.name} Logo`} style={{ width: "100%", height: "42px", objectFit: "contain" }} />
+            ) : <strong style={{ color: NAVY, fontSize: "10px" }}>{props.sponsors.mainSponsor.name}</strong>}
+          </div>
+        ) : null}
+        {props.qrSvg && props.liveUrl ? (
+          <div style={{ width: "64px", flex: "none", textAlign: "center" }}>
+            <div style={{ width: "64px", height: "64px" }} dangerouslySetInnerHTML={{ __html: props.qrSvg }} />
+            <span style={{ color: NAVY, fontSize: "7px", fontWeight: 700 }}>LIVE</span>
+          </div>
+        ) : null}
       </div>
 
       {props.description ? (
@@ -512,7 +532,23 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         </section>
       ) : null}
 
-      <div className="pdf-document-footer" style={{ marginTop: "18px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px", fontSize: "9px", color: "#7a88a0", display: "flex", justifyContent: "space-between" }}>
+      {props.sponsors?.partners.length ? (
+        <div style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px" }}>
+          <p style={{ margin: "0 0 5px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
+            {props.sponsors.partners.map((partner) => (
+              <div key={partner.id} style={{ width: "74px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {partner.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={partner.logoUrl} alt={`${partner.name} Logo`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                ) : <span style={{ color: NAVY, fontSize: "7px", fontWeight: 700 }}>{partner.name}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="pdf-document-footer" style={{ marginTop: "12px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px", fontSize: "9px", color: "#7a88a0", display: "flex", justifyContent: "space-between" }}>
         <span>VfL Kirchheim/Teck · Tournament Hub</span>
         <span>{props.draft ? "Entwurf – noch nicht übernommen" : "Gespeicherter Spielplan"}</span>
       </div>

@@ -1,4 +1,4 @@
-import { listPublicTournaments } from "@/lib/db/tournament-queries";
+import { getPublishedLiveTournamentById, listPublicTournaments } from "@/lib/db/tournament-queries";
 import {
   getPublicTournamentStage,
   type PublicTournamentStage,
@@ -132,6 +132,57 @@ export async function getLivePageData(now = new Date()): Promise<LivePageData> {
     todayAlso,
     upcoming,
     past,
+    stage,
+    teamMap,
+    highlightMatches: selectLiveMatchHighlights(stage.matches, 5),
+    recentResults: stage.matches
+      .filter((match) => match.status === "completed")
+      .sort((a, b) => (b.scheduledAt ?? "").localeCompare(a.scheduledAt ?? ""))
+      .slice(0, 5),
+    groups: buildGroupSummaries(stage, teamMap),
+    knockoutRounds: knockout.rounds,
+    knockoutPlacements: knockout.placements,
+    participants,
+    capacity: getDisplayCapacity(primary),
+    showLiveSpielplanCta: showsMeinTurnierplanLiveTab(primary),
+  };
+}
+
+/** Durable Release-7.0 live page. Unlike /live, selection is not date-based. */
+export async function getLivePageDataForTournamentId(
+  tournamentId: string,
+): Promise<LivePageData | null> {
+  const primary = await getPublishedLiveTournamentById(tournamentId);
+  if (!primary) return null;
+
+  const stage = await getPublicTournamentStage(primary.slug, primary.id);
+  const teamMap = rosterTeamMap(stage.roster);
+  const fieldNameById = new Map(stage.fields.map((field) => [field.id, field.name]));
+  const knockout = buildLiveKnockoutViews({ matches: stage.matches, teamMap, fieldNameById });
+  const participants = stage.roster
+    .map((entry) => ({
+      id: entry.externalTeamId ?? entry.applicationId,
+      label: publicTeamLabel(entry.clubName, entry.teamName),
+      clubName: entry.clubName,
+      teamName: entry.teamName,
+      logoUrl: entry.logoUrl ?? null,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "de"));
+  const selection = {
+    todayBerlin: primary.date.slice(0, 10),
+    primary,
+    todayAlso: [],
+    upcoming: [],
+    past: [],
+    hasLiveToday: true,
+  };
+
+  return {
+    selection,
+    primary,
+    todayAlso: [],
+    upcoming: [],
+    past: [],
     stage,
     teamMap,
     highlightMatches: selectLiveMatchHighlights(stage.matches, 5),

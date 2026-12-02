@@ -27,7 +27,7 @@ import {
   isMeinTurnierplanPublic,
   showsMeinTurnierplanLiveTab,
 } from "@/lib/mein-turnierplan";
-import { listPublicActivePartnersForTournament } from "@/lib/partners/queries";
+import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { publicTeamLabel } from "@/lib/schedule/names";
 import { getSiteUrl, withCanonical } from "@/lib/site";
 
@@ -77,7 +77,7 @@ export default async function TournamentDetailPage({
   const [settings, stage, tournamentPartners, leagueConfig] = await Promise.all([
     getAppSettings(),
     getPublicTournamentStage(tournament.slug, tournament.id),
-    listPublicActivePartnersForTournament(tournament.id),
+    listTournamentSponsorsForSurface(tournament.id, "public"),
     readStoredLeagueScheduleConfig(tournament.id),
   ]);
   const publicLeagueConfig =
@@ -220,7 +220,7 @@ export default async function TournamentDetailPage({
             />
           ) : null}
 
-          <TournamentPartnersSection partners={tournamentPartners} />
+          <TournamentPartnersSection sponsors={tournamentPartners} />
 
           <TournamentInfoGrid facts={facts} />
 

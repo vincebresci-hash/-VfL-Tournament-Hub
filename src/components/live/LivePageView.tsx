@@ -35,9 +35,14 @@ import { nonempty } from "@/lib/text";
 import { cn } from "@/lib/cn";
 import type { PublicTournament } from "@/types/tournament";
 import type { TournamentMatchRecord } from "@/types/schedule";
+import type { TournamentSponsors } from "@/types/partner";
+import { MainSponsor, PartnerStrip } from "@/components/sponsors/TournamentSponsorSection";
+import { FavoriteTeamsPanel } from "@/components/live/FavoriteTeamsPanel";
+import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
 
 type LivePageViewProps = {
   data: LivePageData;
+  sponsors?: TournamentSponsors;
 };
 
 function fieldLabel(
@@ -137,7 +142,7 @@ function ParticipantCard({
   );
 }
 
-export function LivePageView({ data }: LivePageViewProps) {
+export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [] } }: LivePageViewProps) {
   const {
     primary,
     todayAlso,
@@ -170,7 +175,7 @@ export function LivePageView({ data }: LivePageViewProps) {
   const hasKnockout =
     knockoutRounds.length > 0 || knockoutPlacements.length > 0;
   const routeUrl = primary ? mapsSearchUrl(primary.location, primary.address) : null;
-  const liveUrl = `${getSiteUrl()}/live`;
+  const liveUrl = `${getSiteUrl()}${primary?.livePublishedAt ? `/live/${primary.id}` : "/live"}`;
   const fieldCount = stage?.fields.length ?? 0;
   const matchCount = matches.filter((match) => match.status !== "cancelled").length;
   const liveDayStatus = tournamentDayFinished
@@ -178,6 +183,9 @@ export function LivePageView({ data }: LivePageViewProps) {
     : hasLiveMatch
       ? "LIVE"
       : "Turniertag";
+  const hideScores = primary
+    ? isBambiniWithoutScoring({ ageGroup: primary.ageGroup, playFormat: primary.playFormat })
+    : false;
   const emptyPrimary = primaryMomentEmptyCopy({
     hasLive: hasLiveMatch,
     hasScheduled: hasScheduledMatch,
@@ -272,7 +280,10 @@ export function LivePageView({ data }: LivePageViewProps) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 sm:gap-3 lg:justify-end lg:pt-1">
+              <div className="flex flex-col gap-3 lg:items-end lg:pt-1">
+                {sponsors.mainSponsor ? <MainSponsor sponsor={sponsors.mainSponsor} compact /> : null}
+                {sponsors.partners.length > 0 ? <PartnerStrip partners={sponsors.partners} /> : null}
+                <div className="flex flex-wrap gap-2 sm:gap-3 lg:justify-end">
                 <Link
                   href={`/turniere/${primary.slug}`}
                   className="inline-flex h-11 items-center bg-brand-yellow px-5 text-[12px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-[#ffe066] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -289,6 +300,7 @@ export function LivePageView({ data }: LivePageViewProps) {
                     Externer Spielplan
                   </a>
                 ) : null}
+                </div>
               </div>
             </div>
           </Container>
@@ -333,8 +345,19 @@ export function LivePageView({ data }: LivePageViewProps) {
                   <p className="text-[13px] text-muted">
                     Hub-Live · Ergebnisse und Tabellen aus dem Tournament Hub
                   </p>
-                  <LiveAutoRefresh enabled />
+                  <LiveAutoRefresh enabled tournamentId={primary.id} />
                 </div>
+
+                {participants.length > 0 ? (
+                  <FavoriteTeamsPanel
+                    tournamentId={primary.id}
+                    participants={participants}
+                    matches={matches}
+                    groups={groups}
+                    fields={stage?.fields ?? []}
+                    hideScores={hideScores}
+                  />
+                ) : null}
 
                 {/* PRIMARY MOMENT */}
                 <section aria-label="Hauptspiel">
@@ -364,6 +387,7 @@ export function LivePageView({ data }: LivePageViewProps) {
                           groupNameById,
                         )}
                         featured
+                        hideScore={hideScores}
                       />
                     </>
                   ) : (
@@ -402,6 +426,7 @@ export function LivePageView({ data }: LivePageViewProps) {
                           variant="live"
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
+                          hideScore={hideScores}
                         />
                       ))}
                     </div>
@@ -429,13 +454,14 @@ export function LivePageView({ data }: LivePageViewProps) {
                           variant="next"
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
+                          hideScore={hideScores}
                         />
                       ))}
                     </div>
                   </section>
                 ) : null}
 
-                {recentResults.length > 0 ? (
+                {!hideScores && recentResults.length > 0 ? (
                   <section>
                     <SectionHeading>Letzte Ergebnisse</SectionHeading>
                     <div className="mt-4 grid gap-3">
@@ -456,13 +482,14 @@ export function LivePageView({ data }: LivePageViewProps) {
                           variant="completed"
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
+                          hideScore={hideScores}
                         />
                       ))}
                     </div>
                   </section>
                 ) : null}
 
-                {groups.length > 0 ? (
+                {!hideScores && groups.length > 0 ? (
                   <section>
                     <SectionHeading>
                       {groups.length === 1 && groups[0]?.id === "gesamttabelle"
@@ -574,7 +601,7 @@ export function LivePageView({ data }: LivePageViewProps) {
                   </section>
                 ) : null}
 
-                {hasKnockout ? (
+                {!hideScores && hasKnockout ? (
                   <TournamentKnockoutRounds
                     rounds={knockoutRounds}
                     placements={knockoutPlacements}

@@ -1,94 +1,114 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   adminCardShellClass,
   adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
   adminSectionTitleClass,
 } from "@/components/admin/AdminPanel";
 import { setTournamentPartnerAssignmentsAction } from "@/lib/partners/tournament-partner-assignment-actions";
 import type { AdminTournamentPartnerAssignmentState } from "@/lib/partners/queries";
-import type { Partner } from "@/types/partner";
+import type { Partner, TournamentSponsorInput } from "@/types/partner";
 
-type TournamentPartnerAssignmentCardProps = {
+type Props = {
   tournamentId: string;
   assignmentState: AdminTournamentPartnerAssignmentState;
 };
 
 function comparePartners(a: Partner, b: Partner) {
-  if (a.sortOrder !== b.sortOrder) {
-    return a.sortOrder - b.sortOrder;
-  }
-  const byName = a.name.localeCompare(b.name, "de");
-  if (byName !== 0) {
-    return byName;
-  }
-  return a.id.localeCompare(b.id);
+  return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "de") || a.id.localeCompare(b.id);
 }
 
-export function TournamentPartnerAssignmentCard({
-  tournamentId,
-  assignmentState,
-}: TournamentPartnerAssignmentCardProps) {
-  const router = useRouter();
-  const { ready, availableActivePartners, inactiveAssignedPartners, assignedPartnerIds } =
-    assignmentState;
+function defaultAssignment(partnerId: string, sortOrder: number): TournamentSponsorInput {
+  return {
+    partnerId,
+    role: "partner",
+    sortOrder,
+    showLive: true,
+    showPublic: true,
+    showPdf: true,
+    showPoster: true,
+  };
+}
 
+export function TournamentPartnerAssignmentCard({ tournamentId, assignmentState }: Props) {
+  const router = useRouter();
+  const { ready, availableActivePartners, inactiveAssignedPartners } = assignmentState;
   const options = useMemo(() => {
     const byId = new Map<string, Partner>();
-    for (const partner of availableActivePartners) {
-      byId.set(partner.id, partner);
-    }
-    for (const partner of inactiveAssignedPartners) {
+    for (const partner of [...availableActivePartners, ...inactiveAssignedPartners]) {
       byId.set(partner.id, partner);
     }
     return Array.from(byId.values()).sort(comparePartners);
   }, [availableActivePartners, inactiveAssignedPartners]);
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () => new Set(assignedPartnerIds),
+  const [assignments, setAssignments] = useState<Map<string, TournamentSponsorInput>>(
+    () =>
+      new Map(
+        assignmentState.assignments.map((entry) => [
+          entry.partner.id,
+          {
+            partnerId: entry.partner.id,
+            role: entry.role,
+            sortOrder: entry.sortOrder,
+            showLive: entry.showLive,
+            showPublic: entry.showPublic,
+            showPdf: entry.showPdf,
+            showPoster: entry.showPoster,
+          },
+        ]),
+      ),
   );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   function togglePartner(partnerId: string) {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (next.has(partnerId)) {
-        next.delete(partnerId);
-      } else {
-        next.add(partnerId);
+    setAssignments((current) => {
+      const next = new Map(current);
+      if (next.has(partnerId)) next.delete(partnerId);
+      else next.set(partnerId, defaultAssignment(partnerId, next.size));
+      return next;
+    });
+  }
+
+  function updateAssignment(partnerId: string, patch: Partial<TournamentSponsorInput>) {
+    setAssignments((current) => {
+      const next = new Map(current);
+      const existing = next.get(partnerId);
+      if (!existing) return current;
+      if (patch.role === "main") {
+        for (const [id, assignment] of next) {
+          if (id !== partnerId && assignment.role === "main") {
+            next.set(id, { ...assignment, role: "partner" });
+          }
+        }
       }
+      next.set(partnerId, { ...existing, ...patch });
       return next;
     });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || pending) {
-      return;
-    }
-
+    if (!ready || pending) return;
     setPending(true);
     setError(null);
     setNotice(null);
-
     const result = await setTournamentPartnerAssignmentsAction(
       tournamentId,
-      Array.from(selectedIds),
+      Array.from(assignments.values()),
     );
-
     setPending(false);
-
     if (result.error) {
       setError(result.error);
       return;
     }
-
-    setNotice("Partner-Zuordnung gespeichert.");
+    setNotice("Sponsor-Zuordnung gespeichert.");
     router.refresh();
   }
 
@@ -97,9 +117,7 @@ export function TournamentPartnerAssignmentCard({
       <section className={`${adminCardShellClass} p-4 sm:p-5`}>
         <h2 className={adminSectionTitleClass}>Partner & Sponsoren</h2>
         <p className="mt-3 text-[14px] leading-6 text-[#9a2b2b]" role="alert">
-          Die Partner-Zuordnung konnte nicht geladen werden. Speichern ist
-          deaktiviert, damit bestehende Zuordnungen nicht versehentlich gelöscht
-          werden.
+          Die Zuordnung konnte nicht geladen werden. Speichern bleibt zum Schutz bestehender Daten deaktiviert.
         </p>
       </section>
     );
@@ -107,91 +125,82 @@ export function TournamentPartnerAssignmentCard({
 
   return (
     <section className={`${adminCardShellClass} p-4 sm:p-5`}>
-      <h2 className={adminSectionTitleClass}>Partner & Sponsoren</h2>
-      <p className="mt-2 text-[14px] leading-6 text-muted">
-        Wählen Sie die Partner für dieses Turnier. Inaktive Partner können nur
-        behalten oder entfernt werden, wenn sie bereits zugeordnet sind.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className={adminSectionTitleClass}>Partner & Sponsoren</h2>
+          <p className="mt-2 max-w-3xl text-[14px] leading-6 text-muted">
+            Ein Hauptsponsor wird deutlich hervorgehoben. Weitere Partner können sortiert und je Ausgabe ein- oder ausgeblendet werden.
+          </p>
+        </div>
+        <Link href="/admin/partner/neu" className={adminSecondaryButtonClass}>
+          Neuen Sponsor anlegen
+        </Link>
+      </div>
 
-      {error ? (
-        <p
-          className={`${adminCardShellClass} mt-4 px-4 py-3.5 text-[14px] text-[#9a2b2b]`}
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className={`${adminCardShellClass} mt-4 px-4 py-3.5 text-[14px] text-ink`}>
-          {notice}
-        </p>
-      ) : null}
+      {error ? <p className="mt-4 text-[14px] text-[#9a2b2b]" role="alert">{error}</p> : null}
+      {notice ? <p className="mt-4 text-[14px] text-ink">{notice}</p> : null}
 
       {options.length === 0 ? (
-        <p className="mt-4 text-[14px] leading-6 text-muted">
-          Keine Partner verfügbar. Legen Sie zuerst aktive Partner unter Partner
-          Management an.
-        </p>
+        <p className="mt-4 text-[14px] text-muted">Noch keine Partner vorhanden.</p>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <ul className="divide-y divide-line rounded-lg border border-line">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <ul className="space-y-3">
             {options.map((partner) => {
-              const checked = selectedIds.has(partner.id);
-              const inactive = !partner.isActive;
+              const assignment = assignments.get(partner.id);
+              const selected = Boolean(assignment);
               return (
-                <li key={partner.id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 sm:px-3.5">
+                <li key={partner.id} className="rounded-lg border border-line bg-white p-3.5">
+                  <div className="flex items-center gap-3">
                     <input
+                      aria-label={`${partner.name} zuordnen`}
                       type="checkbox"
-                      className="h-4 w-4 shrink-0 rounded border-line text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-                      checked={checked}
+                      checked={selected}
                       onChange={() => togglePartner(partner.id)}
                       disabled={pending}
+                      className="h-4 w-4"
                     />
-                    {partner.logoUrl ? (
-                      <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-line bg-surface">
-                        <Image
-                          src={partner.logoUrl}
-                          alt=""
-                          fill
-                          className="object-contain p-0.5"
-                          sizes="32px"
-                          unoptimized
-                        />
-                      </span>
-                    ) : (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-[10px] font-semibold tracking-[0.06em] text-muted uppercase">
-                        {partner.name.slice(0, 1)}
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-ink">
-                        {partner.name}
-                      </span>
-                      {inactive ? (
-                        <span className="mt-0.5 inline-flex items-center rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.06em] text-muted uppercase">
-                          Inaktiv
-                        </span>
-                      ) : null}
+                    <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded border border-line bg-surface">
+                      {partner.logoUrl ? (
+                        <Image src={partner.logoUrl} alt="" fill className="object-contain p-1" sizes="64px" unoptimized />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-xs font-semibold text-muted">{partner.name.slice(0, 2)}</span>
+                      )}
                     </span>
-                  </label>
+                    <span className="min-w-0 flex-1 text-[14px] font-semibold text-ink">
+                      {partner.name}{!partner.isActive ? " · inaktiv" : ""}
+                    </span>
+                  </div>
+
+                  {assignment ? (
+                    <div className="mt-3 grid gap-3 border-t border-line pt-3 lg:grid-cols-[minmax(0,1fr)_110px]">
+                      <div className="flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-ink">
+                        <label className="inline-flex items-center gap-1.5">
+                          <input type="radio" name={`role-${partner.id}`} checked={assignment.role === "main"} onChange={() => updateAssignment(partner.id, { role: "main" })} /> Hauptsponsor
+                        </label>
+                        <label className="inline-flex items-center gap-1.5">
+                          <input type="radio" name={`role-${partner.id}`} checked={assignment.role === "partner"} onChange={() => updateAssignment(partner.id, { role: "partner" })} /> Partner
+                        </label>
+                        {([
+                          ["showLive", "Live"], ["showPublic", "Turnierseite"], ["showPdf", "PDF"], ["showPoster", "Poster"],
+                        ] as const).map(([key, label]) => (
+                          <label key={key} className="inline-flex items-center gap-1.5">
+                            <input type="checkbox" checked={assignment[key]} onChange={(event) => updateAssignment(partner.id, { [key]: event.target.checked })} /> {label}
+                          </label>
+                        ))}
+                      </div>
+                      <label className="text-[12px] text-muted">
+                        Reihenfolge
+                        <input type="number" min={0} max={9999} value={assignment.sortOrder} onChange={(event) => updateAssignment(partner.id, { sortOrder: Number(event.target.value) })} className="mt-1 h-9 w-full rounded border border-line px-2 text-ink" />
+                      </label>
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
           </ul>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              className={adminPrimaryButtonClass}
-              disabled={pending}
-            >
-              {pending ? "Speichern…" : "Partner speichern"}
-            </button>
-            <p className="text-[12px] leading-5 text-muted">
-              Leere Auswahl entfernt alle Partner von diesem Turnier.
-            </p>
-          </div>
+          <button type="submit" className={adminPrimaryButtonClass} disabled={pending}>
+            {pending ? "Speichern…" : "Sponsor-Zuordnung speichern"}
+          </button>
         </form>
       )}
     </section>

@@ -1,0 +1,105 @@
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid";
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me";
+const SLUG_PREFIX = process.env.E2E_SLUG_B ?? "cl5-scenario-b";
+const viewportKey = (info: TestInfo) => info.project.name.startsWith("mobile") ? "mobile" : "desktop";
+const slugFor = (info: TestInfo) => `${SLUG_PREFIX}-62rr-${viewportKey(info)}`;
+
+async function login(page: Page) {
+  await page.goto("/admin/login");
+  await page.getByLabel(/e-?mail/i).fill(ADMIN_EMAIL);
+  await page.getByLabel(/passwort/i).fill(ADMIN_PASSWORD);
+  await Promise.all([
+    page.waitForURL((url) => url.pathname.startsWith("/admin") && url.pathname !== "/admin/login"),
+    page.getByRole("button", { name: /anmelden|login/i }).click(),
+  ]);
+}
+
+async function shot(page: Page, info: TestInfo, name: string) {
+  mkdirSync("e2e/screenshots", { recursive: true });
+  await page.screenshot({ path: `e2e/screenshots/${info.project.name}-70-${name}.png`, fullPage: true });
+}
+
+test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realtime", async ({ page, context }, info) => {
+  await login(page);
+  const slug = slugFor(info);
+  const sponsorName = `R7 Test Hauptsponsor ${viewportKey(info)}`;
+
+  await page.goto("/admin/partner/neu");
+  await page.getByLabel(/Partnername/).fill(sponsorName);
+  await page.getByLabel("Website").fill("https://example.test/sponsor");
+  await page.getByLabel("Kurzbeschreibung").fill("Synthetischer Sponsor der isolierten Release-7-Abnahme.");
+  await page.getByRole("button", { name: "Partner anlegen" }).click();
+  await expect(page).toHaveURL(/\/admin\/partner\/[0-9a-f-]+$/);
+  await page.locator('input[name="logoFile"]').setInputFiles(resolve("public/vfl-logo.png"));
+  await page.getByRole("button", { name: "Logo hochladen" }).click();
+  await expect(page.getByText(/Logo gespeichert/).first()).toBeVisible({ timeout: 15_000 });
+  await shot(page, info, "sponsor-management");
+
+  await page.goto(`/admin/turniere/${slug}/bearbeiten`);
+  const liveUrlText = await page.locator("section").filter({ hasText: "Smart Live & QR" }).locator("p.font-mono").textContent();
+  const liveUrl = new URL(liveUrlText!.trim());
+  const publicId = liveUrl.pathname.split("/").at(-1)!;
+  const anonymousPage = await context.newPage();
+  const draftResponse = await anonymousPage.goto(liveUrl.pathname);
+  expect(draftResponse?.status()).toBe(404);
+
+  await page.getByLabel(`${sponsorName} zuordnen`).check();
+  await page.getByLabel("Hauptsponsor").check();
+  await page.getByRole("button", { name: "Sponsor-Zuordnung speichern" }).click();
+  await expect(page.getByText("Sponsor-Zuordnung gespeichert.")).toBeVisible();
+  await shot(page, info, "tournament-main-sponsor");
+
+  await page.getByRole("button", { name: "Live-Seite veröffentlichen" }).click();
+  await expect(page.getByText("Öffentlich freigegeben")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("link", { name: "Live-Seite öffnen" }).click();
+  await expect(page).toHaveURL(new RegExp(`/live/${publicId}$`));
+  await expect(page.getByRole("heading", { name: /CL6\.2 11-Team|CL5 20\/20/ }).first()).toBeVisible();
+  await expect(page.getByAltText(`${sponsorName} Logo`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meine Mannschaft" })).toBeVisible();
+  const favorite = page.getByRole("button", { name: /Blue Team|Yellow Team/ }).first();
+  await favorite.click();
+  await expect(page.getByText("Nächstes Spiel")).toBeVisible();
+  await page.getByRole("button", { name: "Team-Link teilen" }).click();
+  await shot(page, info, "livecenter-favorite");
+
+  await page.goto(`/live/${publicId}/qr`);
+  await expect(page.locator("svg").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
+  await shot(page, info, "qr-downloads");
+
+  await page.goto(`/live/${publicId}/poster/a4`);
+  await expect(page.getByText("Jetzt scannen")).toBeVisible();
+  await expect(page.getByAltText(`${sponsorName} Logo`)).toBeVisible();
+  await shot(page, info, "poster-a4");
+  if (!info.project.name.startsWith("mobile")) {
+    mkdirSync("e2e/pdfs", { recursive: true });
+    await page.pdf({ path: "e2e/pdfs/release-7-a4-poster.pdf", format: "A4", printBackground: true });
+    await page.goto(`/live/${publicId}/poster/a3`);
+    await page.pdf({ path: "e2e/pdfs/release-7-a3-poster.pdf", format: "A3", printBackground: true });
+  }
+
+  await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
+  await expect(page.getByText("Präsentiert von")).toBeVisible();
+  await expect(page.locator(".pdf-document-header svg")).toBeVisible();
+  await shot(page, info, "schedule-pdf");
+
+  await anonymousPage.goto(liveUrl.pathname);
+  await expect(anonymousPage.getByText("Live verbunden")).toBeVisible({ timeout: 15_000 });
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+  const firstRow = page.locator("form").filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) }).first();
+  await firstRow.getByLabel("Heimtore").fill("2");
+  await firstRow.getByLabel("Gasttore").fill("1");
+  await firstRow.getByRole("button", { name: "Ergebnis speichern", exact: true }).click();
+  await expect(firstRow.getByText(/Gespeichert/)).toBeVisible({ timeout: 15_000 });
+  await expect(anonymousPage.getByText("2 : 1").first()).toBeVisible({ timeout: 20_000 });
+
+  await page.goto(`/admin/turniere/${slug}/bearbeiten`);
+  await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
+  await expect(page.getByText("Entwurf – nicht öffentlich")).toBeVisible();
+  const unpublished = await anonymousPage.goto(liveUrl.pathname);
+  expect(unpublished?.status()).toBe(404);
+});

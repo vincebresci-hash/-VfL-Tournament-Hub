@@ -33,6 +33,7 @@ on:
   push:
     branches:
       - feature/champions-league-mode
+      - feat/release-7-0-smart-live-qr-sponsors
 
 concurrency:
   group: cl-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -124,6 +125,9 @@ jobs:
 
       - name: Club service-role security self-check
         run: npm run test:club-security
+
+      - name: Release 7 live, sponsor and QR tests
+        run: npm run test:release7
 
       - name: Production build
         run: npm run build

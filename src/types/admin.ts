@@ -227,6 +227,7 @@ export type AdminTournamentRecord = {
   applicationStart: string | null;
   applicationDeadline: string | null;
   archivedAt: string | null;
+  livePublishedAt: string | null;
   matchDurationMinutes: number;
   breakMinutes: number;
   minimumRestMinutes: number;

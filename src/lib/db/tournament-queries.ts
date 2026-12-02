@@ -99,6 +99,39 @@ export async function getPublicTournamentBySlug(
   );
 }
 
+/** Release 7.0 live gate: UUID route, explicitly published and not archived. */
+export async function getPublishedLiveTournamentById(
+  id: string,
+): Promise<PublicTournament | null> {
+  const value = id.trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    return null;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tournaments")
+    .select(getTournamentSelect("info"))
+    .eq("id", value)
+    .is("archived_at", null)
+    .not("live_published_at", "is", null)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  const row = data as unknown as TournamentRow;
+  const occupancy = await getTournamentOccupancy(row.slug);
+  return toPublicTournament(
+    toTournamentFromRow(row, {
+      confirmedTeams: occupancy?.confirmedTeams,
+      waitlistCount: occupancy?.waitingListCount,
+      applicationsCount:
+        occupancy == null
+          ? 0
+          : occupancy.confirmedTeams + occupancy.waitingListCount + occupancy.underReviewCount + occupancy.newCount,
+    }),
+  );
+}
+
 export async function getTournamentBySlugOrId(
   value: string,
 ): Promise<Tournament | null> {

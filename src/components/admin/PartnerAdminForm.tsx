@@ -29,6 +29,7 @@ type PartnerAdminFormProps = {
 const emptyValues: PartnerInput = {
   name: "",
   websiteUrl: "",
+  description: "",
   isActive: true,
   sortOrder: 0,
 };
@@ -40,6 +41,7 @@ export function PartnerAdminForm({ partner, canManage }: PartnerAdminFormProps) 
       ? {
           name: partner.name,
           websiteUrl: partner.websiteUrl ?? "",
+          description: partner.description ?? "",
           isActive: partner.isActive,
           sortOrder: partner.sortOrder,
         }
@@ -158,6 +160,19 @@ export function PartnerAdminForm({ partner, canManage }: PartnerAdminFormProps) 
             onChange={(event) => update("websiteUrl", event.target.value)}
             disabled={!canManage || submitting}
             placeholder="https://beispiel.de"
+          />
+        </Field>
+
+        <Field id="partner-description" label="Kurzbeschreibung">
+          <textarea
+            id="partner-description"
+            value={values.description}
+            onChange={(event) => update("description", event.target.value)}
+            disabled={!canManage || submitting}
+            maxLength={2000}
+            rows={4}
+            className="w-full rounded-lg border border-line bg-white px-3 py-2 text-[14px] text-ink outline-none focus:border-navy"
+            placeholder="Optionaler Text für Partnerdarstellungen"
           />
         </Field>
 

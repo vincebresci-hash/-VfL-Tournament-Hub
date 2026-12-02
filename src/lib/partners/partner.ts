@@ -7,6 +7,7 @@ export function toPartner(row: PartnerRow): Partner {
     name: row.name,
     logoUrl: row.logo_url,
     websiteUrl: row.website_url,
+    description: row.description ?? null,
     isActive: row.is_active,
     sortOrder: row.sort_order,
     createdAt: row.created_at,
@@ -20,6 +21,7 @@ export function toPublicPartner(row: PartnerRow): PublicPartner {
     name: row.name,
     logoUrl: row.logo_url,
     websiteUrl: row.website_url,
+    description: row.description ?? null,
     sortOrder: row.sort_order,
   };
 }
@@ -131,8 +133,9 @@ export function validatePartnerInput(
 ): { error: string | null; value: null } | {
   error: null;
   value: {
-    name: string;
-    website_url: string | null;
+      name: string;
+      website_url: string | null;
+      description: string | null;
     is_active: boolean;
     sort_order: number;
   };
@@ -157,6 +160,7 @@ export function validatePartnerInput(
     value: {
       name,
       website_url: website.url,
+      description: cleanOptionalText(input.description),
       is_active: Boolean(input.isActive),
       sort_order: sortOrder,
     },

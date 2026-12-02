@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TournamentAdminForm } from "@/components/admin/TournamentAdminForm";
 import { TournamentPartnerAssignmentCard } from "@/components/admin/TournamentPartnerAssignmentCard";
+import { TournamentLivePublishingCard } from "@/components/admin/TournamentLivePublishingCard";
 import {
   getAdminTournamentById,
   getAdminTournamentBySlug,
 } from "@/lib/db/admin-queries";
 import { getTournamentOccupancy, listAdminApplications } from "@/lib/db/queries";
 import { getAdminTournamentPartnerAssignmentState } from "@/lib/partners/queries";
+import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 
 type TournamentEditPageProps = {
   params: Promise<{ id: string }>;
@@ -40,7 +42,7 @@ export default async function AdminTournamentEditPage({
     notFound();
   }
 
-  const [applicationCount, occupancy, assignmentState] = await Promise.all([
+  const [applicationCount, occupancy, assignmentState, stage] = await Promise.all([
     Promise.resolve(
       applicationsResult.applications.filter(
         (application) =>
@@ -50,6 +52,7 @@ export default async function AdminTournamentEditPage({
     ),
     getTournamentOccupancy(tournament.slug),
     getAdminTournamentPartnerAssignmentState(tournament.id),
+    getAdminTournamentStage(tournament.id),
   ]);
 
   return (
@@ -66,6 +69,11 @@ export default async function AdminTournamentEditPage({
           tournament={tournament}
           applicationCount={applicationCount}
           confirmedParticipants={occupancy?.confirmedTeams ?? 0}
+        />
+        <TournamentLivePublishingCard
+          tournamentId={tournament.id}
+          initialPublishedAt={tournament.livePublishedAt}
+          hasSchedule={stage.matches.length > 0}
         />
         <TournamentPartnerAssignmentCard
           tournamentId={tournament.id}
