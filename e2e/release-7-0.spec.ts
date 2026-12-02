@@ -6,6 +6,7 @@ import {
   type Page,
   type TestInfo,
 } from "@playwright/test";
+import { PNG } from "pngjs";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me";
@@ -30,17 +31,36 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `e2e/screenshots/${name}.png`, fullPage: true });
 }
 
-async function createSponsor(page: Page, name: string, withCrest = false) {
+function syntheticSponsorLogo() {
+  const png = new PNG({ width: 480, height: 180 });
+  for (let y = 0; y < png.height; y += 1) {
+    for (let x = 0; x < png.width; x += 1) {
+      const offset = (png.width * y + x) * 4;
+      const accent = x < 42 || x > 438 || (y > 68 && y < 112);
+      png.data[offset] = accent ? 255 : 12;
+      png.data[offset + 1] = accent ? 204 : 57;
+      png.data[offset + 2] = accent ? 0 : 108;
+      png.data[offset + 3] = 255;
+    }
+  }
+  return PNG.sync.write(png);
+}
+
+async function createSponsor(page: Page, name: string, withSyntheticLogo = false) {
   await page.goto("/admin/partner/neu");
   await page.getByLabel(/Partnername/).fill(name);
   await page.getByLabel("Website").fill("https://example.test/sponsor");
   await page.getByLabel("Kurzbeschreibung").fill("Synthetischer Partner der isolierten Release-7-Abnahme.");
   await page.getByRole("button", { name: "Partner anlegen" }).click();
   await expect(page).toHaveURL(/\/admin\/partner\/[0-9a-f-]+$/);
-  if (withCrest) {
-    await page.getByLabel("Logo-URL").fill("http://127.0.0.1:3000/vfl-logo-transparent.png");
-    await page.getByRole("button", { name: "Logo-URL übernehmen" }).click();
-    await expect(page.getByText("Logo-URL wurde gespeichert.").first()).toBeVisible({ timeout: 15_000 });
+  if (withSyntheticLogo) {
+    await page.locator('input[name="logoFile"]').setInputFiles({
+      name: "synthetic-main-sponsor.png",
+      mimeType: "image/png",
+      buffer: syntheticSponsorLogo(),
+    });
+    await page.getByRole("button", { name: "Logo hochladen" }).click();
+    await expect(page.getByText("Logo gespeichert.").first()).toBeVisible({ timeout: 15_000 });
     await page.reload();
     await expect(page.getByAltText(`${name} Logo`)).toBeVisible();
   }
@@ -79,7 +99,7 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   await login(page);
   const viewport = viewportKey(info);
   const slug = slugFor(info);
-  const mainSponsor = `VfL Test-Hauptsponsor ${viewport}`;
+  const mainSponsor = `Nordlicht Testbank Hauptsponsor ${viewport}`;
   const partners = [`R7 Partner Jugend ${viewport}`, `R7 Partner Region ${viewport}`];
 
   await createSponsor(page, mainSponsor, true);
@@ -136,12 +156,19 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   await expect(spectator.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
 
   await spectator.goto(`/live/${publicId}/poster/a4`);
-  await expect(spectator.getByText("Jetzt scannen")).toBeVisible();
+  await expect(spectator.getByText("Jetzt scannen und Live-Spielplan verfolgen")).toBeVisible();
   await expect(spectator.getByAltText(`${mainSponsor} Logo`)).toBeVisible();
+  await expect(spectator.getByTestId("poster-main-sponsor")).toBeVisible();
+  await expect(spectator.getByTestId("poster-qr-code")).toBeVisible();
+  await expect(spectator.getByText("Tournament Hub Hilfe")).toHaveCount(0);
   if (viewport === "desktop") {
     mkdirSync("e2e/pdfs", { recursive: true });
+    await shot(spectator, "12-a4-qr-poster");
     await spectator.pdf({ path: "e2e/pdfs/12-a4-qr-poster.pdf", format: "A4", printBackground: true });
     await spectator.goto(`/live/${publicId}/poster/a3`);
+    await expect(spectator.getByText("Jetzt scannen und Live-Spielplan verfolgen")).toBeVisible();
+    await expect(spectator.getByText("Tournament Hub Hilfe")).toHaveCount(0);
+    await shot(spectator, "13-a3-qr-poster");
     await spectator.pdf({ path: "e2e/pdfs/13-a3-qr-poster.pdf", format: "A3", printBackground: true });
   }
 

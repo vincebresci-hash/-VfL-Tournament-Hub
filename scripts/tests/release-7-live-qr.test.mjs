@@ -28,6 +28,35 @@ test("generated PNG decodes to the exact stable live URL", async () => {
   assert.equal(decoded.data, `http://localhost:3000/live/${TOURNAMENT_ID}`);
 });
 
+test("production and preview builds resolve QR links to the stable production origin", () => {
+  const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const previousVercel = process.env.VERCEL;
+  const previousVercelUrl = process.env.VERCEL_URL;
+  try {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://vf-l-tournament-hub.vercel.app/";
+    process.env.VERCEL = "1";
+    process.env.VERCEL_URL = "release-7-preview-abc.vercel.app";
+    assert.equal(
+      tournamentLiveUrl(TOURNAMENT_ID),
+      `https://vf-l-tournament-hub.vercel.app/live/${TOURNAMENT_ID}`,
+    );
+
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    assert.equal(
+      tournamentLiveUrl(TOURNAMENT_ID),
+      `https://vf-l-tournament-hub.vercel.app/live/${TOURNAMENT_ID}`,
+      "a Vercel preview host must never become the persistent public QR target",
+    );
+  } finally {
+    if (previousSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = previousSiteUrl;
+    if (previousVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previousVercel;
+    if (previousVercelUrl === undefined) delete process.env.VERCEL_URL;
+    else process.env.VERCEL_URL = previousVercelUrl;
+  }
+});
+
 test("migration enforces live gate and one main sponsor", async () => {
   const sql = await readFile(
     new URL("../../supabase/migrations/20261202095247_release_7_0_smart_live_sponsors.sql", import.meta.url),

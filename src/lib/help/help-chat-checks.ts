@@ -194,6 +194,8 @@ export function runHelpChatChecks() {
   assert(!isHelpWidgetPathAllowed("/login"), "widget excluded on login");
   assert(!isHelpWidgetPathAllowed("/registrieren"), "widget excluded on register");
   assert(!isHelpWidgetPathAllowed("/passwort-vergessen"), "widget excluded on password reset");
+  assert(!isHelpWidgetPathAllowed("/live/public-id/poster/a4"), "widget excluded on A4 poster");
+  assert(!isHelpWidgetPathAllowed("/live/public-id/poster/a3"), "widget excluded on A3 poster");
 
   assert(
     widgetGate.includes("isHelpWidgetPathAllowed"),

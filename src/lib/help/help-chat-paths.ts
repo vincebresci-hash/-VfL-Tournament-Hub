@@ -30,5 +30,9 @@ export function isHelpWidgetPathAllowed(pathname: string) {
     return false;
   }
 
+  if (/^\/live\/[^/]+\/poster\/(a4|a3)$/.test(normalized)) {
+    return false;
+  }
+
   return true;
 }
