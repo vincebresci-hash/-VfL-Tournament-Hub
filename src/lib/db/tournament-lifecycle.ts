@@ -6,7 +6,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { toUserFacingDbError } from "@/lib/db/errors";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
-import { isGroupStageComplete, knockoutHasStarted } from "@/lib/schedule/knockout";
+import { isGroupStageComplete, knockoutHasResults } from "@/lib/schedule/knockout";
 import {
   canTransitionTournamentLifecycle,
   isTournamentCompletionEligible,
@@ -47,13 +47,11 @@ export async function tournamentHasKnockoutRows(tournamentId: string): Promise<{
   error: string | null;
 }> {
   const supabase = await createClient();
-  // P0: "has knockout" means a STARTED knockout (a team assigned or a result),
-  // not a merely pre-planned placeholder bracket.
+  // P0: "has knockout" means a PLAYED knockout (a result), not a placeholder
+  // bracket nor freshly placed qualified teams.
   const { data, error } = await supabase
     .from("tournament_matches")
-    .select(
-      "home_application_id, away_application_id, home_external_team_id, away_external_team_id, home_score, away_score, status",
-    )
+    .select("home_score, away_score, status")
     .eq("tournament_id", tournamentId)
     .eq("phase", "knockout");
 
@@ -64,13 +62,9 @@ export async function tournamentHasKnockoutRows(tournamentId: string): Promise<{
     };
   }
 
-  const hasKnockout = knockoutHasStarted(
+  const hasKnockout = knockoutHasResults(
     (data ?? []).map((row) => ({
       phase: "knockout",
-      homeApplicationId: row.home_application_id,
-      awayApplicationId: row.away_application_id,
-      homeExternalTeamId: row.home_external_team_id,
-      awayExternalTeamId: row.away_external_team_id,
       homeScore: row.home_score,
       awayScore: row.away_score,
       status: row.status,
@@ -135,8 +129,10 @@ export async function loadTournamentLifecycleSnapshot(
   if (needsStage) {
     const stage = await getAdminTournamentStage(tournamentId);
     groupsExist = stage.groups.length > 0;
-    // P0: a pre-planned placeholder bracket is NOT a started knockout.
-    knockoutExists = knockoutHasStarted(stage.matches);
+    // P0: the knockout stage begins only once a knockout game has been PLAYED.
+    // A placeholder bracket AND freshly placed qualified teams both keep the
+    // tournament in the group/league phase (league corrections stay possible).
+    knockoutExists = knockoutHasResults(stage.matches);
     groupScheduleExists = stage.matches.some(
       (match) => match.phase !== "knockout" && (match.phase == null || match.phase === "group"),
     );

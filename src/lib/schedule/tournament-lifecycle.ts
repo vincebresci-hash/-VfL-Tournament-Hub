@@ -44,10 +44,11 @@ export type TournamentLifecycleFacts = {
    */
   groupStageComplete: boolean;
   /**
-   * CL Release 6.2 P0: true when the knockout has actually STARTED — a knockout
-   * match carries a real participant or a result (see knockoutHasStarted). A
-   * pre-planned placeholder bracket (seeds only, no teams, no results) is planned,
-   * not started, so it does not flip the tournament into the knockout phase.
+   * CL Release 6.2 P0: true when the knockout stage has actually begun — a
+   * knockout game has been PLAYED (a result; see knockoutHasResults). A pre-
+   * planned placeholder bracket AND a bracket with the qualified teams just
+   * placed both keep the tournament in the group/league phase, so league result
+   * corrections stay possible until the first knockout game is played.
    */
   knockoutExists: boolean;
   /**

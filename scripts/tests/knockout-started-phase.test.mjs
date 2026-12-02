@@ -69,10 +69,11 @@ test("P0: a placeholder bracket keeps the tournament in the group/league phase",
   assert.equal(started, "knockout_stage");
 });
 
-test("P0 wiring: phase uses knockoutHasStarted; the league lock uses knockoutHasResults", () => {
-  // The lifecycle phase flips once teams are placed (started); the league/group
-  // result lock only triggers once a knockout game has actually been PLAYED.
-  assert.ok(read("src/lib/db/tournament-lifecycle.ts").includes("knockoutHasStarted("));
+test("P0 wiring: phase and league lock both begin only once a knockout game is PLAYED", () => {
+  // One consistent signal (knockoutHasResults): the lifecycle phase flips to
+  // knockout AND the league/group result lock triggers only once a knockout game
+  // has a result — placed qualified teams alone keep the league editable.
+  assert.ok(read("src/lib/db/tournament-lifecycle.ts").includes("knockoutHasResults("));
   assert.ok(read("src/lib/db/schedule-actions.ts").includes("knockoutHasResults("));
   assert.ok(read("src/components/admin/TournamentResultsBoard.tsx").includes("knockoutHasResults("));
   assert.ok(read("src/components/admin/TournamentScheduleBoard.tsx").includes("knockoutHasResults("));

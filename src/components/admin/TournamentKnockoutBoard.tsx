@@ -24,7 +24,6 @@ import { isoToDatetimeLocal, formatBerlinClock } from "@/lib/schedule/datetime";
 import {
   computeKnockoutPlacements,
   isGroupStageComplete,
-  knockoutHasStarted,
   resolveKnockoutOutcome,
   type KnockoutFormat,
   type KnockoutOptions,
@@ -289,7 +288,7 @@ export function TournamentKnockoutBoard({
             <KnockoutQualificationPreviewPanel
               groups={groups}
               teamLabels={teamLabels}
-              knockoutExists={knockoutHasStarted(knockout)}
+              knockoutExists={knockout.length > 0}
               preview={qualificationPreview}
               seedLabelByParticipantId={seedLabelByParticipantId}
               isLeague={Boolean(leagueSchedule)}
