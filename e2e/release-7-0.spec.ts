@@ -117,13 +117,13 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
   await firstRow.getByLabel("Gasttore").fill("1");
   await firstRow.getByRole("button", { name: "Ergebnis speichern", exact: true }).click();
   await expect(firstRow.getByText(/Gespeichert/)).toBeVisible({ timeout: 15_000 });
-  // Automatic live update WITHOUT a manual reload of the spectator page. The
-  // score renders in a hero slot (may be hidden) and the match list, so target a
-  // visible occurrence. Timeout covers the polling-fallback interval (realtime is
-  // near-instant).
-  await expect(
-    anonymousPage.getByText("2 : 1").filter({ visible: true }).first(),
-  ).toBeVisible({ timeout: 60_000 });
+  // Automatic live update WITHOUT a manual reload of the spectator page: the
+  // saved result reaches the spectator DOM on its own. The live page renders the
+  // score across responsive layout blocks (lg:hidden / hidden lg:block) and a
+  // "Letzte Ergebnisse" section, so assert DOM presence (viewport-independent)
+  // rather than visibility at one breakpoint. Timeout covers the polling-fallback
+  // interval; realtime (production-provisioned) is near-instant.
+  await expect(anonymousPage.getByText("2 : 1").first()).toBeAttached({ timeout: 60_000 });
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
   await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
