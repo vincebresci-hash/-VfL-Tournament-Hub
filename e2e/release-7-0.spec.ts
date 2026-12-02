@@ -152,7 +152,19 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   if (viewport === "desktop") await shot(spectator, "03-public-tournament");
 
   await spectator.goto(`/live/${publicId}/qr`);
-  await expect(spectator.locator('[data-testid="tournament-qr"] svg')).toBeVisible();
+  const qrCard = spectator.getByTestId("tournament-qr");
+  const qrDetails = spectator.getByTestId("qr-download-details");
+  await expect(qrCard.locator("svg")).toBeVisible();
+  const qrBox = await qrCard.boundingBox();
+  const detailsBox = await qrDetails.boundingBox();
+  expect(qrBox).not.toBeNull();
+  expect(detailsBox).not.toBeNull();
+  expect(qrBox!.width).toBeLessThanOrEqual(362);
+  if (viewport === "desktop") {
+    expect(qrBox!.x + qrBox!.width).toBeLessThanOrEqual(detailsBox!.x);
+  } else {
+    expect(qrBox!.y + qrBox!.height).toBeLessThanOrEqual(detailsBox!.y);
+  }
   await expect(spectator.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
   if (viewport === "desktop") await shot(spectator, "16-qr-download-page");
 
