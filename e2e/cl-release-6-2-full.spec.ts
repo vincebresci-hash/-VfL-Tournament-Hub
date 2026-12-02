@@ -92,7 +92,8 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.reload();
   await page.getByRole("button", { name: "Turnierbaum", exact: true }).click();
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".vflko-bracket").getByText("Platz 1", { exact: false }).first()).toBeVisible();
+  // Before qualification the QF team slots are seed placeholders ("Platz n").
+  await expect(page.locator(".vflko-team-name", { hasText: /^Platz \d+$/ }).first()).toBeVisible();
   const qfMetaBefore = await page.locator(".vflko-match").first().locator(".vflko-meta").innerText();
   await shot(page, "01-before-start");
   await page.goto(`/admin/turniere/${slug}`);
@@ -141,8 +142,10 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
   await page.getByRole("button", { name: "Turnierbaum", exact: true }).click();
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
-  // The quarterfinals now carry real teams — the seed placeholders are gone.
-  await expect(page.locator(".vflko-bracket").getByText("Platz 1", { exact: false })).toHaveCount(0);
+  // The quarterfinals now carry real teams — no seed placeholder remains in a
+  // TEAM slot. (The field name "Platz 1" lives in the meta line, not a slot, so
+  // the check targets .vflko-team-name specifically.)
+  await expect(page.locator(".vflko-team-name", { hasText: /^Platz \d+$/ })).toHaveCount(0);
   // Stored kick-off times are unchanged.
   const qfMetaAfter = await page.locator(".vflko-match").first().locator(".vflko-meta").innerText();
   expect(timeOf(qfMetaAfter)).toBe(timeOf(qfMetaBefore));
