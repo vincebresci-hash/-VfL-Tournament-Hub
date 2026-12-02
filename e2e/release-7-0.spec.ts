@@ -48,7 +48,11 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
   expect(draftResponse?.status()).toBe(404);
 
   await page.getByLabel(`${sponsorName} zuordnen`).check();
-  await page.getByLabel("Hauptsponsor").check();
+  // The "Hauptsponsor" radio exists per selected partner row (and the sponsor
+  // name itself contains the word), so scope to this sponsor's row and match
+  // the role label exactly before promoting it to main.
+  const sponsorRow = page.locator("li").filter({ hasText: sponsorName });
+  await sponsorRow.getByLabel("Hauptsponsor", { exact: true }).check();
   await page.getByRole("button", { name: "Sponsor-Zuordnung speichern" }).click();
   await expect(page.getByText("Sponsor-Zuordnung gespeichert.")).toBeVisible();
   await shot(page, info, "tournament-main-sponsor");

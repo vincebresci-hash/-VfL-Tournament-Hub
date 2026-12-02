@@ -235,8 +235,17 @@ COMMENT ON FUNCTION public.set_tournament_sponsor_assignments(uuid, jsonb) IS
 
 -- Postgres Changes powers the live refresh. Do not modify Supabase-owned
 -- realtime schema objects; publication membership is the supported mechanism.
+-- The `supabase_realtime` publication is Supabase-managed and only exists in a
+-- Supabase environment. In a plain PostgreSQL target (disposable contract
+-- harness, bare self-host) it is absent, so guard on its existence and skip
+-- membership there — the migration must stay portable and idempotent.
 DO $$
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    RAISE NOTICE 'Publication supabase_realtime not present (non-Supabase target); skipping realtime membership.';
+    RETURN;
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_publication_tables
     WHERE pubname = 'supabase_realtime'
