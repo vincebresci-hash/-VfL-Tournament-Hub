@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 
@@ -16,10 +16,11 @@ assert.match(expected.pathname, /^\/live\/[0-9a-f-]{36}$/i);
 const renderFiles = (await readdir(rendersDirectory)).filter((name) => name.endsWith(".png")).sort();
 assert.deepEqual(
   renderFiles,
-  ["10-schedule.png", "12-a4-poster.png", "13-a3-poster.png"],
-  "all three release PDF QR renders are required",
+  ["10-schedule.png", "12-a4-poster.png", "13-a3-poster.png", "13-schedule-without-sponsors.png"],
+  "all four release PDF QR renders are required",
 );
 
+const results = [];
 for (const name of renderFiles) {
   const png = PNG.sync.read(await readFile(new URL(name, rendersDirectory)));
   const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height, {
@@ -27,5 +28,12 @@ for (const name of renderFiles) {
   });
   assert.ok(decoded, `${name}: QR must decode from the rendered PDF page`);
   assert.equal(decoded.data, expected.toString(), `${name}: QR must target the stable live URL`);
+  results.push({ name, decodedUrl: decoded.data, expectedUrl: expected.toString(), pass: true });
   console.log(`${name}: ${decoded.data}`);
 }
+
+await writeFile(
+  new URL("17-pdf-qr-decode.json", metricsDirectory),
+  `${JSON.stringify({ status: "PASS", renders: results }, null, 2)}\n`,
+  "utf8",
+);

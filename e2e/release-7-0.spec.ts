@@ -154,6 +154,7 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   await spectator.goto(`/live/${publicId}/qr`);
   await expect(spectator.locator('[data-testid="tournament-qr"] svg')).toBeVisible();
   await expect(spectator.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
+  if (viewport === "desktop") await shot(spectator, "16-qr-download-page");
 
   await spectator.goto(`/live/${publicId}/poster/a4`);
   await expect(spectator.getByText("Jetzt scannen und Live-Spielplan verfolgen")).toBeVisible();
@@ -178,6 +179,17 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   if (viewport === "desktop") {
     await shot(page, "10-schedule-main-sponsor-partners");
     await page.pdf({ path: "e2e/pdfs/10-schedule-main-sponsor-partners.pdf", format: "A4", printBackground: true });
+
+    await page.goto(`/admin/turniere/${slug}/bearbeiten`);
+    for (const name of [mainSponsor, ...partners]) {
+      await page.getByLabel(`${name} zuordnen`).uncheck();
+    }
+    await page.getByRole("button", { name: "Sponsor-Zuordnung speichern" }).click();
+    await expect(page.getByText("Sponsor-Zuordnung gespeichert.")).toBeVisible();
+    await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
+    await expect(page.getByText("Präsentiert von")).toHaveCount(0);
+    await shot(page, "13-schedule-without-sponsors");
+    await page.pdf({ path: "e2e/pdfs/13-schedule-without-sponsors.pdf", format: "A4", printBackground: true });
   }
 
   await spectator.goto(liveUrl.pathname);
