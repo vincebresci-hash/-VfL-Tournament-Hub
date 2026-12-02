@@ -106,7 +106,10 @@ jobs:
         run: npx playwright test --config e2e/playwright.config.ts admin-schedule
 
       - name: 6.2 acceptance — cockpit, public bracket, Gesamttabelle (desktop + mobile)
-        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2
+        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2.spec
+
+      - name: 6.2 full tournament — 22 league + auto-qualification + 8 end round + completion
+        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full
 
       - name: Upload screenshots + PDFs + report
         if: always()

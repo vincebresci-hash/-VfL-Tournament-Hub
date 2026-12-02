@@ -242,6 +242,8 @@ for (const viewport of ["desktop", "mobile"]) {
   await ensureScenario({ slug: `${slugPrefix}-62cl-${viewport}`, assigned: true });
   await ensureScenario({ slug: `${slugPrefix}-62rr-${viewport}`, assigned: true });
   await ensureRoundRobinMatches(`${slugPrefix}-62rr-${viewport}`);
+  // Dedicated 11-team CL tournament for the full 30-game browser acceptance.
+  await ensureElevenTeamScenario(`${slugPrefix}-62full-${viewport}`);
 }
 
 console.log("ci-seed ok: synthetic admin, synthetic clubs, isolated ten-/eleven-team tournaments incl. 6.2 CL + round-robin, 3 fields each");
