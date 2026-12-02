@@ -23,7 +23,7 @@ export default async function TournamentQrPage({ params }: { params: Promise<{ p
           <p className="text-[11px] font-semibold tracking-[0.14em] text-brand-blue uppercase">Smart Live</p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-wide text-ink uppercase sm:text-4xl">QR-Code · {tournament.name}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-center">
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-sm" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+            <div data-testid="tournament-qr" className="rounded-2xl border border-line bg-white p-5 shadow-sm" dangerouslySetInnerHTML={{ __html: qr.svg }} />
             <div>
               <p className="max-w-2xl text-[15px] leading-7 text-muted">Der QR-Code enthält ausschließlich den dauerhaften öffentlichen Live-Link. Hohe Fehlerkorrektur und eine Quiet Zone von vier Modulen sichern die Scanbarkeit.</p>
               <p className="mt-4 break-all rounded-lg bg-white p-3 font-mono text-[12px] text-ink">{qr.url}</p>

@@ -79,7 +79,8 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
   await shot(page, info, "livecenter-favorite");
 
   await page.goto(`/live/${publicId}/qr`);
-  await expect(page.locator("svg").first()).toBeVisible();
+  // Target the rendered QR specifically; the page also has decorative aria-hidden icons.
+  await expect(page.locator('[data-testid="tournament-qr"] svg')).toBeVisible();
   await expect(page.getByRole("link", { name: "QR als PNG" })).toHaveAttribute("download", /\.png$/);
   await shot(page, info, "qr-downloads");
 
@@ -101,14 +102,24 @@ test("Release 7.0: Sponsor, Live-Freigabe, Favoriten, QR, Poster, PDF und Realti
   await shot(page, info, "schedule-pdf");
 
   await anonymousPage.goto(liveUrl.pathname);
-  await expect(anonymousPage.getByText("Live verbunden")).toBeVisible({ timeout: 15_000 });
+  // The spectator auto-refresh initialises with a definite transport: Realtime
+  // ("Live verbunden") or the conservative polling fallback. Supabase Realtime is
+  // provisioned for production; the isolated CI stack may fall back to polling.
+  // Either way the automatic update (below) must arrive without a manual reload.
+  await expect(
+    anonymousPage.getByText(/Live verbunden|Fallback: Aktualisierung/),
+  ).toBeVisible({ timeout: 20_000 });
+  const liveTransport = (await anonymousPage.getByText("Live verbunden").count()) > 0 ? "realtime" : "polling";
+  console.log(`[release-7 e2e] spectator live transport: ${liveTransport}`);
   await page.goto(`/admin/turniere/${slug}/ergebnisse`);
   const firstRow = page.locator("form").filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) }).first();
   await firstRow.getByLabel("Heimtore").fill("2");
   await firstRow.getByLabel("Gasttore").fill("1");
   await firstRow.getByRole("button", { name: "Ergebnis speichern", exact: true }).click();
   await expect(firstRow.getByText(/Gespeichert/)).toBeVisible({ timeout: 15_000 });
-  await expect(anonymousPage.getByText("2 : 1").first()).toBeVisible({ timeout: 20_000 });
+  // Automatic live update WITHOUT a manual reload of the spectator page. The
+  // timeout covers the polling-fallback interval (realtime is near-instant).
+  await expect(anonymousPage.getByText("2 : 1").first()).toBeVisible({ timeout: 60_000 });
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
   await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
