@@ -17,6 +17,7 @@ import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { matchSideParticipantId, scheduleParticipantId, teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
+import { formatMatchResultLabel } from "@/lib/schedule/match-result-label";
 import {
   buildChampionsLeagueBracketRows,
   buildClassicBracketRows,
@@ -81,9 +82,15 @@ function modeLabel(input: {
   return "Jeder gegen jeden";
 }
 
-function resultLabel(match: Pick<TournamentMatchRecord, "homeScore" | "awayScore">) {
-  if (match.homeScore == null || match.awayScore == null) return "—";
-  return `${match.homeScore}:${match.awayScore}`;
+function resultLabel(
+  match: Pick<
+    TournamentMatchRecord,
+    "homeScore" | "awayScore" | "decidedBy" | "homePenalties" | "awayPenalties"
+  >,
+) {
+  // R7 Phase C: shared label so a penalty shootout shows "1:1 (4:3 n.E.)"
+  // identically in the PDF, admin, public and live surfaces.
+  return formatMatchResultLabel(match);
 }
 
 export default async function SchedulePdfPage({ params, searchParams }: PdfPageProps) {
