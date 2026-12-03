@@ -24,7 +24,7 @@ import {
   completePdfKnockoutRows,
   sortPdfKnockoutSchedule,
 } from "@/lib/schedule/draft-schedule-pdf";
-import { isGroupStageComplete, knockoutRoundLabel } from "@/lib/schedule/knockout";
+import { computeKnockoutPlacements, isGroupStageComplete, knockoutRoundLabel } from "@/lib/schedule/knockout";
 import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
 import { expectedLeagueMatchCount } from "@/lib/schedule/league-phase";
 import {
@@ -379,6 +379,14 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     if (cutoff != null) metaParts.push(`Top ${cutoff}`);
   }
 
+  // R7 Phase C2: final placements from the shared knockout core. Only populated
+  // once the deciding games carry results, so drafts/unfinished tournaments
+  // render no placement block.
+  const finalPlacements = computeKnockoutPlacements(knockoutMatches).map((row) => ({
+    place: row.place,
+    teamName: teamName(row.applicationId),
+  }));
+
   return (
     <main style={{ background: "white" }}>
       <div className="print:hidden" style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "12px 16px", borderBottom: "1px solid #e5e7eb" }}>
@@ -419,6 +427,7 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
             knockoutTitle={isChampionsLeague ? "K.-o.-Runde (Endrunde)" : "K.-o.-Runde"}
             knockoutSchedule={sortPdfKnockoutSchedule(knockout)}
             knockout={knockout}
+            finalPlacements={finalPlacements}
             sponsors={sponsors}
             qrSvg={qr?.svg ?? null}
             liveUrl={qr?.url ?? null}

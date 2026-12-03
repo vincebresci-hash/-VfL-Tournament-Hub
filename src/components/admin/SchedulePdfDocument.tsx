@@ -58,6 +58,8 @@ export type SchedulePdfDocumentProps = {
   knockoutTitle: string;
   knockoutSchedule: PdfMatchRow[];
   knockout: PdfMatchRow[];
+  /** R7 Phase C2: final placements for a decided tournament (place 1 = winner). */
+  finalPlacements?: Array<{ place: number; teamName: string }>;
   sponsors?: TournamentSponsors;
   qrSvg?: string | null;
   liveUrl?: string | null;
@@ -530,6 +532,33 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
             <SectionHeading>{props.knockoutTitle}</SectionHeading>
             <KnockoutBracket matches={props.knockout} />
           </div>
+        </section>
+      ) : null}
+
+      {/* R7 Phase C2: final placements for a decided tournament. */}
+      {props.finalPlacements && props.finalPlacements.length > 0 ? (
+        <section
+          className="pdf-section pdf-placements-section"
+          style={{ marginTop: "16px", breakInside: "avoid" }}
+        >
+          <SectionHeading>Abschlussplatzierungen</SectionHeading>
+          <table style={{ width: "100%", borderCollapse: "collapse", maxWidth: "380px" }}>
+            <tbody>
+              {props.finalPlacements.map((row, index) => (
+                <tr key={row.place} style={rowStyle(index, row.place === 1)}>
+                  <td style={{ ...td, width: "40px", fontWeight: 700, color: NAVY }}>{row.place}.</td>
+                  <td style={{ ...td, fontWeight: row.place === 1 ? 700 : 400 }}>
+                    {row.teamName}
+                    {row.place === 1 ? (
+                      <span style={{ marginLeft: "8px", color: BLUE, fontSize: "9px", fontWeight: 700 }}>
+                        SIEGER
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       ) : null}
 
