@@ -145,6 +145,51 @@ export function getPublicApplicationStatusDisplay(
   }
 }
 
+export type PublicCardBadge =
+  | { readonly kind: "status"; readonly status: TournamentStatus }
+  | { readonly kind: "application"; readonly state: PublicApplicationState };
+
+/**
+ * R7 Phase E2 — the badges a public tournament card shows, chosen so the card
+ * never contradicts itself (e.g. "Bewerbung offen" next to "Bewerbung
+ * geschlossen").
+ *
+ * Marketing status "active" literally means "accepting applications", so it is
+ * represented by the single, deadline-aware application badge instead of a
+ * competing status badge. Other statuses show the status badge, plus the
+ * application badge only when it adds non-contradicting information.
+ */
+export function publicTournamentCardBadges(
+  effectiveStatus: TournamentStatus,
+  applicationState: PublicApplicationState,
+): PublicCardBadge[] {
+  if (effectiveStatus === "active") {
+    return [{ kind: "application", state: applicationState }];
+  }
+  const badges: PublicCardBadge[] = [{ kind: "status", status: effectiveStatus }];
+  const applicationAddsInfo =
+    applicationState === "waitlist" ||
+    applicationState === "coming-soon" ||
+    (applicationState === "closed" && effectiveStatus !== "completed");
+  if (applicationAddsInfo) {
+    badges.push({ kind: "application", state: applicationState });
+  }
+  return badges;
+}
+
+export function applicationBadgeClassName(state: PublicApplicationState): string {
+  switch (state) {
+    case "open":
+      return tournamentStatusClassName.active;
+    case "waitlist":
+      return tournamentStatusClassName.full;
+    case "coming-soon":
+      return tournamentStatusClassName["coming-soon"];
+    case "closed":
+      return tournamentStatusClassName.completed;
+  }
+}
+
 function assert(condition: unknown, message: string) {
   if (!condition) {
     throw new Error(message);

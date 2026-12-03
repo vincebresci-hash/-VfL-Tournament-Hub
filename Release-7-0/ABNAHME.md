@@ -322,12 +322,47 @@ PG17-Vertrag „preserves U16/U17 age groups“ belegt). Fix: Der Test stellt U1
 nach der Persistenzprüfung wieder her und prüft die **gespeicherte** Altersklasse
 auf den öffentlichen Detailseiten von U16 und U17 (nicht nur den Namen).
 
-### Noch offen (nicht Teil dieses Nachtrags)
+### Phase D – Schutz abgeschlossener Turniere (Commits `b43c1bb`, `aa77337`)
 
-Die weiteren Punkte des Abnahmeauftrags vom 2026-12-03 — PDF-Erweiterungen
-(Elfmeter/Platzierungen), Schutz abgeschlossener Turniere, kleinere UI-/UX-
-Korrekturen, erneute vollständige visuelle Abnahme mit neuem Artefaktpaket — sind
-noch offen und werden in getrennten Commits bearbeitet und hier nachgeführt.
+Sicherheitslücke geschlossen: Die Wettbewerbs-Mutationen prüften bisher nur RBAC,
+nicht den Abschlusszustand — ein direkter oder paralleler Request konnte einen
+deaktivierten Button umgehen. Neu:
+
+- Reine Regel `tournamentCompetitionEditLock` + Server-Guard
+  `requireEditableTournament` (status/lifecycle_state/archived_at), erzwungen in
+  allen Wettbewerbs-Mutationen: KO erzeugen/planen/füllen/Spiel/Ergebnis/löschen
+  und die Gruppen-/Spielplan-/Spiel-/Ergebnis-Mutationen über den gemeinsamen
+  `loadTournament`-Loader sowie Spielplan erzeugen, Plan anwenden und
+  CL-Spielplan anwenden. Abschließen setzt die Sperre, Wiedereröffnen hebt sie
+  auf; der Config-Save bleibt durch die RPC-Guards (ARCHIVED/MATCHES/RESULTS)
+  gedeckt. Unit-Test für die Regel.
+- UI: Ergebnis-, Spielplan- und K.-o.-Board zeigen bei abgeschlossenem Turnier
+  einen klaren Hinweis „zuerst wiedereröffnen"; das Ergebnis-Board setzt die
+  Zeilen zusätzlich read-only. Wiedereröffnung über das bestehende
+  Lifecycle-Panel erhält Ergebnisse und Spielplan.
+- Der vollständige 30-Spiele-CI-Lauf (Abschluss am Ende) bleibt grün.
+
+### Phase C – PDF-Erweiterungen (Commits `ee02cfa`, `ff420f1`)
+
+- C1 Elfmeterschießen: `formatMatchResultLabel` (gemeinsame Ergebnislogik) zeigt
+  `1:1 (4:3 n.E.)` im Endrunden-Spielplan **und** im grafischen Turnierbaum.
+- C2 Abschlussplatzierungen: aus dem gemeinsamen `computeKnockoutPlacements`
+  (1. Sieger … 3./4. und gespielte 5.–8.-Platzierungen); Sieger markiert; nur
+  bei entschiedenen Spielen sichtbar.
+- Visuell geprüft am tatsächlich gerenderten PDF-Preview des finalen CI-Laufs
+  (`screenshots/full-12-pdf-view.png`): Match 27 `1:1 (4:3 n.E.)`, Sieger
+  „FC Esslingen", Platzierungen 1–4 korrekt.
+- CL-Terminologie (Ligaphase/Gesamttabelle/Endrunde) ist für Champions League
+  bereits durchgängig; klassische Gruppenturniere behalten „Gruppe".
+
+### Noch offen (2026-12-03)
+
+- Phase E1 (mobile Navigation: Live-Tab/Scroll) und E2 (widersprüchlicher
+  Bewerbungsstatus) — werden in getrennten Commits bearbeitet und hier
+  nachgeführt.
+- Phase H: eigene Screenshots „geschütztes abgeschlossenes Turnier" und
+  „wiedereröffnetes Turnier" ergänzen das Artefaktpaket; die übrigen Nachweise
+  (Bildauswahl, U16/U17, PDF mit Elfmeter/Platzierungen, Poster, Live) liegen vor.
 
 ## Noch gesperrt
 

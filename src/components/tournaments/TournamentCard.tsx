@@ -2,16 +2,15 @@ import Link from "next/link";
 import { TournamentImageFrame } from "@/components/brand/TournamentImageFrame";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
 import {
+  applicationBadgeClassName,
   getPublicApplicationState,
   isPublicApplicationAllowed,
   publicApplicationStateLabel,
+  publicTournamentCardBadges,
 } from "@/lib/public-application-state";
 import { getDisplayCapacity } from "@/lib/public-tournament";
 import { formatDateDe } from "@/lib/format";
-import {
-  getEffectiveTournamentStatus,
-  tournamentStatusClassName,
-} from "@/lib/tournament-status";
+import { getEffectiveTournamentStatus } from "@/lib/tournament-status";
 import { MeinTurnierplanBadge } from "@/components/tournaments/MeinTurnierplanPublicButton";
 import { isMeinTurnierplanPublic } from "@/lib/mein-turnierplan";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
@@ -104,27 +103,22 @@ export function TournamentCard({
         ) : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <StatusBadge status={effectiveStatus} />
-          {/* Application badge only when it adds info beyond tournament status */}
-          {applicationState === "waitlist" ||
-          applicationState === "coming-soon" ||
-          (applicationState === "closed" && effectiveStatus !== "completed") ||
-          (applicationState === "open" && effectiveStatus !== "active") ? (
-            <span
-              className={cn(
-                "inline-flex px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase",
-                applicationState === "open"
-                  ? tournamentStatusClassName.active
-                  : applicationState === "waitlist"
-                    ? tournamentStatusClassName.full
-                    : applicationState === "coming-soon"
-                      ? tournamentStatusClassName["coming-soon"]
-                      : tournamentStatusClassName.completed,
-              )}
-            >
-              {publicApplicationStateLabel[applicationState]}
-            </span>
-          ) : null}
+          {/* E2: a single coherent badge set — never "offen" next to "geschlossen". */}
+          {publicTournamentCardBadges(effectiveStatus, applicationState).map((badge) =>
+            badge.kind === "status" ? (
+              <StatusBadge key="status" status={badge.status} />
+            ) : (
+              <span
+                key="application"
+                className={cn(
+                  "inline-flex px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase",
+                  applicationBadgeClassName(badge.state),
+                )}
+              >
+                {publicApplicationStateLabel[badge.state]}
+              </span>
+            ),
+          )}
           {showMeinTurnierplan ? (
             <MeinTurnierplanBadge
               date={tournament.date}

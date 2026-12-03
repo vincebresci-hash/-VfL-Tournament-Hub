@@ -5,11 +5,13 @@ Stand: 2026-12-03
 ## Aktueller Stand
 
 - Branch: `feat/release-7-0-smart-live-qr-sponsors`
-- Finaler technischer HEAD (vor dem Dokumentationscommit): `7883956`
-- Enthält die beiden letzten Korrekturen: QR-Download-Layout (`7ab269d`) und
-  vollständig geladene Galerie-Miniaturen im E2E (`7883956`).
-- Technische CI-Abnahme am HEAD `7883956` abgeschlossen; persönliche visuelle
-  Freigabe offen.
+- Finaler technischer HEAD: `ff420f1` (CI grün, E2E-Lauf 47079621112).
+- Enthält zusätzlich zur 7.0-Basis: KSK-Grafik-Refresh U7–U17 (`685c8ff`),
+  U16/U17-Ursachenfix (`330cd97`), Schutz abgeschlossener Turniere
+  (`b43c1bb` Server-Guard + `aa77337` UI) und PDF-Erweiterungen
+  (`ee02cfa` Elfmeter `1:1 (4:3 n.E.)`, `ff420f1` Abschlussplatzierungen).
+- PDF-Erweiterungen visuell am gerenderten Preview bestätigt.
+- Offen: Phase E1 (mobile Navigation) und E2 (Bewerbungsstatus-Konsistenz).
 - Kein Release-7-Merge, kein Release-7-Deployment, keine produktive Migration.
 
 ## Abgeschlossen
