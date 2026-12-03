@@ -192,8 +192,8 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
   await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, "D3-protected-schedule-knockout");
-  // 3) Wiedereröffnen über das Lifecycle-Panel.
-  await page.goto(`/admin/turniere/${slug}`);
+  // 3) Wiedereröffnen über das Lifecycle-Panel (Planung-Ansicht des KO-Boards).
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
   await page.getByRole("button", { name: "Planung", exact: true }).click();
   await page.getByRole("button", { name: "Turnier wieder öffnen" }).click();
   await saveAndWait(page, page.getByRole("button", { name: "Wieder öffnen", exact: true }));
@@ -203,8 +203,8 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
   await expect(page.getByText(completedBanner)).toHaveCount(0, { timeout: 15_000 });
   await shot(page, "D5-editable-after-reopen");
-  // 5) Erneut abschließen.
-  await page.goto(`/admin/turniere/${slug}`);
+  // 5) Erneut abschließen (Planung-Ansicht des KO-Boards).
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
   await page.getByRole("button", { name: "Planung", exact: true }).click();
   await page.getByRole("button", { name: "Turnier abschließen" }).click();
   await saveAndWait(page, page.getByRole("button", { name: "Abschließen", exact: true }));
