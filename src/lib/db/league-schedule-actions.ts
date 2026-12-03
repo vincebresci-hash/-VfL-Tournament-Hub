@@ -13,6 +13,7 @@ import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { sameClubIdentityMap } from "@/lib/schedule/club-identity";
 import { requireScheduleManage, requireTournamentsManage } from "@/lib/rbac/action-access";
+import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
 import {
   buildChampionsLeagueAdminPreview,
   championsLeagueParticipantIds,
@@ -174,6 +175,12 @@ export async function applyChampionsLeagueScheduleAction(input: {
   }
   if (!Number.isInteger(input.matchesPerTeam) || !isCutoff(input.knockoutCutoff)) {
     return result("validation_error", "Die Ligaeinstellungen sind ungültig.");
+  }
+
+  // R7 Phase D: completed/archived tournaments are read-only until reopened.
+  const editGuard = await requireEditableTournament(tournamentId);
+  if (editGuard.error) {
+    return result("validation_error", editGuard.error);
   }
 
   const stored = await readStoredLeagueScheduleConfig(tournamentId);

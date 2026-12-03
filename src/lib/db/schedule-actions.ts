@@ -38,6 +38,8 @@ import {
   syncLifecycleAfterGroupsChanged,
 } from "@/lib/db/tournament-lifecycle";
 import { lifecycleAllowsDestructiveGroupScheduleMutation } from "@/lib/schedule/tournament-lifecycle";
+import { tournamentCompetitionEditLock } from "@/lib/schedule/tournament-edit-lock";
+import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
 import {
   EMPTY_GROUP_DELETE_COMPLETED_MESSAGE,
   EMPTY_GROUP_DELETE_HAS_MATCHES_MESSAGE,
@@ -73,7 +75,7 @@ async function loadTournament(tournamentId: string) {
   const { data, error } = await supabase
     .from("tournaments")
     .select(
-      "id, slug, status, date, start_time, match_duration_minutes, break_minutes, minimum_rest_minutes, lunch_break_start, lunch_break_end",
+      "id, slug, status, lifecycle_state, archived_at, date, start_time, match_duration_minutes, break_minutes, minimum_rest_minutes, lunch_break_start, lunch_break_end",
     )
     .eq("id", tournamentId)
     .maybeSingle();
@@ -83,6 +85,20 @@ async function loadTournament(tournamentId: string) {
       tournament: null,
       error: toUserFacingDbError("Das Turnier wurde nicht gefunden.", error),
     };
+  }
+
+  // R7 Phase D: every caller of this helper mutates competition data (groups,
+  // schedule, matches, results). A completed or archived tournament is read-only
+  // until explicitly reopened, so refuse the load here as the authoritative
+  // server guard — not a button-only defense, and it also stops direct/parallel
+  // requests. Reopen and complete use their own loaders and are unaffected.
+  const lock = tournamentCompetitionEditLock({
+    status: data.status,
+    lifecycleState: (data as { lifecycle_state?: string | null }).lifecycle_state ?? null,
+    archivedAt: (data as { archived_at?: string | null }).archived_at ?? null,
+  });
+  if (lock.locked) {
+    return { tournament: null, error: lock.reason };
   }
 
   return {
@@ -778,6 +794,18 @@ export async function generateTournamentScheduleAction(
     return {
       status: "validation_error",
       error: "Turnier-ID fehlt.",
+      notice: null,
+      policy: null,
+      fingerprint: null,
+    };
+  }
+
+  // R7 Phase D: completed/archived tournaments are read-only until reopened.
+  const editable = await requireEditableTournament(id);
+  if (editable.error) {
+    return {
+      status: "validation_error",
+      error: editable.error,
       notice: null,
       policy: null,
       fingerprint: null,

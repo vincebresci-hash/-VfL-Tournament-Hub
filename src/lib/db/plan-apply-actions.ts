@@ -9,6 +9,7 @@
  */
 
 import { requireScheduleManage } from "@/lib/rbac/action-access";
+import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
 import { prepareTournamentPlanFromDb } from "@/lib/db/plan-preview-prepare";
 import { persistPreparedGroupSchedule } from "@/lib/db/plan-schedule-persist";
 import type { RegenerationPolicyResult } from "@/lib/schedule/plan-preview";
@@ -75,6 +76,12 @@ export async function applyTournamentPlanAction(
   const clientFingerprint = previewFingerprint.trim();
   if (!clientFingerprint) {
     return result("validation_error", "Vorschau-Fingerprint fehlt.");
+  }
+
+  // R7 Phase D: completed/archived tournaments are read-only until reopened.
+  const editable = await requireEditableTournament(id);
+  if (editable.error) {
+    return result("validation_error", editable.error);
   }
 
   // Server-authoritative re-read + recompute preview/policy (same mapping as C6-C).
