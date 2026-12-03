@@ -193,11 +193,19 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, "D3-protected-schedule-knockout");
   // 3) Wiedereröffnen über das Lifecycle-Panel (Planung-Ansicht des KO-Boards).
+  // Vor jedem Klick auf Sichtbarkeit warten, damit nichts die Hydration überholt.
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
-  await page.getByRole("button", { name: "Planung", exact: true }).click();
-  await page.getByRole("button", { name: "Turnier wieder öffnen" }).click();
-  await saveAndWait(page, page.getByRole("button", { name: "Wieder öffnen", exact: true }));
-  await page.reload();
+  const reopenPlanung = page.getByRole("button", { name: "Planung", exact: true });
+  await expect(reopenPlanung).toBeVisible({ timeout: 15_000 });
+  await reopenPlanung.click();
+  const reopenButton = page.getByRole("button", { name: "Turnier wieder öffnen" });
+  await expect(reopenButton).toBeVisible({ timeout: 15_000 });
+  await reopenButton.click();
+  const confirmReopen = page.getByRole("button", { name: "Wieder öffnen", exact: true });
+  await expect(confirmReopen).toBeVisible({ timeout: 10_000 });
+  await saveAndWait(page, confirmReopen);
+  // Wiedereröffnung wirksam: der Wieder-öffnen-Button verschwindet.
+  await expect(reopenButton).toHaveCount(0, { timeout: 20_000 });
   await shot(page, "D4-reopened");
   // 4) Nach Wiedereröffnung ist die Bearbeitung wieder frei (kein Hinweis mehr).
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
