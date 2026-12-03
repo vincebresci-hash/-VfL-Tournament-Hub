@@ -112,6 +112,9 @@ test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", as
   const u16Hero = page.getByAltText(u16Name);
   await expect(u16Hero).toBeVisible();
   await expect(u16Hero).toHaveAttribute("src", /ksk-u16\.webp/i);
+  // Verify the stored age group is actually U16 on the public page, not merely
+  // inferred from the tournament name.
+  await expect(page.getByText("U16", { exact: true }).first()).toBeVisible();
   if (viewport === "desktop") await shot(page, "24-saved-ksk-tournament-image");
 
   await page.goto("/admin/turniere/neu");
@@ -132,6 +135,16 @@ test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", as
   await page.getByRole("button", { name: "Änderungen speichern" }).click();
   await expect(page.getByText("Turnier gespeichert.")).toBeVisible();
   await page.reload();
+  await expect(page.getByLabel("Altersklasse")).toHaveValue("U16");
+  await expect(page.getByLabel("Bild-URL")).toHaveValue("/u15.webp");
+
+  // Restore U17 so the stored age group matches the tournament's identity and
+  // the public detail artifact shows U17 (not the interim U16 from the check).
+  await page.getByLabel("Altersklasse").selectOption("U17");
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByText("Turnier gespeichert.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Altersklasse")).toHaveValue("U17");
   await expect(page.getByLabel("Bild-URL")).toHaveValue("/u15.webp");
 
   await page.goto("/turniere");
@@ -143,5 +156,8 @@ test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", as
   const u17Hero = page.getByAltText(u17Name);
   await expect(u17Hero).toBeVisible();
   await expect(u17Hero).toHaveAttribute("src", /u15\.webp/i);
+  // Verify the stored age group is actually U17 on the public page, not merely
+  // inferred from the tournament name (root cause of the earlier U16/U17 mix-up).
+  await expect(page.getByText("U17", { exact: true }).first()).toBeVisible();
   if (viewport === "desktop") await shot(page, "26-existing-standard-image-unchanged");
 });
