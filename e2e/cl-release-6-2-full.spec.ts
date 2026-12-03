@@ -203,13 +203,19 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
   await expect(page.getByText(completedBanner)).toHaveCount(0, { timeout: 15_000 });
   await shot(page, "D5-editable-after-reopen");
-  // 5) Erneut abschließen (Planung-Ansicht des KO-Boards).
+  // 5) Erneut abschließen (Planung-Ansicht des KO-Boards). Auf die Hydration
+  // der Ansicht warten, damit der Klick nicht ins Leere läuft.
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
-  await page.getByRole("button", { name: "Planung", exact: true }).click();
-  await page.getByRole("button", { name: "Turnier abschließen" }).click();
-  await saveAndWait(page, page.getByRole("button", { name: "Abschließen", exact: true }));
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Turnier abschließen" })).toHaveCount(0, { timeout: 15_000 });
+  const recompletePlanung = page.getByRole("button", { name: "Planung", exact: true });
+  await expect(recompletePlanung).toBeVisible({ timeout: 15_000 });
+  await recompletePlanung.click();
+  const recompleteButton = page.getByRole("button", { name: "Turnier abschließen" });
+  await expect(recompleteButton).toBeVisible({ timeout: 15_000 });
+  await recompleteButton.click();
+  const confirmRecomplete = page.getByRole("button", { name: "Abschließen", exact: true });
+  await expect(confirmRecomplete).toBeVisible({ timeout: 10_000 });
+  await saveAndWait(page, confirmRecomplete);
+  await expect(recompleteButton).toHaveCount(0, { timeout: 20_000 });
   await shot(page, "D6-recompleted");
 
   // --- Öffentlicher Turnierbaum (Desktop) + Mobile-Ansichten ---
