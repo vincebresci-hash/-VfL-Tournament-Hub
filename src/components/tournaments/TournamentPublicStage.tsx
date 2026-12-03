@@ -258,7 +258,9 @@ export function TournamentPublicStage({
             className="mt-4 -mx-1 overflow-x-auto overscroll-x-contain px-1"
             aria-label="Turnierbereiche"
           >
-            <div className="flex w-max min-w-full flex-nowrap gap-2 pb-0.5">
+            {/* E1: wrap on mobile so every tab (incl. Live) is reachable without
+                horizontal scrolling; single scrollable row from sm upward. */}
+            <div className="flex flex-wrap gap-2 pb-0.5 sm:w-max sm:min-w-full sm:flex-nowrap">
               {visibleTabs.map((item) => {
                 const active = current === item.id;
                 return (
