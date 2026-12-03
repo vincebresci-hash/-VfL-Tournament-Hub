@@ -355,14 +355,26 @@ deaktivierten Button umgehen. Neu:
 - CL-Terminologie (Ligaphase/Gesamttabelle/Endrunde) ist für Champions League
   bereits durchgängig; klassische Gruppenturniere behalten „Gruppe".
 
+### Phase E – UI-/UX-Korrekturen (Commits `812f61c`, `240d95d`)
+
+- E1 Mobile Navigation: Die Turnier-Center-Tabs brechen auf dem Smartphone um,
+  sodass jeder Tab (inkl. Live) ohne horizontales Scrollen erreichbar ist; ab
+  `sm` bleibt die einzeilige, scrollbare Leiste erhalten.
+- E2 Bewerbungsstatus: Die öffentliche Turnierkarte zeigte den Marketing-Badge
+  „aktiv" („Bewerbung offen") gleichzeitig neben einem fristbasierten
+  „Bewerbung geschlossen". Neuer getesteter Helfer `publicTournamentCardBadges`
+  stellt „aktiv" allein über den fristgenauen Bewerbungs-Badge dar — kein
+  Widerspruch mehr. Admin/Detailseite waren bereits konsolidiert.
+- E3 CL-Terminologie: Ligaphase/Gesamttabelle/Endrunde sind für Champions League
+  bereits durchgängig (am PDF bestätigt); klassische Gruppenturniere unverändert.
+
 ### Noch offen (2026-12-03)
 
-- Phase E1 (mobile Navigation: Live-Tab/Scroll) und E2 (widersprüchlicher
-  Bewerbungsstatus) — werden in getrennten Commits bearbeitet und hier
-  nachgeführt.
 - Phase H: eigene Screenshots „geschütztes abgeschlossenes Turnier" und
-  „wiedereröffnetes Turnier" ergänzen das Artefaktpaket; die übrigen Nachweise
-  (Bildauswahl, U16/U17, PDF mit Elfmeter/Platzierungen, Poster, Live) liegen vor.
+  „wiedereröffnetes Turnier" würden das Artefaktpaket abrunden; die übrigen
+  Nachweise (Bildauswahl, U16/U17, PDF mit Elfmeter/Platzierungen, Poster, Live,
+  gespeicherte Altersklasse U16/U17) liegen im aktuellen Paket vor.
+- Finale persönliche visuelle Freigabe durch den Auftraggeber.
 
 ## Noch gesperrt
 
