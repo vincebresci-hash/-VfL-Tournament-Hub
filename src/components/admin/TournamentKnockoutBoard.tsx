@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { TOURNAMENT_COMPLETED_EDIT_LOCK_REASON } from "@/lib/schedule/tournament-edit-lock";
 import {
   AdminCard,
   AdminEmpty,
@@ -82,6 +83,9 @@ export function TournamentKnockoutBoard({
 }: TournamentKnockoutBoardProps) {
   const router = useRouter();
   const knockout = matches.filter((match) => match.phase === "knockout");
+  // R7 Phase D: a completed tournament is read-only until reopened. The server
+  // actions enforce this authoritatively; this banner states it in the cockpit.
+  const tournamentCompleted = tournament.status === "completed";
   const defaultFormat: KnockoutFormat = leagueSchedule?.knockoutCutoff ?? (groups.length >= 4 ? 8 : 4);
   const [format, setFormat] = useState<KnockoutFormat>(defaultFormat);
   const activeFormat: KnockoutFormat = leagueSchedule?.knockoutCutoff ?? format;
@@ -359,6 +363,15 @@ export function TournamentKnockoutBoard({
 
   return (
     <div className="grid gap-5">
+      {tournamentCompleted ? (
+        <div
+          className={`${adminCardShellClass} border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3.5`}
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-[14px] font-semibold text-ink">{TOURNAMENT_COMPLETED_EDIT_LOCK_REASON}</p>
+        </div>
+      ) : null}
       {error ? (
         <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-[#9a2b2b]`} role="alert">
           {error}

@@ -16,6 +16,7 @@ import {
   canMutateGroupResults,
 } from "@/lib/schedule/group-result-lock";
 import { GROUP_RESULT_LOCK_CORRECTION_MESSAGE } from "@/lib/schedule/group-result-lock-ux";
+import { TOURNAMENT_COMPLETED_EDIT_LOCK_REASON } from "@/lib/schedule/tournament-edit-lock";
 import { knockoutHasResults } from "@/lib/schedule/knockout";
 import { computeGroupStandings } from "@/lib/schedule/standings";
 import { StandingsTable } from "@/components/tournaments/StandingsTable";
@@ -29,6 +30,8 @@ type TournamentResultsBoardProps = {
   matches: TournamentMatchRecord[];
   memberIdsByGroupId: Record<string, string[]>;
   teamLabels: Record<string, string>;
+  /** R7 Phase D: a completed tournament is read-only until reopened. */
+  tournamentCompleted?: boolean;
 };
 
 export function TournamentResultsBoard({
@@ -38,6 +41,7 @@ export function TournamentResultsBoard({
   matches,
   memberIdsByGroupId,
   teamLabels,
+  tournamentCompleted = false,
 }: TournamentResultsBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
@@ -50,6 +54,16 @@ export function TournamentResultsBoard({
 
   return (
     <div className="grid gap-5">
+      {tournamentCompleted ? (
+        <div
+          className={`${adminCardShellClass} border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3.5`}
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-[14px] font-semibold text-ink">{TOURNAMENT_COMPLETED_EDIT_LOCK_REASON}</p>
+        </div>
+      ) : null}
+
       {groupResultsLocked ? (
         <div
           className={`${adminCardShellClass} border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3.5`}
@@ -75,7 +89,7 @@ export function TournamentResultsBoard({
                 fieldName={fields.find((field) => field.id === match.fieldId)?.name ?? "Feld"}
                 groupName={groups.find((group) => group.id === match.groupId)?.name ?? "Gruppe"}
                 teamLabels={teamLabels}
-                locked={groupResultsLocked}
+                locked={groupResultsLocked || tournamentCompleted}
                 saveResult={async (home, away) => {
                   const result = await saveMatchResultAction(tournamentId, match.id, home, away);
                   if (!result.error) {

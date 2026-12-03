@@ -34,6 +34,7 @@ import {
   saveTournamentMatchAction,
 } from "@/lib/db/schedule-actions";
 import { isoToDatetimeLocal } from "@/lib/schedule/datetime";
+import { TOURNAMENT_COMPLETED_EDIT_LOCK_REASON } from "@/lib/schedule/tournament-edit-lock";
 import { buildDraftSchedulePdfDocument } from "@/lib/schedule/draft-schedule-pdf";
 import {
   ADMIN_COMPETITION_MODE_LABELS,
@@ -789,8 +790,21 @@ export function TournamentScheduleBoard({
     );
   }
 
+  // R7 Phase D: a completed tournament is read-only until reopened. The server
+  // actions enforce this; this banner states it on the schedule surface.
+  const tournamentCompleted = tournament.status === "completed";
+
   return (
     <div className="grid gap-5">
+      {tournamentCompleted ? (
+        <div
+          className={`${adminCardShellClass} border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3.5`}
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-[14px] font-semibold text-ink">{TOURNAMENT_COMPLETED_EDIT_LOCK_REASON}</p>
+        </div>
+      ) : null}
       {error ? (
         <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-[#9a2b2b]`} role="alert">
           {error}
