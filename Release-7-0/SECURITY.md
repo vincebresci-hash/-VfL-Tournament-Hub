@@ -32,8 +32,30 @@ Der isolierte PG17-Vertrag bestätigte unter anderem:
 - Rückwärtskompatibilität bestehender Release-6-Zeilen;
 - portable Migration mit und ohne Supabase-Realtime-Publication.
 
-Gesamtergebnis des PG17-Harness: 80 PASS, 0 FAIL. Darin enthalten sind zwei
+Gesamtergebnis des PG17-Harness: 86 PASS, 0 FAIL (inkl. 6 Verträge für den
+race-sicheren Completed-Tournament-Lock). Darin enthalten sind zwei
 zusätzliche Persistenzverträge für U16/U17-Turniere und -Bewerbungen.
+
+## Schutz abgeschlossener Turniere (Phase D)
+
+Zweischichtige Absicherung gegen Änderungen an abgeschlossenen Turnieren:
+
+- **App-Ebene:** `requireEditableTournament` / `tournamentCompetitionEditLock`
+  weist alle Wettbewerbs-Mutationen (Gruppen, Spielplan, Spiele, Ergebnisse,
+  K.-o.) ab, solange `status = 'completed'` (oder archiviert). Server-erzwungen,
+  nicht nur über deaktivierte Buttons; die Admin-Oberfläche zeigt zusätzlich
+  einen Sperrhinweis und setzt die Ergebniseingabe read-only.
+- **DB-Ebene (race-sicher):** additiver BEFORE-INSERT/UPDATE/DELETE-Trigger
+  `reject_completed_tournament_match_mutation` auf `tournament_matches`
+  (SECURITY DEFINER, fester `search_path`). Er prüft den Turnierstatus in
+  derselben Transaktion wie der Schreibzugriff und schließt das TOCTOU-Fenster:
+  eine nach dem Abschluss eintreffende oder parallele Mutation wird atomar
+  abgewiesen — rollenunabhängig. Abschließen aktualisiert nur `tournaments`
+  (nicht Matches) und wird daher nicht blockiert; Wiedereröffnung
+  (`status -> active`) stellt die Bearbeitbarkeit wieder her.
+- Isolierter PG17-Vertrag (86/0, +6): aktiv erlaubt; abgeschlossen weist
+  UPDATE/INSERT/DELETE ab; gespeicherte Daten bleiben erhalten; Reopen erlaubt
+  erneut.
 
 ## Publish-Gate und öffentliche Daten
 

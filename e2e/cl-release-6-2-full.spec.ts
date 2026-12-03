@@ -178,6 +178,40 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await shot(page, "08-completed");
   await shot(page, "09-completed-tournament");
 
+  // --- Phase D: Schutz abgeschlossener Turniere + Wiedereröffnung ---
+  const completedBanner = /Das Turnier ist abgeschlossen/;
+  // 1) Ergebniseingabe gesperrt (Hinweis sichtbar, Felder read-only).
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+  await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
+  await shot(page, "D1-completed-protected");
+  await expect(page.getByLabel("Heimtore").first()).toHaveJSProperty("readOnly", true);
+  await shot(page, "D2-protected-result-entry");
+  // 2) Spielplan- und K.-o.-Planung ebenfalls gesperrt.
+  await page.goto(`/admin/turniere/${slug}/spielplan`);
+  await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
+  await shot(page, "D3-protected-schedule-knockout");
+  // 3) Wiedereröffnen über das Lifecycle-Panel.
+  await page.goto(`/admin/turniere/${slug}`);
+  await page.getByRole("button", { name: "Planung", exact: true }).click();
+  await page.getByRole("button", { name: "Turnier wieder öffnen" }).click();
+  await saveAndWait(page, page.getByRole("button", { name: "Wieder öffnen", exact: true }));
+  await page.reload();
+  await shot(page, "D4-reopened");
+  // 4) Nach Wiedereröffnung ist die Bearbeitung wieder frei (kein Hinweis mehr).
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  await expect(page.getByText(completedBanner)).toHaveCount(0, { timeout: 15_000 });
+  await shot(page, "D5-editable-after-reopen");
+  // 5) Erneut abschließen.
+  await page.goto(`/admin/turniere/${slug}`);
+  await page.getByRole("button", { name: "Planung", exact: true }).click();
+  await page.getByRole("button", { name: "Turnier abschließen" }).click();
+  await saveAndWait(page, page.getByRole("button", { name: "Abschließen", exact: true }));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Turnier abschließen" })).toHaveCount(0, { timeout: 15_000 });
+  await shot(page, "D6-recompleted");
+
   // --- Öffentlicher Turnierbaum (Desktop) + Mobile-Ansichten ---
   await page.goto(`/turniere/${slug}?tab=ko-runde`);
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });

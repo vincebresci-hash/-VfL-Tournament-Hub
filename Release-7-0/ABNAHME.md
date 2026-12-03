@@ -259,8 +259,13 @@ U17-Turniers bleibt U17). Details siehe Abschnitt „Nachtrag“.
   jeweils HTTP `200` auf `https://vf-l-tournament-hub.vercel.app`.
 - `origin/main` = `3ee4074` (Security-Hotfix 6.2.1). Release 7.0 ist bewusst
   nicht in `main` und damit nicht in Produktion.
-- Einzige ausstehende Release-7-Migration (additiv):
-  `supabase/migrations/20261202095247_release_7_0_smart_live_sponsors.sql`.
+- Ausstehende Release-7-Migrationen (additiv, in dieser Reihenfolge):
+  1. `supabase/migrations/20261202095247_release_7_0_smart_live_sponsors.sql`
+     (Sponsor-Schema/RPC + Publish-Gate + Realtime-Publication-Guard).
+  2. `supabase/migrations/20261203120000_lock_completed_tournament_matches.sql`
+     (race-sicherer BEFORE-Trigger: Matches eines abgeschlossenen Turniers sind
+     bis zur Wiedereröffnung unveränderlich). Beide additiv und
+     6.2.1-rückwärtskompatibel; im isolierten PG17-Harness bestätigt.
 - Einschränkung: Aus dieser Umgebung besteht kein autorisierter lesender Zugriff
   auf das produktive Supabase-Projekt `ogopebvpojuvheimzged` (lokale Konfiguration
   `project_id = "vfl-tournament-hub-local"`, nicht mit der Produktion verknüpft).
@@ -368,12 +373,24 @@ deaktivierten Button umgehen. Neu:
 - E3 CL-Terminologie: Ligaphase/Gesamttabelle/Endrunde sind für Champions League
   bereits durchgängig (am PDF bestätigt); klassische Gruppenturniere unverändert.
 
+### Phase D – verbindlicher Endnachweis (Commit `0e7eb93`)
+
+- **Race-sichere DB-Absicherung:** additiver BEFORE-INSERT/UPDATE/DELETE-Trigger
+  `reject_completed_tournament_match_mutation` auf `tournament_matches`. Er prüft
+  den Turnierstatus in **derselben Transaktion** wie jeder Schreibzugriff und
+  schließt damit das TOCTOU-Fenster der App-Prüfung — eine nach dem Abschluss
+  eintreffende Mutation wird atomar abgewiesen, unabhängig von Rolle/Pfad.
+- **PG17-Vertrag +6 (jetzt 86/0):** aktiv erlaubt; abgeschlossen weist
+  UPDATE/INSERT/DELETE ab; gespeicherte Ergebnisse/Spielplan bleiben unverändert;
+  Wiedereröffnung stellt die Bearbeitbarkeit wieder her. Alle 80 bisherigen
+  Verträge weiterhin grün.
+- **Browser-E2E-Endnachweis** (im 30-Spiele-Komplettlauf): nach Abschluss sind
+  Ergebnis-, Spielplan- und K.-o.-Oberfläche gesperrt (Hinweis + read-only),
+  Wiedereröffnung über das Lifecycle-Panel, erneute Bearbeitbarkeit, erneuter
+  Abschluss. Artefakte: `D1-completed-protected` … `D6-recompleted`.
+
 ### Noch offen (2026-12-03)
 
-- Phase H: eigene Screenshots „geschütztes abgeschlossenes Turnier" und
-  „wiedereröffnetes Turnier" würden das Artefaktpaket abrunden; die übrigen
-  Nachweise (Bildauswahl, U16/U17, PDF mit Elfmeter/Platzierungen, Poster, Live,
-  gespeicherte Altersklasse U16/U17) liegen im aktuellen Paket vor.
 - Finale persönliche visuelle Freigabe durch den Auftraggeber.
 
 ## Noch gesperrt

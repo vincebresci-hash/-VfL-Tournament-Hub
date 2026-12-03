@@ -31,7 +31,8 @@ Stand: 2026-12-03
   „U16/U17“-Beschriftung), bestehende Standardbilder U7–U15 bytegenau unverändert.
 - A4/A3 vollflächig überarbeitet; Hilfewidget ausgeschlossen; Hauptsponsor
   prominent, ohne missbräuchliche Nutzung des VfL-Wappens als Sponsor.
-- PG17-Verträge: 80 PASS; Migration und Release-6-Kompatibilität bestätigt.
+- PG17-Verträge: 86 PASS (inkl. race-sicherer Completed-Tournament-Lock);
+  Migration und Release-6-Kompatibilität bestätigt.
 
 ## Finale CI (HEAD `7883956`)
 
