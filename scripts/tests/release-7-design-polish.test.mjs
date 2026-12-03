@@ -36,9 +36,9 @@ test("the extensible image registry has stable unique IDs and the exact requeste
   assert.deepEqual(tournamentImagesByCategory().map((group) => group.category), ["standard", "ksk"]);
   assert.deepEqual(
     TOURNAMENT_IMAGES.filter((image) => image.category === "ksk").map((image) => image.ageGroup),
-    ["U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16"],
+    ["U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17"],
   );
-  assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/ksk-u17.webp"), false);
+  assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/ksk-u17.webp"), true);
 });
 
 test("an intentional or persisted image survives an age-group change", () => {
@@ -61,8 +61,8 @@ test("all original U7-U15 standard image bytes remain unchanged", async () => {
   }
 });
 
-test("all ten supplied KSK assets are optimized WebP files with valid headers", async () => {
-  for (const age of [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
+test("all eleven supplied KSK assets are optimized WebP files with valid headers", async () => {
+  for (const age of [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
     const bytes = await readFile(new URL(`../../public/ksk-u${age}.webp`, import.meta.url));
     assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF", `ksk-u${age}`);
     assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP", `ksk-u${age}`);

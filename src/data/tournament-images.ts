@@ -37,8 +37,9 @@ export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = ["stan
  *
  * The standard images below are the original tournament photos and must not be
  * replaced. The KSK (Kreissparkassen Next Generation Cup) graphics are an
- * additional set. KSK U17 is intentionally absent until a real graphic is
- * supplied — no mislabeled placeholder is used.
+ * additional set covering U7 through U17. The supplied U17 graphic carries a
+ * "U16/U17" caption in its artwork; it was accepted by the owner for the U17
+ * slot (documented in Release-7-0/ABNAHME.md).
  */
 export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
   { id: "std-u7", label: "U7 Bild", src: "/u7.webp", category: "standard", ageGroup: "U7" },
@@ -67,6 +68,7 @@ export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
   { id: "ksk-u14", label: "KSK U14", src: "/ksk-u14.webp", category: "ksk", ageGroup: "U14" },
   { id: "ksk-u15", label: "KSK U15", src: "/ksk-u15.webp", category: "ksk", ageGroup: "U15" },
   { id: "ksk-u16", label: "KSK U16", src: "/ksk-u16.webp", category: "ksk", ageGroup: "U16" },
+  { id: "ksk-u17", label: "KSK U17", src: "/ksk-u17.webp", category: "ksk", ageGroup: "U17" },
 ];
 
 /** All known image paths, used to detect whether a value is a preset or a custom URL. */
