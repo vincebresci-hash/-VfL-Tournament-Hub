@@ -51,8 +51,10 @@ Artefaktlink. `SECURITY.md` dokumentiert RLS/RBAC, Dependency-Status und PR #140
 Das originale VfL-Wappen ist enthalten. Originale Produktions-Sponsorenlogos
 waren in der isolierten Umgebung nicht vorhanden; der Test-Hauptsponsor ist daher
 klar synthetisch benannt und verwendet ein synthetisches geometrisches Logo. Die
-gelieferten KSK-Rastergrafiken wurden unverändert übernommen; für eine saubere
-Korrektur ihrer eingebetteten Wappen werden freigegebene Quelldateien benötigt.
+elf gelieferten KSK-Rastergrafiken U7–U17 (Refresh-Commit `685c8ff`) wurden
+unverzerrt übernommen; sie nutzen das echte Kreissparkassen-Logo, kein
+eigenständiges VfL-Wappen als Marke. Die U17-Grafik trägt die akzeptierte
+Beschriftung „U16/U17“. Standardbilder U7–U15 bytegenau unverändert.
 
 ## Nicht ausführen ohne neue Freigabe
 

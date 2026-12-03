@@ -25,7 +25,8 @@ Stand: 2026-12-03
 - Vollständiger 30-Spiele-Browserlauf und 26 finale visuelle Artefaktgruppen.
 - Dependency-Audit: 0 Produktions- und 0 Gesamtbefunde.
 - U16/U17 systemweit sowie erweiterbare Turnierbild-Auswahl; KSK-Grafiken exakt
-  U7–U16, bestehende Standardbilder U7–U15 bytegenau unverändert.
+  U7–U17 (elf Grafiken, Refresh-Commit `685c8ff`; U17 mit akzeptierter
+  „U16/U17“-Beschriftung), bestehende Standardbilder U7–U15 bytegenau unverändert.
 - A4/A3 vollflächig überarbeitet; Hilfewidget ausgeschlossen; Hauptsponsor
   prominent, ohne missbräuchliche Nutzung des VfL-Wappens als Sponsor.
 - PG17-Verträge: 80 PASS; Migration und Release-6-Kompatibilität bestätigt.

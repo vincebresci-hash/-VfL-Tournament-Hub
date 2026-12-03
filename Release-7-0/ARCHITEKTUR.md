@@ -46,7 +46,8 @@ dargestellt. Ohne Sponsor wird kein leerer Sponsorplatz reserviert.
 Die Altersklassen sind zentral als U7 bis U17 plus Firmenturnier definiert. U16 und
 U17 verwenden mangels eigener Standardfotos neutral `/u15.webp`; dies ist nur der
 Default. Die erweiterbare Registry in `src/data/tournament-images.ts` trennt
-Standardbilder und KSK-Grafiken. KSK ist exakt für U7 bis U16 verfügbar. Eine
+Standardbilder und KSK-Grafiken. KSK ist für U7 bis U17 verfügbar (elf Grafiken;
+die U17-Grafik trägt die akzeptierte Beschriftung „U16/U17“). Eine
 bewusst gewählte oder bereits gespeicherte Grafik bleibt bei späteren Änderungen
 der Altersklasse erhalten.
 

@@ -125,7 +125,7 @@ Am finalen HEAD `7883956` lokal erneut ausgeführt (2026-12-03):
 - `npm audit` und `npm audit --omit=dev` jeweils 0 Befunde.
 - Node-/Unit-Tests: `191` PASS, `0` FAIL (inkl. Release-7-Unitvertrag mit echtem
   PNG-QR-Decode und stabiler Produktions-Origin sowie Design-/Altersklassenvertrag
-  mit Original-Bytes U7–U15, exaktem KSK-Satz U7–U16 und Bildpersistenz).
+  mit Original-Bytes U7–U15, exaktem KSK-Satz U7–U17 und Bildpersistenz).
 - PostgreSQL-17-Vertrag (`PostgreSQL 17.11`, 78 Migrationen angewandt): `80` PASS,
   `0` FAIL, inkl. Sponsor-RPC-Verträge (R7), U16/U17-Persistenz und
   Release-6-Migrationskompatibilität.
@@ -152,8 +152,8 @@ Am finalen HEAD `7883956` lokal erneut ausgeführt (2026-12-03):
 - **Korrektur B – Bildergalerie** (`e2e/release-7-design-polish.spec.ts`,
   Commit `7883956`): Der Test scrollt jede Miniatur in den Viewport und wartet je
   Bild auf `node.complete && node.naturalWidth > 0`. Er prüft beide Kategorien,
-  das Vorhandensein von KSK U7–U16 und die Abwesenheit von KSK U17
-  (`toHaveCount(0)`). In `19-desktop-image-picker.png` und
+  das Vorhandensein von KSK U7–U17 (elf Grafiken; U17 wird seit dem
+  Grafik-Refresh angezeigt). In `19-desktop-image-picker.png` und
   `20-mobile-image-picker.png` sind alle Miniaturen geladen, ohne graue
   Platzhalter, das ausgewählte Bild ist markiert und die Auswahl bleibt nach dem
   Speichern/Neuladen erhalten.
@@ -244,11 +244,14 @@ originalen Produktions-Sponsorenlogos vorhanden. Der Hauptsponsor verwendet dahe
 ein eindeutig synthetisches geometrisches Testlogo; das VfL-Wappen wird nicht als
 Sponsor ausgegeben.
 
-Die zehn gelieferten KSK-Grafiken wurden bytegenau übernommen. Ihre eingebetteten
-Wappenformen sind Bestandteil der gelieferten Rasterbilder und konnten ohne
-Quelldateien nicht sauber ersetzt werden, ohne Spieler, Hintergrund oder Text zu
-beschädigen. Vor einer Produktionsfreigabe muss der Auftraggeber diese Grafiken
-visuell akzeptieren oder freigegebene Quelldateien/Ersetzungen bereitstellen.
+Die elf gelieferten KSK-Grafiken (U7–U17) wurden unverzerrt in WebP übernommen
+(1254×1254, quality 82). Sie nutzen das echte Kreissparkassen-Logo als Sponsor;
+ein eigenständiges VfL-Wappen wird darin nicht als Marke verwendet, nur
+AI-gerenderte Trikot-Details. Das maßgebliche VfL-Wappen der Web-, PDF- und
+Posterrahmen bleibt das lokale `public/vfl-logo-transparent.png`. Die U17-Grafik
+trägt im Artwork die Beschriftung „U16/U17“; sie ist vom Auftraggeber
+ausdrücklich für den U17-Slot akzeptiert (die gespeicherte Altersklasse eines
+U17-Turniers bleibt U17). Details siehe Abschnitt „Nachtrag“.
 
 ## Produktions-Preflight (read-only, 2026-12-03)
 
@@ -265,6 +268,66 @@ visuell akzeptieren oder freigegebene Quelldateien/Ersetzungen bereitstellen.
   Umgebungsvariablen konnten daher nicht direkt ausgelesen werden. Die
   Migrationsbereitschaft wurde aus der additiven Migration und dem isolierten
   PG17-Vertrag abgeleitet, nicht aus der Produktionsdatenbank.
+
+## Nachtrag 2026-12-03 – KSK-Grafik-Refresh und U16/U17-Analyse
+
+### KSK-Grafik-Refresh (elf Grafiken, Commit `685c8ff`)
+
+Alle elf KSK-„Next Generation Cup“-Grafiken U7–U17 wurden durch die neu
+gelieferten, einheitlich gebrandeten Versionen ersetzt bzw. ergänzt. Konvertiert
+mit sharp (quality 82), jeweils Originalmaß `1254×1254` erhalten (kein Beschnitt,
+keine Verzerrung):
+
+| Datei | Größe | Datei | Größe |
+|---|---:|---|---:|
+| ksk-u7.webp | 263 KB | ksk-u13.webp | 191 KB |
+| ksk-u8.webp | 282 KB | ksk-u14.webp | 229 KB |
+| ksk-u9.webp | 230 KB | ksk-u15.webp | 212 KB |
+| ksk-u10.webp | 210 KB | ksk-u16.webp | 153 KB |
+| ksk-u11.webp | 227 KB | ksk-u17.webp | 198 KB |
+| ksk-u12.webp | 229 KB | | |
+
+- Dateipfade/Registry-IDs `ksk-u7`…`ksk-u16` unverändert → bereits gespeicherte
+  Zuordnungen zeigen automatisch die neue Grafik. `ksk-u17` additiv ergänzt.
+- Die U17-Grafik trägt im Bild „U16/U17“; vom Auftraggeber ausdrücklich für den
+  U17-Slot akzeptiert. Die gespeicherte Altersklasse eines U17-Turniers bleibt
+  korrekt U17.
+- Standardbilder `u7.webp`…`u15.webp` bytegenau unverändert (SHA256 verifiziert):
+
+```
+u7  becb1ab9096cde775b4e81415afc2f4e00355c0cc7cace980b1767676e1829fd
+u8  7ded9216f5b901ba87bdedaf2d8dd6e8587191554e36a805d97f1f1bd4351337
+u9  537b6eccbb22af9c02cb9a82db1297ddae051a63a3dad98ea32df441a6b037a3
+u10 6c06a91591f4769a051448f2d6f95ced9aea193517586364783eda1ec3f5eb0a
+u11 0517982a1b4ee2c3c5bed53843de50892400e82d0460f0dc4117638b44543548
+u12 a4b71be750a2fba7b5e547377bda3405b9df297c2154309af471e5b4d2c670ba
+u13 c60601274f0629274a9a7a62805815d652168bb76a646df59358d323dbf82956
+u14 5d916f4110f29af9a12cae761a6e6c714c86af8c755be1eebd666b5b46972673
+u15 cad60d1eca0f85247f7ad39e5f27dee66b8ec2f500f394eb73940bdc4e0b715d
+```
+
+- Registry (`src/data/tournament-images.ts`) um `ksk-u17` ergänzt; Node-Vertrag
+  prüft nun elf KSK-Assets; Design-Polish-E2E erwartet KSK U17 als vorhanden.
+- Lokale Quell-PNGs (`public/KSK U*.png`) bewusst nicht committed.
+
+### U16/U17-Ursachenanalyse (Phase A, Commit `330cd97`)
+
+Der frühere Screenshot „U17-Standardturnier mit Altersklasse U16“ ist **kein
+Anwendungsfehler**. Ursache: Der Design-Polish-E2E legt das Turnier als U17 an
+(korrekt gespeichert, per Reload geprüft) und ändert dieselbe Zeile anschließend
+bewusst auf U16, um nachzuweisen, dass ein Altersklassenwechsel das bewusst
+gewählte Bild erhält. Der öffentliche Screenshot entstand nach dieser Änderung.
+Die gespeicherte Altersklasse entspricht stets der Auswahl (zusätzlich durch den
+PG17-Vertrag „preserves U16/U17 age groups“ belegt). Fix: Der Test stellt U17
+nach der Persistenzprüfung wieder her und prüft die **gespeicherte** Altersklasse
+auf den öffentlichen Detailseiten von U16 und U17 (nicht nur den Namen).
+
+### Noch offen (nicht Teil dieses Nachtrags)
+
+Die weiteren Punkte des Abnahmeauftrags vom 2026-12-03 — PDF-Erweiterungen
+(Elfmeter/Platzierungen), Schutz abgeschlossener Turniere, kleinere UI-/UX-
+Korrekturen, erneute vollständige visuelle Abnahme mit neuem Artefaktpaket — sind
+noch offen und werden in getrennten Commits bearbeitet und hier nachgeführt.
 
 ## Noch gesperrt
 
