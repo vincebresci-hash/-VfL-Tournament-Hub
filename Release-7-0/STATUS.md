@@ -5,7 +5,10 @@ Stand: 2026-12-03
 ## Aktueller Stand
 
 - Branch: `feat/release-7-0-smart-live-qr-sponsors`
-- Finaler technischer HEAD: `ff420f1` (CI grün, E2E-Lauf 47079621112).
+- Finaler technischer HEAD: `4f8c261` (CI grün, E2E-Lauf 47139291246).
+- Race-sichere DB-Absicherung abgeschlossener Turniere (Trigger + PG17 86/0) und
+  Browser-Endnachweis Schutz→Wiedereröffnung→Abschluss (Screenshots D1–D6).
+  Zwei additive Migrationen ausstehend. Artefaktindex: `Release-7-0/ARTEFAKTE.md`.
 - Enthält zusätzlich zur 7.0-Basis: KSK-Grafik-Refresh U7–U17 (`685c8ff`),
   U16/U17-Ursachenfix (`330cd97`), Schutz abgeschlossener Turniere
   (`b43c1bb` Server-Guard + `aa77337` UI) und PDF-Erweiterungen
