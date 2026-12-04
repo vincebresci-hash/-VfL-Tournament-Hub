@@ -1,136 +1,118 @@
 # Release 7.0 – Production Preflight
 
-Stand: 2026-12-04, 19:16 +01:00 · read-only außer zuvor gesicherten öffentlichen Storage-Dateien
+Stand: 2026-12-04, 19:42 +01:00 · read-only; kein Restore, keine Migration
 
 ## Entscheidung
 
 - Technischer Release Candidate: **GO**.
-- Token-Fix als Code: **produktionsbereit**, auf Branch und PR-HEAD, CI grün.
-- Produktion selbst: Token-Fehler dort noch **nicht ausgerollt**; Vercel-Produktion bleibt Release 6.2.1.
-- Produktionsmigration, Merge und Deployment von Release 7: **NO-GO**.
-- Backup-/Restore-Nachweis für die Produktionsdatenbank: **fehlt**.
-- Private Inbox-Anhänge: **noch ungesichert**.
-
-Die Freigabe bleibt der ausdrücklichen Entscheidung der verantwortlichen Person vorbehalten.
+- Token-Fix-Code (`43f62f7`): **produktionsbereit**, CI grün, noch nicht in
+  Vercel-Produktion.
+- Automatische Supabase-Pro-Backups: **vorhanden** (8 physische Backups
+  COMPLETED; neuester Punkt 2026-12-04 04:01:31 UTC). **Kein Restore-Test**
+  durchgeführt. Kein PITR zusätzlich gebucht. Kein neues Projekt, kein Reset.
+- Manueller logischer Dump + isolierter Restore-Nachweis: **fehlt** (keine
+  produktive DB-URI lokal).
+- Private Inbox-Anhänge (9): **noch ungesichert**.
+- Produktionsmigration / Merge / Deployment Release 7: **NO-GO** bis
+  ausdrücklicher Freigabe.
 
 ## GitHub und CI
 
-- Branch `feat/release-7-0-smart-live-qr-sponsors`.
-- Code-HEAD / PR-HEAD: `43f62f767b0787cd874b92fdd341a9d915238f14`
-  ([43f62f7](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/commit/43f62f767b0787cd874b92fdd341a9d915238f14)
-  `fix(security): rotate participation tokens via existing RPC`).
-- PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141) ist OPEN und Draft.
-- CI auf diesem HEAD ist grün:
-  - [Champions League Tests 47394659846](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659846)
-  - [Champions League Tests 47394669818](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669818)
-  - [Inbox SQL 47394669362](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669362)
-  - [Release 7.0 E2E 47394659715](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659715)
-  - Vercel Preview [BqfShwXXzxCDTi47Zj1NTsqhEp9T](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/BqfShwXXzxCDTi47Zj1NTsqhEp9T)
-- Produktion auf Vercel: weiterhin der zuvor festgehaltene Stand
-  `3ee4074bee255dbf7b57cd8b312878ffa70c6727` (Release 6.2.1). Nicht erneut über die
-  Vercel-API gelesen.
+- Branch `feat/release-7-0-smart-live-qr-sponsors`
+- Token-Fix: `43f62f767b0787cd874b92fdd341a9d915238f14`
+- Branch-HEAD zum Prüfzeitpunkt vor dem CRLF-Doc-Commit:
+  `e527dbf38459fb2b5e8a3d21248090d012361022` (danach folgen nur Docs/Check-Fix)
+- PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141)
+  OPEN / Draft
+- CI auf `e527dbf` grün:
+  - [CL Tests 47396160717](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396160717)
+  - [CL Tests 47396171153](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396171153)
+  - [Inbox SQL 47396171054](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396171054)
+  - [E2E 47396160807](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396160807)
+  - Vercel Preview [CwXgt84jYV7BXBjunPnh2xJG6UFH](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/CwXgt84jYV7BXBjunPnh2xJG6UFH)
 
-## A – secure_access_tokens
+## Supabase-Produktion
 
-### Produktionsnachweis der RPC
+- Projekt: `ogopebvpojuvheimzged` (bestehend; Organisation vfl-tournament-hub, Pro)
+- Automatische physische Backups: 8 × COMPLETED laut Auftraggeber
+- Neuester Wiederherstellungspunkt: **2026-12-04 04:01:31 UTC**
+- Restore: **nicht ausgeführt**, nicht getestet
+- Letzte bekannte Remote-Migration (früherer Preflight):
+  `20261201120000_champions_league_knockout_plan_rpc`
+- Ausstehend (weiterhin unangewendet):
+  1. `20261202095247_release_7_0_smart_live_sponsors.sql` — additiv
+     (Live-Publish-Spalte, Sponsor-Rollen/Visibility, RPC)
+  2. `20261203120000_lock_completed_tournament_matches.sql` — additiv
+     (Completed-Lock-Trigger). Keine DROP-TABLE-/DISABLE-RLS-Befehle gefunden.
+- Migrationshistorie in dieser Sitzung nicht erneut per SQL gelesen (keine DB-URI).
 
-Read-only PostgREST-Probe gegen `ogopebvpojuvheimzged` mit dem Publishable Key:
+### Bestand
 
-- `POST /rest/v1/rpc/rotate_participation_cancellation_token` mit der App-Signatur
-  `(p_application_id, p_token_hash, p_expires_at)`
-- Antwort: HTTP 401 / SQLSTATE `42501`
-  `permission denied for function rotate_participation_cancellation_token`
-- Das belegt: die Funktion existiert produktiv; `anon` hat kein EXECUTE.
-- Laut Baseline-Migration: EXECUTE nur für `authenticated`; SECURITY DEFINER;
-  RBAC `cancellations.manage` oder `applications.decide`; atomar Revoke dann Insert.
+Anon/RLS-Probe 2026-12-04T18:42:17Z (Publishable Key):
 
-### Fix
-
-Commit `43f62f7` lässt den Cookie-Client nur noch
-`rotate_participation_cancellation_token` aufrufen. Kein direktes
-`.from("secure_access_tokens").update(...)`. Keine neue Migration. Kein Tabellen-GRANT.
-
-- RPC-Fehler → keine Teilnahme-URL → Annahme-Mail wird nicht versendet.
-- Erfolgreiche Rotation → Klartext-Token der E-Mail entspricht dem neu gespeicherten Hash.
-- Altes aktives Token wird in derselben Funktion revoked.
-- Gast-Recovery bleibt auf `revoke_secure_access_token_by_hash` / Service Role.
-
-Der Fix ist in Produktion noch nicht deployed. Bis zum App-Rollout bleibt der
-laufende Produktionsfehler bestehen.
-
-## B – Produktionsbestand
-
-Erneute anonyme Zählung am 2026-12-04T18:16:01Z (Publishable Key, RLS):
-
-| Tabelle | Anon/RLS jetzt | SQL laut Auftraggeber | Erster Preflight |
+| Objekt | Anon/RLS | SQL Auftraggeber | Erster Preflight |
 | --- | ---: | ---: | ---: |
-| `tournaments` | 25 | 31 | 31 |
-| `tournament_matches` | 150 | 249 | 299 |
-| `partners` | 5 | 5 | 5 |
-| `tournament_partners` | 13 | 14 | 14 |
-| `secure_access_tokens` | 401 | 227 | nicht gezählt |
+| Turniere | 25 | 31 | 31 |
+| Matches | 150 | 249 | 299 |
+| Partner | 5 | 5 | 5 |
+| Partnerzuordnungen | 13 | 14 | 14 |
+| `secure_access_tokens` | 401 | 227 | — |
 
-Die Differenz **299 vs. 249** ist weiterhin **nicht belastbar geklärt**. Die anonyme
-API liefert weder 299 noch 249 und erklärt die Match-only-Differenz nicht. Ohne
-Datenbankpasswort konnte `COUNT(*)` nicht wiederholt werden. Restore-Basis bleibt
-die SQL-Zählung des Auftraggebers: **31 / 249 / 5 / 14** sowie **227** Token-Zeilen.
+**299 vs. 249:** weiterhin **nicht belastbar geklärt**. Anonyme Zählung erklärt
+keine der beiden Zahlen. Restore-/Vergleichsbasis bleibt **31 / 249 / 5 / 14**
+sowie **227** Token-Zeilen, bis ein privilegierter `COUNT(*)` den aktuellen
+Wert bestätigt.
 
-## C – Backup und Restore
+### Token-RPC
 
-### Storage
+`rotate_participation_cancellation_token` existiert produktiv; `anon` erhält
+`42501 permission denied for function …`. Produktion `3ee4074` nutzt den Fix
+noch nicht (direktes Tabellen-UPDATE).
 
-Vorhandene öffentliche Sicherungen wurden **nicht überschrieben**:
+## Vercel-Produktion
+
+- Kanonische Domain `https://vf-l-tournament-hub.vercel.app`: `/`, `/turniere`,
+  `/admin/login`, `/live` → HTTP 200 (2026-12-04).
+- GitHub Production-Deployment: Commit
+  `3ee4074bee255dbf7b57cd8b312878ffa70c6727` (Merge PR #140, Security-Hotfix
+  6.2.1), success seit 2026-12-02T14:01:05Z.
+- **App-Rollback-Kandidat:** genau dieses Release-**6.2.1**-Deployment
+  (`3ee4074`). **Nicht** auf `0b1cc2c` / Release 6.2 ohne Security-Hotfix
+  zurückrollen.
+- Vercel-CLI lokal abgemeldet; exakte `dpl_…`-ID nicht erneut aus dem Dashboard
+  gelesen.
+
+## Storage
+
+Vorhandene manuelle öffentliche Sicherungen **nicht überschrieben**:
 
 `C:\Users\vince\AppData\Local\VFL-release-7-backup\storage-2026-12-04`
 
 | Bucket | Dateien | Manifest-SHA-256 | Status |
 | --- | ---: | --- | --- |
-| `avatars` | 5 | `b33b1ff98784d31bbe1d0fb337bfe07f6827d1afa72d0c682de6f4de62adf9cd` | vorhanden |
-| `club-logos` | 195 | `c765ccaf9569cb5962ac9987e7de1d8400e205c0dbca3f25b3d6332db383dacf` | vorhanden |
-| `inbox-attachments` | 9 laut Auftraggeber | — | **nicht gesichert** |
+| avatars | 5 | `b33b1ff98784d31bbe1d0fb337bfe07f6827d1afa72d0c682de6f4de62adf9cd` | vorhanden |
+| club-logos | 195 | `c765ccaf9569cb5962ac9987e7de1d8400e205c0dbca3f25b3d6332db383dacf` | vorhanden |
+| inbox-attachments | 9 | — | **fehlt** (privat; kein Service-Role / keine Admin-Session) |
 
-Private Inbox-Anhänge: Bucket `inbox-attachments` ist privat. Der Publishable Key
-listet 0 Objekte. Verfügbare, aber hier nicht nutzbare Wege:
+### Inbox-Sicherung – Schritte für den Auftraggeber
 
-1. Admin-Session mit Inbox-Recht + `createInboxAttachmentDownloadUrlAction`
-   (Cookie-Client für RLS, danach Service-Role-Signed-URL).
-2. Direkter Storage-API-Zugriff mit `SUPABASE_SERVICE_ROLE_KEY`.
+Lokal fehlen `SUPABASE_SERVICE_ROLE_KEY` und eine angemeldete Admin-Session.
+Zum Sichern der 9 privaten Objekte, ohne Secrets in Chat/Git zu schreiben:
 
-Lokal fehlen Service-Role-Schlüssel und eine autorisierte Admin-Session. Deshalb
-wurden die 9 Dateien nicht heruntergeladen und nicht als gesichert markiert.
+1. Supabase Dashboard → Projekt `ogopebvpojuvheimzged` → Settings → API.
+2. `service_role`-Schlüssel nur in eine lokale Prozessumgebung legen, z. B.
+   `$env:SUPABASE_SERVICE_ROLE_KEY = '…'` in einer nicht protokollierten Shell.
+3. Danach erneute Freigabe an den Agenten **oder** manueller Download der
+   Bucket-Objekte `inbox-attachments` inkl. SHA-256.
+4. Alternative: als Inbox-Admin im Tournament Hub anmelden und jeden Anhang über
+   den bestehenden Signed-URL-Download speichern; Manifest/Hashes dokumentieren.
 
-### Datenbank
+## Empfohlene Deployment-Reihenfolge
 
-Nicht ausgeführt. Es fehlt die produktive DB-URI/Passwort und ein
-`SUPABASE_ACCESS_TOKEN`. Zusätzlich: die lokale PostgreSQL-17-Installation liefert
-`pg_dump`/`psql` 17.11, aber `initdb` scheitert (`share/postgres.bki` fehlt). Der
-disposable CI-/Harness-Cluster für Vertragstests funktioniert; er ersetzt keinen
-Produktionsdump.
-
-Sobald eine freigegebene URI nur in der Prozessumgebung vorliegt:
-
-1. `pg_dump -Fc` außerhalb des Git-Repos nach
-   `%LOCALAPPDATA%\VFL-release-7-backup\db\`
-2. SHA-256 protokollieren
-3. In einem neuen, isolierten PostgreSQL-17-Cluster wiederherstellen
-4. Gegen 31 / 249 / 5 / 14 / 227 prüfen
-
-Kein Dump, keine Dump-Prüfsumme und kein produktiver Restore werden behauptet.
-
-## Freigabebedingungen
-
-1. Produktiven Dump + isolierten Restore-Nachweis.
-2. 9 Inbox-Objekte privilegiert sichern und hashen.
-3. Token-Fix nach ausdrücklicher Freigabe in Produktion ausrollen; vorher bleibt
-   der Fehler live.
-4. Beide Release-7-Migrationen weiter unangewendet lassen, bis Freigabe erfolgt:
-   1. `20261202095247_release_7_0_smart_live_sponsors.sql`
-   2. `20261203120000_lock_completed_tournament_matches.sql`
-5. Danach Schema-/RLS-/Completed-Lock-/Realtime-Smokes, Draft aufheben, mergen,
-   Vercel-Produktion ausrollen.
+Siehe `DEPLOYMENT-RUNBOOK.md`: **Weg A** (Token-Hotfix allein zuerst, danach
+Release 7.0). Begründung dort.
 
 ## Nicht ausgeführt
 
-Keine produktive Migration, kein Daten-/Rechte-Schreibzugriff, keine Env-Änderung,
-kein Merge, kein Produktionsdeployment, kein Aliaswechsel, kein Datenbank-Restore
-und kein Storage-Upload.
+Kein Restore, kein neues Supabase-Projekt, kein PITR-Kauf, keine Migration, kein
+Merge, kein Produktionsdeployment, keine produktiven Datenänderungen.

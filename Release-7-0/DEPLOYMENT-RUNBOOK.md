@@ -1,79 +1,88 @@
 # Release 7.0 – Deployment Runbook
 
-Stand: 2026-12-04, 19:16 +01:00 · Datenbank-Backup und Restore nicht ausgeführt;
-Token-Fix-HEAD `43f62f7` CI-grün, noch nicht produktiv deployed
+Stand: 2026-12-04, 19:42 +01:00 · kein Restore, keine Migration, kein Deploy
+ohne ausdrückliche Freigabe
 
 Dieses Runbook darf erst nach ausdrücklicher Produktionsfreigabe abgearbeitet
 werden. Jeder Schritt erhält Zeit, verantwortliche Person und Ergebnis im
 Release-Protokoll.
 
+## 0. Empfohlene Reihenfolge (Weg A)
+
+Zwei Wege wurden bewertet:
+
+| Weg | Inhalt | Risiko |
+| --- | --- | --- |
+| **A** | Zuerst nur Token-Hotfix (`43f62f7`) auf Produktion 6.2.1 ausrollen. Danach separates Release-7-Fenster mit den zwei Migrationen + App. | Geringer: App-only-Fix ohne Schemaänderung; Rollback nur App. |
+| B | Token-Fix gemeinsam mit Release 7.0 (Migrationen + Features) in einem Fenster. | Höher: Fehlerbilder von Schema, Live/QR und Token vermischen sich. |
+
+**Empfehlung: Weg A.** Der Token-Fehler ist ein laufender Produktions-P0 und
+braucht keine Migration. Release 7 bleibt hinter Backup-/Inbox-Gates und der
+ausdrücklichen Freigabe.
+
+### Weg A – Ablauf
+
+1. Backup-Lage bestätigen (Pro-Backups vorhanden; manueller Dump optional aber
+   empfohlen vor jeder Schemaänderung).
+2. Token-Hotfix isoliert nach `main`/Produktion bringen (nur App, keine
+   Release-7-Migration).
+3. Smoke: Annahme-Mail / Teilnahme-Link; kein
+   `permission denied for table secure_access_tokens`.
+4. Späteres Fenster: Release 7 Migrationen → DB-Smoke → Merge/Deploy PR #141 →
+   App-Smoke.
+
+### Weg B – nur falls ein einziges Fenster erzwungen wird
+
+1. Pro-Backup-Punkt + manueller Dump/Hashes dokumentieren.
+2. Beide Release-7-Migrationen in Reihenfolge.
+3. DB-Smoke.
+4. Merge/Deploy des Heads, der Token-Fix **und** Release 7 enthält.
+5. App-Smoke inkl. Token-Pfad und Live/QR/Sponsors.
+
 ## 1. Backup und Restore-Fähigkeit
 
-Stand dieser Vorbereitung:
+### Automatische Pro-Backups (Auftraggeber)
 
-- `pg_dump` / `psql` / `initdb`: PostgreSQL 17.11.
-- Supabase-CLI ist nicht installiert und nicht angemeldet. Das Beispiel unten ist
-  deshalb noch nicht gelaufen.
-- Es gibt keine produktive Datenbank-URI und kein Datenbankpasswort in der
-  lokalen Umgebung. Dump, SHA-256 und Restore haben nicht stattgefunden.
-- Der laufende Windows-Dienst `postgresql-x64-18` ist kein isoliertes
-  PostgreSQL-17-Ziel und darf nicht als Restore-Ziel verwendet werden.
-- Öffentliche Storage-Objekte sind gesichert und erneut gehasht:
-  `avatars` 5 Dateien, Manifest
-  `b33b1ff98784d31bbe1d0fb337bfe07f6827d1afa72d0c682de6f4de62adf9cd`;
-  `club-logos` 195 Dateien, Manifest
-  `c765ccaf9569cb5962ac9987e7de1d8400e205c0dbca3f25b3d6332db383dacf`.
-  Ablage: `C:\Users\vince\AppData\Local\VFL-release-7-backup\storage-2026-12-04`.
-- `inbox-attachments` (9 Objekte) fehlt. Der Bucket ist privat. Mögliche
-  autorisierte Wege: (1) Admin-Inbox-Session plus
-  `createInboxAttachmentDownloadUrlAction` (Signed URL über Service Role),
-  (2) direkter Storage-Zugriff mit `SUPABASE_SERVICE_ROLE_KEY`. Beides fehlt
-  lokal; nichts wurde heruntergeladen.
-- Lokales `initdb` der installierten PostgreSQL-17-Tools scheitert derzeit
-  (`share/postgres.bki` fehlt). `pg_dump`/`psql` 17.11 sind vorhanden. Für den
-  Restore-Lab-Cluster ist eine vollständige PostgreSQL-17-Serverinstallation
-  oder der bekannte disposable Harness nötig.
+- Organisation: vfl-tournament-hub, Tarif Pro, bestehendes Projekt
+  `ogopebvpojuvheimzged`.
+- 8 physische Datenbank-Backups, Status COMPLETED.
+- Neuester Wiederherstellungspunkt: **2026-12-04 04:01:31 UTC**.
+- **Kein Restore durchgeführt und kein Restore-Test.** Kein PITR zusätzlich.
+- Kein neues Projekt, keine Zurücksetzung der bestehenden Datenbank.
 
-Vor der Freigabe noch erforderlich:
+### Manuelle Vorbereitung (dieser Agent)
 
-1. Logischen Dump mit einem freigegebenen Zugang erzeugen. Passwort und URI
-   nicht in das Protokoll, die Shell-History oder den Commit schreiben.
-2. Dump außerhalb des Git-Repositories ablegen und SHA-256 protokollieren.
-3. In einem neuen Cluster aus den PostgreSQL-17.11-Binaries (`initdb` auf ein
-   leeres Datenverzeichnis) wiederherstellen. Nicht in Produktion und nicht in
-   die laufende PostgreSQL-18-Instanz.
-4. Gegen die SQL-Basis prüfen: 31 Turniere, 249 Matches, 5 Partner,
-   14 Partnerzuordnungen, 227 `secure_access_tokens`. Zusätzlich Constraints
-   und die Fremdschlüssel von Matches, Bewerbungen und Partnerzuordnungen.
-5. `auth`, Rollen und Extensions beim Restore gesondert prüfen. Ein Dump von
-   `public` enthält die Storage-Dateien nicht. Die 9 Inbox-Objekte separat sichern.
+- Öffentliche Storage-Sicherungen vorhanden und nicht überschrieben:
+  `avatars` 5 / `club-logos` 195 unter
+  `%LOCALAPPDATA%\VFL-release-7-backup\storage-2026-12-04`.
+- `inbox-attachments` (9): ungesichert; braucht Service-Role oder Admin-Inbox.
+- Logischer `pg_dump`: nicht ausgeführt (keine produktive URI). `pg_dump`/
+  `psql` 17.11 lokal vorhanden; vollständiges `initdb` lokal unvollständig.
 
 ```powershell
-pg_dump --version
-supabase --version
-# URI nur in der Prozessumgebung, nie im Kommandozeilen-Protokoll.
+# URI nur in der Prozessumgebung, nie im Chat oder Commit.
 pg_dump --format=custom --no-owner --file $env:LOCALAPPDATA\VFL-release-7-backup\db\release-7-preflight.dump $env:SUPABASE_DB_URL
 Get-FileHash -Algorithm SHA256 $env:LOCALAPPDATA\VFL-release-7-backup\db\release-7-preflight.dump
 ```
 
-Keine Fortsetzung ohne erfolgreichen Restore-Nachweis. Die Zahl 299 aus dem
-ersten Preflight ist nicht die Restore-Basis.
+Restore nur in eine **neue isolierte** PostgreSQL-17-Datenbank. Nie Produktion.
+Vergleichsbasis bis zum nächsten privilegierten Count: 31 / 249 / 5 / 14 / 227.
 
 ## 2. Freigabe und Freeze
 
-- Explizite GO-Freigabe dokumentieren.
+- Explizite GO-Freigabe dokumentieren (Token-Hotfix und/oder Release 7 getrennt).
 - Wartungsfenster, Ansprechpartner und Rollback-Entscheider festlegen.
 - Finalen Branch-/PR-HEAD, grüne Checks und Draft-Status kontrollieren.
 
-## 3. Migrationen
+## 3. Migrationen (nur Release 7, nach Token-Hotfix bei Weg A)
 
-Exakt in dieser Reihenfolge auf Produktion anwenden:
+Exakt in dieser Reihenfolge:
 
 1. `20261202095247_release_7_0_smart_live_sponsors.sql`
 2. `20261203120000_lock_completed_tournament_matches.sql`
 
-Vor Ausführung den von der verwendeten CLI erzeugten Plan/Diff prüfen. Keine
-anderen lokalen Migrationen oder manuellen SQL-Änderungen einschließen.
+Beide additiv; keine DROP-TABLE- oder DISABLE-RLS-Befehle. Vor Ausführung den
+CLI-Plan/Diff prüfen.
 
 ## 4. Datenbank-Smoke
 
@@ -84,47 +93,46 @@ anderen lokalen Migrationen oder manuellen SQL-Änderungen einschließen.
 - Completed-Lock: aktives Turnier bearbeitbar; abgeschlossenes Turnier blockiert
   INSERT/UPDATE/DELETE und OLD/NEW-Verschiebungen; Reopen hebt die Sperre auf.
 
-Bei Fehler: keine App-Ausrollung, Fehlerzustand dokumentieren und Restore oder
-gezielte, vorab geprüfte Korrektur durch den Rollback-Entscheider freigeben lassen.
+Bei Fehler: keine App-Ausrollung; Rollback-Entscheider entscheidet über Restore
+aus dem Pro-Backup-Punkt oder gezielte Korrektur.
 
 ## 5. Merge und Deployment
 
-Erst nach bestandenem DB-Smoke:
+### Token-Hotfix (Weg A, zuerst)
 
-1. PR #141 aus Draft nehmen und die finalen Checks erneut bestätigen.
-2. PR nach `main` mergen.
-3. Vercel-Produktionsdeployment des exakten Merge-Commits abwarten.
+1. Isolierten Hotfix-Pfad freigeben (nicht zwingend der gesamte Draft-PR #141).
+2. Produktion auf den Token-Fix-Commit ausrollen.
+3. Token-Smoke; bei Fehler App auf **6.2.1 / `3ee4074`** zurück.
+
+### Release 7 (danach oder bei Weg B)
+
+1. PR #141 aus Draft nehmen und finale Checks bestätigen.
+2. Nach `main` mergen.
+3. Vercel-Produktionsdeployment des Merge-Commits abwarten.
 4. Domain und Deployment-ID protokollieren.
 
 ## 6. Anwendungs-Smoke
 
 - Öffentlich: `/`, `/turniere`, bestehende Detailseite, `/live/[publicId]`.
 - Admin: Login, Sponsorzuordnung, Live-Veröffentlichung, Spielplan/PDF/Poster.
-- A4- und A3-QR tatsächlich scannen; Ziel-URL und Publish-Gate prüfen.
-- Realtime-Ergebnisupdate auf Desktop/Mobil, Reconnect und 45-s-Fallback prüfen.
-- Abgeschlossenes Turnier in UI und DB unveränderlich; Reopen bewusst testen.
+- A4-/A3-QR scannen; Publish-Gate prüfen.
+- Realtime + 45-s-Fallback.
+- Abgeschlossenes Turnier unveränderlich; Reopen bewusst testen.
+- Token: Annahme-Mail erzeugt gültigen `/teilnahme/`-Link; kein
+  `permission denied for table secure_access_tokens`.
 
 ## 7. Beobachtung
 
-- Vercel-Runtime-Errors und Supabase-Logs unmittelbar sowie nach 15 und 60
-  Minuten prüfen.
-- Realtime-Verbindungen/-Nachrichten und Datenbankressourcen beobachten.
-- Den `secure_access_tokens`-Fehler gezielt erneut kontrollieren. Branch-HEAD
-  `43f62f7` verwendet `rotate_participation_cancellation_token`. Solange
-  Vercel-Produktion noch auf `3ee4074` steht, bleibt der Fehler live. Nach
-  freigegebenem App-Rollout darf `revoke participation token failed` /
-  `permission denied for table secure_access_tokens` nicht mehr auftreten.
-  Gast-Recovery bleibt `revoke_secure_access_token_by_hash` über die Service Role.
+- Vercel-Runtime und Supabase-Logs nach 0 / 15 / 60 Minuten.
+- Token- und Recovery-Präfixe gezielt suchen.
 
-## 8. Rollback-Kriterien
+## 8. Rollback
 
-Rollback bei Datenverlust/-inkonsistenz, unerwarteter RLS-/RBAC-Freigabe,
-nicht funktionierendem Login/Admin, falschen QR-Zielen, dauerhaft fehlerhaftem
-Realtime oder erhöhter Runtime-Fehlerrate.
+| Schicht | Kandidat | Hinweis |
+| --- | --- | --- |
+| App | Release **6.2.1** Commit `3ee4074bee255dbf7b57cd8b312878ffa70c6727` | Aktuelle Produktion / Security-Hotfix. |
+| App – verboten | `0b1cc2c` (Release 6.2 ohne Hotfix) | Nicht zurückrollen. |
+| DB | Pro-Backup-Punkt 2026-12-04 04:01:31 UTC oder neuerer COMPLETED-Punkt | Nur nach Freigabe; Restore-Test stand zuvor aus. |
+| DB additiv | Migrationen nicht blind rückwärts löschen | Bei Schemafehler Wartung + freigegebener Restore-Plan. |
 
-- App: auf den bestätigten READY-Kandidaten
-  `dpl_CRgv7wis7kvzwdQTgnwQT5eDP5hi` zurückrollen.
-- DB: additive Migrationen nicht blind rückwärts löschen. Bei Daten-/Schemafehler
-  Wartungsmodus beibehalten und den verifizierten Dump nach freigegebenem
-  Restore-Plan wiederherstellen.
-- Nach Rollback dieselben öffentlichen/admin Smokes und Datenprüfungen wiederholen.
+Nach Rollback dieselben öffentlichen/admin Smokes und Datenprüfungen wiederholen.

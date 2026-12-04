@@ -5,46 +5,32 @@ Stand: 2026-12-04
 ## Ergebnis
 
 - Branch: `feat/release-7-0-smart-live-qr-sponsors`
-- Finaler Code-HEAD (Token-Fix): `43f62f767b0787cd874b92fdd341a9d915238f14`
-- PR-/Dokumentations-Stand: Docs-Commit `94586906780f84ec2ac1d0cc98d05e601056caac`
-  plus ggf. nachgezogene STATUS-Korrekturen auf demselben Draft-Branch
-- PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141) bleibt `OPEN` und `Draft`.
+- Token-Fix-Commit: `43f62f767b0787cd874b92fdd341a9d915238f14`
+- PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141) bleibt
+  `OPEN` / `Draft` (HEAD folgt dem letzten Docs-/Check-Commit auf dem Branch).
 - Technischer Release Candidate: **GO**.
-- Token-Fix (Code): **produktionsbereit**, CI grün, noch nicht in Vercel-Produktion.
-- Produktionsausführung Release 7: **NO-GO**, bis Backup-/Restore-Nachweis,
-  Sicherung der privaten Inbox-Anhänge, ausdrückliche Freigabe und die
-  geordnete Anwendung der beiden ausstehenden Migrationen vorliegen.
-- Kein Merge, kein produktives Deployment und keine produktive Mutation wurden
-  ausgeführt.
+- Token-Fix (Code): **produktionsbereit**, CI grün, Produktion noch auf 6.2.1.
+- Supabase Pro-Backups: **8 COMPLETED**, neuester Punkt
+  **2026-12-04 04:01:31 UTC**. **Kein Restore-Test.**
+- Produktionsausführung Release 7: **NO-GO** bis ausdrücklicher Freigabe,
+  Inbox-Sicherung und kontrolliertem Migrationsfenster.
+- Empfohlener Weg: **A** – Token-Hotfix zuerst, Release 7 danach.
+- Kein Merge, kein produktives Deployment, kein Restore, kein neues Projekt.
 
-## Token-P0
+## Gates (Token-Fix / Branch)
 
-- Commit `43f62f7` rotiert Teilnahme-Tokens über
-  `rotate_participation_cancellation_token`.
-- Keine Tabellen-GRANTs, keine neue Migration.
-- Node-Vertrag und disposable PostgreSQL-17-Verträge für Grants, RBAC-Deny und
-  atomaren Replace: PASS.
-- GitHub-CI auf dem Fix-HEAD: Quality/Node/Build, PG17, Inbox-SQL und E2E grün.
+- [CL Tests 47396160717](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396160717)
+- [CL Tests 47396171153](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396171153)
+- [Inbox SQL 47396171054](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396171054)
+- [E2E 47396160807](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47396160807)
+- Preview: [CwXgt84jYV7BXBjunPnh2xJG6UFH](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/CwXgt84jYV7BXBjunPnh2xJG6UFH)
 
-## Finale Korrekturen (Release 7 Feature-Stand)
+## Produktion
 
-- Match-Mutationen und Turnierabschluss synchronisieren auf derselben
-  `tournaments`-Elternzeile.
-- Mehrseiten-PDF, A4/A3-QR und mobile Live-Seite wie zuvor abgenommen.
+- App: Release **6.2.1** `3ee4074` (Security-Hotfix). Rollback-Kandidat: derselbe
+  Stand — **nicht** `0b1cc2c`.
+- DB-Projekt: `ogopebvpojuvheimzged`. Migrationen Release 7 unangewendet.
+- Storage manuell: avatars 5, club-logos 195 gesichert; inbox 9 offen.
+- Match-Differenz 299 vs. 249 ungeklärt; Vergleichsbasis 249.
 
-## Gates auf Token-Fix-HEAD `43f62f7`
-
-- [Champions League Tests 47394659846](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659846)
-- [Champions League Tests 47394669818](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669818)
-- [Inbox SQL 47394669362](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669362)
-- [Release 7.0 E2E 47394659715](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659715)
-- Vercel Preview: [BqfShwXXzxCDTi47Zj1NTsqhEp9T](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/BqfShwXXzxCDTi47Zj1NTsqhEp9T)
-
-## Produktions-Preflight
-
-- Beide Release-7-Migrationen weiter unangewendet.
-- Öffentliche Storage-Backups (`avatars` 5, `club-logos` 195) vorhanden und nicht
-  überschrieben.
-- `inbox-attachments` (9) und der Datenbank-Dump/Restore fehlen.
-- Match-Differenz 299 vs. 249 ungeklärt; Restore-Basis 249.
-- Details in `PRODUCTION-PREFLIGHT.md` und `DEPLOYMENT-RUNBOOK.md`.
+Details: `PRODUCTION-PREFLIGHT.md`, `DEPLOYMENT-RUNBOOK.md`, `SECURITY.md`.
