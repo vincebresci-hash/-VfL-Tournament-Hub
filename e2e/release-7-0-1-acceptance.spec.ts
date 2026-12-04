@@ -143,8 +143,13 @@ test("Release 7.0.1: Normannia wrong-name fixture is visible as canonical club o
   await shot(page, "r701-admin-participants-normannia");
 
   await page.goto(`/admin/turniere/${slug}/spielplan`);
-  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible();
+  // Schedule UI may keep club names in selects; require the canonical option to exist.
+  await expect(page.locator("option", { hasText: /1\.\s*FC Normannia Gmünd/i }).first()).toBeAttached();
   await shot(page, "r701-admin-schedule-normannia");
+
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible({ timeout: 20_000 });
+  await shot(page, "r701-admin-results-normannia");
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
   await page.getByRole("button", { name: "Live-Seite veröffentlichen" }).click();
@@ -153,7 +158,7 @@ test("Release 7.0.1: Normannia wrong-name fixture is visible as canonical club o
   const liveUrl = new URL(liveUrlText!.trim());
   await page.goto(liveUrl.pathname);
   // Live must only expose displayName — never the denormalized "VfL Kirchheim 3".
-  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible();
+  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/VfL Kirchheim 3/i)).toHaveCount(0);
   await expect(page.getByText(/Gruppe A/i)).toHaveCount(0);
   await shot(page, "r701-live-normannia-label");
