@@ -45,9 +45,9 @@ Stand: 2026-12-04, 20:50 +01:00 · read-only; kein Restore, keine Migration, kei
 - Letzte bekannte Remote-Baseline-Migration: `20261201120000_champions_league_knockout_plan_rpc`
   (aus früherem privilegierten Preflight; in dieser Sitzung keine SQL-URI)
 - Ausstehend (Schema-Probe 2026-12-04 bestätigt unangewendet):
-  1. `20261202095247_release_7_0_smart_live_sponsors.sql` — additiv  
+  1. `20261202095247_release_7_0_smart_live_sponsors.sql` — additiv
      (`live_published_at`, Sponsor-Rollen/Visibility, RPC) — Spalten fehlen remote
-  2. `20261203120000_lock_completed_tournament_matches.sql` — additiv  
+  2. `20261203120000_lock_completed_tournament_matches.sql` — additiv
      (Completed-Lock-Trigger). Keine DROP-TABLE-/DISABLE-RLS-Befehle.
 - `schema_migrations` ist über Anon/PostgREST nicht lesbar.
 
