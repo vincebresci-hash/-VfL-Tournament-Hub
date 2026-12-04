@@ -14,6 +14,7 @@ import { getEffectiveTournamentStatus } from "@/lib/tournament-status";
 import { MeinTurnierplanBadge } from "@/components/tournaments/MeinTurnierplanPublicButton";
 import { isMeinTurnierplanPublic } from "@/lib/mein-turnierplan";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
+import { isKskTournamentImageSrc } from "@/data/tournament-images";
 import { cn } from "@/lib/cn";
 import type { PublicTournament } from "@/types/tournament";
 
@@ -52,6 +53,7 @@ export function TournamentCard({
   const href = `/turniere/${tournament.slug}`;
   const applyHref = `/turniere/${tournament.slug}/bewerben`;
   const showMeinTurnierplan = isMeinTurnierplanPublic(tournament);
+  const isKskImage = isKskTournamentImageSrc(tournament.image);
   const applyLabel =
     applicationState === "waitlist" ? "Warteliste →" : "Bewerben →";
 
@@ -73,10 +75,14 @@ export function TournamentCard({
           src={tournament.image}
           alt=""
           className="w-full"
-          aspectClassName="aspect-[16/9]"
+          aspectClassName={isKskImage ? "aspect-square" : "aspect-[16/9]"}
           sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
           objectPosition={tournamentImageObjectPosition(tournament.ageGroup)}
-          imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          imageFit={isKskImage ? "contain" : "cover"}
+          imageClassName={cn(
+            "transition-transform duration-700 ease-out group-hover:scale-[1.03]",
+            isKskImage && "bg-[#0a1628]",
+          )}
         />
       </Link>
 

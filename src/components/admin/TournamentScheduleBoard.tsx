@@ -65,6 +65,7 @@ import { GROUP_RESULT_LOCK_CORRECTION_MESSAGE } from "@/lib/schedule/group-resul
 import { knockoutHasResults } from "@/lib/schedule/knockout";
 import { fieldDisplayName } from "@/lib/schedule/names";
 import { matchSideParticipantId } from "@/lib/schedule/admin";
+import type { ScheduleConsistencySummary } from "@/lib/schedule/schedule-consistency";
 import { MATCH_STATUSES, type MatchStatus, type TournamentFieldRecord, type TournamentGroupRecord, type TournamentMatchRecord } from "@/types/schedule";
 import type { AdminTournamentRecord } from "@/types/admin";
 
@@ -153,6 +154,7 @@ type TournamentScheduleBoardProps = {
   /** Controlled fail-closed state when privileged club lookup is unavailable. */
   clubDirectoryError?: string | null;
   confirmedRosterError?: string | null;
+  scheduleConsistency?: ScheduleConsistencySummary | null;
 };
 
 export function TournamentScheduleBoard({
@@ -175,6 +177,7 @@ export function TournamentScheduleBoard({
   clubOptions = [],
   clubDirectoryError = null,
   confirmedRosterError = null,
+  scheduleConsistency = null,
 }: TournamentScheduleBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
@@ -503,6 +506,21 @@ export function TournamentScheduleBoard({
     leaguePlanBaseline != null &&
     JSON.stringify(leaguePlan.map((m) => [m.key, m.sortOrder, m.scheduledAt, m.fieldId, m.home, m.away])) !==
       JSON.stringify(leaguePlanBaseline.map((m) => [m.key, m.sortOrder, m.scheduledAt, m.fieldId, m.home, m.away]));
+  const consistencyMissingNames =
+    scheduleConsistency?.missingParticipantIds
+      .map((id) => teamLabels[id] ?? id)
+      .slice(0, 6) ?? [];
+  const consistencyWrongCountNames =
+    scheduleConsistency
+      ? scheduleConsistency.wrongLeagueMatchCountIds
+          .map((id) => teamLabels[id] ?? id)
+          .slice(0, 6)
+      : [];
+  const consistencyDuplicatePairs =
+    scheduleConsistency?.duplicatePairings
+      .slice(0, 4)
+      .map((pair) => `${teamLabels[pair.homeId] ?? pair.homeId} vs ${teamLabels[pair.awayId] ?? pair.awayId}`)
+      ?? [];
 
   const participantRefByKey = new Map(
     participants.flatMap((participant) => {
@@ -824,6 +842,31 @@ export function TournamentScheduleBoard({
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
             {GROUP_RESULT_LOCK_CORRECTION_MESSAGE}
           </p>
+        </div>
+      ) : null}
+      {scheduleConsistency && !scheduleConsistency.ok ? (
+        <div
+          className={`${adminCardShellClass} border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3.5`}
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-[14px] font-semibold text-ink">Spielplan nicht aktuell</p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-muted">
+            <li>{scheduleConsistency.participantCount} bestätigte Teilnehmer</li>
+            <li>{scheduleConsistency.plannedTeamCount} eingeplante Teams</li>
+            {consistencyMissingNames.length > 0 ? (
+              <li>Fehlende Teams: {consistencyMissingNames.join(", ")}</li>
+            ) : null}
+            {consistencyWrongCountNames.length > 0 ? (
+              <li>Falsche Spielanzahl/Team: {consistencyWrongCountNames.join(", ")}</li>
+            ) : null}
+            {consistencyDuplicatePairs.length > 0 ? (
+              <li>Doppelte Paarungen: {consistencyDuplicatePairs.join(" · ")}</li>
+            ) : null}
+            {scheduleConsistency.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

@@ -20,6 +20,7 @@ import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
+import { assessScheduleConsistency } from "@/lib/schedule/schedule-consistency";
 import type { Permission } from "@/types/rbac";
 
 type SchedulePageProps = {
@@ -110,6 +111,13 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
     ageGroup: tournament.ageGroup,
     playFormat: tournament.playFormat,
   });
+  const scheduleConsistency = assessScheduleConsistency({
+    participants,
+    matches: stage.matches,
+    competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+    leagueMatchesPerTeam:
+      leagueConfig.status === "ok" ? leagueConfig.leagueMatchesPerTeam : null,
+  });
 
   return (
     <TournamentAdminChrome
@@ -155,6 +163,7 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
           clubIdentitySummary={clubIdentitySummary}
           clubOptions={clubOptions.clubs}
           clubDirectoryError={clubOptions.error}
+          scheduleConsistency={scheduleConsistency}
         />
       )}
     </TournamentAdminChrome>

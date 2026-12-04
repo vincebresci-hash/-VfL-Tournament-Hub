@@ -119,7 +119,7 @@ export async function getLivePageData(now = new Date()): Promise<LivePageData> {
   const participants = stage.roster
     .map((entry) => ({
       id: entry.externalTeamId ?? entry.applicationId,
-      label: publicTeamLabel(entry.clubName, entry.teamName),
+      label: entry.displayName ?? publicTeamLabel(entry.clubName, entry.teamName),
       clubName: entry.clubName,
       teamName: entry.teamName,
       logoUrl: entry.logoUrl ?? null,
@@ -162,7 +162,7 @@ export async function getLivePageDataForTournamentId(
   const participants = stage.roster
     .map((entry) => ({
       id: entry.externalTeamId ?? entry.applicationId,
-      label: publicTeamLabel(entry.clubName, entry.teamName),
+      label: entry.displayName ?? publicTeamLabel(entry.clubName, entry.teamName),
       clubName: entry.clubName,
       teamName: entry.teamName,
       logoUrl: entry.logoUrl ?? null,

@@ -35,6 +35,25 @@ async function loadClubLogoMap(clubIds: string[]) {
   );
 }
 
+async function loadClubIdentityMap(clubIds: string[]) {
+  const unique = [...new Set(clubIds.filter(Boolean))];
+  if (unique.length === 0) {
+    return new Map<string, { name: string; logoUrl: string | null }>();
+  }
+
+  const supabase = await createClient();
+  const clubsResult = await supabase.from("clubs").select("id, name, logo_url").in("id", unique);
+  return new Map(
+    (clubsResult.data ?? []).map((row) => [
+      String(row.id),
+      {
+        name: String(row.name ?? ""),
+        logoUrl: row.logo_url ? String(row.logo_url) : null,
+      },
+    ]),
+  );
+}
+
 export async function getTournamentParticipants(
   tournamentId: string,
 ): Promise<TournamentParticipant[]> {
@@ -91,7 +110,10 @@ export async function getTournamentParticipants(
     ...(externalResult.data ?? []).map((row) => (row.club_id ? String(row.club_id) : "")),
   ].filter(Boolean);
 
-  const clubLogos = await loadClubLogoMap(clubIds);
+  const [clubLogos, clubIdentity] = await Promise.all([
+    loadClubLogoMap(clubIds),
+    loadClubIdentityMap(clubIds),
+  ]);
 
   return mergeTournamentParticipants({
     applications: (applicationsResult.data ?? []).map((row) => {
@@ -102,7 +124,12 @@ export async function getTournamentParticipants(
         // CL Release 6.1 §A/§B: a guest without a stored club keeps its real team
         // name instead of a generic "Verein" default, so the club is recognised
         // by name and distinct guests are not collapsed into one "Verein" club.
-        clubName: String(row.club_name ?? row.team_name ?? "Verein"),
+        clubName: String(
+          (clubId ? clubIdentity.get(clubId)?.name : null) ??
+            row.club_name ??
+            row.team_name ??
+            "Verein",
+        ),
         teamName: String(row.team_name ?? "Mannschaft"),
         ageGroup: row.age_group ? String(row.age_group) : null,
         birthYear: row.birth_year ?? null,
@@ -121,7 +148,11 @@ export async function getTournamentParticipants(
         id: String(row.id),
         externalSource: String(row.external_source ?? "mein-turnierplan"),
         name: String(row.name),
-        clubName: row.club_name ? String(row.club_name) : null,
+        clubName: clubId
+          ? (clubIdentity.get(clubId)?.name ?? (row.club_name ? String(row.club_name) : null))
+          : row.club_name
+            ? String(row.club_name)
+            : null,
         teamName: row.team_name ? String(row.team_name) : null,
         applicationId: row.application_id ? String(row.application_id) : null,
         participationStatus: String(row.participation_status ?? "detected"),
@@ -184,13 +215,25 @@ export async function getTournamentParticipantsFromRoster(
   const externalClubIds = (externalResult.data ?? [])
     .map((row) => (row.club_id ? String(row.club_id) : ""))
     .filter(Boolean);
-  const clubLogos = await loadClubLogoMap(externalClubIds);
+  const applicationClubIds = roster
+    .map((row) => (row.club_id ? String(row.club_id) : ""))
+    .filter(Boolean);
+  const allClubIds = [...externalClubIds, ...applicationClubIds];
+  const [clubLogos, clubIdentity] = await Promise.all([
+    loadClubLogoMap(externalClubIds),
+    loadClubIdentityMap(allClubIds),
+  ]);
 
   return mergeTournamentParticipants({
     applications: roster.map((row) => ({
       id: String(row.application_id),
       // CL Release 6.1 §A/§B: fall back to the team name, not a generic "Verein".
-      clubName: String(row.club_name ?? row.team_name ?? "Verein"),
+      clubName: String(
+        (row.club_id ? clubIdentity.get(String(row.club_id))?.name : null) ??
+          row.club_name ??
+          row.team_name ??
+          "Verein",
+      ),
       teamName: String(row.team_name ?? "Mannschaft"),
       ageGroup: row.age_group ? String(row.age_group) : null,
       birthYear: row.birth_year ?? null,
@@ -206,7 +249,11 @@ export async function getTournamentParticipantsFromRoster(
         id: String(row.id),
         externalSource: String(row.external_source ?? "mein-turnierplan"),
         name: String(row.name),
-        clubName: row.club_name ? String(row.club_name) : null,
+        clubName: clubId
+          ? (clubIdentity.get(clubId)?.name ?? (row.club_name ? String(row.club_name) : null))
+          : row.club_name
+            ? String(row.club_name)
+            : null,
         teamName: row.team_name ? String(row.team_name) : null,
         applicationId: row.application_id ? String(row.application_id) : null,
         participationStatus: String(row.participation_status ?? "detected"),

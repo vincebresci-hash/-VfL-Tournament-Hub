@@ -12,6 +12,7 @@ type CoverImageProps = {
   sizes?: string;
   preload?: boolean;
   objectPosition?: string;
+  fit?: "cover" | "contain";
 };
 
 export function CoverImage({
@@ -22,6 +23,7 @@ export function CoverImage({
   sizes,
   preload = false,
   objectPosition,
+  fit = "cover",
 }: CoverImageProps) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(src) && !failed;
@@ -37,7 +39,7 @@ export function CoverImage({
           loading={preload ? "eager" : undefined}
           sizes={sizes ?? "100vw"}
           quality={75}
-          className={cn("object-cover", imageClassName)}
+          className={cn(fit === "contain" ? "object-contain" : "object-cover", imageClassName)}
           style={objectPosition ? { objectPosition } : undefined}
           onError={() => setFailed(true)}
         />
