@@ -5,8 +5,9 @@ Stand: 2026-12-04
 ## Ergebnis
 
 - Branch: `feat/release-7-0-smart-live-qr-sponsors`
-- Finaler Code-HEAD: `43f62f767b0787cd874b92fdd341a9d915238f14`
-- Dokumentations-HEAD: folgt dem Docs-Commit auf demselben Branch (siehe Git-Log)
+- Finaler Code-HEAD (Token-Fix): `43f62f767b0787cd874b92fdd341a9d915238f14`
+- PR-/Dokumentations-Stand: Docs-Commit `94586906780f84ec2ac1d0cc98d05e601056caac`
+  plus ggf. nachgezogene STATUS-Korrekturen auf demselben Draft-Branch
 - PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141) bleibt `OPEN` und `Draft`.
 - Technischer Release Candidate: **GO**.
 - Token-Fix (Code): **produktionsbereit**, CI grün, noch nicht in Vercel-Produktion.
