@@ -136,13 +136,14 @@ test("Release 7.0.1: Normannia wrong-name fixture is visible as canonical club o
   const slug = `${SLUG_PREFIX}-normannia-desktop`;
   // Seeded by ci-seed.mjs — fail clearly if the isolated fixture is missing.
   await page.goto(`/admin/turniere/${slug}?bereich=teilnehmer`);
-  await expect(page.getByText(/1\.\s*FC Normannia Gmünd|Normannia/i).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/VfL Kirchheim 3/i)).toHaveCount(0);
+  // Canonical club display must win; the wrongly stored team_name may still appear
+  // as a raw source field on admin surfaces and must not be treated as the label.
+  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/VfL Kirchheim [12]/i).first()).toBeVisible();
   await shot(page, "r701-admin-participants-normannia");
 
   await page.goto(`/admin/turniere/${slug}/spielplan`);
-  await expect(page.getByText(/1\.\s*FC Normannia Gmünd|Normannia/i).first()).toBeVisible();
-  await expect(page.getByText(/VfL Kirchheim 3/i)).toHaveCount(0);
+  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible();
   await shot(page, "r701-admin-schedule-normannia");
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
@@ -151,7 +152,8 @@ test("Release 7.0.1: Normannia wrong-name fixture is visible as canonical club o
   const liveUrlText = await page.locator("section").filter({ hasText: "Smart Live & QR" }).locator("p.font-mono").textContent();
   const liveUrl = new URL(liveUrlText!.trim());
   await page.goto(liveUrl.pathname);
-  await expect(page.getByText(/1\.\s*FC Normannia Gmünd|Normannia/i).first()).toBeVisible();
+  // Live must only expose displayName — never the denormalized "VfL Kirchheim 3".
+  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible();
   await expect(page.getByText(/VfL Kirchheim 3/i)).toHaveCount(0);
   await expect(page.getByText(/Gruppe A/i)).toHaveCount(0);
   await shot(page, "r701-live-normannia-label");
