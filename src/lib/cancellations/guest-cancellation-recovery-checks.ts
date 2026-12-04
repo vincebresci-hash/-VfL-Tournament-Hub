@@ -24,7 +24,11 @@ function assert(condition: unknown, message: string) {
 }
 
 function read(pathFromRoot: string) {
-  return readFileSync(join(process.cwd(), pathFromRoot), "utf8");
+  // Normalize CRLF so Windows checkouts match the LF literals in these asserts.
+  return readFileSync(join(process.cwd(), pathFromRoot), "utf8").replace(
+    /\r\n/g,
+    "\n",
+  );
 }
 
 const MIGRATION =
