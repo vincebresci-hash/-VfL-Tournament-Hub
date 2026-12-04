@@ -5,16 +5,25 @@
 
 BEGIN;
 
--- Fixture: an active tournament with two accepted teams and two played matches.
+-- Fixture: two active tournaments, two accepted teams, and three played matches.
 INSERT INTO public.tournaments (id, slug, name, age_group, date, status)
-VALUES (
-  '0bC00000-0000-4000-8000-000000000001',
-  'completed-lock-fixture',
-  'Completed Lock Fixture',
-  'U13',
-  DATE '2027-02-01',
-  'active'
-);
+VALUES
+  (
+    '0bC00000-0000-4000-8000-000000000001',
+    'completed-lock-fixture',
+    'Completed Lock Fixture',
+    'U13',
+    DATE '2027-02-01',
+    'active'
+  ),
+  (
+    '0bC00000-0000-4000-8000-000000000002',
+    'completed-lock-active-target',
+    'Completed Lock Active Target',
+    'U13',
+    DATE '2027-02-02',
+    'active'
+  );
 
 INSERT INTO public.applications (id, tournament_id, club_name, team_name, age_group, contact_email, status)
 VALUES
@@ -25,7 +34,8 @@ INSERT INTO public.tournament_matches
   (id, tournament_id, home_application_id, away_application_id, phase, round, status, sort_order, home_score, away_score)
 VALUES
   ('0bC00000-0000-4000-8000-000000000021', '0bC00000-0000-4000-8000-000000000001', '0bC00000-0000-4000-8000-000000000011', '0bC00000-0000-4000-8000-000000000012', 'group', NULL, 'completed', 1, 2, 1),
-  ('0bC00000-0000-4000-8000-000000000022', '0bC00000-0000-4000-8000-000000000001', '0bC00000-0000-4000-8000-000000000011', '0bC00000-0000-4000-8000-000000000012', 'knockout', 'final', 'completed', 2, 3, 2);
+  ('0bC00000-0000-4000-8000-000000000022', '0bC00000-0000-4000-8000-000000000001', '0bC00000-0000-4000-8000-000000000011', '0bC00000-0000-4000-8000-000000000012', 'knockout', 'final', 'completed', 2, 3, 2),
+  ('0bC00000-0000-4000-8000-000000000023', '0bC00000-0000-4000-8000-000000000002', NULL, NULL, 'knockout', 'final', 'scheduled', 1, NULL, NULL);
 
 -- Baseline: while active, a result update succeeds.
 DO $$
@@ -87,17 +97,48 @@ BEGIN
   VALUES ('completed-lock', 'completed tournament rejects deleting a match', v_blocked, 'trigger raised on DELETE');
 END $$;
 
--- 4) Stored results and schedule survived every blocked mutation.
+-- 4) UPDATE cannot move a match out of a completed tournament. OLD matters.
+DO $$
+DECLARE v_blocked boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.tournament_matches
+    SET tournament_id = '0bC00000-0000-4000-8000-000000000002'
+    WHERE id = '0bC00000-0000-4000-8000-000000000021';
+  EXCEPTION WHEN OTHERS THEN v_blocked := true;
+  END;
+  INSERT INTO public.test_results (suite, name, ok, detail)
+  VALUES ('completed-lock', 'completed source rejects moving a match to an active tournament', v_blocked, 'trigger checked OLD.tournament_id');
+END $$;
+
+-- 5) UPDATE cannot move a match into a completed tournament. NEW matters.
+DO $$
+DECLARE v_blocked boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.tournament_matches
+    SET tournament_id = '0bC00000-0000-4000-8000-000000000001'
+    WHERE id = '0bC00000-0000-4000-8000-000000000023';
+  EXCEPTION WHEN OTHERS THEN v_blocked := true;
+  END;
+  INSERT INTO public.test_results (suite, name, ok, detail)
+  VALUES ('completed-lock', 'active source rejects moving a match into a completed tournament', v_blocked, 'trigger checked NEW.tournament_id');
+END $$;
+
+-- 6) Stored results, schedule, and tournament assignments survived every block.
 INSERT INTO public.test_results (suite, name, ok, detail)
 SELECT
   'completed-lock',
   'stored results and schedule are unchanged after blocked mutations',
   (SELECT home_score FROM public.tournament_matches WHERE id = '0bC00000-0000-4000-8000-000000000021') = 4
-    AND (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = '0bC00000-0000-4000-8000-000000000001') = 2,
+    AND (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = '0bC00000-0000-4000-8000-000000000001') = 2
+    AND (SELECT tournament_id FROM public.tournament_matches WHERE id = '0bC00000-0000-4000-8000-000000000021') = '0bC00000-0000-4000-8000-000000000001'
+    AND (SELECT tournament_id FROM public.tournament_matches WHERE id = '0bC00000-0000-4000-8000-000000000023') = '0bC00000-0000-4000-8000-000000000002',
   'home_score=' || (SELECT home_score FROM public.tournament_matches WHERE id = '0bC00000-0000-4000-8000-000000000021')::text
-    || ', matches=' || (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = '0bC00000-0000-4000-8000-000000000001')::text;
+    || ', source_matches=' || (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = '0bC00000-0000-4000-8000-000000000001')::text
+    || ', active_target_match=' || (SELECT tournament_id FROM public.tournament_matches WHERE id = '0bC00000-0000-4000-8000-000000000023')::text;
 
--- 5) Reopen (status -> active) restores editability.
+-- 7) Reopen (status -> active) restores editability.
 UPDATE public.tournaments
 SET status = 'active', lifecycle_state = 'knockout_stage'
 WHERE id = '0bC00000-0000-4000-8000-000000000001';
@@ -116,8 +157,16 @@ BEGIN
 END $$;
 
 -- Cleanup (tournament is active again, so deletes are allowed).
-DELETE FROM public.tournament_matches WHERE tournament_id = '0bC00000-0000-4000-8000-000000000001';
+DELETE FROM public.tournament_matches
+WHERE tournament_id IN (
+  '0bC00000-0000-4000-8000-000000000001',
+  '0bC00000-0000-4000-8000-000000000002'
+);
 DELETE FROM public.applications WHERE tournament_id = '0bC00000-0000-4000-8000-000000000001';
-DELETE FROM public.tournaments WHERE id = '0bC00000-0000-4000-8000-000000000001';
+DELETE FROM public.tournaments
+WHERE id IN (
+  '0bC00000-0000-4000-8000-000000000001',
+  '0bC00000-0000-4000-8000-000000000002'
+);
 
 COMMIT;

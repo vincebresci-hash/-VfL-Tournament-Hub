@@ -24,7 +24,7 @@ async function connect(cluster) {
 }
 
 async function begin(client, lockTimeout = "8s", statementTimeout = "15s") {
-  await client.query("BEGIN");
+  await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
   await client.query(`SET LOCAL lock_timeout = '${lockTimeout}'`);
   await client.query(`SET LOCAL statement_timeout = '${statementTimeout}'`);
   await client.query("SET LOCAL deadlock_timeout = '200ms'");
@@ -53,6 +53,7 @@ async function observeLock(watch) {
   while (Date.now() < deadline) {
     const { rows } = await watch.query(
       `SELECT COALESCE(wait_event_type, '') AS wait_type,
+              pg_blocking_pids(pid) AS blockers,
               left(regexp_replace(query, '\\s+', ' ', 'g'), 160) AS query
        FROM pg_stat_activity
        WHERE datname = current_database()
@@ -60,8 +61,11 @@ async function observeLock(watch) {
          AND state = 'active'`,
     );
     samples.push(rows);
-    if (rows.some((row) => row.wait_type === "Lock")) {
-      return { locked: true, waiter: rows.find((row) => row.wait_type === "Lock") };
+    if (rows.some((row) => row.wait_type === "Lock" && row.blockers.length > 0)) {
+      return {
+        locked: true,
+        waiter: rows.find((row) => row.wait_type === "Lock" && row.blockers.length > 0),
+      };
     }
     await sleep(25);
   }
@@ -132,6 +136,9 @@ export async function runConcurrency(cluster) {
       () => deleteTournament(cluster, fixtures),
       () => updateMatchRows(cluster, fixtures),
       () => moveMatch(cluster, fixtures),
+      () => completedLockMatchFirst(cluster, fixtures),
+      () => completedLockCompletionFirst(cluster, fixtures),
+      () => completedLockMoveFromCompleted(cluster, fixtures),
       () => deadlock(cluster, fixtures),
       () => lockTimeoutRetry(cluster, fixtures),
     ];
@@ -288,6 +295,35 @@ async function createFixtures(client) {
     [right.id],
   );
   const retry = await tournament(client, "concurrency-retry");
+  const completedMatchFirst = await tournament(client, "concurrency-completed-match-first");
+  const completedMatchFirstRow = await client.query(
+    `INSERT INTO public.tournament_matches (tournament_id, phase, round, status, home_score, away_score)
+     VALUES ($1, 'knockout', 'final', 'completed', 1, 0) RETURNING id`,
+    [completedMatchFirst.id],
+  );
+  const completedCompletionFirst = await tournament(client, "concurrency-completed-completion-first");
+  const completedCompletionFirstRow = await client.query(
+    `INSERT INTO public.tournament_matches (tournament_id, phase, round, status, home_score, away_score)
+     VALUES ($1, 'knockout', 'final', 'completed', 2, 1) RETURNING id`,
+    [completedCompletionFirst.id],
+  );
+  const completedMoveSource = await tournament(client, "concurrency-completed-move-source");
+  const completedMoveDestination = await tournament(client, "concurrency-completed-move-destination");
+  await client.query(
+    `UPDATE public.tournaments SET status = 'active'
+     WHERE id IN ($1, $2, $3, $4)`,
+    [
+      completedMatchFirst.id,
+      completedCompletionFirst.id,
+      completedMoveSource.id,
+      completedMoveDestination.id,
+    ],
+  );
+  const completedMoveRow = await client.query(
+    `INSERT INTO public.tournament_matches (tournament_id, phase, round, status, home_score, away_score)
+     VALUES ($1, 'knockout', 'final', 'completed', 3, 2) RETURNING id`,
+    [completedMoveSource.id],
+  );
 
   return {
     twoSaves,
@@ -313,6 +349,16 @@ async function createFixtures(client) {
     leftMatchId: leftMatch.rows[0].id,
     rightMatchId: rightMatch.rows[0].id,
     retry,
+    completedMatchFirst: { ...completedMatchFirst, matchId: completedMatchFirstRow.rows[0].id },
+    completedCompletionFirst: {
+      ...completedCompletionFirst,
+      matchId: completedCompletionFirstRow.rows[0].id,
+    },
+    completedMove: {
+      source: completedMoveSource,
+      destination: completedMoveDestination,
+      matchId: completedMoveRow.rows[0].id,
+    },
   };
 }
 
@@ -340,9 +386,14 @@ async function overlap(cluster, spec) {
     const lockPromise = observeLock(watch);
     const second = settle((async () => {
       await begin(b);
-      const value = await spec.second(b);
-      await b.query("COMMIT");
-      return value;
+      try {
+        const value = await spec.second(b);
+        await b.query("COMMIT");
+        return value;
+      } catch (error) {
+        await b.query("ROLLBACK").catch(() => {});
+        throw error;
+      }
     })());
     const [firstResult, secondResult, lock] = await Promise.all([
       first,
@@ -352,8 +403,12 @@ async function overlap(cluster, spec) {
     if (!firstResult.ok) {
       throw new Error(`holder failed: ${firstResult.error.message}`);
     }
-    if (!secondResult.ok) {
+    const expectedError = !secondResult.ok && spec.expectedErrorCode === secondResult.error?.code;
+    if (!secondResult.ok && !expectedError) {
       throw new Error(`waiter failed: ${secondResult.error.message}`);
+    }
+    if (secondResult.ok && spec.expectedErrorCode) {
+      throw new Error(`expected SQLSTATE ${spec.expectedErrorCode}, but the waiter committed`);
     }
     if (!lock.locked) {
       throw Object.assign(new Error("no lock wait observed"), { scenario: spec.name });
@@ -370,11 +425,12 @@ async function overlap(cluster, spec) {
         { scenario: spec.name },
       );
     }
-    const state = await spec.assert(watch, secondResult.value);
+    const secondOutcome = secondResult.ok ? secondResult.value : secondResult.error;
+    const state = await spec.assert(watch, secondOutcome);
     return {
       name: spec.name,
       status: "PASS",
-      detail: `${state}; waiter=${lock.waiter.query}`,
+      detail: `READ COMMITTED; ${state}; blockers=${lock.waiter.blockers.join(",")}; waiter=${lock.waiter.query}${expectedError ? `; SQLSTATE=${secondResult.error.code}` : ""}`,
     };
   } catch (error) {
     if (error && typeof error === "object" && !("scenario" in error)) {
@@ -804,6 +860,128 @@ function moveMatch(cluster, fixtures) {
         throw new Error(JSON.stringify(row));
       }
       return "match moved; source save committed; destination format unchanged";
+    },
+  });
+}
+
+function completedLockMatchFirst(cluster, fixtures) {
+  const fixture = fixtures.completedMatchFirst;
+  return overlap(cluster, {
+    name: "Completed lock: match mutation commits before completion",
+    async first(client) {
+      const updated = await client.query(
+        `UPDATE public.tournament_matches SET home_score = 4 WHERE id = $1`,
+        [fixture.matchId],
+      );
+      if (updated.rowCount !== 1) throw new Error(`updated ${updated.rowCount} matches`);
+    },
+    async second(client) {
+      const completed = await client.query(
+        `UPDATE public.tournaments
+         SET status = 'completed', lifecycle_state = 'completed'
+         WHERE id = $1`,
+        [fixture.id],
+      );
+      if (completed.rowCount !== 1) throw new Error(`completed ${completed.rowCount} tournaments`);
+      return { status: "completed" };
+    },
+    async assert(client) {
+      const { rows } = await client.query(
+        `SELECT t.status::text AS tournament_status, t.lifecycle_state,
+                m.home_score, m.away_score
+         FROM public.tournaments AS t
+         JOIN public.tournament_matches AS m ON m.tournament_id = t.id
+         WHERE t.id = $1 AND m.id = $2`,
+        [fixture.id, fixture.matchId],
+      );
+      const row = rows[0];
+      if (!row || row.tournament_status !== "completed" || row.lifecycle_state !== "completed"
+        || row.home_score !== 4 || row.away_score !== 0) {
+        throw new Error(`unexpected committed state ${JSON.stringify(row)}`);
+      }
+      return "match score 4:0 committed first; completion waited and then committed; stored row and completed status verified";
+    },
+  });
+}
+
+function completedLockCompletionFirst(cluster, fixtures) {
+  const fixture = fixtures.completedCompletionFirst;
+  return overlap(cluster, {
+    name: "Completed lock: completion commits before match mutation",
+    expectedErrorCode: "23514",
+    async first(client) {
+      const completed = await client.query(
+        `UPDATE public.tournaments
+         SET status = 'completed', lifecycle_state = 'completed'
+         WHERE id = $1`,
+        [fixture.id],
+      );
+      if (completed.rowCount !== 1) throw new Error(`completed ${completed.rowCount} tournaments`);
+    },
+    async second(client) {
+      await client.query(
+        `UPDATE public.tournament_matches SET home_score = 9 WHERE id = $1`,
+        [fixture.matchId],
+      );
+    },
+    async assert(client, error) {
+      if (error.code !== "23514") throw new Error(`unexpected SQLSTATE ${error.code}`);
+      const { rows } = await client.query(
+        `SELECT t.status::text AS tournament_status, t.lifecycle_state,
+                m.home_score, m.away_score
+         FROM public.tournaments AS t
+         JOIN public.tournament_matches AS m ON m.tournament_id = t.id
+         WHERE t.id = $1 AND m.id = $2`,
+        [fixture.id, fixture.matchId],
+      );
+      const row = rows[0];
+      if (!row || row.tournament_status !== "completed" || row.lifecycle_state !== "completed"
+        || row.home_score !== 2 || row.away_score !== 1) {
+        throw new Error(`unexpected committed state ${JSON.stringify(row)}`);
+      }
+      return "completion committed first; blocked mutation kept stored score 2:1 and completed status; committed data verified";
+    },
+  });
+}
+
+function completedLockMoveFromCompleted(cluster, fixtures) {
+  const fixture = fixtures.completedMove;
+  return overlap(cluster, {
+    name: "Completed lock: OLD parent blocks cross-tournament move",
+    expectedErrorCode: "23514",
+    async first(client) {
+      const completed = await client.query(
+        `UPDATE public.tournaments
+         SET status = 'completed', lifecycle_state = 'completed'
+         WHERE id = $1`,
+        [fixture.source.id],
+      );
+      if (completed.rowCount !== 1) throw new Error(`completed ${completed.rowCount} tournaments`);
+    },
+    async second(client) {
+      await client.query(
+        `UPDATE public.tournament_matches SET tournament_id = $2 WHERE id = $1`,
+        [fixture.matchId, fixture.destination.id],
+      );
+    },
+    async assert(client, error) {
+      if (error.code !== "23514") throw new Error(`unexpected SQLSTATE ${error.code}`);
+      const { rows } = await client.query(
+        `SELECT m.tournament_id,
+                (SELECT status::text FROM public.tournaments WHERE id = $1) AS source_status,
+                (SELECT status::text FROM public.tournaments WHERE id = $2) AS destination_status,
+                (SELECT count(*)::integer FROM public.tournament_matches WHERE tournament_id = $1) AS source_matches,
+                (SELECT count(*)::integer FROM public.tournament_matches WHERE tournament_id = $2) AS destination_matches
+         FROM public.tournament_matches AS m
+         WHERE m.id = $3`,
+        [fixture.source.id, fixture.destination.id, fixture.matchId],
+      );
+      const row = rows[0];
+      if (!row || row.tournament_id !== fixture.source.id || row.source_status !== "completed"
+        || row.destination_status !== "active" || row.source_matches !== 1 || row.destination_matches !== 0) {
+        throw new Error(`unexpected committed state ${JSON.stringify(row)}`);
+      }
+      return "completion held OLD parent; move waited, failed, and left one match at completed source and zero at active destination";
     },
   });
 }
