@@ -1,12 +1,11 @@
 # Release 7.0 – Handover
 
-Stand: 2026-12-03
+Stand: 2026-12-04
 
 ## Übergabepunkt
 
-Der technische Release-7-Stand befindet sich auf
-`feat/release-7-0-smart-live-qr-sponsors` bei `7883956` (vor dem finalen
-Dokumentationscommit). Der Branch ist gepusht und mit `origin` synchron,
+Der technische Release-7-Code-Stand befindet sich auf
+`feat/release-7-0-smart-live-qr-sponsors` bei `66a8992`. Der Branch ist gepusht,
 aber bewusst nicht nach `main` gemergt. Produktion und produktive Supabase-Daten
 wurden für Release 7 nicht verändert. Die Arbeit wurde von Codex an diesem Stand
 übernommen und ohne Neuentwicklung bereits erledigter Funktionen finalisiert.
@@ -70,3 +69,6 @@ Beschriftung „U16/U17“. Standardbilder U7–U15 bytegenau unverändert.
    Vorschau ersetzen, falls gewünscht.
 3. Separate Merge-/Deployment-/Migrationsfreigabe erteilen.
 4. Vor Migration Backup/Restore-Punkt und nach Migration RLS-/Realtime-Smoke-Test.
+
+Der verbindliche Ablauf, die zwei Migrationen und die Rollback-ID stehen in
+`DEPLOYMENT-RUNBOOK.md`; der read-only Istzustand in `PRODUCTION-PREFLIGHT.md`.

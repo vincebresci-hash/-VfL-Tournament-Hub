@@ -4,6 +4,22 @@ Stand: 2026-12-04
 
 ## Freigabestatus
 
+**Finalnachtrag 2026-12-04:** Technischer Release Candidate auf Code-HEAD
+`66a8992cf1ea0dca0fc8610b9dd3c8458d2536aa`: **GO**. Produktionsausführung:
+**NO-GO** bis Backup-/Restore-Nachweis, ausdrückliche Freigabe und geordnete
+Migration. Kein Merge, Deployment oder produktiver Schreibzugriff erfolgte.
+
+Finale Läufe: [Quality/PG17 47321483122](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321483122)
+und [Browser/E2E 47321483077](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321483077),
+beide success. Artefakt ID `15834870785`, SHA-256
+`da2537d7535f742999b30020b341b147ea6aec586db804f2df24b510c86815e8`.
+
+Visuell geprüft wurden die echten PDF-Renders beider Spielplanseiten sowie A4
+und A3. Die QR-Codes decodieren korrekt; Seitenzahlen: Spielplan 2, A4 1, A3 1.
+Realtime: Desktop 2446 ms, Mobil 2392 ms; Reconnect 50/85 ms; Polling-Fallback
+44685 ms bei 45000-ms-Intervall. Details und Produktionsbefunde stehen in
+`PRODUCTION-PREFLIGHT.md` und `DEPLOYMENT-RUNBOOK.md`.
+
 **Technische Abnahme: abgeschlossen. Visuelle Freigabe durch den Auftraggeber: offen.**
 
 Release 7.0 wurde nicht nach `main` gemergt, nicht deployt und nicht auf die
