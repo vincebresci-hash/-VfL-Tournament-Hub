@@ -76,6 +76,9 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
           matches={stage.matches}
           memberIdsByGroupId={stage.memberIdsByGroupId}
           teamLabels={teamLabels}
+          tournamentCompleted={
+            tournament.status === "completed" || lifecycle.model?.effective === "completed"
+          }
         />
       )}
     </TournamentAdminChrome>

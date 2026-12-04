@@ -176,11 +176,61 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.reload();
   await expect(page.getByRole("button", { name: "Turnier abschließen" })).toHaveCount(0, { timeout: 15_000 });
   await shot(page, "08-completed");
+  await shot(page, "09-completed-tournament");
+
+  // --- Phase D: Schutz abgeschlossener Turniere + Wiedereröffnung ---
+  const completedBanner = /Das Turnier ist abgeschlossen/;
+  // 1) Ergebniseingabe gesperrt (Hinweis sichtbar, Felder read-only).
+  await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+  await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
+  await shot(page, "D1-completed-protected");
+  await expect(page.getByLabel("Heimtore").first()).toHaveJSProperty("readOnly", true);
+  await shot(page, "D2-protected-result-entry");
+  // 2) Spielplan- und K.-o.-Planung ebenfalls gesperrt.
+  await page.goto(`/admin/turniere/${slug}/spielplan`);
+  await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  await expect(page.getByText(completedBanner).first()).toBeVisible({ timeout: 15_000 });
+  await shot(page, "D3-protected-schedule-knockout");
+  // 3) Wiedereröffnen über das Lifecycle-Panel (Planung-Ansicht des KO-Boards).
+  // Vor jedem Klick auf Sichtbarkeit warten, damit nichts die Hydration überholt.
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  const reopenPlanung = page.getByRole("button", { name: "Planung", exact: true });
+  await expect(reopenPlanung).toBeVisible({ timeout: 15_000 });
+  await reopenPlanung.click();
+  const reopenButton = page.getByRole("button", { name: "Turnier wieder öffnen" });
+  await expect(reopenButton).toBeVisible({ timeout: 15_000 });
+  await reopenButton.click();
+  const confirmReopen = page.getByRole("button", { name: "Wieder öffnen", exact: true });
+  await expect(confirmReopen).toBeVisible({ timeout: 10_000 });
+  await saveAndWait(page, confirmReopen);
+  // Wiedereröffnung wirksam: der Wieder-öffnen-Button verschwindet.
+  await expect(reopenButton).toHaveCount(0, { timeout: 20_000 });
+  await shot(page, "D4-reopened");
+  // 4) Nach Wiedereröffnung ist die Bearbeitung wieder frei (kein Hinweis mehr).
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  await expect(page.getByText(completedBanner)).toHaveCount(0, { timeout: 15_000 });
+  await shot(page, "D5-editable-after-reopen");
+  // 5) Erneut abschließen (Planung-Ansicht des KO-Boards). Auf die Hydration
+  // der Ansicht warten, damit der Klick nicht ins Leere läuft.
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  const recompletePlanung = page.getByRole("button", { name: "Planung", exact: true });
+  await expect(recompletePlanung).toBeVisible({ timeout: 15_000 });
+  await recompletePlanung.click();
+  const recompleteButton = page.getByRole("button", { name: "Turnier abschließen" });
+  await expect(recompleteButton).toBeVisible({ timeout: 15_000 });
+  await recompleteButton.click();
+  const confirmRecomplete = page.getByRole("button", { name: "Abschließen", exact: true });
+  await expect(confirmRecomplete).toBeVisible({ timeout: 10_000 });
+  await saveAndWait(page, confirmRecomplete);
+  await expect(recompleteButton).toHaveCount(0, { timeout: 20_000 });
+  await shot(page, "D6-recompleted");
 
   // --- Öffentlicher Turnierbaum (Desktop) + Mobile-Ansichten ---
   await page.goto(`/turniere/${slug}?tab=ko-runde`);
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
   await shot(page, "09-public-bracket-desktop");
+  await shot(page, "08-graphical-tournament-bracket");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(page.locator(".vflko-bracket").first()).toBeVisible({ timeout: 15_000 });
@@ -192,6 +242,11 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
   await expect(page.locator("[data-match-key]").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-match-result*="n.E."]')).toBeVisible();
+  await expect(page.locator(".pdf-final-placement-card")).toHaveCount(4);
+  await expect(page.locator(".pdf-final-placement-winner")).toContainText("Turniersieger");
   await shot(page, "12-pdf-view");
+  mkdirSync("e2e/pdfs", { recursive: true });
+  await page.pdf({ path: "e2e/pdfs/11-multipage-schedule.pdf", format: "A4", printBackground: true });
   await page.pdf({ path: "e2e/screenshots/full-13-tournament.pdf", format: "A4", printBackground: true });
 });

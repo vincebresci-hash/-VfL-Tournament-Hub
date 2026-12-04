@@ -13,6 +13,7 @@ export type LiveMatchCardProps = {
   fieldLabel: string | null;
   groupOrRoundLabel: string | null;
   featured?: boolean;
+  hideScore?: boolean;
 };
 
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
@@ -44,10 +45,11 @@ export function LiveMatchCard({
   fieldLabel,
   groupOrRoundLabel,
   featured = false,
+  hideScore = false,
 }: LiveMatchCardProps) {
   const clock = formatBerlinClock(match.scheduledAt);
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
-  const score = scoreText(match, variant);
+  const score = hideScore ? "VS" : scoreText(match, variant);
   const logoSize = featured ? "lg" : variant === "live" ? "md" : "sm";
 
   return (
@@ -95,7 +97,7 @@ export function LiveMatchCard({
             className={cn(
               "min-w-0 flex-1 break-words font-medium text-ink",
               featured ? "text-base" : "text-[14px]",
-              variant === "completed" && homeWon(match) && "font-semibold",
+              !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
             )}
           >
             {home.label}
@@ -116,7 +118,7 @@ export function LiveMatchCard({
             className={cn(
               "min-w-0 flex-1 break-words font-medium text-ink",
               featured ? "text-base" : "text-[14px]",
-              variant === "completed" && awayWon(match) && "font-semibold",
+              !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
             )}
           >
             {away.label}
@@ -133,7 +135,7 @@ export function LiveMatchCard({
             <span
               className={cn(
                 "min-w-0 truncate text-[15px] font-medium text-ink",
-                variant === "completed" && homeWon(match) && "font-semibold",
+                !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
               )}
             >
               {home.label}
@@ -151,7 +153,7 @@ export function LiveMatchCard({
             <span
               className={cn(
                 "min-w-0 truncate text-[15px] font-medium text-ink",
-                variant === "completed" && awayWon(match) && "font-semibold",
+                !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
               )}
             >
               {away.label}
@@ -166,7 +168,7 @@ export function LiveMatchCard({
             <span
               className={cn(
                 "min-w-0 break-words text-lg font-semibold text-ink",
-                variant === "completed" && homeWon(match) && "font-bold",
+                !hideScore && variant === "completed" && homeWon(match) && "font-bold",
               )}
             >
               {home.label}
@@ -180,7 +182,7 @@ export function LiveMatchCard({
             <span
               className={cn(
                 "min-w-0 break-words text-lg font-semibold text-ink",
-                variant === "completed" && awayWon(match) && "font-bold",
+                !hideScore && variant === "completed" && awayWon(match) && "font-bold",
               )}
             >
               {away.label}

@@ -1,0 +1,111 @@
+name: Release 7.0 E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/release-7-0-smart-live-qr-sponsors
+
+concurrency:
+  group: release70-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SUPABASE_ACCESS_TOKEN: ""
+      SUPABASE_DB_PASSWORD: ""
+      INBOX_SQL_CI: "1"
+      E2E_ADMIN_EMAIL: "release70-admin@example.test"
+      E2E_ADMIN_PASSWORD: "release70-isolated-test"
+      E2E_SLUG_B: "release70-scenario"
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Security preflight
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          test "$(sed -n 's/^project_id = "\([^"]*\)"/\1/p' supabase/config.toml | head -n1)" = "vfl-tournament-hub-local"
+          test "$(sed -n 's/^major_version = \([0-9]*\)/\1/p' supabase/config.toml | head -n1)" = "17"
+          test ! -f supabase/.temp/project-ref
+          docker info >/dev/null
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+      - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
+      - run: supabase start
+      - run: node e2e/verify-local-environment.mjs
+      - run: node scripts/ci/inbox-sql/apply-migrations.mjs
+      - run: node e2e/seed/ci-seed.mjs
+      - run: npm run test:release7
+      - run: npm run test:release7-design
+      - run: npm run build
+      - name: Start app
+        run: |
+          set -euo pipefail
+          (npm run start > .next-start.log 2>&1 &)
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/admin/login >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat .next-start.log >&2
+          exit 1
+      - name: Install Chromium
+        run: |
+          npm i --no-save @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+      - run: mkdir -p e2e/screenshots e2e/pdfs e2e/metrics e2e/pdf-renders
+      - name: Verify U16/U17 and tournament image persistence
+        run: npx playwright test --config e2e/playwright.config.ts release-7-design-polish.spec
+      - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
+      - name: Complete 30-game tournament and generate bracket/multipage artifacts
+        run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
+      - name: Decode QR codes from the actual generated PDFs
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          mkdir -p e2e/qr-renders
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/10-schedule-main-sponsor-partners.pdf e2e/qr-renders/10-schedule
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/13-schedule-without-sponsors.pdf e2e/qr-renders/13-schedule-without-sponsors
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/qr-renders/12-a4-poster
+          pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/qr-renders/13-a3-poster
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/10-schedule-main-sponsor-partners.pdf e2e/pdf-renders/10-schedule-page-1
+          pdftoppm -f 1 -l 2 -r 180 -png e2e/pdfs/11-multipage-schedule.pdf e2e/pdf-renders/11-multipage-schedule
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/pdf-renders/12-a4-poster
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/pdf-renders/13-a3-poster
+          test -s e2e/pdf-renders/11-multipage-schedule-1.png
+          test -s e2e/pdf-renders/11-multipage-schedule-2.png
+          node scripts/tests/decode-release7-pdf-qr.mjs
+          node scripts/tests/verify-release7-pdf-pages.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release70-e2e-artifacts
+          path: |
+            e2e/screenshots/
+            e2e/pdfs/
+            e2e/metrics/
+            e2e/qr-renders/
+            e2e/pdf-renders/
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - if: always()
+        run: supabase stop --no-backup

@@ -8,6 +8,8 @@ export const AGE_GROUPS = [
   "U13",
   "U14",
   "U15",
+  "U16",
+  "U17",
   "Firmenturnier",
 ] as const;
 
@@ -66,6 +68,7 @@ export type Tournament = {
   allowMultipleTeams: boolean;
   applicationsOpen: boolean;
   archivedAt: string | null;
+  livePublishedAt: string | null;
   availableSlots: number;
   isFull: boolean;
   meinTurnierplanUrl: string | null;

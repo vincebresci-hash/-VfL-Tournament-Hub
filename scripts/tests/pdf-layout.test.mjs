@@ -93,7 +93,13 @@ test("print stylesheet renders exactly one page counter with total pages", () =>
   assert.match(documentSource, /props\.singleColumnMatches\.length > 60 \? " pdf-long-league"/);
   assert.doesNotMatch(documentSource, /\.pdf-standings-section[^\n]+break-inside: avoid/);
   assert.match(documentSource, /className="pdf-bracket-placement"/);
+  assert.match(documentSource, /pdf-bracket-size-medium/);
+  assert.match(documentSource, /pdf-final-placements-grid/);
+  assert.match(documentSource, /Turniersieger/);
   assert.match(documentSource, /\.pdf-document-footer \{ display: none !important/);
+  assert.match(documentSource, /\.pdf-live-qr svg \{ display: block; width: 64px !important; height: 64px !important/);
+  assert.match(documentSource, /className="pdf-club-logo"/);
+  assert.doesNotMatch(documentSource, /\.pdf-document-header img \{ width: 42px/);
   assert.doesNotMatch(artifactSource, /displayHeaderFooter|footerTemplate/);
 });
 
@@ -103,4 +109,20 @@ test("stored Top-16 matches retain their round when read from PostgreSQL", () =>
     "utf8",
   );
   assert.match(querySource, /value === "round-of-16"/);
+});
+
+test("A4 and A3 poster QR SVGs are constrained to their printable frame", () => {
+  const posterSource = readFileSync(
+    new URL("../../src/app/live/[publicId]/poster/[format]/page.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(posterSource, /\.poster-qr svg \{ display: block; width: 100%; height: auto; \}/);
+  assert.match(posterSource, /data-testid="poster-qr-code"/);
+  assert.match(posterSource, /poster-qr min-w-0 overflow-hidden/);
+  assert.match(posterSource, /data-testid="poster-scan-guide"/);
+  assert.match(posterSource, /Ein QR-Code für den ganzen Turniertag/);
+  assert.doesNotMatch(posterSource, /Die nächsten Begegnungen/);
+  assert.match(posterSource, /width: isA3 \? "297mm" : "210mm"/);
+  assert.match(posterSource, /height: isA3 \? "420mm" : "297mm"/);
 });

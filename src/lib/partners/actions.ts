@@ -46,6 +46,7 @@ export async function createPartnerAction(
     .insert({
       name: parsed.value.name,
       website_url: parsed.value.website_url,
+      description: parsed.value.description,
       is_active: parsed.value.is_active,
       sort_order: parsed.value.sort_order,
     })
@@ -83,6 +84,7 @@ export async function updatePartnerAction(
     .update({
       name: parsed.value.name,
       website_url: parsed.value.website_url,
+      description: parsed.value.description,
       is_active: parsed.value.is_active,
       sort_order: parsed.value.sort_order,
     })

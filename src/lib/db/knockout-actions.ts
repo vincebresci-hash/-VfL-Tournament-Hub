@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireResultsManage, requireScheduleManage } from "@/lib/rbac/action-access";
+import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
 import { toUserFacingDbError } from "@/lib/db/errors";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
@@ -112,6 +113,11 @@ export async function generateKnockoutAction(
   const loaded = await loadTournament(tournamentId);
   if (!loaded.tournament) {
     return { error: loaded.error, notice: null };
+  }
+
+  const editable = await requireEditableTournament(tournamentId);
+  if (editable.error) {
+    return { error: editable.error, notice: null };
   }
 
   const stage = await getAdminTournamentStage(tournamentId);
@@ -392,6 +398,11 @@ export async function saveChampionsLeagueKnockoutPlanAction(
     return { error: loaded.error, notice: null };
   }
 
+  const editable = await requireEditableTournament(tournamentId);
+  if (editable.error) {
+    return { error: editable.error, notice: null };
+  }
+
   const leagueConfig = await readStoredLeagueScheduleConfig(tournamentId);
   if (leagueConfig.status === "error") {
     return { error: leagueConfig.message, notice: null };
@@ -555,6 +566,10 @@ export async function fillChampionsLeagueKnockoutQualifiersAction(
   if (!loaded.tournament) {
     return { error: loaded.error, notice: null };
   }
+  const editable = await requireEditableTournament(tournamentId);
+  if (editable.error) {
+    return { error: editable.error, notice: null };
+  }
   const fill = await fillChampionsLeagueKnockoutQualifiers(tournamentId);
   if (fill.error) {
     return { error: fill.error, notice: null };
@@ -589,6 +604,11 @@ export async function saveKnockoutMatchAction(
   const loaded = await loadTournament(tournamentId);
   if (!loaded.tournament) {
     return { error: loaded.error };
+  }
+
+  const editable = await requireEditableTournament(tournamentId);
+  if (editable.error) {
+    return { error: editable.error };
   }
 
   const homeParticipantId = input.homeApplicationId.trim();
@@ -705,6 +725,11 @@ export async function saveKnockoutResultAction(
     return { error: loaded.error };
   }
 
+  const editable = await requireEditableTournament(tournamentId);
+  if (editable.error) {
+    return { error: editable.error };
+  }
+
   const homeScore = parseScore(input.homeScore);
   const awayScore = parseScore(input.awayScore);
   if (homeScore == null || awayScore == null) {
@@ -796,6 +821,11 @@ export async function deleteTournamentKnockoutAction(
   const loaded = await loadTournament(tournamentId);
   if (!loaded.tournament) {
     return { error: loaded.error };
+  }
+
+  const editable = await requireEditableTournament(tournamentId);
+  if (editable.error) {
+    return { error: editable.error };
   }
 
   const supabase = await createClient();

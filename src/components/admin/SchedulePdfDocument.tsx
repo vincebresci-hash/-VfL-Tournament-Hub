@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { PdfLayout, PdfTimelineRow } from "@/lib/schedule/pdf-layout";
 import type { KnockoutRound } from "@/types/schedule";
+import type { TournamentSponsors } from "@/types/partner";
 
 const NAVY = "#0b2a5e";
 const BLUE = "#0b4aa0";
@@ -57,6 +58,11 @@ export type SchedulePdfDocumentProps = {
   knockoutTitle: string;
   knockoutSchedule: PdfMatchRow[];
   knockout: PdfMatchRow[];
+  /** R7 Phase C2: final placements for a decided tournament (place 1 = winner). */
+  finalPlacements?: Array<{ place: number; teamName: string }>;
+  sponsors?: TournamentSponsors;
+  qrSvg?: string | null;
+  liveUrl?: string | null;
 };
 
 const th: CSSProperties = {
@@ -269,10 +275,11 @@ function KnockoutBracket({ matches }: { matches: PdfMatchRow[] }) {
       match.round === "placement-5" ||
       match.round === "placement-7",
   );
+  const bracketSize = matches.length >= 13 ? "large" : matches.length >= 7 ? "medium" : "compact";
 
   return (
     <div
-      className="pdf-bracket"
+      className={`pdf-bracket pdf-bracket-size-${bracketSize}`}
       style={{ gridTemplateColumns: `repeat(${Math.max(mainRounds.length, 1)}, minmax(0, 1fr))` }}
     >
       {mainRounds.map((entry, roundIndex) => (
@@ -310,6 +317,34 @@ function KnockoutBracket({ matches }: { matches: PdfMatchRow[] }) {
   );
 }
 
+function FinalPlacements({ rows }: { rows: Array<{ place: number; teamName: string }> }) {
+  return (
+    <section className="pdf-final-placements" aria-labelledby="pdf-final-placements-heading">
+      <h2
+        id="pdf-final-placements-heading"
+        style={{ color: NAVY, fontSize: "15px", fontWeight: 700, margin: "0 0 7px", borderLeft: `4px solid ${YELLOW}`, paddingLeft: "8px" }}
+      >
+        Abschlussplatzierungen
+      </h2>
+      <ol
+        className="pdf-final-placements-grid"
+        style={{ gridTemplateColumns: `repeat(${Math.min(rows.length, 4)}, minmax(0, 1fr))` }}
+      >
+        {rows.map((row) => (
+          <li
+            key={row.place}
+            className={`pdf-final-placement-card${row.place === 1 ? " pdf-final-placement-winner" : ""}`}
+          >
+            <span className="pdf-final-placement-rank">{row.place}.</span>
+            <span className="pdf-final-placement-team">{row.teamName}</span>
+            {row.place === 1 ? <strong className="pdf-final-placement-label">Turniersieger</strong> : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /**
  * Central, reusable schedule PDF document. All content is derived from the
  * tournament data passed in — nothing is hard-coded from the reference designs.
@@ -343,7 +378,8 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-root th { padding: 3px 5px !important; font-size: 8px !important; }
           .pdf-root td { padding: 2.4px 5px !important; font-size: 8.4px !important; line-height: 1.18 !important; }
           .pdf-root .pdf-document-header { gap: 9px !important; padding-bottom: 6px !important; }
-          .pdf-root .pdf-document-header img { width: 42px !important; height: 42px !important; }
+          .pdf-root .pdf-document-header .pdf-club-logo { width: 42px !important; height: 42px !important; }
+          .pdf-root .pdf-live-qr svg { display: block; width: 64px !important; height: 64px !important; }
           .pdf-root .pdf-document-title { font-size: 18px !important; }
           .pdf-root .pdf-description { margin-top: 6px !important; font-size: 9px !important; line-height: 1.3 !important; }
           .pdf-root .pdf-content-section { margin-top: 7px !important; }
@@ -372,6 +408,8 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         .pdf-small-tournament .pdf-knockout-schedule, .pdf-bracket-block { break-inside: avoid; page-break-inside: avoid; }
         .pdf-bracket-block { margin-top: 14px; }
         .pdf-bracket { display: grid; gap: 20px; align-items: stretch; }
+        .pdf-bracket-size-medium { min-height: 270px; gap: 24px; }
+        .pdf-bracket-size-large { gap: 16px; }
         .pdf-bracket-round { display: flex; min-width: 0; flex-direction: column; }
         .pdf-bracket-round > h3 { margin: 0 0 6px; color: ${NAVY}; font-size: 11px; text-transform: uppercase; }
         .pdf-bracket-stack { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; gap: 5px; }
@@ -383,7 +421,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         .pdf-bracket-match { position: relative; z-index: 1; break-inside: avoid; page-break-inside: avoid; border: 1px solid ${BORDER}; border-left: 4px solid ${YELLOW}; background: white; padding: 4px 6px; box-shadow: 0 1px 2px rgba(11,42,94,.08); }
         .pdf-bracket-final { border-color: ${BLUE}; background: #f4f8ff; }
         .pdf-bracket-meta { margin: 0 0 3px; color: #66758d; font-size: 8px; }
-        .pdf-bracket-team { border-top: 1px solid #e5ebf4; padding: 3px 0; color: ${NAVY}; font-size: 9px; font-weight: 600; }
+        .pdf-bracket-team { border-top: 1px solid #e5ebf4; padding: 3px 38px 3px 0; color: ${NAVY}; font-size: 9px; font-weight: 600; overflow-wrap: anywhere; }
         .pdf-bracket-result { position: absolute; right: 7px; top: 5px; color: ${BLUE}; font-size: 9px; }
         .pdf-result-fields { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
         .pdf-result-fields > span { display: inline-block; width: 20px; height: 15px; border: 1.5px solid ${BLUE}; border-radius: 2px; background: white; }
@@ -395,6 +433,13 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         .pdf-timeline-result { flex: none; color: ${NAVY}; white-space: nowrap; }
         .pdf-bracket-placement { break-inside: avoid; page-break-inside: avoid; border-top: 2px solid ${YELLOW}; padding-top: 6px; }
         .pdf-bracket-placement h4 { margin: 0 0 5px; color: ${NAVY}; font-size: 9px; text-transform: uppercase; }
+        .pdf-final-placements { margin-top: 16px; break-inside: avoid; page-break-inside: avoid; }
+        .pdf-final-placements-grid { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+        .pdf-final-placement-card { display: grid; min-width: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 7px; border: 1px solid ${BORDER}; border-left: 4px solid ${BLUE}; background: ${BLUE_ROW}; padding: 7px 9px; }
+        .pdf-final-placement-winner { border-color: ${YELLOW}; border-left-color: ${YELLOW}; background: #fff6cc; }
+        .pdf-final-placement-rank { grid-row: 1 / span 2; color: ${NAVY}; font-size: 16px; font-weight: 800; }
+        .pdf-final-placement-team { min-width: 0; color: ${NAVY}; font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
+        .pdf-final-placement-label { color: ${BLUE}; font-size: 7px; letter-spacing: .08em; text-transform: uppercase; }
         .pdf-layout-cl-multi th { padding-top: 4px !important; padding-bottom: 4px !important; }
         .pdf-layout-cl-multi td { padding-top: 3px !important; padding-bottom: 3px !important; }
         .pdf-layout-bambini th, .pdf-layout-bambini td { padding-top: 2.5px !important; padding-bottom: 2.5px !important; }
@@ -404,7 +449,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       {/* Header */}
       <div className="pdf-document-header" style={{ display: "flex", alignItems: "center", gap: "14px", borderBottom: `3px solid ${YELLOW}`, paddingBottom: "10px" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/vfl-logo-transparent.png" alt="VfL Kirchheim/Teck" width={56} height={56} style={{ objectFit: "contain" }} />
+        <img className="pdf-club-logo" src="/vfl-logo-transparent.png" alt="VfL Kirchheim/Teck" width={56} height={56} style={{ objectFit: "contain" }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <h1 className="pdf-document-title" style={{ color: NAVY, fontSize: "22px", fontWeight: 800, margin: 0 }}>{props.tournamentName}</h1>
@@ -423,6 +468,22 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
             {props.modeLabel} · {props.metaLine}
           </p>
         </div>
+
+        {props.sponsors?.mainSponsor ? (
+          <div style={{ width: "126px", flex: "none", textAlign: "center" }}>
+            <p style={{ margin: "0 0 3px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Präsentiert von</p>
+            {props.sponsors.mainSponsor.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={props.sponsors.mainSponsor.logoUrl} alt={`${props.sponsors.mainSponsor.name} Logo`} style={{ width: "100%", height: "42px", objectFit: "contain" }} />
+            ) : <strong style={{ color: NAVY, fontSize: "10px" }}>{props.sponsors.mainSponsor.name}</strong>}
+          </div>
+        ) : null}
+        {props.qrSvg && props.liveUrl ? (
+          <div className="pdf-live-qr" style={{ width: "64px", flex: "none", textAlign: "center" }}>
+            <div style={{ width: "64px", height: "64px" }} dangerouslySetInnerHTML={{ __html: props.qrSvg }} />
+            <span style={{ color: NAVY, fontSize: "7px", fontWeight: 700 }}>LIVE</span>
+          </div>
+        ) : null}
       </div>
 
       {props.description ? (
@@ -509,10 +570,34 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
             <SectionHeading>{props.knockoutTitle}</SectionHeading>
             <KnockoutBracket matches={props.knockout} />
           </div>
+          {props.finalPlacements && props.finalPlacements.length > 0 ? (
+            <FinalPlacements rows={props.finalPlacements} />
+          ) : null}
         </section>
       ) : null}
 
-      <div className="pdf-document-footer" style={{ marginTop: "18px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px", fontSize: "9px", color: "#7a88a0", display: "flex", justifyContent: "space-between" }}>
+      {/* Round-robin tournaments can have final placements without a knockout tree. */}
+      {props.knockout.length === 0 && props.finalPlacements && props.finalPlacements.length > 0 ? (
+        <FinalPlacements rows={props.finalPlacements} />
+      ) : null}
+
+      {props.sponsors?.partners.length ? (
+        <div style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px" }}>
+          <p style={{ margin: "0 0 5px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
+            {props.sponsors.partners.map((partner) => (
+              <div key={partner.id} style={{ width: "74px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {partner.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={partner.logoUrl} alt={`${partner.name} Logo`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                ) : <span style={{ color: NAVY, fontSize: "7px", fontWeight: 700 }}>{partner.name}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="pdf-document-footer" style={{ marginTop: "12px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px", fontSize: "9px", color: "#7a88a0", display: "flex", justifyContent: "space-between" }}>
         <span>VfL Kirchheim/Teck · Tournament Hub</span>
         <span>{props.draft ? "Entwurf – noch nicht übernommen" : "Gespeicherter Spielplan"}</span>
       </div>

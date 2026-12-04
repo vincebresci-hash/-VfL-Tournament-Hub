@@ -6,10 +6,19 @@ import {
   toPublicPartner,
 } from "@/lib/partners/partner";
 import type { PartnerRow, TournamentPartnerRow } from "@/lib/supabase/database";
-import type { Partner, PublicPartner } from "@/types/partner";
+import type {
+  Partner,
+  PublicPartner,
+  SponsorSurface,
+  TournamentSponsorAssignment,
+  TournamentSponsors,
+} from "@/types/partner";
 
 const PARTNER_SELECT =
-  "id, name, logo_url, website_url, is_active, sort_order, created_at, updated_at";
+  "id, name, logo_url, website_url, description, is_active, sort_order, created_at, updated_at";
+
+const TOURNAMENT_SPONSOR_SELECT =
+  "partner_id, role, sort_order, show_live, show_public, show_pdf, show_poster";
 
 /**
  * Active partners for public homepage + /partner.
@@ -43,36 +52,79 @@ export async function listPublicActivePartners(): Promise<PublicPartner[]> {
 export async function listPublicActivePartnersForTournament(
   tournamentId: string,
 ): Promise<PublicPartner[]> {
+  const sponsors = await listTournamentSponsorsForSurface(tournamentId, "public");
+  return sponsors.mainSponsor
+    ? [sponsors.mainSponsor, ...sponsors.partners]
+    : sponsors.partners;
+}
+
+export async function listTournamentSponsorsForSurface(
+  tournamentId: string,
+  surface: SponsorSurface,
+): Promise<TournamentSponsors> {
   const id = tournamentId?.trim();
   if (!id) {
-    return [];
+    return { mainSponsor: null, partners: [] };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("tournament_partners")
-    .select(`partner_id, partners!inner(${PARTNER_SELECT})`)
+    .select(`${TOURNAMENT_SPONSOR_SELECT}, partners!inner(${PARTNER_SELECT})`)
     .eq("tournament_id", id)
     .eq("partners.is_active", true);
 
   if (error || !data) {
-    return [];
+    return { mainSponsor: null, partners: [] };
   }
 
   type JoinRow = {
     partner_id: string;
+    role: "main" | "partner";
+    sort_order: number;
+    show_live: boolean;
+    show_public: boolean;
+    show_pdf: boolean;
+    show_poster: boolean;
     partners: PartnerRow | PartnerRow[] | null;
   };
 
-  const partners = (data as JoinRow[])
+  const visibilityKey = {
+    live: "show_live",
+    public: "show_public",
+    pdf: "show_pdf",
+    poster: "show_poster",
+  }[surface] as "show_live" | "show_public" | "show_pdf" | "show_poster";
+
+  const assignments = (data as JoinRow[])
+    .filter((row) => row[visibilityKey] !== false)
     .map((row) => {
       const partner = Array.isArray(row.partners) ? row.partners[0] : row.partners;
-      return partner ? toPublicPartner(partner) : null;
+      return partner
+        ? {
+            partner: toPublicPartner(partner),
+            role: row.role ?? "partner",
+            sortOrder: row.sort_order ?? 0,
+          }
+        : null;
     })
-    .filter((partner): partner is PublicPartner => Boolean(partner?.name.trim()))
-    .sort(comparePartnersForPublicOrder);
+    .filter(
+      (entry): entry is { partner: PublicPartner; role: "main" | "partner"; sortOrder: number } =>
+        Boolean(entry?.partner.name.trim()),
+    )
+    .sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder ||
+        comparePartnersForPublicOrder(a.partner, b.partner),
+    );
 
-  return partners;
+  return {
+    mainSponsor:
+      assignments.find((assignment) => assignment.role === "main")?.partner ?? null,
+    partners: assignments
+      .filter((assignment) => assignment.role !== "main")
+      .map((assignment) => assignment.partner),
+  };
 }
 
 export async function listAdminPartners(): Promise<{
@@ -120,6 +172,7 @@ export type AdminTournamentPartnerAssignmentState = {
   assignedPartnerIds: string[];
   /** Assigned partners that are inactive (Phase 2B "inaktiv" label). */
   inactiveAssignedPartners: Partner[];
+  assignments: TournamentSponsorAssignment[];
   ready: boolean;
 };
 
@@ -136,6 +189,7 @@ export async function getAdminTournamentPartnerAssignmentState(
     assignedPartners: [],
     assignedPartnerIds: [],
     inactiveAssignedPartners: [],
+    assignments: [],
     ready: false,
   };
 
@@ -155,7 +209,7 @@ export async function getAdminTournamentPartnerAssignmentState(
       .order("id", { ascending: true }),
     supabase
       .from("tournament_partners")
-      .select("id, tournament_id, partner_id, created_at")
+      .select(`id, tournament_id, created_at, ${TOURNAMENT_SPONSOR_SELECT}`)
       .eq("tournament_id", id),
   ]);
 
@@ -174,9 +228,33 @@ export async function getAdminTournamentPartnerAssignmentState(
   }
 
   const allPartners = (partnersResult.data as PartnerRow[]).map(toPartner);
+  const partnerById = new Map(allPartners.map((partner) => [partner.id, partner]));
+  const assignmentRows = assignmentsResult.data as TournamentPartnerRow[];
   const assignedIds = new Set(
-    (assignmentsResult.data as TournamentPartnerRow[]).map((row) => row.partner_id),
+    assignmentRows.map((row) => row.partner_id),
   );
+
+  const assignments = assignmentRows
+    .map((row) => {
+      const partner = partnerById.get(row.partner_id);
+      if (!partner) return null;
+      return {
+        partner,
+        role: row.role ?? "partner",
+        sortOrder: row.sort_order ?? partner.sortOrder,
+        showLive: row.show_live ?? true,
+        showPublic: row.show_public ?? true,
+        showPdf: row.show_pdf ?? true,
+        showPoster: row.show_poster ?? true,
+      } satisfies TournamentSponsorAssignment;
+    })
+    .filter((entry): entry is TournamentSponsorAssignment => entry != null)
+    .sort(
+      (a, b) =>
+        Number(b.role === "main") - Number(a.role === "main") ||
+        a.sortOrder - b.sortOrder ||
+        comparePartnersForPublicOrder(a.partner, b.partner),
+    );
 
   const assignedPartners = allPartners
     .filter((partner) => assignedIds.has(partner.id))
@@ -195,6 +273,7 @@ export async function getAdminTournamentPartnerAssignmentState(
     assignedPartners,
     assignedPartnerIds: assignedPartners.map((partner) => partner.id),
     inactiveAssignedPartners,
+    assignments,
     ready: true,
   };
 }

@@ -1,54 +1,118 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
-type LiveAutoRefreshProps = {
-  /** When false, no polling (empty /live day). */
+type Props = {
   enabled: boolean;
-  /** Poll interval in ms. Default 30s – light traffic for spectators. */
+  tournamentId?: string | null;
   intervalMs?: number;
 };
 
-/**
- * Lightweight spectator refresh for Hub-native /live.
- * Uses Next.js router.refresh() against the force-dynamic page – no realtime
- * channel, no MTP, no writes.
- */
-export function LiveAutoRefresh({
-  enabled,
-  intervalMs = 30_000,
-}: LiveAutoRefreshProps) {
+type ConnectionState = "connecting" | "live" | "fallback";
+
+/** One filtered Realtime channel per spectator, with conservative polling fallback. */
+export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_000 }: Props) {
   const router = useRouter();
   const [manualPending, setManualPending] = useState(false);
+  const [connection, setConnection] = useState<ConnectionState>(() => tournamentId ? "connecting" : "fallback");
+  const [lastRefresh, setLastRefresh] = useState<Date>(() => new Date());
+  const [pageVisible, setPageVisible] = useState(true);
+  const [browserOnline, setBrowserOnline] = useState(true);
+  const displayConnection: ConnectionState = browserOnline && tournamentId ? connection : "fallback";
+
+  const refresh = useCallback(() => {
+    router.refresh();
+    setLastRefresh(new Date());
+  }, [router]);
 
   useEffect(() => {
-    if (!enabled) {
-      return;
+    function syncVisibility() {
+      setPageVisible(document.visibilityState === "visible");
     }
+    function syncOnline() {
+      const online = navigator.onLine;
+      setBrowserOnline(online);
+      if (!online) setConnection("fallback");
+    }
+    syncVisibility();
+    syncOnline();
+    document.addEventListener("visibilitychange", syncVisibility);
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
-    const id = window.setInterval(() => {
-      router.refresh();
-    }, intervalMs);
+  useEffect(() => {
+    if (!enabled || !pageVisible) return;
+    if (!tournamentId || !browserOnline) return;
 
-    return () => window.clearInterval(id);
-  }, [enabled, intervalMs, router]);
+    let disposed = false;
+    queueMicrotask(() => {
+      if (!disposed) setConnection("connecting");
+    });
+    const supabase = createClient();
+    const subscribeTimeout = window.setTimeout(() => {
+      if (!disposed) setConnection((current) => current === "connecting" ? "fallback" : current);
+    }, 10_000);
+    const channel = supabase
+      .channel(`live-tournament-${tournamentId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tournament_matches", filter: `tournament_id=eq.${tournamentId}` },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "tournaments", filter: `id=eq.${tournamentId}` },
+        refresh,
+      )
+      .subscribe((status) => {
+        if (disposed) return;
+        if (status === "SUBSCRIBED") {
+          window.clearTimeout(subscribeTimeout);
+          setConnection("live");
+        }
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setConnection("fallback");
+        }
+      });
 
-  if (!enabled) {
-    return null;
-  }
+    return () => {
+      disposed = true;
+      window.clearTimeout(subscribeTimeout);
+      void supabase.removeChannel(channel);
+    };
+  }, [browserOnline, enabled, pageVisible, refresh, tournamentId]);
 
+  useEffect(() => {
+    if (!browserOnline || !enabled || !pageVisible || displayConnection !== "fallback") return;
+    const pollId = window.setInterval(refresh, intervalMs);
+    return () => window.clearInterval(pollId);
+  }, [browserOnline, displayConnection, enabled, intervalMs, pageVisible, refresh]);
+
+  if (!enabled) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-      <p className="text-[12px] tracking-[0.04em] text-muted sm:text-[13px]">
-        Aktualisiert ca. alle {Math.round(intervalMs / 1000)} Sek.
-      </p>
+    <div
+      className="flex flex-wrap items-center gap-2 sm:gap-3"
+      aria-live="polite"
+      data-live-transport={displayConnection}
+    >
+      <div className="text-[12px] leading-5 text-muted sm:text-[13px]">
+        <p>{displayConnection === "live" ? "Live verbunden" : displayConnection === "connecting" ? "Live-Verbindung wird aufgebaut…" : `Fallback: Aktualisierung alle ${Math.round(intervalMs / 1000)} Sek.`}</p>
+        <p>Letzter Abruf {lastRefresh.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
+      </div>
       <button
         type="button"
         disabled={manualPending}
         onClick={() => {
           setManualPending(true);
-          router.refresh();
+          refresh();
           window.setTimeout(() => setManualPending(false), 800);
         }}
         className="inline-flex h-10 shrink-0 items-center border border-line bg-white px-3.5 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase transition-colors hover:border-navy/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:opacity-60"

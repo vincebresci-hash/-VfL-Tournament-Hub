@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Field, SelectInput, TextAreaInput, TextInput } from "@/components/apply/FormControls";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import {
@@ -13,6 +14,10 @@ import {
   adminSectionTitleClass,
 } from "@/components/admin/AdminPanel";
 import { ageGroupImageSrc, slugifyTournamentName } from "@/lib/tournaments";
+import {
+  resolveImageAfterAgeGroupChange,
+  tournamentImagesByCategory,
+} from "@/data/tournament-images";
 import { MEIN_TURNIERPLAN_DEFAULT_LABEL, extractNumericMeinTurnierplanTournamentIdFromUrl, suggestTableWidgetUrlFromMatches } from "@/lib/mein-turnierplan";
 import {
   archiveTournamentAction,
@@ -73,6 +78,8 @@ const emptyValues: AdminTournamentInput = {
   publicScheduleNote: "",
   publicLiveNote: "",
 };
+
+const TOURNAMENT_IMAGE_GROUPS = tournamentImagesByCategory();
 
 function toDateTimeLocal(value: string | null | undefined) {
   if (!value) {
@@ -139,15 +146,7 @@ export function TournamentAdminForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirm, setConfirm] = useState<"archive" | "restore" | "delete" | null>(null);
-
-  const imageOptions = useMemo(
-    () =>
-      AGE_GROUPS.map((ageGroup) => ({
-        value: ageGroupImageSrc[ageGroup],
-        label: `${ageGroup} Bild`,
-      })),
-    [],
-  );
+  const [imageSelectionTouched, setImageSelectionTouched] = useState(Boolean(tournament));
 
   const parsedMaxTeams = values.maxTeams.trim() === "" ? null : Number(values.maxTeams);
   const capacityMaxTeams =
@@ -172,8 +171,12 @@ export function TournamentAdminForm({
       if (key === "name" && !slugTouched) {
         next.slug = slugifyTournamentName(String(value));
       }
-      if (key === "ageGroup" && imageOptions.some((option) => option.value === current.imageUrl)) {
-        next.imageUrl = ageGroupImageSrc[value as (typeof AGE_GROUPS)[number]] ?? current.imageUrl;
+      if (key === "ageGroup") {
+        next.imageUrl = resolveImageAfterAgeGroupChange({
+          currentImage: current.imageUrl,
+          nextAgeGroup: value as (typeof AGE_GROUPS)[number],
+          imageSelectionTouched,
+        });
       }
       if (
         key === "meinTurnierplanUrl" &&
@@ -736,38 +739,78 @@ export function TournamentAdminForm({
         <h2 className={adminSectionTitleClass}>
           Hero-/Turnierbild
         </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field id="tournament-image-preset" label="Vorhandenes Bild">
-            <SelectInput
-              id="tournament-image-preset"
-              value={
-                imageOptions.some((option) => option.value === values.imageUrl)
-                  ? values.imageUrl
-                  : "custom"
-              }
-              onChange={(event) => {
-                if (event.target.value !== "custom") {
-                  update("imageUrl", event.target.value);
-                }
-              }}
-            >
-              {imageOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-              <option value="custom">Eigene Bild-URL</option>
-            </SelectInput>
-          </Field>
+        <p className="mt-2 max-w-2xl text-[13px] leading-6 text-muted">
+          Vorhandenes Bild auswählen — unabhängig von der Altersklasse. Die
+          bisherigen Standard-Turnierbilder bleiben erhalten; die Kreissparkassen
+          Next Generation Cup-Grafiken stehen zusätzlich zur Auswahl.
+        </p>
+        <div className="mt-4 grid gap-6">
+          {TOURNAMENT_IMAGE_GROUPS.map((group) => (
+            <fieldset key={group.category} className="grid gap-3">
+              <legend className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+                {group.label}
+              </legend>
+              <div
+                role="radiogroup"
+                aria-label={group.label}
+                data-testid={`tournament-image-group-${group.category}`}
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+              >
+                {group.images.map((image) => {
+                  const selected = values.imageUrl === image.src;
+                  return (
+                    <button
+                      type="button"
+                      key={image.id}
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={image.label}
+                      title={image.label}
+                      data-image-src={image.src}
+                      onClick={() => {
+                        setImageSelectionTouched(true);
+                        update("imageUrl", image.src);
+                      }}
+                      className={`group flex flex-col overflow-hidden border text-left transition-colors ${
+                        selected
+                          ? "border-navy ring-2 ring-brand-yellow"
+                          : "border-line hover:border-navy/30"
+                      }`}
+                    >
+                      <Image
+                        src={image.src}
+                        alt={image.label}
+                        width={320}
+                        height={320}
+                        loading="lazy"
+                        className="aspect-square w-full bg-[#f4f4f4] object-contain"
+                      />
+                      <span className="flex items-center justify-between gap-1 px-2 py-1.5 text-[12px] text-ink">
+                        <span className="truncate">{image.label}</span>
+                        {selected ? (
+                          <span className="shrink-0 text-[11px] font-semibold tracking-[0.06em] text-navy uppercase">
+                            Ausgewählt
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ))}
           <Field
             id="tournament-image"
             label="Bild-URL"
-            hint="Lokale Dateien wie /u10.webp oder eine öffentliche URL."
+            hint="Für ein Bild außerhalb der Auswahl: lokale Datei wie /u10.webp oder eine öffentliche URL."
           >
             <TextInput
               id="tournament-image"
               value={values.imageUrl}
-              onChange={(event) => update("imageUrl", event.target.value)}
+              onChange={(event) => {
+                setImageSelectionTouched(true);
+                update("imageUrl", event.target.value);
+              }}
             />
           </Field>
         </div>
