@@ -57,7 +57,13 @@ function TypingIndicator() {
   );
 }
 
-export function TurnierhubHelpWidget({ compactMobile = false }: { compactMobile?: boolean }) {
+export function TurnierhubHelpWidget({
+  compactMobile = false,
+  inlineMobile = false,
+}: {
+  compactMobile?: boolean;
+  inlineMobile?: boolean;
+}) {
   const dialogTitleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -159,7 +165,13 @@ export function TurnierhubHelpWidget({ compactMobile = false }: { compactMobile?
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[60] print:hidden sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-[max(1.5rem,env(safe-area-inset-right))]">
+    <div
+      className={
+        inlineMobile
+          ? "pointer-events-none relative z-[60] flex justify-end px-4 pb-[max(1rem,env(safe-area-inset-bottom))] print:hidden sm:fixed sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-[max(1.5rem,env(safe-area-inset-right))] sm:px-0 sm:pb-0"
+          : "pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[60] print:hidden sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-[max(1.5rem,env(safe-area-inset-right))]"
+      }
+    >
       {open ? (
         <div
           ref={panelRef}

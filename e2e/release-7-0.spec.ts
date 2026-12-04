@@ -144,6 +144,21 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   await favorite.click();
   await expect(favorite).toHaveAttribute("aria-pressed", "true");
   await spectator.getByRole("button", { name: "Team-Link teilen" }).click();
+  if (viewport === "mobile") {
+    const helpButton = spectator.getByRole("button", { name: "Hilfe öffnen" });
+    const favoritesPanel = spectator.locator('section[aria-labelledby="favorite-teams-heading"]');
+    await expect(helpButton).toBeVisible();
+    const [helpBox, favoritesBox] = await Promise.all([
+      helpButton.boundingBox(),
+      favoritesPanel.boundingBox(),
+    ]);
+    expect(helpBox).not.toBeNull();
+    expect(favoritesBox).not.toBeNull();
+    expect(
+      helpBox!.y >= favoritesBox!.y + favoritesBox!.height ||
+      helpBox!.y + helpBox!.height <= favoritesBox!.y,
+    ).toBe(true);
+  }
   await shot(spectator, viewport === "desktop" ? "01-desktop-livecenter" : "02-mobile-live-page");
   await shot(spectator, `06-team-favorites-${viewport}`);
 
@@ -173,6 +188,8 @@ test("Release 7.0: echte Realtime-Verbindung, Reconnect und visuelle Kernartefak
   await expect(spectator.getByAltText(`${mainSponsor} Logo`)).toBeVisible();
   await expect(spectator.getByTestId("poster-main-sponsor")).toBeVisible();
   await expect(spectator.getByTestId("poster-qr-code")).toBeVisible();
+  await expect(spectator.getByTestId("poster-scan-guide")).toBeVisible();
+  await expect(spectator.getByText("Die nächsten Begegnungen")).toHaveCount(0);
   await expect(spectator.getByText("Tournament Hub Hilfe")).toHaveCount(0);
   if (viewport === "desktop") {
     mkdirSync("e2e/pdfs", { recursive: true });

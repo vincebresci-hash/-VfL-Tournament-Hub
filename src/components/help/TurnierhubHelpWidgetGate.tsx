@@ -11,5 +11,12 @@ export function TurnierhubHelpWidgetGate() {
     return null;
   }
 
-  return <TurnierhubHelpWidget compactMobile={pathname.startsWith("/turniere/")} />;
+  const liveTournamentPath = /^\/live\/[^/]+$/.test(pathname);
+
+  return (
+    <TurnierhubHelpWidget
+      compactMobile={pathname.startsWith("/turniere/") || liveTournamentPath}
+      inlineMobile={liveTournamentPath}
+    />
+  );
 }

@@ -242,6 +242,9 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/admin/turniere/${slug}/spielplan/pdf`);
   await expect(page.locator("[data-match-key]").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-match-result*="n.E."]')).toBeVisible();
+  await expect(page.locator(".pdf-final-placement-card")).toHaveCount(4);
+  await expect(page.locator(".pdf-final-placement-winner")).toContainText("Turniersieger");
   await shot(page, "12-pdf-view");
   mkdirSync("e2e/pdfs", { recursive: true });
   await page.pdf({ path: "e2e/pdfs/11-multipage-schedule.pdf", format: "A4", printBackground: true });

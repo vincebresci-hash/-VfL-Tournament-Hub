@@ -1,12 +1,10 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
-import { getLivePageDataForTournamentId, resolveLiveTeam } from "@/lib/db/live-queries";
+import { getLivePageDataForTournamentId } from "@/lib/db/live-queries";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { buildTournamentQr } from "@/lib/qr/tournament-qr";
 import { formatDateDe } from "@/lib/format";
-import { formatBerlinClock } from "@/lib/schedule/datetime";
-import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
 import type { PublicPartner } from "@/types/partner";
 
 export const dynamic = "force-dynamic";
@@ -51,13 +49,11 @@ export default async function TournamentPosterPage({
     listTournamentSponsorsForSurface(publicId, "poster"),
   ]);
   const tournament = data.primary;
-  const hideScores = isBambiniWithoutScoring({
-    ageGroup: tournament.ageGroup,
-    playFormat: tournament.playFormat,
-  });
-  const matches = data.stage.matches
-    .filter((match) => match.status !== "cancelled")
-    .slice(0, isA3 ? 12 : 8);
+  const tournamentDetails = [
+    formatDateDe(tournament.date),
+    tournament.location,
+    tournament.ageGroup,
+  ].filter((value): value is string => Boolean(value));
   const pageSize = format.toUpperCase();
 
   return (
@@ -96,7 +92,7 @@ export default async function TournamentPosterPage({
               {tournament.name}
             </h1>
             <p className={`${isA3 ? "text-[14pt]" : "text-[10pt]"} mt-[2.5mm] text-white/85`}>
-              {formatDateDe(tournament.date)} · {tournament.location} · {tournament.ageGroup}
+              {tournamentDetails.join(" · ")}
             </p>
           </div>
           {sponsors.mainSponsor ? (
@@ -115,76 +111,64 @@ export default async function TournamentPosterPage({
         </div>
       </header>
 
-      <section className={`${isA3 ? "mt-[13mm] gap-[14mm]" : "mt-[8mm] gap-[8mm]"} grid flex-none grid-cols-[1fr_auto] items-center`}>
+      <section className={`${isA3 ? "mt-[14mm] gap-[16mm]" : "mt-[9mm] gap-[9mm]"} grid min-h-0 flex-1 grid-cols-[1fr_auto] items-center`}>
         <div>
           <p className={`${isA3 ? "text-[14pt]" : "text-[10pt]"} font-bold tracking-[0.16em] text-brand-blue uppercase`}>
             Live-Ergebnisse · Spielplan · Tabelle
           </p>
-          <h2 className={`${isA3 ? "mt-[4mm] text-[43pt]" : "mt-[2.5mm] text-[29pt]"} max-w-[150mm] font-display leading-[1.02] font-bold uppercase`}>
+          <h2 className={`${isA3 ? "mt-[4mm] text-[48pt]" : "mt-[2.5mm] text-[31pt]"} max-w-[150mm] font-display leading-[1.02] font-bold uppercase`}>
             Jetzt scannen und Live-Spielplan verfolgen
           </h2>
-          <p className={`${isA3 ? "mt-[5mm] text-[15pt]" : "mt-[3mm] text-[10.5pt]"} max-w-[140mm] leading-relaxed text-ink`}>
-            Alle Begegnungen, Ergebnisse, Tabellen und die Endrunde direkt auf dem Smartphone – aktuell während des gesamten Turniers.
+          <p className={`${isA3 ? "mt-[6mm] text-[16pt]" : "mt-[4mm] text-[11pt]"} max-w-[140mm] leading-relaxed text-ink`}>
+            Spielplan, Ergebnisse, Tabellen und Endrunde direkt auf dem Smartphone – mit demselben QR-Code während des gesamten Turniers.
           </p>
-          <p className={`${isA3 ? "mt-[5mm] text-[10pt]" : "mt-[3mm] text-[7pt]"} break-all font-mono text-muted`}>
+          <p className={`${isA3 ? "mt-[6mm] text-[10pt]" : "mt-[4mm] text-[7pt]"} break-all font-mono text-muted`}>
             {qr.url}
           </p>
         </div>
         <div
           data-testid="poster-qr-code"
           className={`poster-qr min-w-0 overflow-hidden rounded-[5mm] border-brand-yellow bg-white ${
-            isA3 ? "w-[104mm] border-[2mm] p-[4mm]" : "w-[70mm] border-[1.5mm] p-[3mm]"
+            isA3 ? "w-[122mm] border-[2mm] p-[5mm]" : "w-[78mm] border-[1.5mm] p-[3.5mm]"
           }`}
           dangerouslySetInnerHTML={{ __html: qr.svg }}
         />
       </section>
 
-      <section className={`${isA3 ? "mt-[12mm]" : "mt-[7mm]"} flex-1 rounded-[4mm] bg-[#f4f7fb] ${isA3 ? "p-[7mm]" : "p-[4.5mm]"}`}>
+      <section
+        data-testid="poster-scan-guide"
+        className={`${isA3 ? "mt-[12mm] p-[9mm]" : "mt-[7mm] p-[5mm]"} flex-none rounded-[4mm] bg-[#f4f7fb]`}
+      >
         <div className="flex items-end justify-between gap-[5mm]">
           <div>
             <p className={`${isA3 ? "text-[10pt]" : "text-[7pt]"} font-bold tracking-[0.14em] text-brand-blue uppercase`}>
-              Die nächsten Begegnungen
+              Ein QR-Code für den ganzen Turniertag
             </p>
-            <h2 className={`${isA3 ? "text-[24pt]" : "text-[16pt]"} font-display font-bold tracking-wide uppercase`}>
-              Spielplan
+            <h2 className={`${isA3 ? "mt-[1mm] text-[25pt]" : "mt-[0.5mm] text-[17pt]"} font-display font-bold tracking-wide uppercase`}>
+              In drei Schritten live dabei
             </h2>
           </div>
-          <span className={`${isA3 ? "text-[11pt]" : "text-[8pt]"} font-semibold text-muted`}>
-            Ergebnisse live per QR-Code
+          <span className={`${isA3 ? "text-[12pt]" : "text-[8pt]"} font-semibold text-muted`}>
+            Keine App erforderlich
           </span>
         </div>
-
-        {matches.length > 0 ? (
-          <div className={`${isA3 ? "mt-[5mm] gap-[3mm]" : "mt-[3mm] gap-[2mm]"} grid grid-cols-2`}>
-            {matches.map((match) => {
-              const home = resolveLiveTeam(data.teamMap, match.homeApplicationId, match.homeExternalTeamId);
-              const away = resolveLiveTeam(data.teamMap, match.awayApplicationId, match.awayExternalTeamId);
-              return (
-                <div
-                  key={match.id}
-                  className={`${isA3 ? "px-[4mm] py-[3mm] text-[11pt]" : "px-[3mm] py-[2mm] text-[8pt]"} flex items-center justify-between gap-[2mm] rounded-[2.5mm] border border-line bg-white`}
-                >
-                  <span className="font-bold text-brand-blue">{formatBerlinClock(match.scheduledAt) || "–"}</span>
-                  <span className="min-w-0 flex-1 truncate text-center font-semibold">{home.label} – {away.label}</span>
-                  {!hideScores && match.homeScore != null ? <strong>{match.homeScore}:{match.awayScore}</strong> : null}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-[5mm] flex h-[55%] items-center justify-center rounded-[3mm] border border-dashed border-navy/25 bg-white text-center">
-            <p className={`${isA3 ? "text-[16pt]" : "text-[11pt]"} max-w-[130mm] leading-relaxed text-ink`}>
-              Der Spielplan wird hier veröffentlicht. Den QR-Code jetzt speichern und am Turniertag alle Aktualisierungen live verfolgen.
-            </p>
-          </div>
-        )}
-
-        {!hideScores && data.groups.length > 0 ? (
-          <p className={`${isA3 ? "mt-[6mm] text-[11pt]" : "mt-[3mm] text-[8pt]"} border-l-[1.5mm] border-brand-yellow pl-[3mm] text-muted`}>
-            <strong className="text-navy">{data.groups[0]?.name ?? "Tabelle"}:</strong>{" "}
-            {data.groups[0]?.standings.slice(0, 5).map((row) => `${row.rank}. ${row.team.label} (${row.points})`).join(" · ") || "Noch keine Ergebnisse"}
-          </p>
-        ) : null}
+        <ol className={`${isA3 ? "mt-[7mm] gap-[5mm]" : "mt-[4mm] gap-[3mm]"} grid grid-cols-3`}>
+          {[
+            ["1", "Kamera öffnen"],
+            ["2", "QR-Code scannen"],
+            ["3", "Live-Spielplan verfolgen"],
+          ].map(([step, label]) => (
+            <li
+              key={step}
+              className={`${isA3 ? "min-h-[28mm] p-[5mm] text-[14pt]" : "min-h-[18mm] p-[3mm] text-[9pt]"} flex items-center gap-[3mm] rounded-[2.5mm] border border-line bg-white font-semibold leading-tight`}
+            >
+              <span className={`${isA3 ? "h-[12mm] w-[12mm] text-[14pt]" : "h-[8mm] w-[8mm] text-[9pt]"} flex shrink-0 items-center justify-center rounded-full bg-brand-yellow font-bold text-navy`}>
+                {step}
+              </span>
+              {label}
+            </li>
+          ))}
+        </ol>
       </section>
 
       <footer className={`${isA3 ? "mt-[9mm] pt-[5mm]" : "mt-[5mm] pt-[3mm]"} border-t-[1mm] border-brand-yellow`}>

@@ -69,7 +69,7 @@ jobs:
         run: |
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
-      - run: mkdir -p e2e/screenshots e2e/pdfs e2e/metrics
+      - run: mkdir -p e2e/screenshots e2e/pdfs e2e/metrics e2e/pdf-renders
       - name: Verify U16/U17 and tournament image persistence
         run: npx playwright test --config e2e/playwright.config.ts release-7-design-polish.spec
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
@@ -85,6 +85,12 @@ jobs:
           pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/13-schedule-without-sponsors.pdf e2e/qr-renders/13-schedule-without-sponsors
           pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/qr-renders/12-a4-poster
           pdftoppm -f 1 -singlefile -r 300 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/qr-renders/13-a3-poster
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/10-schedule-main-sponsor-partners.pdf e2e/pdf-renders/10-schedule-page-1
+          pdftoppm -f 1 -l 2 -r 180 -png e2e/pdfs/11-multipage-schedule.pdf e2e/pdf-renders/11-multipage-schedule
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/12-a4-qr-poster.pdf e2e/pdf-renders/12-a4-poster
+          pdftoppm -f 1 -singlefile -r 180 -png e2e/pdfs/13-a3-qr-poster.pdf e2e/pdf-renders/13-a3-poster
+          test -s e2e/pdf-renders/11-multipage-schedule-1.png
+          test -s e2e/pdf-renders/11-multipage-schedule-2.png
           node scripts/tests/decode-release7-pdf-qr.mjs
           node scripts/tests/verify-release7-pdf-pages.mjs
       - if: always()
@@ -96,6 +102,7 @@ jobs:
             e2e/pdfs/
             e2e/metrics/
             e2e/qr-renders/
+            e2e/pdf-renders/
             e2e/playwright-report/
             e2e/test-results/
           if-no-files-found: warn
