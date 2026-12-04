@@ -1464,6 +1464,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      rotate_participation_cancellation_token: {
+        Args: {
+          p_application_id: string;
+          p_token_hash: string;
+          p_expires_at: string;
+        };
+        Returns: string;
+      };
       store_secure_access_token: {
         Args: {
           p_application_id: string;

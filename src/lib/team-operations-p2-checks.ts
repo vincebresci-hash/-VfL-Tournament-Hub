@@ -139,8 +139,12 @@ export function runTeamOperationsP2Checks() {
 
   // CAN-03
   assert(
-    participationToken.includes("revokeActiveParticipationTokens"),
-    "CAN-03: active tokens revoked before reissue",
+    participationToken.includes("rotate_participation_cancellation_token"),
+    "CAN-03: active tokens rotate through the security-definer RPC",
+  );
+  assert(
+    !participationToken.includes('.from("secure_access_tokens")'),
+    "CAN-03: participation tokens are not updated by a direct table write",
   );
   assert(
     participationToken.includes("issueParticipationCancellationToken"),

@@ -23,6 +23,7 @@
     "test:pdf-layout": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/pdf-layout.test.mjs",
     "test:draft-pdf": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/draft-schedule-pdf.test.mjs",
     "test:club-security": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/club-service-role-security.test.mjs",
+    "test:secure-access-token": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/secure-access-token-revoke.test.mjs",
     "test:cl-baseline": "node scripts/baseline-reconciliation/run.mjs",
     "test:inbox-sql": "node scripts/ci/inbox-sql/run.mjs",
     "test:competition-postgres": "node scripts/competition-postgres/run.mjs",

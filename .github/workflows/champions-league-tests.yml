@@ -126,6 +126,9 @@ jobs:
       - name: Club service-role security self-check
         run: npm run test:club-security
 
+      - name: Secure access token revoke contract
+        run: npm run test:secure-access-token
+
       - name: Release 7 live, sponsor and QR tests
         run: npm run test:release7
 
