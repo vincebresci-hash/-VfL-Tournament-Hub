@@ -1,6 +1,6 @@
 # Release 7.0 – Security
 
-Stand: 2026-12-03
+Stand: 2026-12-04
 
 ## Ergebnis
 
@@ -32,8 +32,9 @@ Der isolierte PG17-Vertrag bestätigte unter anderem:
 - Rückwärtskompatibilität bestehender Release-6-Zeilen;
 - portable Migration mit und ohne Supabase-Realtime-Publication.
 
-Gesamtergebnis des PG17-Harness: 86 PASS, 0 FAIL (inkl. 6 Verträge für den
-race-sicheren Completed-Tournament-Lock). Darin enthalten sind zwei
+Gesamtergebnis des PG17-Harness: 91 PASS, 0 FAIL. Darin enthalten sind acht
+sequenzielle Verträge und drei echte Mehrsitzungs-Verträge für den
+race-sicheren Completed-Tournament-Lock. Darin enthalten sind außerdem zwei
 zusätzliche Persistenzverträge für U16/U17-Turniere und -Bewerbungen.
 
 ## Schutz abgeschlossener Turniere (Phase D)
@@ -47,15 +48,32 @@ Zweischichtige Absicherung gegen Änderungen an abgeschlossenen Turnieren:
   einen Sperrhinweis und setzt die Ergebniseingabe read-only.
 - **DB-Ebene (race-sicher):** additiver BEFORE-INSERT/UPDATE/DELETE-Trigger
   `reject_completed_tournament_match_mutation` auf `tournament_matches`
-  (SECURITY DEFINER, fester `search_path`). Er prüft den Turnierstatus in
-  derselben Transaktion wie der Schreibzugriff und schließt das TOCTOU-Fenster:
-  eine nach dem Abschluss eintreffende oder parallele Mutation wird atomar
-  abgewiesen — rollenunabhängig. Abschließen aktualisiert nur `tournaments`
-  (nicht Matches) und wird daher nicht blockiert; Wiedereröffnung
+  (SECURITY DEFINER, fester `search_path`). Er sperrt die betroffenen OLD- und
+  NEW-Elternzeilen in deterministischer UUID-Reihenfolge mit `FOR UPDATE` und
+  prüft den Status unter derselben Sperre. Der Abschluss aktualisiert dieselbe
+  `tournaments`-Zeile und nimmt damit eine konfliktfähige Zeilensperre. Unter
+  explizitem `READ COMMITTED` entscheidet so die Commit-Reihenfolge: Mutation
+  zuerst → Abschluss wartet; Abschluss zuerst → Mutation wartet, liest danach
+  den neuen Status und endet mit `23514`. Wiedereröffnung
   (`status -> active`) stellt die Bearbeitbarkeit wieder her.
-- Isolierter PG17-Vertrag (86/0, +6): aktiv erlaubt; abgeschlossen weist
-  UPDATE/INSERT/DELETE ab; gespeicherte Daten bleiben erhalten; Reopen erlaubt
-  erneut.
+- Isolierter PG17-Vertrag (91/0): aktiv erlaubt; abgeschlossen weist
+  UPDATE/INSERT/DELETE ab; OLD und NEW verhindern Verschiebungen aus bzw. in
+  abgeschlossene Turniere; gespeicherte Daten bleiben erhalten; Reopen erlaubt
+  erneut. Drei unabhängige Zwei-Sitzungs-Fälle verlangen zusätzlich einen
+  beobachteten `Lock`-Wait mit konkreter `pg_blocking_pids()`-PID und prüfen den
+  committed Datenstand nach jedem Fall.
+
+## P0-Finalkorrektur und CI-Nachweis (2026-12-04)
+
+- Security-Code-HEAD: `45e43a557251f94b7b0c9bd3f80d962e883e125d`.
+- Quality, Node, Build und PG17:
+  [GitHub Actions 47312729167](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312729167) — success.
+- Lokale Supabase-/Inbox-SQL-Integration:
+  [GitHub Actions 47312729121](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312729121) — success.
+- Relevante Browser-E2E, 30-Spiele-Lauf und PDF-/QR-Prüfung:
+  [GitHub Actions 47312720284](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312720284) — success.
+- PR #141 blieb offen und Draft; Vercel-Check success. Keine produktive
+  Migration, kein Merge und kein Deployment wurden ausgeführt.
 
 ## Publish-Gate und öffentliche Daten
 

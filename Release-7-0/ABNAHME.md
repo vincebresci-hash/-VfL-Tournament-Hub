@@ -1,6 +1,6 @@
 # Release 7.0 – Technische Abnahme
 
-Stand: 2026-12-03
+Stand: 2026-12-04
 
 ## Freigabestatus
 
@@ -10,10 +10,55 @@ Release 7.0 wurde nicht nach `main` gemergt, nicht deployt und nicht auf die
 Produktionsdatenbank migriert. Der Stand liegt ausschließlich auf
 `feat/release-7-0-smart-live-qr-sponsors`.
 
-## Finale Referenzen
+## P0-Finalkorrektur: Race-Sicherheit (2026-12-04)
 
-- Finaler technischer Code-HEAD (vor dem Dokumentationscommit): `7883956`
-  (test(release-7): await tournament gallery images)
+- Geprüfter Security-Code-HEAD: `45e43a557251f94b7b0c9bd3f80d962e883e125d`
+  (`fix(release-7): prove completed-match race safety`).
+- Der Match-Trigger sperrt OLD und NEW der `tournaments`-Elternzeilen mit
+  `SELECT ... FOR UPDATE`, immer in UUID-Reihenfolge. Der bestehende Abschluss
+  schreibt `status = completed` und `lifecycle_state = completed` in einem
+  Elternzeilen-`UPDATE`; beide Pfade synchronisieren damit auf derselben Zeile.
+- Isolation im Parallel-Harness: explizit `READ COMMITTED`. Ein Paralleltest
+  zählt nur als PASS, wenn `pg_stat_activity.wait_event_type = 'Lock'` und
+  `pg_blocking_pids()` mindestens eine echte blockierende Backend-PID meldet.
+- Fall Match zuerst: Score `4:0` committet; Abschluss wartet, committet danach;
+  gespeicherter Score und Abschlussstatus werden erneut gelesen.
+- Fall Abschluss zuerst: Match-UPDATE wartet, erkennt danach `completed` und
+  wird mit `SQLSTATE 23514` abgewiesen; Score `2:1` bleibt gespeichert.
+- Fall Verschiebung: Abschluss der OLD-Quelle hält die Sperre; das Verschieben
+  in ein aktives Turnier wartet und endet mit `23514`; Quelle behält exakt ein,
+  Ziel exakt null Matches. Der sequenzielle Vertrag prüft zusätzlich NEW durch
+  eine Verschiebung aus aktiv nach abgeschlossen.
+- Finaler PG17-Harness lokal und in CI: PostgreSQL 17.11, 79 Migrationen,
+  `91 PASS / 0 FAIL`; darin 8 sequenzielle Completed-Lock-Verträge und 3 echte
+  Mehrsitzungsfälle. R6-Migrationskompatibilität PASS.
+- Lokal erneut ausgeführt: `tsc --noEmit` PASS; ESLint auf `src`, `scripts` und
+  `e2e` mit 0 Fehlern und der bekannten unabhängigen Warnung in
+  `src/lib/auth/actions.ts`; Produktionsbuild PASS; 24 Node-Suiten mit 191 PASS;
+  `npm audit` und `npm audit --omit=dev` jeweils 0 Befunde.
+
+Finale Checks auf dem Security-Code-HEAD:
+
+- Quality/PG17 (PR): [47312729167](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312729167) — success.
+- Quality/PG17 (Push): [47312720333](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312720333) — success.
+- Inbox-SQL: [47312729121](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312729121) — success.
+- Release-7-Browser-E2E: [47312720284](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47312720284) — success; U16/U17-/Bildpersistenz,
+  Release-7-E2E, vollständiger 30-Spiele-Lauf und PDF-QR-Decode bestanden.
+- Vercel und Vercel Preview Comments: success. PR #141: `OPEN`, `Draft`.
+
+Neues finales Browser-Artefakt des Security-Code-HEAD:
+
+- Name `release70-e2e-artifacts`, ID `15829142968`, Größe `27.121.104` Bytes,
+  Aufbewahrung bis 2026-12-18.
+- SHA-256-Digest:
+  `fbd7437e9039a2690b9f5fbb79ffb35663ca14b5b1fe169da147e176d8572f76`.
+- Download: `gh run download 47312720284 --name release70-e2e-artifacts`.
+- Keine produktive Migration, kein Merge und kein Deployment.
+
+## Referenzen (P0-Code-HEAD und historische Abnahmebasis)
+
+- Finaler technischer Code-HEAD (vor dem Dokumentationscommit): `45e43a5`
+  (fix(release-7): prove completed-match race safety)
 - Letzte Korrektur A – QR-Download-Layout: `7ab269d`
 - Letzte Korrektur B – Galeriebilder vollständig geladen: `7883956`
 - U16/U17 und erweiterbare Turnierbilder: `103fa47`
