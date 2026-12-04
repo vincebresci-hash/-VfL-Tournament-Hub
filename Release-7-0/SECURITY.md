@@ -1,11 +1,34 @@
 # Release 7.0 – Security
 
-Stand: 2026-12-04 · Code-HEAD `66a8992cf1ea0dca0fc8610b9dd3c8458d2536aa`
+Stand: 2026-12-04 · Token-Fix-HEAD `43f62f767b0787cd874b92fdd341a9d915238f14` ·
+Race-Nachweis unverändert auf `66a8992cf1ea0dca0fc8610b9dd3c8458d2536aa`
 
 ## Ergebnis
 
 Der Release Candidate ist in isolierten Umgebungen sicherheitstechnisch geprüft.
-Release 7 wurde weder produktiv migriert noch deployed oder gemergt.
+Der Token-P0-Fix ist auf dem Branch committet und CI-grün. Release 7 wurde weder
+produktiv migriert noch nach `main` gemergt noch auf Vercel-Produktion deployed.
+
+## Token-P0 (`secure_access_tokens`)
+
+Ursache in Produktion `3ee4074`: Der Annahme-Mail-Pfad aktualisierte
+`secure_access_tokens` direkt über den Cookie-Client. Session-Rollen haben kein
+Tabellen-UPDATE; PostgreSQL antwortet mit SQLSTATE `42501`.
+
+Fix in `43f62f7`:
+
+- Aufruf der bereits produktiven SECURITY-DEFINER-Funktion
+  `rotate_participation_cancellation_token`
+- Keine neuen Tabellenrechte, keine neue Migration
+- RBAC bleibt `cancellations.manage` oder `applications.decide`
+- Atomar: aktive Tokens revoked, neuer Hash inserted
+- RPC-Fehler → keine Teilnahme-URL → keine Annahme-Mail mit totgeborenem Link
+- Gast-Recovery unverändert über `revoke_secure_access_token_by_hash` / Service Role
+
+Produktionsprobe (Publishable Key): die Funktion existiert und verweigert `anon`
+mit `permission denied for function rotate_participation_cancellation_token`.
+
+Status: Code produktionsbereit. Produktion führt den Fix noch nicht aus.
 
 ## Race-sicherer Schutz abgeschlossener Turniere
 
@@ -24,18 +47,9 @@ Der BEFORE-Trigger `reject_completed_tournament_match_mutation` schützt
   zuerst lässt die Mutation warten, danach sieht sie `completed` und wird mit
   SQLSTATE `23514` abgewiesen.
 
-Der PG17-Harness verwendet unabhängige PostgreSQL-Sitzungen, eine kontrollierte
-Transaktionsreihenfolge, `pg_blocking_pids()` und eine Prüfung des committed
-Endzustands:
-
-1. Mutation zuerst: Score `4:0` committed, Abschluss wartet und committed danach.
-2. Abschluss zuerst: spätes UPDATE wartet, wird mit `23514` abgewiesen; Score
-   bleibt `2:1`.
-3. OLD-Elternschutz: Verschiebung aus dem abgeschlossenen in ein aktives Turnier
-   wartet, wird mit `23514` abgewiesen; Quell- und Zielbestand bleiben korrekt.
-
-Finaler PG17-Lauf: PostgreSQL 17.12, 79 Migrationen,
-`91 PASS / 0 FAIL / 0 BLOCKED / 0 SKIPPED`.
+Finaler PG17-Lauf lokal nach dem Token-Fix: PostgreSQL 17.11, 79 Migrationen,
+inkl. neuer Rotate-Verträge (`function grants and body`, `rbac deny`,
+`atomic replace of active token`) — Suite PASS.
 
 ## RLS, RBAC und öffentliche Daten
 
@@ -45,34 +59,25 @@ Finaler PG17-Lauf: PostgreSQL 17.12, 79 Migrationen,
   und ein nicht archiviertes Turnier.
 - Realtime publiziert nur Turniere und Matches; interne Admin- und
   personenbezogene Tabellen werden nicht hinzugefügt.
-- Der read-only Produktionscheck bestätigt aktiviertes RLS auf
-  `tournaments`, `tournament_matches`, `partners` und `tournament_partners`.
 - Partnerlogos erlauben PNG/JPEG/WebP bis 2 MiB; SVG bleibt gesperrt.
 
-## Dependencies und Gates
+## Dependencies und Gates auf Token-Fix-HEAD
 
-- Next.js / `eslint-config-next`: 16.4.6; Node 24.
-- `npm audit`: 0 Befunde; `npm audit --omit=dev`: 0 Befunde.
-- TypeScript, ESLint (0 Fehler; eine bekannte unbenutzte Konstante), Build,
-  Node-Verträge, PG17, Inbox-SQL und relevante Browser-E2E: PASS.
-- CI: [Quality/PG17](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321483122),
-  [Browser/E2E](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321483077).
+- Next.js / `eslint-config-next`: 16.4.6.
+- TypeScript, ESLint der geänderten Dateien, Production Build: PASS.
+- `npm run test:secure-access-token`: 2/2 PASS.
+- Release-7 Node, CL Advanced, Navigation, KO, PDF, Migration-Compat R6: PASS.
+- CI: [Quality/PG17 47394669818](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669818),
+  [Inbox SQL 47394669362](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669362),
+  [E2E 47394659715](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659715).
 
 ## Produktionsbefunde und Restrisiken
 
-- Produktion nutzt PostgreSQL 17.6; Supabase empfiehlt inzwischen einen neueren
-  17.x-Patchstand. Kein Upgrade wurde im Rahmen dieses Releases ausgeführt.
-- Supabase meldet bestehende Advisor-Hinweise: anon/authenticated aufrufbare
-  `SECURITY DEFINER`-Funktionen, deaktivierter Leaked-Password-Schutz,
-  RLS-Initplan-/Policy-Performancehinweise und veränderliche `search_path` bei
-  Bestandsfunktionen. Diese Altbefunde wurden nicht mutiert und sind separat zu
-  triagieren.
-- Im Vercel-Produktionslog besteht ein einzelner, releasefremder Fehler
-  `permission denied for table secure_access_tokens` beim Widerruf eines
-  Bewerbungstokens. Vor Produktionsfreigabe fachlich prüfen.
-- Das Supabase-Projekt läuft im Free-Tarif. Ein tatsächlich vorhandener,
-  wiederherstellbarer Backup-Punkt konnte read-only nicht nachgewiesen werden;
-  ein manueller logischer Dump plus Restore-Prüfung ist Freigabevoraussetzung.
-  Datenbankbackups decken Storage-Objekte nicht ab.
+- Token-Fehler in der laufenden Produktion bis zum App-Rollout von `43f62f7`
+  weiterhin vorhanden.
+- Manueller DB-Dump/Restore und die 9 privaten Inbox-Anhänge fehlen weiterhin.
+- Die Match-Zählung 299 vs. 249 bleibt ungeklärt; Restore-Basis ist 249.
+- Produktion nutzt PostgreSQL 17.6; kein Upgrade in diesem Release.
+- Bestehende Supabase-Advisor-Hinweise wurden nicht mutiert.
 
 Details: `PRODUCTION-PREFLIGHT.md` und `DEPLOYMENT-RUNBOOK.md`.

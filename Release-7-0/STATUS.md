@@ -5,53 +5,45 @@ Stand: 2026-12-04
 ## Ergebnis
 
 - Branch: `feat/release-7-0-smart-live-qr-sponsors`
-- Finaler Code-HEAD: `66a8992cf1ea0dca0fc8610b9dd3c8458d2536aa`
+- Finaler Code-HEAD: `43f62f767b0787cd874b92fdd341a9d915238f14`
+- Dokumentations-HEAD: folgt dem Docs-Commit auf demselben Branch (siehe Git-Log)
 - PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141) bleibt `OPEN` und `Draft`.
 - Technischer Release Candidate: **GO**.
-- Produktionsausführung: **NO-GO**, bis ein manueller Backup-/Restore-Nachweis,
-  eine ausdrückliche Freigabe und die geordnete Anwendung der beiden ausstehenden
-  Migrationen vorliegen.
+- Token-Fix (Code): **produktionsbereit**, CI grün, noch nicht in Vercel-Produktion.
+- Produktionsausführung Release 7: **NO-GO**, bis Backup-/Restore-Nachweis,
+  Sicherung der privaten Inbox-Anhänge, ausdrückliche Freigabe und die
+  geordnete Anwendung der beiden ausstehenden Migrationen vorliegen.
 - Kein Merge, kein produktives Deployment und keine produktive Mutation wurden
   ausgeführt.
 
-## Finale Korrekturen
+## Token-P0
+
+- Commit `43f62f7` rotiert Teilnahme-Tokens über
+  `rotate_participation_cancellation_token`.
+- Keine Tabellen-GRANTs, keine neue Migration.
+- Node-Vertrag und disposable PostgreSQL-17-Verträge für Grants, RBAC-Deny und
+  atomaren Replace: PASS.
+- GitHub-CI auf dem Fix-HEAD: Quality/Node/Build, PG17, Inbox-SQL und E2E grün.
+
+## Finale Korrekturen (Release 7 Feature-Stand)
 
 - Match-Mutationen und Turnierabschluss synchronisieren auf derselben
-  `tournaments`-Elternzeile. Der Trigger sperrt OLD und NEW bei UPDATE in
-  deterministischer Reihenfolge mit `FOR UPDATE`; INSERT, UPDATE und DELETE sind
-  getrennt behandelt.
-- Drei echte Zwei-Sitzungs-Tests unter `READ COMMITTED` belegen Mutation→Abschluss,
-  Abschluss→Mutation und die Verschiebung aus einem abgeschlossenen Turnier.
-  Jeder Test beobachtet den Lock-Wait und prüft anschließend die committed Daten.
-- Mehrseiten-PDF: kompakter, dynamischer K.-o.-Baum, sichere lange Teamnamen und
-  klare Abschlussplatzierungen mit Siegerkennzeichnung.
-- A4/A3: größere decodierbare QR-Codes und dauerhafte Scan-Anleitung anstelle
-  schnell veraltender Spielinformationen.
-- Mobile Live-Seite: Hilfe-Widget liegt nicht mehr über Favoriten oder Inhalten.
+  `tournaments`-Elternzeile.
+- Mehrseiten-PDF, A4/A3-QR und mobile Live-Seite wie zuvor abgenommen.
 
-## Final bestätigte Gates auf Code-HEAD
+## Gates auf Token-Fix-HEAD `43f62f7`
 
-- Quality/Node/Build/PG17: [47321483122](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321483122) — success.
-- Browser/E2E/PDF/QR: [47321483077](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321483077) — success.
-- PR Quality/PG17: [47321493166](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321493166) — success.
-- PR Inbox-SQL: [47321493154](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47321493154) — success.
-- PG17: PostgreSQL 17.12, 79 Migrationen, `91 PASS / 0 FAIL / 0 BLOCKED`.
-- TypeScript, Build, relevante Node-Verträge, Migration-Kompatibilität,
-  Playwright, Realtime/Reconnect/Polling, PDF-Seitenzahl und QR-Decode: PASS.
-- `npm audit` und `npm audit --omit=dev`: jeweils 0 Befunde.
-- Artefakt `release70-e2e-artifacts`: ID `15834870785`, 27.872.748 Bytes,
-  SHA-256 `da2537d7535f742999b30020b341b147ea6aec586db804f2df24b510c86815e8`.
+- [Champions League Tests 47394659846](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659846)
+- [Champions League Tests 47394669818](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669818)
+- [Inbox SQL 47394669362](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394669362)
+- [Release 7.0 E2E 47394659715](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47394659715)
+- Vercel Preview: [BqfShwXXzxCDTi47Zj1NTsqhEp9T](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/BqfShwXXzxCDTi47Zj1NTsqhEp9T)
 
 ## Produktions-Preflight
 
-- Supabase-Projekt gesund, PostgreSQL 17.6, Standardisolation `READ COMMITTED`.
-- Produktionsstand endet bei Migration `20261201120000`; genau die beiden
-  Release-7-Migrationen sind ausstehend.
-- RLS ist auf den relevanten Tabellen aktiv; erwartete Schema-Voraussetzungen
-  und Storage-Buckets/Policies sind vorhanden.
-- Vercel-Produktion ist READY auf Release 6.2.1 (`3ee4074`); Release-7-Preview
-  ist READY exakt auf `66a8992`.
-- Read-only-Smoke auf `/`, `/turniere`, `/admin/login`, `/live` und einer
-  Turnierdetailseite: HTTP 200.
-- Blocker und Restrisiken stehen in `PRODUCTION-PREFLIGHT.md`; der genaue,
-  noch nicht ausgeführte Ablauf steht in `DEPLOYMENT-RUNBOOK.md`.
+- Beide Release-7-Migrationen weiter unangewendet.
+- Öffentliche Storage-Backups (`avatars` 5, `club-logos` 195) vorhanden und nicht
+  überschrieben.
+- `inbox-attachments` (9) und der Datenbank-Dump/Restore fehlen.
+- Match-Differenz 299 vs. 249 ungeklärt; Restore-Basis 249.
+- Details in `PRODUCTION-PREFLIGHT.md` und `DEPLOYMENT-RUNBOOK.md`.

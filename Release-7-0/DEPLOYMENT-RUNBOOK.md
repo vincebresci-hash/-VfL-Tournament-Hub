@@ -1,6 +1,7 @@
 # Release 7.0 – Deployment Runbook
 
-Stand: 2026-12-04 · noch nicht ausgeführt
+Stand: 2026-12-04, 19:16 +01:00 · Datenbank-Backup und Restore nicht ausgeführt;
+Token-Fix-HEAD `43f62f7` CI-grün, noch nicht produktiv deployed
 
 Dieses Runbook darf erst nach ausdrücklicher Produktionsfreigabe abgearbeitet
 werden. Jeder Schritt erhält Zeit, verantwortliche Person und Ergebnis im
@@ -8,21 +9,55 @@ Release-Protokoll.
 
 ## 1. Backup und Restore-Fähigkeit
 
-1. Logischen Dump der produktiven Datenbank mit einem freigegebenen,
-   authentifizierten Supabase-CLI- oder `pg_dump`-Zugang erstellen.
-2. Dump-Checksumme und sicheren Ablageort protokollieren.
-3. Dump in einer isolierten PostgreSQL-17-Datenbank wiederherstellen und
-   Tabellenzahlen sowie zentrale Constraints prüfen.
-4. Storage-Objekte separat inventarisieren/sichern; ein DB-Dump enthält sie nicht.
+Stand dieser Vorbereitung:
 
-Beispiel nach Prüfung der lokal installierten CLI-Version und `--help`:
+- `pg_dump` / `psql` / `initdb`: PostgreSQL 17.11.
+- Supabase-CLI ist nicht installiert und nicht angemeldet. Das Beispiel unten ist
+  deshalb noch nicht gelaufen.
+- Es gibt keine produktive Datenbank-URI und kein Datenbankpasswort in der
+  lokalen Umgebung. Dump, SHA-256 und Restore haben nicht stattgefunden.
+- Der laufende Windows-Dienst `postgresql-x64-18` ist kein isoliertes
+  PostgreSQL-17-Ziel und darf nicht als Restore-Ziel verwendet werden.
+- Öffentliche Storage-Objekte sind gesichert und erneut gehasht:
+  `avatars` 5 Dateien, Manifest
+  `b33b1ff98784d31bbe1d0fb337bfe07f6827d1afa72d0c682de6f4de62adf9cd`;
+  `club-logos` 195 Dateien, Manifest
+  `c765ccaf9569cb5962ac9987e7de1d8400e205c0dbca3f25b3d6332db383dacf`.
+  Ablage: `C:\Users\vince\AppData\Local\VFL-release-7-backup\storage-2026-12-04`.
+- `inbox-attachments` (9 Objekte) fehlt. Der Bucket ist privat. Mögliche
+  autorisierte Wege: (1) Admin-Inbox-Session plus
+  `createInboxAttachmentDownloadUrlAction` (Signed URL über Service Role),
+  (2) direkter Storage-Zugriff mit `SUPABASE_SERVICE_ROLE_KEY`. Beides fehlt
+  lokal; nichts wurde heruntergeladen.
+- Lokales `initdb` der installierten PostgreSQL-17-Tools scheitert derzeit
+  (`share/postgres.bki` fehlt). `pg_dump`/`psql` 17.11 sind vorhanden. Für den
+  Restore-Lab-Cluster ist eine vollständige PostgreSQL-17-Serverinstallation
+  oder der bekannte disposable Harness nötig.
+
+Vor der Freigabe noch erforderlich:
+
+1. Logischen Dump mit einem freigegebenen Zugang erzeugen. Passwort und URI
+   nicht in das Protokoll, die Shell-History oder den Commit schreiben.
+2. Dump außerhalb des Git-Repositories ablegen und SHA-256 protokollieren.
+3. In einem neuen Cluster aus den PostgreSQL-17.11-Binaries (`initdb` auf ein
+   leeres Datenverzeichnis) wiederherstellen. Nicht in Produktion und nicht in
+   die laufende PostgreSQL-18-Instanz.
+4. Gegen die SQL-Basis prüfen: 31 Turniere, 249 Matches, 5 Partner,
+   14 Partnerzuordnungen, 227 `secure_access_tokens`. Zusätzlich Constraints
+   und die Fremdschlüssel von Matches, Bewerbungen und Partnerzuordnungen.
+5. `auth`, Rollen und Extensions beim Restore gesondert prüfen. Ein Dump von
+   `public` enthält die Storage-Dateien nicht. Die 9 Inbox-Objekte separat sichern.
 
 ```powershell
-supabase db dump --linked --file release-7-preflight.sql
-Get-FileHash -Algorithm SHA256 release-7-preflight.sql
+pg_dump --version
+supabase --version
+# URI nur in der Prozessumgebung, nie im Kommandozeilen-Protokoll.
+pg_dump --format=custom --no-owner --file $env:LOCALAPPDATA\VFL-release-7-backup\db\release-7-preflight.dump $env:SUPABASE_DB_URL
+Get-FileHash -Algorithm SHA256 $env:LOCALAPPDATA\VFL-release-7-backup\db\release-7-preflight.dump
 ```
 
-Keine Fortsetzung ohne erfolgreichen Restore-Nachweis.
+Keine Fortsetzung ohne erfolgreichen Restore-Nachweis. Die Zahl 299 aus dem
+ersten Preflight ist nicht die Restore-Basis.
 
 ## 2. Freigabe und Freeze
 
@@ -74,7 +109,12 @@ Erst nach bestandenem DB-Smoke:
 - Vercel-Runtime-Errors und Supabase-Logs unmittelbar sowie nach 15 und 60
   Minuten prüfen.
 - Realtime-Verbindungen/-Nachrichten und Datenbankressourcen beobachten.
-- Den bekannten `secure_access_tokens`-Fehler gezielt erneut kontrollieren.
+- Den `secure_access_tokens`-Fehler gezielt erneut kontrollieren. Branch-HEAD
+  `43f62f7` verwendet `rotate_participation_cancellation_token`. Solange
+  Vercel-Produktion noch auf `3ee4074` steht, bleibt der Fehler live. Nach
+  freigegebenem App-Rollout darf `revoke participation token failed` /
+  `permission denied for table secure_access_tokens` nicht mehr auftreten.
+  Gast-Recovery bleibt `revoke_secure_access_token_by_hash` über die Service Role.
 
 ## 8. Rollback-Kriterien
 
