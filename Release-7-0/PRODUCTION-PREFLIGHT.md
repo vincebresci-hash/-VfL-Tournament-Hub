@@ -1,39 +1,40 @@
 # Release 7.0 – Production Preflight
 
-Stand: 2026-12-04, 20:50 +01:00 · read-only; kein Restore, keine Migration, kein Merge
+Stand: 2026-12-04, 21:25 +01:00 · read-only; kein Restore, keine Migration, kein Merge
 
 ## Entscheidung
 
-- Technischer Release Candidate: **GO** (`58d5087`, CI vollständig grün).
+- Technischer Release Candidate: **GO** (Docs-HEAD `b4f4744`, Code-Basis `58d5087`,
+  CI auf `b4f4744` vollständig grün).
 - Produktion läuft Release **6.2.2** (`b23828b`, Deploy `8295037167`) inkl. Token-Hotfix.
 - Token-P0 in Produktion: **behoben** (App nutzt `rotate_participation_cancellation_token`).
-- Automatische Supabase-Pro-Backups: **8 physische Backups** laut Auftraggeber vorhanden.
-  Letzter dokumentierter COMPLETED-Punkt: **2026-12-04 04:01:31 UTC**. Vor dem
-  Migrationsfenster muss der Auftraggeber den **aktuellsten** COMPLETED-Punkt im
-  Dashboard bestätigen (seit 04:01 UTC können neuere Punkte entstanden sein).
-  **Kein Restore-Test.** Kein PITR zusätzlich. Kein neues Projekt.
-- Manueller logischer Dump: **offen** (keine produktive DB-URI / kein autorisierter
-  Service-Zugang in dieser Sitzung).
-- Private Inbox-Anhänge (9): **offen** (Bucket mit Publishable Key leer sichtbar;
-  Download braucht Service-Role oder Admin-Session).
+- Automatische Supabase-Pro-Backups: **8 physische Backups**, Status COMPLETED,
+  bestehendes Projekt `ogopebvpojuvheimzged`. Neuester Punkt vom Auftraggeber im
+  Dashboard bestätigt: **2026-12-04 04:01:31 UTC**. **Kein Restore-Test.** Kein PITR
+  zusätzlich. Kein neues Projekt.
+- Manueller logischer Dump: **offen / blockiert** — lokal fehlen `SUPABASE_DB_URL` /
+  `DATABASE_URL` (nur Publishable Key vorhanden). `pg_dump` 17.11 ist installiert.
+- Private Inbox-Anhänge (9): **offen / blockiert** — lokal fehlt
+  `SUPABASE_SERVICE_ROLE_KEY` (Publishable Key listet `inbox-attachments` leer).
+- Privilegierte Zählung / Remote-`schema_migrations`: **offen / blockiert** — kein
+  DB-/Service-Role-Zugang.
 - Produktionsmigration / Merge PR #141 / Release-7-Deploy: **NO-GO** bis ausdrücklicher
   Freigabe.
 
 ## GitHub und CI
 
 - Branch `feat/release-7-0-smart-live-qr-sponsors`
-- Release-7-HEAD: `58d5087665aeea4cdb1a461bb3db65bdfb8cfbaa`
-  (enthält Merge von `origin/main` / 6.2.2 `b23828b`)
+- Release-7-HEAD: `b4f4744415cdb52972fe9790e6241f8b7b882aed`
+  (Docs nach Main-Sync `58d5087` / 6.2.2 `b23828b`)
 - PR [#141](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/141)
-  OPEN / Draft / **MERGEABLE** / `mergeStateStatus=CLEAN`
-- vs `origin/main`: 54 ahead / 0 behind
-- CI auf `58d5087` grün:
-  - [CL Tests push 47409870150](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47409870150)
-  - [CL Tests PR 47409880108](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47409880108)
-  - [Inbox SQL 47409880211](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47409880211)
-  - [Release 7.0 E2E 47409870442](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47409870442)
-  - Vercel Preview Deploy `8295509858` /
-    [BXzVN4FqU8q8sqZU2wzhtETMTxps](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/BXzVN4FqU8q8sqZU2wzhtETMTxps)
+  OPEN / Draft / **MERGEABLE**
+- vs `origin/main`: ahead, 0 behind
+- CI auf `b4f4744` grün:
+  - [CL Tests push 47417355216](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47417355216)
+  - [CL Tests PR 47417363471](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47417363471)
+  - [Inbox SQL 47417363575](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47417363575)
+  - [Release 7.0 E2E 47417355173](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47417355173)
+  - Vercel Preview success auf PR-HEAD
 - `npm audit --omit=dev`: **0** vulnerabilities (lokal auf `58d5087`)
 - Merge-Konflikte: keine offenen
 - KSK: getrackte WebP `public/ksk-u7.webp` … `ksk-u17.webp` unverändert am Branch;
@@ -49,7 +50,27 @@ Stand: 2026-12-04, 20:50 +01:00 · read-only; kein Restore, keine Migration, kei
      (`live_published_at`, Sponsor-Rollen/Visibility, RPC) — Spalten fehlen remote
   2. `20261203120000_lock_completed_tournament_matches.sql` — additiv
      (Completed-Lock-Trigger). Keine DROP-TABLE-/DISABLE-RLS-Befehle.
-- `schema_migrations` ist über Anon/PostgREST nicht lesbar.
+- `schema_migrations` ist über Anon/PostgREST nicht lesbar; privilegierte
+  Historie in dieser Sitzung nicht erneut SQL-verifiziert.
+
+### Offene privilegierte Prüfungen – benötigte Benutzeraktion
+
+In einer **lokalen, nicht protokollierten** Shell (keine Secrets in Chat/Git):
+
+```powershell
+# 1) DB-Dump
+$env:SUPABASE_DB_URL = '<Database connection string from Supabase Dashboard → Database>'
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\VFL-release-7-backup\db" | Out-Null
+pg_dump --format=custom --no-owner --file "$env:LOCALAPPDATA\VFL-release-7-backup\db\release-7-preflight.dump" $env:SUPABASE_DB_URL
+Get-FileHash -Algorithm SHA256 "$env:LOCALAPPDATA\VFL-release-7-backup\db\release-7-preflight.dump"
+
+# 2) Service Role für Inbox + privilegierte REST/SQL
+$env:SUPABASE_SERVICE_ROLE_KEY = '<service_role from Dashboard → Settings → API>'
+```
+
+Danach erneut den Agenten beauftragen für: Inbox-Download inkl. SHA-256,
+`COUNT(*)` (Turniere/Matches/Apps/Teams/Partner/Tokens) und
+`SELECT version FROM supabase_migrations.schema_migrations ORDER BY version`.
 
 ### Bestand (Anon/RLS-Probe 2026-12-04T19:48Z, Publishable Key)
 

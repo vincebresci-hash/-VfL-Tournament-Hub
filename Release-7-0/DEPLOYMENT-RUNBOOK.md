@@ -51,9 +51,8 @@ Optional vor Schritt 3 (empfohlen, wenn Zugang vorhanden): manueller `pg_dump`
 
 - Organisation: vfl-tournament-hub, Tarif Pro, bestehendes Projekt
   `ogopebvpojuvheimzged`.
-- 8 physische Datenbank-Backups, Status COMPLETED (Auftraggeber).
-- Dokumentierter Wiederherstellungspunkt: **2026-12-04 04:01:31 UTC**
-  (vor Migrationsfenster Dashboard auf aktuellsten COMPLETED-Punkt prüfen).
+- 8 physische Datenbank-Backups, Status COMPLETED.
+- Neuester Wiederherstellungspunkt (Dashboard bestätigt): **2026-12-04 04:01:31 UTC**.
 - **Kein Restore durchgeführt und kein Restore-Test.** Kein PITR zusätzlich.
 - Kein neues Projekt, keine Zurücksetzung der bestehenden Datenbank.
 
