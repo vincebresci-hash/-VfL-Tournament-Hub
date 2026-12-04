@@ -78,3 +78,33 @@ test("detects duplicate pairings and orphan references", () => {
   assert.equal(summary.duplicatePairings[0].count, 2);
   assert.equal(summary.orphanMatchIds.length, 1);
 });
+
+test("maps bare match application UUIDs onto prefixed participant ids", async () => {
+  const { buildLeagueFixtures } = await import("../../src/lib/schedule/league-phase.ts");
+  const teamIds = Array.from({ length: 11 }, (_, index) => `p${index + 1}`);
+  const built = buildLeagueFixtures({
+    teamIds,
+    matchesPerTeam: 4,
+    knockoutCutoff: 8,
+  });
+  assert.equal(built.error, null);
+  const participants = teamIds.map((id) => ({
+    id: `application:${id}`,
+    applicationId: id,
+    externalTeamId: null,
+  }));
+  const matches = built.fixtures.map((fixture, index) =>
+    match(`m${index + 1}`, fixture.homeId, fixture.awayId),
+  );
+  const summary = assessScheduleConsistency({
+    participants,
+    matches,
+    competitionFormat: "champions-league",
+    leagueMatchesPerTeam: 4,
+  });
+  assert.equal(summary.ok, true);
+  assert.equal(summary.missingParticipantIds.length, 0);
+  assert.equal(summary.orphanMatchIds.length, 0);
+  assert.equal(summary.expectedLeagueMatchCount, 22);
+  assert.equal(summary.actualLeagueMatchCount, 22);
+});

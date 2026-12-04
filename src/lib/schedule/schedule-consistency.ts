@@ -18,13 +18,56 @@ export type ScheduleConsistencySummary = {
   warnings: string[];
 };
 
+type ConsistencyParticipant = Pick<TournamentParticipant, "id"> &
+  Partial<Pick<TournamentParticipant, "applicationId" | "externalTeamId">>;
+
+/**
+ * Match rows store bare application/external UUIDs, while TournamentParticipant.id
+ * is prefixed (`application:…` / `external:…`). Map every known alias onto the
+ * canonical participant id so admin warnings stay accurate.
+ */
+function buildParticipantKeyIndex(participants: readonly ConsistencyParticipant[]) {
+  const keyToParticipantId = new Map<string, string>();
+  for (const participant of participants) {
+    keyToParticipantId.set(participant.id, participant.id);
+    const bare = participant.id.replace(/^(application|external):/, "");
+    if (bare && bare !== participant.id) {
+      keyToParticipantId.set(bare, participant.id);
+    }
+    if (participant.applicationId) {
+      keyToParticipantId.set(participant.applicationId, participant.id);
+      keyToParticipantId.set(`application:${participant.applicationId}`, participant.id);
+    }
+    if (participant.externalTeamId) {
+      keyToParticipantId.set(participant.externalTeamId, participant.id);
+      keyToParticipantId.set(`external:${participant.externalTeamId}`, participant.id);
+    }
+  }
+  return keyToParticipantId;
+}
+
+function resolveSideId(
+  keyToParticipantId: Map<string, string>,
+  applicationId: string | null | undefined,
+  externalTeamId: string | null | undefined,
+): string | null {
+  if (applicationId) {
+    return keyToParticipantId.get(applicationId) ?? applicationId;
+  }
+  if (externalTeamId) {
+    return keyToParticipantId.get(externalTeamId) ?? externalTeamId;
+  }
+  return null;
+}
+
 export function assessScheduleConsistency(input: {
-  participants: TournamentParticipant[];
+  participants: ConsistencyParticipant[];
   matches: TournamentMatchRecord[];
   competitionFormat: CompetitionFormat;
   leagueMatchesPerTeam: number | null;
 }): ScheduleConsistencySummary {
   const participantIds = new Set(input.participants.map((entry) => entry.id));
+  const keyToParticipantId = buildParticipantKeyIndex(input.participants);
   const plannedTeamIds = new Set<string>();
   const participantMatchCount: Record<string, number> = {};
   const pairCount = new Map<string, number>();
@@ -35,8 +78,17 @@ export function assessScheduleConsistency(input: {
   );
 
   for (const match of leagueMatches) {
-    const sides = [match.homeApplicationId ?? match.homeExternalTeamId, match.awayApplicationId ?? match.awayExternalTeamId];
-    const [homeId, awayId] = sides;
+    const homeId = resolveSideId(
+      keyToParticipantId,
+      match.homeApplicationId,
+      match.homeExternalTeamId,
+    );
+    const awayId = resolveSideId(
+      keyToParticipantId,
+      match.awayApplicationId,
+      match.awayExternalTeamId,
+    );
+    const sides = [homeId, awayId];
     let orphan = false;
     for (const side of sides) {
       if (!side) continue;
