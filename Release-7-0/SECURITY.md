@@ -1,6 +1,6 @@
 # Release 7.0 – Security
 
-Stand: 2026-12-04, 20:50 +01:00 · Release-7-HEAD `58d5087665aeea4cdb1a461bb3db65bdfb8cfbaa`
+Stand: 2026-12-04, 21:40 +01:00 · Release-7-HEAD `eda5985e2bb21ccaef62fd9ed1d9a29ee980865c`
 
 ## Ergebnis
 
@@ -33,11 +33,11 @@ zwischen DB- und App-Rollout lauffähig.
 
 ## Backup-Sicherheitslage
 
-- Pro-Tarif: 8 physische Backups COMPLETED; dokumentierter Punkt
-  2026-12-04 04:01:31 UTC. **Nicht restore-getestet.** Vor Migration aktuellsten
-  COMPLETED-Punkt bestätigen.
-- Manuelle öffentlichen Storage-Hashes vorhanden; private Inbox fehlt;
-  logischer Dump fehlt.
+- Pro-Tarif: 8 physische Backups COMPLETED; Punkt 2026-12-04 04:01:31 UTC
+  (Dashboard bestätigt). **Nicht restore-getestet.**
+- Storage: avatars/club-logos/inbox (9) lokal mit Manifest-Hashes gesichert.
+- Logischer Dump fehlt (Docker für CLI-Dump nicht verfügbar) — Restrisiko,
+  abgefedert durch Pro-Backups.
 - App-Rollback: Release **6.2.2** (`b23828b` / `8295037167`).
 
 ## Gates

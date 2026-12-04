@@ -1,6 +1,6 @@
 # Release 7.0 – Deployment Runbook
 
-Stand: 2026-12-04, 20:50 +01:00 · kein Restore, keine Migration, kein Deploy
+Stand: 2026-12-04, 21:40 +01:00 · kein Restore, keine Migration, kein Deploy
 ohne ausdrückliche Freigabe
 
 Dieses Runbook darf erst nach ausdrücklicher Produktionsfreigabe abgearbeitet
@@ -66,9 +66,12 @@ Optional vor Schritt 3 (empfohlen, wenn Zugang vorhanden): manueller `pg_dump`
     `b33b1ff98784d31bbe1d0fb337bfe07f6827d1afa72d0c682de6f4de62adf9cd`
   - club-logos `_manifest.json`:
     `c765ccaf9569cb5962ac9987e7de1d8400e205c0dbca3f25b3d6332db383dacf`
-- `inbox-attachments` (9): **ungesichert**; braucht Service-Role oder Admin-Inbox.
-- Logischer `pg_dump`: **nicht ausgeführt** (keine produktive URI). `pg_dump`/
-  `psql` 17.11 lokal vorhanden.
+- `inbox-attachments` (9): lokal gesichert unter
+  `%LOCALAPPDATA%\VFL-release-7-backup\storage-2026-12-04\inbox-attachments`
+  (Manifest-SHA-256
+  `c917ae4b1b14d5fa90590fe5ea9e7b48b100ac2f5d012be0af14e56257eff632`).
+- Logischer `supabase db dump`: **nicht ausgeführt** (CLI braucht Docker Desktop;
+  Daemon fehlt). Abfederung: 8 Pro-Backups. `pg_dump`/`psql` 17.11 lokal vorhanden.
 
 ```powershell
 # URI nur in der Prozessumgebung, nie im Chat oder Commit.
@@ -77,13 +80,13 @@ Get-FileHash -Algorithm SHA256 $env:LOCALAPPDATA\VFL-release-7-backup\db\release
 ```
 
 Restore nur in eine **neue isolierte** PostgreSQL-17-Datenbank. Nie Produktion.
-Vergleichsbasis bis zum nächsten privilegierten Count: 31 / 249 / 5 / 14 / 227.
+Vergleichsbasis (privilegiert 2026-12-04): 31 / 249 / 289 Apps / 5 / 14 / 227.
 
 ## 3. Freigabe und Freeze
 
 - Explizite GO-Freigabe für Release 7.0 dokumentieren.
 - Wartungsfenster, Ansprechpartner und Rollback-Entscheider festlegen.
-- Finalen Branch-/PR-HEAD (`58d5087` oder neuer Docs-Commit), grüne Checks und
+- Finalen Branch-/PR-HEAD (`eda5985` oder neuer Docs-Commit), grüne Checks und
   Draft→Ready kontrollieren.
 
 ## 4. Migrationen
