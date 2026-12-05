@@ -1,7 +1,7 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Feature HEAD:** `150d931`  
+**Feature HEAD:** `101ab9d` (Feature-Code `150d931` + Docs)  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
