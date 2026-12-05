@@ -86,7 +86,12 @@ test("Release 7.0.5: Juniorinnen Sommercup gallery + persistence", async ({ page
   await page.getByLabel("Slug").fill(slug);
   // Selection independent of age class: U13 age + U11 Juniorinnen image.
   await page.getByLabel("Altersklasse").selectOption("U13");
-  await page.getByLabel("Datum").fill("2027-07-25");
+  // Homepage only shows FEATURED_TOURNAMENT_LIMIT (4) cards, sorted active-first
+  // then by date. Init + CI seed already fill Sept–Dec 2026 coming-soon/active
+  // slots — a far-future date never reaches "/". Use an early active date so
+  // Start + Übersicht both render the Juniorinnen card attribute.
+  await page.getByLabel("Datum").fill("2026-08-15");
+  await page.getByLabel("Öffentlicher Turnierstatus").selectOption("active");
   await imageChoice(page, "/juniorinnen-sommercup-u11.webp").click();
   await expect(page.getByLabel("Bild-URL")).toHaveValue("/juniorinnen-sommercup-u11.webp");
   await shot(page, `r705-juniorinnen-picker-${viewport}`);
@@ -98,6 +103,7 @@ test("Release 7.0.5: Juniorinnen Sommercup gallery + persistence", async ({ page
   await page.reload();
   await expect(page.getByLabel("Bild-URL")).toHaveValue("/juniorinnen-sommercup-u11.webp");
   await expect(page.getByLabel("Altersklasse")).toHaveValue("U13");
+  await expect(page.getByLabel("Öffentlicher Turnierstatus")).toHaveValue("active");
 
   await page.goto(`/turniere/${slug}`);
   const hero = page.getByAltText(name);
