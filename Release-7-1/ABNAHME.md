@@ -46,9 +46,9 @@ SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 20 | PostgreSQL: 4× `20261206…` Migrationen anwenden | **PASS (PG Runtime)** | disposable PG17, **85** Migrationen inkl. aller vier 7.1-Dateien |
 | 21 | PG/RLS/Token/Messages Runtime | **PASS (PG Runtime)** | `supabase/tests/release_7_1_helper_control.sql` — Issue/Exchange valid·invalid·expired·revoked, Field-/Tournament-Scope, Interim≠Official, Completed-Lock, Reopen ohne Auto-Reactivate, Anon-Message-Isolation, Schedule-CAS |
 | 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, concurrent finish (idempotent), concurrent revoke+score |
-| 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI) / OFFEN bis Push** | Spec `e2e/release-7-1-control.spec.ts` + Seed `e2e/seed/ci-seed-release-7-1.mjs` in `release-7-e2e.yml` verdrahtet; lokaler Docker-Stack fehlt ⇒ Ausführung auf GHA Final HEAD |
-| 24 | `test:migration-compat-r6`, `test:inbox-sql` | **SKIPPED lokal** / CI wie zuvor | Inbox-SQL braucht Docker; Migrationen sind in PG17-Harness enthalten |
-| 25 | Vercel Preview / CI Final HEAD | **OFFEN** | nach Push dieses Commits; Draft PR #149 bleibt Draft |
+| 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA grün (~8m30s); Screenshots im Artifact |
+| 24 | `test:migration-compat-r6`, `test:inbox-sql` | **PASS (CI)** / SKIPPED lokal | Inbox-SQL GHA grün; Migrationen auch in PG17-Harness |
+| 25 | Vercel Preview / CI Final HEAD | **PASS** | Draft PR #149 @ `83774b2` — alle Checks grün (CL static, PG17, Inbox SQL, e2e, Vercel); Draft bleibt Draft |
 
 Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 85.
 
@@ -84,7 +84,7 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 - [x] **PASS** CL 18-Team 3-Feld Sim offline **52 Spiele** + 3 Helfer bis Official + klassisch + Bambini
 - [x] **PASS** Migration + Rollback Docs (`MIGRATION-ROLLBACK.md`)
 - [x] Preview: SSO; **keine** mutierenden Tests gegen Preview/Prod
-- [ ] **OFFEN** CI all-green auf Final HEAD nach Push
+- [x] **PASS** CI all-green auf Final HEAD `83774b2`
 
 ## CL 18-Team / 3-Feld-Simulation (Pflicht)
 
@@ -114,6 +114,7 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 ## Artefakte
 
 - PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft)
+- CI Final HEAD: `83774b2` — all green (CL, PG17 inkl. 7.1 Runtime, Inbox SQL, e2e inkl. 7.1-Spec, Vercel)
 - PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
 - E2E: `e2e/release-7-1-control.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
 - Verdikt: `Release-7-1/TECHNICAL-GO-NO-GO.md`

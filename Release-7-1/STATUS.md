@@ -15,7 +15,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Technisches Votum:** GO für Draft Preview / Owner Preview · **NO-GO** für Merge / Prod-Migration / Prod-Deploy ohne Freigabe (`TECHNICAL-GO-NO-GO.md`)
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
 - Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) (`isDraft=true`)
-- CI Final HEAD: **OFFEN** bis Push dieses Runtime-Commits (vorher `bcc89c2` war grün)
+- CI Final HEAD: **PASS** @ `83774b2` (CL, PG17, Inbox SQL, e2e inkl. 7.1, Vercel)
 - Vercel Preview: SSO; Ready — **keine** mutierenden 7.1-Tests (Preview ≈ Prod-Supabase)
 
 ## Phasenfortschritt
@@ -157,7 +157,7 @@ Details: `ABNAHME.md`. Verdikt: `TECHNICAL-GO-NO-GO.md`.
 | `test:release7-1-pg` / competition-postgres | **PASS** | **130/130** inkl. 7.1 Runtime + Concurrency |
 | PostgreSQL / RLS / echte RPC-Concurrency | **PASS (PG Runtime)** | disposable PG17; Docker nicht nötig |
 | Playwright-E2E gegen Supabase-Stack | **verdrahtet (GHA)** | `e2e/release-7-1-control.spec.ts` + Seed; Branch in `release-7-e2e.yml` |
-| Vercel Preview / CI auf Final HEAD | **OFFEN** | nach Push; Draft bleibt Draft |
+| Vercel Preview / CI auf Final HEAD | **PASS** | `83774b2` all green; Draft bleibt Draft |
 
 ### CL-18-Team / 3-Feld-Simulation (offline, rein)
 

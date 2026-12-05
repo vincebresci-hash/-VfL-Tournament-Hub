@@ -26,15 +26,15 @@ Phase: F (Abnahme, Runtime-Gaps geschlossen)
 1. Keine Owner-Freigabe für Merge / Prod-Migration / Prod-Deploy.
 2. 7.1-Schema liegt **nicht** auf `ogopebvpojuvheimzged` (bewusst).
 3. Vercel Preview teilt voraussichtlich Prod-Supabase → kein Schema-Apply und keine mutierenden 7.1-Tests dort.
-4. Finaler CI-Grün-Status auf dem HEAD **dieses** Commits folgt dem Push (Draft bleibt Draft).
+4. ~~Finaler CI-Grün-Status~~ → **erledigt auf `83774b2`** (Draft bleibt Draft).
 
 ## Bedingungen für spätere Freigabeempfehlung
 
-1. Draft PR #149: CI (CL static, disposable PG17 inkl. 7.1, Release-7 E2E inkl. 7.1-Spec) grün auf Final HEAD.
+1. ~~Draft PR #149 CI grün~~ → **PASS** auf `83774b2` (CL static, PG17 inkl. 7.1, E2E inkl. 7.1-Spec, Inbox SQL, Vercel).
 2. Owner Preview (SSO) nur lesend / ohne 7.1-Mutation, sofern Preview=Prod-DB.
 3. Schriftliche Owner-Freigabe: Merge → separat Prod-Migration → separat Prod-Deploy.
 4. Rollback bereit laut `MIGRATION-ROLLBACK.md`.
 
 ## Empfohlener Text
 
-> **Technisches Votum Release 7.1 (Phase F): GO für Draft/Owner Preview. NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** Isolierte PG17-Runtime- und Concurrency-Gates sind grün (130/130). Playwright-E2E 7.1 ist in CI integriert. Preview gilt als Prod-DB-verdächtig — keine mutierenden 7.1-Tests dort.
+> **Technisches Votum Release 7.1 (Phase F): GO für Draft/Owner Preview. NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** Isolierte PG17-Runtime- und Concurrency-Gates sind grün (130/130 lokal; CI PG17 PASS). Playwright-E2E 7.1 auf Final HEAD `83774b2` grün. Preview gilt als Prod-DB-verdächtig — keine mutierenden 7.1-Tests dort.
