@@ -1,24 +1,41 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Final HEAD:** `2378c36` (P0 Filter-Snapshot-Fix) · rejected RCA tip was `b05ee2e`  
+**Final HEAD (Code):** `2378c36` (P0 Filter-Snapshot-Fix) · Docs-Tip vor Merge: siehe Git · rejected RCA tip was `b05ee2e`  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147  
+PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147  
 Vercel Preview @ Fix: https://vf-l-tournament-9adan2864-briefscan-s-projects.vercel.app/
 
 ---
 
 ## PRODUKTIONS-GO / NO-GO
 
-### Verdict: **TECHNISCHER GO** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
+### Verdict: **TECHNISCHER GO** · **OWNER-FREIGABE ERTEILT** → Publication freigegeben
 
 P0 Client-Crash auf `/admin/turniere` nach Filter-/Suche-Interaktion ist **behoben** (CI grün inkl. neuer Regression).  
-Feature-Inhalt (Admin-Filter, Sommercup/NLZ, CL-Lösch-Hinweis) bleibt erhalten.  
-**Expliziter Abnahme-Blocker (unattended Preview):** Cursor-IDE-Browser trifft Vercel SSO-Wall – authentifizierter Preview-Filter-Smoke muss vom Owner mit bestehender Session erfolgen.  
-**Nicht ausgeführt** (Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
+Feature-Inhalt (Admin-Filter, Sommercup/NLZ, CL-Lösch-Hinweis) bleibt erhalten.
 
-Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel: Release **7.0.3** (`0cd4ba7`).
+### Owner Preview Smoke (authentifiziert) – PASS
 
+| Check | Ergebnis |
+| --- | --- |
+| Owner authenticated gegen Vercel Preview | **PASS** |
+| Admin Suche / Filter / Sort / Reset ohne Error-Boundary | **PASS** (Owner) |
+| P0 „This page couldn't load“ nach Filter | **CLOSED** |
+| Owner Production-Freigabe 7.0.4 | **ERTEILT** (explizit) |
+
+Unattended Cursor-Browser bleibt SSO-limitiert; der Abnahme-Blocker ist durch den **Owner-authentifizierten Preview-Smoke** geschlossen.
+
+### Rollback-Referenz (vor Merge dokumentiert)
+
+| Art | Wert |
+| --- | --- |
+| Aktuelle Prod (GitHub Deployment) | `8306823904` @ `82ce3aa` (success) |
+| Feature-Merge Release 7.0.3 | `0cd4ba7` |
+| App-Rollback-Ziel | Redeploy/Revert auf **7.0.3** (`82ce3aa` / `0cd4ba7`) |
+| DB | **kein** Rollback / **kein** Restore (keine Migration) |
+
+**Nicht ausgeführt** vor Freigabe (Hard Forbidden): kein Merge ohne Freigabe, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
 ---
 
 ## Root-Cause – „This page couldn't load“ nach Filter-Interaktion (P0)
@@ -170,28 +187,33 @@ Alle genannten WebPs: **1448×1086** (4:3).
 
 ---
 
-## Phase 5 – Production-Preflight
+## Phase 5 – Production-Preflight (Final vor Merge)
 
 | Check | Ergebnis |
 | --- | --- |
-| Main-Mergeability (Draft-PR #147 → main) | **bereit nach Freigabe**; CI muss auf finalem HEAD grün sein |
-| DB-Migration nötig? | **Nein** – `image_url` bleibt freier Text-Pfad |
+| Feature tip Code | `2378c36` · Docs-Pin `8658ea4` (+ ggf. weiterer Docs-Commit) |
+| Main tip vor Merge | `82ce3aa` |
+| Main-Mergeability (PR #147 → main) | **MERGEABLE / CLEAN** · CI grün |
+| DB-Migration nötig? | **Nein** – Diff `supabase/migrations` vs `origin/main` leer |
 | Prod-Kompatibilität | Additive Bildbibliothek + Admin-UX; bestehende `image_url` unberührt |
-| Rollback | Zurück auf Release **7.0.3** (`0cd4ba7`) / vorherigen Main-Tip |
-| Forbidden eingehalten | kein Merge, kein Deploy, keine Prod-Daten/Löschtests, kein Release 7.1 |
+| Aktuelle Prod vor Merge | Deployment `8306823904` @ `82ce3aa` (Release 7.0.3 docs tip) |
+| Rollback | App → **7.0.3** (`82ce3aa` / `0cd4ba7`); **kein** DB-Restore |
+| Owner Preview Smoke | **PASS** (authenticated; Suche/Filter OK) |
+| Owner-Freigabe | **ERTEILT** |
+| Forbidden eingehalten | keine Prod-Daten/Löschtests/Migration; kein Release 7.1 |
 
-### CI-Matrix (Tip `2378c36` – Filter-Snapshot-Fix)
+### CI-Matrix (Tip `8658ea4` – Docs nach Filter-Snapshot-Fix `2378c36`)
 
 | Check | Ergebnis | Link |
 | --- | --- | --- |
-| Type check, lint, build and Node CL tests | **PASS** (inkl. `test:release7-0-4` 5/5) | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489353/job/145653806342 |
-| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489353/job/145653806487 |
-| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489350 |
-| e2e (PR) | **PASS** 7m1s inkl. `release-7-0-4-admin-usability` D+M | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489341 |
-| e2e (push) | **PASS** 8m51s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513484555 |
-| Vercel Preview | **PASS** deploy `2378c36` | https://vf-l-tournament-9adan2864-briefscan-s-projects.vercel.app/ |
+| Type check, lint, build and Node CL tests | **PASS** (inkl. `test:release7-0-4`) | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47514498134/job/145656898694 |
+| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47514498134/job/145656898839 |
+| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47514498126 |
+| e2e (PR) | **PASS** inkl. `release-7-0-4-admin-usability` D+M | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47514498183 |
+| e2e (push) | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47514494257 |
+| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/GyCWJ6xHmGuKxXeDHEYQqrbaXr7R |
 
-Vorheriger Tip `b05ee2e` enthielt den P0-Crash + falsche SSO-RCA. Tip `2378c36` ersetzt beides.
+Vorheriger Tip `b05ee2e` enthielt den P0-Crash + falsche SSO-RCA. Tip `2378c36` ersetzt beides; `8658ea4` pinnt CI PASS.
 
 ---
 
@@ -205,5 +227,5 @@ Vorheriger Tip `b05ee2e` enthielt den P0-Crash + falsche SSO-RCA. Tip `2378c36` 
 - Keine Schedule-Regen / Score-Änderungen / produktive Löschtests
 - Keine Auto-Änderung bestehender Turnierbilder
 - Keine Prod-Migration
-- Kein Merge / Prod-Deploy ohne Freigabe
+- Kein Merge / Prod-Deploy ohne Freigabe (Freigabe jetzt erteilt → Publication läuft)
 - Release 7.1 nicht gestartet
