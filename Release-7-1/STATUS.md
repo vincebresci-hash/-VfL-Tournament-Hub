@@ -8,6 +8,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 
 - **Phase A implementiert** — Control HQ unter `/admin/turniere/[id]/steuerung`
 - **Phase B Kern implementiert** — Helper-Tokens (Hash-only) + Live-Scoring (Interim ≠ Official)
+- **Phase C implementiert** — Smart Zeitmanagement (Prognose, Countdown, bestätigte Verschiebung)
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
 - Draft PR: noch nicht
 
@@ -19,7 +20,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | Docs A–F Suite | DONE | `5b3462f` | MASTERPLAN…HANDOVER |
 | 7.1A Control HQ | DONE | `344043d` | Metriken, Felder, Realtime+Polling, Responsive, Nav |
 | 7.1B Helper + Live Scoring | **CORE DONE** | `feat(release-7.1B)` | Anwendungsschicht umgesetzt; Migrationen nur lokal/CI, nicht auf Prod |
-| 7.1C Zeitmanagement | PENDING | — | |
+| 7.1C Zeitmanagement | **DONE** | `feat(release-7.1C)` | Prognose-Engine, Countdown, Admin-Bestätigung (predict-only / confirm-reschedule) |
 | 7.1D Konflikte + Assistant | PENDING | — | |
 | 7.1E Live Messages | PENDING | — | |
 | 7.1F Abnahme + Gates | PENDING | — | |
@@ -70,10 +71,23 @@ Bekannte Grenzen (bewusst, Phase B Kern):
 - Bambini „Spiel beenden“ übernimmt den serverseitigen Stand (0:0) ohne Wertungsanzeige.
 - Noch offen: Verifikation der Migrationen gegen lokale Postgres (Phase F), Zeitmanagement (C), Konflikte (D), Live-Messages (E).
 
+## Phase C – Zeitmanagement (DONE)
+
+Keine neue Migration (nutzt `predicted_kickoff_at`, `actual_*`, `paused_at`, `pause_total_seconds`, `row_version` aus Phase B; Audit best-effort in `tournament_control_audit`).
+
+- **Prognose-Engine:** `src/lib/control/time-predictions.ts` (rein, keine I/O, `now` als Parameter). Pro Spiel: `plannedKickoff`, `predictedKickoff`, `actualStart`, `delayMinutes`, `predictedEnd`. `scheduledAt` bleibt immer der unveränderte Plan.
+- **Knock-on:** Verzug auf einem Feld schiebt spätere **geplante** Spiele desselben Felds (Lücken im Plan werden aufgefangen, andere Felder bleiben unberührt). `live`/`completed` werden nie verschoben; laufende Spiele enden frühestens „jetzt“, Pausen verlängern das Ende. Prognostiziertes Turnierende = Maximum aller prognostizierten Enden. Optionale Verzugs-Overrides pro Feld/Spiel. Anzeige-Helfer (Europe/Berlin) über `formatBerlinClock`/`isoToBerlinParts`.
+- **Countdown:** `src/lib/control/match-countdown.ts` — Restzeit aus `actualStartedAt + Dauer + pause_total (+ laufende Pause)`, Server-Zeitbasis (`serverClockOffsetMs`). Liefert nur Rest/Überzeit; **kein Auto-Finish**. UI: `MatchCountdown` (Helper-Feldansicht + Control HQ).
+- **Bestätigtes Anwenden (kein stilles Umschreiben):** `proposePredictedScheduleShifts(model)` (nur `scheduled`, Prognose ≠ Plan). Server-Action `applyPredictedScheduleShiftsAction(tournamentId, matchIds, expectedVersions, mode)` in `src/lib/db/control-time-actions.ts`: `requireScheduleManage` → Abschluss-Sperre (`requireEditableTournament`) → Planer `time-shift-apply.ts` (serverseitig neu berechnet, `row_version` je Spiel, live/completed/cancelled werden abgelehnt). Standard `predict-only` schreibt **nur** `predicted_kickoff_at`; `confirm-reschedule` darf zusätzlich `scheduled_at` nur für `scheduled`-Spiele ändern. Schreibvorgang mit Status- und Versions-Guard; Audit best-effort.
+- **UI:** `ControlTimePanel` auf `/admin/turniere/[id]/steuerung`: Geplant · Prognose · Tatsächlich, Verzug/nächster Anstoß pro Feld, Prognose Turnierende (Berlin), Live-Countdown, Buttons „Vorhersagen aktualisieren“, „Vorhersagen übernehmen“ (predict-only) und separat „Spielplan verschieben…“ mit expliziter Bestätigung (Dialog).
+- **Tests:** `npm run test:release7-1-time` PASS (Knock-on, Live/Completed nie in Vorschlägen, `scheduledAt` unverändert, Countdown ohne Auto-Finish, Planer-/Action-Verträge). `tsc --noEmit` PASS, ESLint (neue/geänderte Dateien) PASS.
+
+Bekannte Grenzen: Das Anwenden schreibt Spiel für Spiel mit Versions-Guard (keine DB-Transaktion über alle Spiele); bei Konflikt wird abgebrochen und die Anzahl bereits angewendeter Spiele gemeldet. Prognosen werden bei Aktualisieren/Refresh neu berechnet (kein Dauer-Tick). Kein Prod-Apply der Migrationen.
+
 ## Bestand Prod (unverändert, READ-ONLY)
 
 Supabase `ogopebvpojuvheimzged` — keine Writes aus diesem Release-Zweig ohne Freigabe.
 
 ## Nächster Schritt
 
-Phase C: Zeitmanagement (prognostizierte Anstoßzeiten, Verspätungen) — nach Review von Phase B.
+Phase D: Konflikte + Assistant — nach Review von Phase C (nicht Teil dieses Commits).

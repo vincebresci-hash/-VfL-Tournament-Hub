@@ -10,6 +10,7 @@ import {
   helperStartMatchAction,
   type HelperActionResult,
 } from "@/lib/db/helper-live-actions";
+import { MatchCountdown } from "@/components/control/MatchCountdown";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
 import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
@@ -103,12 +104,14 @@ function MatchPanel({
   scoringEnabled,
   online,
   canStart,
+  serverNowIso,
   onMutated,
 }: {
   match: HelperMatchView;
   scoringEnabled: boolean;
   online: boolean;
   canStart: boolean;
+  serverNowIso: string;
   onMutated: () => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -219,6 +222,16 @@ function MatchPanel({
           </span>
         ) : null}
       </header>
+
+      {isLive && match.actualStartedAt ? (
+        <MatchCountdown
+          actualStartedAt={match.actualStartedAt}
+          durationMinutes={match.durationMinutes}
+          pauseTotalSeconds={match.pauseTotalSeconds}
+          pausedAt={match.pausedAt}
+          serverNowIso={serverNowIso}
+        />
+      ) : null}
 
       {isLive && scoringEnabled ? (
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
@@ -466,6 +479,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
               scoringEnabled={view.scoringEnabled}
               online={online}
               canStart={false}
+              serverNowIso={view.serverNowIso}
               onMutated={refresh}
             />
           ))}
@@ -483,6 +497,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             scoringEnabled={view.scoringEnabled}
             online={online}
             canStart={live.length === 0}
+            serverNowIso={view.serverNowIso}
             onMutated={refresh}
           />
           {live.length > 0 ? (

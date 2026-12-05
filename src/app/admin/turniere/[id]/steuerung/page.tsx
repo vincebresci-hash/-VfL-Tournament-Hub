@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome";
 import { HelperTokenPanel } from "@/components/admin/control/HelperTokenPanel";
+import { ControlTimePanel } from "@/components/admin/control/ControlTimePanel";
 import { TournamentControlHq } from "@/components/admin/control/TournamentControlHq";
+import { matchRecordToTimeInput } from "@/lib/control/time-predictions";
 import {
   getAdminTournamentById,
   getAdminTournamentBySlug,
@@ -76,6 +78,20 @@ export default async function AdminTournamentControlPage({
     mode,
   });
 
+  const matchLabels = Object.fromEntries(
+    stage.matches.map((match) => {
+      const label = (side: "home" | "away") => {
+        const participantId =
+          side === "home"
+            ? (match.homeApplicationId ?? match.homeExternalTeamId)
+            : (match.awayApplicationId ?? match.awayExternalTeamId);
+        return (participantId ? teamLabels[participantId] : null) ??
+          (side === "home" ? "Heim" : "Gast");
+      };
+      return [match.id, `${label("home")} vs ${label("away")}`];
+    }),
+  );
+
   const realtimeEnabled =
     tournament.status !== "completed" &&
     lifecycle.model?.effective !== "completed";
@@ -95,6 +111,14 @@ export default async function AdminTournamentControlPage({
       ) : (
         <div className="grid gap-5">
           <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} />
+          <ControlTimePanel
+            tournamentId={tournament.id}
+            matches={stage.matches.map(matchRecordToTimeInput)}
+            fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
+            matchLabels={matchLabels}
+            serverNowIso={new Date().toISOString()}
+            locked={!realtimeEnabled}
+          />
           <HelperTokenPanel
             tournamentId={tournament.id}
             fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}

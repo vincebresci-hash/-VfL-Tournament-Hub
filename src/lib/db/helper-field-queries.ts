@@ -96,6 +96,8 @@ export type HelperFieldView = {
   fieldId: string;
   fieldName: string;
   scoringEnabled: boolean;
+  /** Server timestamp at load time (Release 7.1C countdown base). */
+  serverNowIso: string;
   matches: HelperMatchView[];
 };
 
@@ -224,6 +226,7 @@ export async function loadHelperFieldView(
       ageGroup: tournamentResult.data.age_group,
       playFormat: tournamentResult.data.play_format,
     }),
+    serverNowIso: new Date().toISOString(),
     matches,
   };
 }
