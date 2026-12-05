@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T02:53:20.559Z",
+  "generatedAt": "2026-12-05T09:00:04.141Z",
   "readOnly": true,
   "report": [
     {
@@ -25,14 +25,18 @@
       "competitionFormat": "champions-league",
       "leagueMatchesPerTeam": 4,
       "knockoutCutoff": 8,
-      "participantCount": 11,
+      "participantCount": 12,
       "matchCount": 30,
       "knockoutMatchCount": 8,
       "oldKnockoutIssueCount": 4,
       "expectedOldKnockoutIssueCount": 4,
       "newKnockoutIssueCount": 0,
       "newKnockoutIssueIds": [],
-      "warnings": [],
+      "warnings": [
+        "1 bestätigte Teams haben kein Ligaspiel.",
+        "22 von 24 erwarteten Ligaspielen vorhanden.",
+        "1 Teams haben nicht die erwarteten 4 Ligaspiele."
+      ],
       "okIgnoringLeague": true,
       "fpCleared": true
     },
