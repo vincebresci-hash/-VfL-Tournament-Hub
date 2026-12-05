@@ -1,7 +1,8 @@
 # Release 7.0.2 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-2-team-identity-visual-consistency`  
-Verifizierter Code-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
+Verifizierter Feature-/E2E-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
+Branch-Tip (Docs inkl. dieser Abnahme): siehe `git rev-parse HEAD` / PR #144  
 Basis: `24123a9` (Release 7.0.1 auf main)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 
@@ -95,16 +96,16 @@ Compat: Reihenfolge korrekt (Identity-Read vor/unabhängig von Write-Härtung). 
 - Write-Pfade setzen `applications.club_name` / external `club_name` aus `clubs.name` wenn `club_id` gesetzt
 - Inkonsistenzen: nur read-only dokumentiert (`INCONSISTENT-DATA-READONLY.md`)
 
-## Phase 5 – Regression Matrix (HEAD `d01fe5f`)
+## Phase 5 – Regression Matrix (tip `a284340`, E2E `d01fe5f`)
 
 | Gate | Ergebnis | Link |
 | --- | --- | --- |
 | `test:release7-design` (Mapping/4:3/Hero/Standard-SHA) | PASS lokal + CI | — |
-| Type check, lint, build and Node CL tests | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463078676 |
-| Disposable PostgreSQL 17 | **PASS CI** | (same run) |
-| Inbox SQL Integration | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463078661 |
-| Vercel Preview Deploy | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/GZ67Ldz51sN23x9Xs5MQmMHFwKF7 |
-| Browser E2E (Release 7.0) | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463071848 |
+| Type check, lint, build and Node CL tests | **PASS CI** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463765631 |
+| Disposable PostgreSQL 17 | **PASS CI** @ tip | (same run) |
+| Inbox SQL Integration | **PASS CI** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463765462 |
+| Vercel Preview Deploy | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/FdXfDQn1N4ok5FqZnAZxWwJx6bnc |
+| Browser E2E (Release 7.0) | **PASS CI** @ `d01fe5f` | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463071848 |
 
 ## Phase 6 – Logs
 

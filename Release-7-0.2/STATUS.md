@@ -1,7 +1,7 @@
 # Release 7.0.2 – Team Identity Visual Consistency
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-2-team-identity-visual-consistency`  
-Verifizierter Code-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
+Verifizierter Feature-/E2E-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
 Basis: `24123a905285bc1b99e1d6cb7292e28cf3a588b6`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 
@@ -13,7 +13,7 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 | 2 RLS/`club_public_identity` | **DONE** | lokal/CI only; siehe `SECURITY.md` |
 | 3 Team Identity | **DONE** | keine Merge-über-Namen bei distinct club_ids |
 | 4 Card/Detail Design | **DONE** | KSK 4:3 Landscape auf Start+Cards+Detail; siehe `DESIGN.md` |
-| 5 Regression | **DONE** | lokal + CI CL/PG17/Inbox/E2E PASS @ `d01fe5f` |
+| 5 Regression | **DONE** | lokal + CI CL/PG17/Inbox/E2E PASS @ `d01fe5f` (+ Docs-Tip CI) |
 | 6 Runtime Logs | **LIMITATION** | Vercel Login nicht verfügbar |
 | 7 Draft-PR / Preview | **DONE** | Draft #144; Pflicht-CI green; Preview SSO |
 
