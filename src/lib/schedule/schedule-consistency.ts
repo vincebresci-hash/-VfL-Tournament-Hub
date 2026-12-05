@@ -1,5 +1,5 @@
 import type { TournamentParticipant } from "@/lib/tournament-participants";
-import type { TournamentMatchRecord } from "@/types/schedule";
+import type { KnockoutSlot, TournamentMatchRecord } from "@/types/schedule";
 
 type CompetitionFormat = "round-robin" | "groups-knockout" | "champions-league" | null;
 
@@ -60,6 +60,179 @@ function resolveSideId(
   return null;
 }
 
+function isValidSeed(seed: number | null | undefined): boolean {
+  return typeof seed === "number" && Number.isInteger(seed) && seed > 0;
+}
+
+function sideApplicationId(
+  match: TournamentMatchRecord,
+  slot: KnockoutSlot,
+): string | null | undefined {
+  return slot === "home" ? match.homeApplicationId : match.awayApplicationId;
+}
+
+function sideExternalTeamId(
+  match: TournamentMatchRecord,
+  slot: KnockoutSlot,
+): string | null | undefined {
+  return slot === "home" ? match.homeExternalTeamId : match.awayExternalTeamId;
+}
+
+function sideSeed(match: TournamentMatchRecord, slot: KnockoutSlot): number | null | undefined {
+  return slot === "home" ? match.homeSeed : match.awaySeed;
+}
+
+/**
+ * Mirror of knockout-bracket-view feeder discovery: a side is fed when a prior
+ * KO match points at this match id with the matching winner/loser slot.
+ */
+function collectIncomingFeeders(
+  knockoutMatches: readonly TournamentMatchRecord[],
+  targetMatchId: string,
+  slot: KnockoutSlot,
+): Array<{ sourceId: string; kind: "winner" | "loser" }> {
+  const feeders: Array<{ sourceId: string; kind: "winner" | "loser" }> = [];
+  for (const candidate of knockoutMatches) {
+    if (candidate.nextMatchId === targetMatchId && candidate.nextMatchSlot === slot) {
+      feeders.push({ sourceId: candidate.id, kind: "winner" });
+    }
+    if (
+      candidate.loserNextMatchId === targetMatchId &&
+      candidate.loserNextMatchSlot === slot
+    ) {
+      feeders.push({ sourceId: candidate.id, kind: "loser" });
+    }
+  }
+  return feeders;
+}
+
+type FeederEdge = {
+  targetId: string;
+  slot: KnockoutSlot | null;
+  kind: "winner" | "loser";
+};
+
+function outgoingFeederEdges(match: TournamentMatchRecord): FeederEdge[] {
+  const edges: FeederEdge[] = [];
+  if (match.nextMatchId) {
+    edges.push({
+      targetId: match.nextMatchId,
+      slot: match.nextMatchSlot,
+      kind: "winner",
+    });
+  }
+  if (match.loserNextMatchId) {
+    edges.push({
+      targetId: match.loserNextMatchId,
+      slot: match.loserNextMatchSlot,
+      kind: "loser",
+    });
+  }
+  return edges;
+}
+
+/** True when following winner/loser links from `startId` revisits a stack frame. */
+function hasFeederCycleFrom(
+  startId: string,
+  byId: ReadonlyMap<string, TournamentMatchRecord>,
+): boolean {
+  const stack = new Set<string>();
+  const visit = (id: string): boolean => {
+    if (stack.has(id)) {
+      return true;
+    }
+    const match = byId.get(id);
+    if (!match) {
+      return false;
+    }
+    stack.add(id);
+    for (const edge of outgoingFeederEdges(match)) {
+      if (visit(edge.targetId)) {
+        return true;
+      }
+    }
+    stack.delete(id);
+    return false;
+  };
+  return visit(startId);
+}
+
+/**
+ * Per-side KO slot validation. A side is consistent when it has a valid team,
+ * a valid seed, or exactly one valid incoming winner/loser feeder — matching
+ * the placeholder resolution order used by the shared bracket view.
+ */
+function assessKnockoutMatchIssues(input: {
+  knockoutMatches: readonly TournamentMatchRecord[];
+  participantIds: ReadonlySet<string>;
+  keyToParticipantId: Map<string, string>;
+}): string[] {
+  const issueIds = new Set<string>();
+  const byId = new Map(input.knockoutMatches.map((match) => [match.id, match]));
+  const slots: KnockoutSlot[] = ["home", "away"];
+
+  for (const match of input.knockoutMatches) {
+    // Outgoing feeder integrity (invalid target / missing slot / cycles).
+    for (const edge of outgoingFeederEdges(match)) {
+      if (!byId.has(edge.targetId)) {
+        issueIds.add(match.id);
+        continue;
+      }
+      if (edge.slot !== "home" && edge.slot !== "away") {
+        issueIds.add(match.id);
+        continue;
+      }
+    }
+    if (hasFeederCycleFrom(match.id, byId)) {
+      issueIds.add(match.id);
+    }
+
+    for (const slot of slots) {
+      const applicationId = sideApplicationId(match, slot);
+      const externalTeamId = sideExternalTeamId(match, slot);
+      const hasTeamRef = Boolean(applicationId || externalTeamId);
+      const seed = sideSeed(match, slot);
+      const hasSeedValue = seed != null;
+      const feeders = collectIncomingFeeders(input.knockoutMatches, match.id, slot);
+
+      if (feeders.length > 1) {
+        // Contradictory: multiple predecessors claim the same slot.
+        issueIds.add(match.id);
+      }
+
+      if (hasTeamRef) {
+        const resolved = resolveSideId(
+          input.keyToParticipantId,
+          applicationId,
+          externalTeamId,
+        );
+        if (!resolved || !input.participantIds.has(resolved)) {
+          issueIds.add(match.id);
+        }
+        // Valid team fills the slot; seed/feeder may also be present after fill.
+        continue;
+      }
+
+      if (hasSeedValue) {
+        if (!isValidSeed(seed)) {
+          issueIds.add(match.id);
+        }
+        continue;
+      }
+
+      if (feeders.length === 1) {
+        // Exactly one winner/loser feeder is a valid unplayed later-round slot.
+        continue;
+      }
+
+      // Missing team, seed, and feeder for this side.
+      issueIds.add(match.id);
+    }
+  }
+
+  return [...issueIds];
+}
+
 export function assessScheduleConsistency(input: {
   participants: ConsistencyParticipant[];
   matches: TournamentMatchRecord[];
@@ -72,7 +245,6 @@ export function assessScheduleConsistency(input: {
   const participantMatchCount: Record<string, number> = {};
   const pairCount = new Map<string, number>();
   const orphanMatchIds: string[] = [];
-  const knockoutIssues: string[] = [];
   const leagueMatches = input.matches.filter(
     (match) => match.phase !== "knockout" && match.status !== "cancelled",
   );
@@ -157,21 +329,17 @@ export function assessScheduleConsistency(input: {
       );
     }
   }
+
   const knockoutMatches = input.matches.filter((match) => match.phase === "knockout");
-  for (const match of knockoutMatches) {
-    const hasRef = Boolean(
-      match.homeApplicationId ??
-        match.homeExternalTeamId ??
-        match.awayApplicationId ??
-        match.awayExternalTeamId,
-    );
-    const hasSeed = Boolean(match.homeSeed || match.awaySeed);
-    if (!hasRef && !hasSeed) {
-      knockoutIssues.push(match.id);
-    }
-  }
+  const knockoutIssues = assessKnockoutMatchIssues({
+    knockoutMatches,
+    participantIds,
+    keyToParticipantId,
+  });
   if (knockoutIssues.length > 0) {
-    warnings.push(`${knockoutIssues.length} Endrundenspiele ohne Team- oder Seed-Referenz gefunden.`);
+    warnings.push(
+      `${knockoutIssues.length} Endrundenspiele mit fehlender, ungültiger oder widersprüchlicher Team-/Seed-/Feeder-Referenz gefunden.`,
+    );
   }
 
   return {
