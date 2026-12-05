@@ -1,10 +1,12 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Tip HEAD (CI-verifiziert):** `ba21d23`  
+**Tip HEAD:** `47a600c` (Abnahme-Matrix)  
+**CI-verifiziert:** `ba21d23` — CL/PG17/E2E/Vercel/Inbox **PASS**  
 **Feature-Code-HEAD:** `150d931` (danach Docs/CI-Wiring)  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147  
+Hinweis: Nachfolgende reine Docs-Commits ändern das Verdict nicht; Gate-Nachweis bleibt `ba21d23` + Feature `150d931`.
 
 ---
 
