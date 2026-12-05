@@ -41,6 +41,11 @@ test("Release 7.0.4: Sommercup gallery + admin tournament filters", async ({ pag
   const slug = `${SLUG_PREFIX}-sommercup-u11-${viewport}`;
   const name = `Release 704 Sommercup U11 ${viewport}`;
 
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+
   await page.goto("/admin/turniere");
   await expect(page.getByTestId("admin-tournaments-filter-bar")).toBeVisible();
   await expect(page.getByTestId("admin-tournaments-result-count")).toBeVisible();
@@ -48,6 +53,17 @@ test("Release 7.0.4: Sommercup gallery + admin tournament filters", async ({ pag
   await expect(page.getByTestId("admin-tournaments-empty-filtered")).toBeVisible();
   await page.getByTestId("admin-tournaments-reset-filters").click();
   await expect(page.getByTestId("admin-tournaments-search")).toHaveValue("");
+
+  // Combined filter interactions must not trip React getSnapshot infinite-loop / error boundary.
+  const filterBar = page.getByTestId("admin-tournaments-filter-bar");
+  await filterBar.getByText("Altersklasse", { exact: true }).locator("..").locator("select").selectOption("U11");
+  await filterBar.getByText("Serie", { exact: true }).locator("..").locator("select").selectOption("sommercup");
+  await filterBar.getByText("Sortierung", { exact: true }).locator("..").locator("select").selectOption("name");
+  await filterBar.getByRole("checkbox").check();
+  await expect(filterBar).toBeVisible();
+  await page.getByTestId("admin-tournaments-reset-filters").click();
+  await expect(page.getByTestId("admin-tournaments-search")).toHaveValue("");
+  expect(pageErrors, pageErrors.join("\n")).toEqual([]);
   await shot(page, `r704-admin-tournaments-filters-${viewport}`);
 
   await page.goto("/admin/turniere/neu");

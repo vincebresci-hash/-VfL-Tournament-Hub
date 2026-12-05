@@ -17,7 +17,6 @@ import { getTournamentAdminSummary } from "@/lib/admin";
 import {
   ADMIN_TOURNAMENT_APPLICATION_FILTERS,
   ADMIN_TOURNAMENT_ARCHIVE_FILTERS,
-  ADMIN_TOURNAMENT_FILTERS_STORAGE_KEY,
   ADMIN_TOURNAMENT_SERIES_FILTERS,
   ADMIN_TOURNAMENT_SORT_OPTIONS,
   areAdminTournamentFiltersDefault,
@@ -25,10 +24,14 @@ import {
   collectAdminTournamentYears,
   DEFAULT_ADMIN_TOURNAMENT_FILTERS,
   filterAdminTournamentList,
-  parseStoredAdminTournamentFilters,
   sortAdminTournamentList,
   type AdminTournamentListFilters,
 } from "@/lib/admin-tournament-filters";
+import {
+  getAdminTournamentFiltersSnapshot,
+  subscribeAdminTournamentFilters,
+  writeAdminTournamentFilters,
+} from "@/lib/admin-tournament-filters-store";
 import { toBoardTournament } from "@/lib/tournaments";
 import { AGE_GROUPS } from "@/types/tournament";
 import type { AdminTournamentRecord } from "@/types/admin";
@@ -37,40 +40,11 @@ type TournamentsAdminBoardProps = {
   tournaments: AdminTournamentRecord[];
 };
 
-const FILTERS_CHANGED_EVENT = "vfl-admin-tournament-filters";
-
-function readStoredFilters(): AdminTournamentListFilters {
-  if (typeof window === "undefined") {
-    return DEFAULT_ADMIN_TOURNAMENT_FILTERS;
-  }
-  return (
-    parseStoredAdminTournamentFilters(
-      window.sessionStorage.getItem(ADMIN_TOURNAMENT_FILTERS_STORAGE_KEY),
-    ) ?? DEFAULT_ADMIN_TOURNAMENT_FILTERS
-  );
-}
-
-function subscribeToStoredFilters(onStoreChange: () => void) {
-  if (typeof window === "undefined") {
-    return () => {};
-  }
-  window.addEventListener(FILTERS_CHANGED_EVENT, onStoreChange);
-  return () => window.removeEventListener(FILTERS_CHANGED_EVENT, onStoreChange);
-}
-
-function writeStoredFilters(next: AdminTournamentListFilters) {
-  window.sessionStorage.setItem(
-    ADMIN_TOURNAMENT_FILTERS_STORAGE_KEY,
-    JSON.stringify(next),
-  );
-  window.dispatchEvent(new Event(FILTERS_CHANGED_EVENT));
-}
-
 export function TournamentsAdminBoard({ tournaments }: TournamentsAdminBoardProps) {
   const { applications, externalTeams, databaseReady } = useAdminData();
   const filters = useSyncExternalStore(
-    subscribeToStoredFilters,
-    readStoredFilters,
+    subscribeAdminTournamentFilters,
+    getAdminTournamentFiltersSnapshot,
     () => DEFAULT_ADMIN_TOURNAMENT_FILTERS,
   );
 
@@ -97,11 +71,11 @@ export function TournamentsAdminBoard({ tournaments }: TournamentsAdminBoardProp
     key: K,
     value: AdminTournamentListFilters[K],
   ) {
-    writeStoredFilters({ ...filters, [key]: value });
+    writeAdminTournamentFilters({ ...filters, [key]: value });
   }
 
   function resetFilters() {
-    writeStoredFilters(DEFAULT_ADMIN_TOURNAMENT_FILTERS);
+    writeAdminTournamentFilters(DEFAULT_ADMIN_TOURNAMENT_FILTERS);
   }
 
   return (

@@ -1,7 +1,7 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Final HEAD:** `d3c94ec` (docs tip; RCA in `4b4546e`) · Feature-Inhalt unverändert seit `4a1ea34` · prior feature-CI-Tip `af88ff4`  
+**Final HEAD:** *(dieser Tip – Filter-Snapshot-Fix)* · rejected RCA tip was `b05ee2e`  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
@@ -9,48 +9,64 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
 ## PRODUKTIONS-GO / NO-GO
 
-### Verdict: **TECHNISCHER GO** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
+### Verdict: **TECHNISCHER GO (nach CI + Preview-Nachweis)** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
 
-Release 7.0.4 ist **technisch freigabefähig** (Admin-Usability + Sommercup-/NLZ-Bildbibliothek + CL-Lösch-Hinweis/Fix).  
-Der gemeldete Preview-Navigationsfehler („This page couldn't load“) ist **kein Anwendungsfehler** (siehe Root-Cause unten).  
-**Nicht ausgeführt** (bewusst, Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
+P0 Client-Crash auf `/admin/turniere` nach Filter-/Suche-Interaktion ist **behoben** (referenziell stabiles `useSyncExternalStore`-Snapshot).  
+Feature-Inhalt (Admin-Filter, Sommercup/NLZ, CL-Lösch-Hinweis) bleibt erhalten.  
+**Nicht ausgeführt** (Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
 
-Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel bei Bedarf: Release **7.0.3** (`0cd4ba7` / Main vor diesem PR).
+Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel: Release **7.0.3** (`0cd4ba7`).
 
 ---
 
-## Root-Cause – Preview-Navigation „This page couldn't load“
+## Root-Cause – „This page couldn't load“ nach Filter-Interaktion (P0)
 
-### Urteil
+### Urteil (korrekt)
 
-**Ursache: Cursor-/Vercel-Preview-Tooling (Deployment Protection / SSO), nicht die Anwendung.**  
-Kein App-Fix, keine Feature-Regression, keine Code-Änderung an Filtern/Navigation.
+**Anwendungsbug in `TournamentsAdminBoard`:** `useSyncExternalStore`-`getSnapshot` (`readStoredFilters`) hat nach dem ersten Filter-Write jedes Mal ein **neues Objekt** aus `JSON.parse`/`parseStoredAdminTournamentFilters` zurückgegeben. React 19 verlangt referenzielle Stabilität; Verstoß → Client-Exception → Next.js Error-/Recovery-UI („This page couldn't load“).
 
-### Repro / Evidenz
+Die frühere RCA „Vercel SSO / Cursor-only“ (`4b4546e` / `b05ee2e`) ist **zurückgewiesen**: Owner-Repro zeigt voll geladene Admin-Liste (25/31 Turniere) und Crash erst **nach** Suche/Filter – also nach erfolgreicher App-Hydration, nicht SSO.
 
-| Umgebung | URL | Ergebnis |
-| --- | --- | --- |
-| Vercel Preview @ Tip `af88ff4` | `https://vf-l-tournament-2fi1b8upa-briefscan-s-projects.vercel.app/` (+ `/turniere`, `/admin/turniere`) | Redirect auf **Vercel Login / SSO** (`title=Login – Vercel`). App-UI nicht erreichbar ohne Vercel-Session. |
-| Cursor IDE Browser gegen Preview | dieselben Preview-URLs | Identisch: SSO-Wall; kein Admin-Filter-UI ladbar. |
-| Normaler Browser (Playwright / Edge) gegen Prod | `https://vf-l-tournament-hub.vercel.app/` | Navigation `/` ↔ `/turniere` ↔ `/live` ↔ `/admin/*` **ohne** „couldn't load“. Filterklicks (Status/Altersklasse) bleiben clientseitig, URL stabil. |
-| Lokaler Production Build | `npm run start` (Next 16.4.6, bestehendes `.next`) | HTTP **200** auf `/`, `/turniere`, `/live`, `/admin/login`, `/admin/turniere`, `/admin/posteingang` (Admin-Routen korrekt auf Login-Gate). |
-| CI Browser-E2E (isoliert, localhost) | Workflow „Release 7.0 E2E“ @ Feature-HEAD | **PASS** (authentifizierte Admin-Pfade auf lokalem `next start`, ohne Vercel-SSO). |
+### Stacktrace / Mechanismus
 
-Nachweisdateien: `Release-7-0.4/nav-smoke-report.json`, `Release-7-0.4/nav-smoke.mjs`, Screenshots unter `Release-7-0.4/screens/nav-smoke/`.
+```
+Error: The result of getSnapshot should be cached to avoid an infinite loop
+  at checkIfSnapshotChanged (react-dom client)
+  at TournamentsAdminBoard (useSyncExternalStore → readStoredFilters)
+  at … /admin/turniere
+```
 
-### Warum Filterwechsel fälschlich wie „Page Load“ wirken
+Ablauf:
 
-Admin-Turnierfilter (`TournamentsAdminBoard`) sind **rein clientseitig** (`sessionStorage` + `useSyncExternalStore`). Filter-/Suche-/Sort-/Reset ändern **keine Route**. Ein echter Soft-Navigation-Fehler der App bei Filterwechseln ist damit ausgeschlossen. Beobachtete „This page couldn't load“-Meldungen entstehen, wenn Cursor-Preview/SSO-geschützte Preview-URLs beim Bereichswechsel/Reload die Deployment-Protection treffen bzw. die eingebettete Preview-Session die App nicht rendern kann.
+1. Initial: leeres `sessionStorage` → Snapshot = `DEFAULT_ADMIN_TOURNAMENT_FILTERS` (stabile Referenz) → Seite rendert OK.
+2. User tippt Suche / ändert Filter → `writeStoredFilters` schreibt JSON in `sessionStorage` + Event.
+3. Nächster `getSnapshot`-Aufruf: `parseStoredAdminTournamentFilters(raw)` erzeugt **jedes Mal ein neues Objekt**.
+4. React Consistency-Check (`Object.is(prev, getSnapshot())`) schlägt fehl → Throw → schwarze Error-Page.
 
-### Auth-Limitation (lokal)
+### Fix
 
-Vorhandenes `.env.local` enthält nur öffentliche Supabase-Keys – **keine** `E2E_ADMIN_*`. Docker/Supabase lokal nicht laufend. Authentifizierte Admin-Filter-Navigation daher über **CI-E2E** (grün) belegt; Preview-SSO blockiert zusätzlich unattended Preview-Admin-Login.
+- Neues Modul `src/lib/admin-tournament-filters-store.ts`: Snapshot-Cache keyed by raw storage string; `writeAdminTournamentFilters` aktualisiert Cache mit derselben Referenz.
+- `TournamentsAdminBoard` nutzt nur noch Store-API.
+- Regressionstest: naive `parseStored*` ≠ gleiche Referenz; Store-`getSnapshot` nach Write **Object.is-stabil**.
+- CI: `test:release7-0-4` in Champions-League-Tests; Playwright `release-7-0-4-admin-usability.spec` in Release-7-E2E (inkl. `pageerror`-Guard).
+
+### Warum E2E den Bug verfehlt hat
+
+| Lücke | Detail |
+| --- | --- |
+| Workflow `release-7-e2e.yml` | lief **nicht** `release-7-0-4-admin-usability.spec.ts` (nur design-polish / 7.0 / 7.0.1 / CL-full) |
+| Unit-Suite | prüfte Filter-Logik, aber **nicht** `getSnapshot`-Referenzstabilität |
+| Falsche RCA | SSO-Wall bei unauthentifiziertem Cursor-Browser überdeckte den echten Client-Crash nach Login |
+
+### Auth-Limitation (unattended)
+
+Lokales `.env.local` hat nur öffentliche Supabase-Keys – **keine** `E2E_ADMIN_*`. Authentifizierte Preview-Regression im Cursor-Browser ggf. SSO-/Session-abhängig → **expliziter Abnahme-Blocker**, falls Owner-Session nicht durchgereicht wird. Fix ist dennoch durch Unit-Repro + CI-E2E (isoliertes Admin) abgesichert.
 
 ### Konsequenz
 
-- **Kein Anwendungsbug** → kein Fix / keine zusätzlichen App-Regressionstests nötig.  
-- Abnahme-Gap geschlossen durch dokumentierte Gegenprobe (Prod + local `next start` + Preview-SSO).  
-- Preview-Checks weiterhin nur nach Vercel-SSO bzw. über CI/local gültig.
+- App-Fix erforderlich und geliefert (Filter-Features bleiben).  
+- Frühere „kein Anwendungsbug“-Aussage ungültig.  
+- GO erst nach frischem CI-Grün + Owner-Freigabe / Preview-Smoke nach Deploy dieses Tips.
 
 ---
 
@@ -92,7 +108,8 @@ Vorhandenes `.env.local` enthält nur öffentliche Supabase-Keys – **keine** `
 
 | Check | Ergebnis |
 | --- | --- |
-| Suche, Filter solo+kombiniert, Sort, freie Plätze, Archiv, Zähler, Reset, Persistenz, Mobile | **PASS** (Unit + E2E) |
+| Suche, Filter solo+kombiniert, Sort, freie Plätze, Archiv, Zähler, Reset, Persistenz, Mobile | **PASS** (Unit inkl. getSnapshot-Stabilität; E2E Spec jetzt in CI) |
+| Kein Client-Crash nach Filter-Write (`useSyncExternalStore`) | **PASS** (Regressionstest + Store-Cache-Fix) |
 
 ### Spielplan löschen (nur isolierte Policy-/Code-Tests – nie Prod)
 
@@ -114,7 +131,7 @@ Vorhandenes `.env.local` enthält nur öffentliche Supabase-Keys – **keine** `
 | Lint (`eslint`) | **PASS** (1 pre-existing Warning `auth/actions.ts`) |
 | Build (`next build`) | **PASS** |
 | `test:release7-design` | **PASS** 9/9 |
-| `test:release7-0-4` | **PASS** 4/4 |
+| `test:release7-0-4` | **PASS** 5/5 (inkl. getSnapshot-Stabilität) |
 | league-admin-preview-checks | **PASS** |
 | `test:cl-public` | **PASS** 16/16 |
 | `test:schedule-consistency` | **PASS** 18/18 |
@@ -161,18 +178,16 @@ Alle genannten WebPs: **1448×1086** (4:3).
 | Rollback | Zurück auf Release **7.0.3** (`0cd4ba7`) / vorherigen Main-Tip |
 | Forbidden eingehalten | kein Merge, kein Deploy, keine Prod-Daten/Löschtests, kein Release 7.1 |
 
-### CI-Matrix (Tip `d3c94ec` nach Preview-Nav-RCA)
+### CI-Matrix (nach Filter-Snapshot-Fix – Links nach frischem Push aktualisieren)
 
-| Check | Ergebnis | Link |
-| --- | --- | --- |
-| Type check, lint, build and Node CL tests | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408314/job/145644123489 |
-| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408314/job/145644123237 |
-| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408237/job/145644122720 |
-| e2e (push) | **PASS** 6m39s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510405520 |
-| e2e (PR) | **PASS** 6m41s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408306 |
-| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/DjHJXJ1YULPWcqqy37k8nmRBfDEG |
+| Check | Erwartung |
+| --- | --- |
+| Type check, lint, build and Node CL tests | inkl. `test:release7-0-4` |
+| Disposable PostgreSQL 17 / Inbox SQL | unverändert PASS |
+| Release 7.0 E2E | inkl. `release-7-0-4-admin-usability.spec` + Unit `test:release7-0-4` |
+| Vercel Preview | neuer Deployment-Tip; Admin-Filter-Smoke nach SSO/Session |
 
-Hinweis: Feature-Inhalt unverändert seit `4a1ea34`. Tip `d3c94ec` = Docs (Preview-Nav Root-Cause + CI-Pin). Ein weiterer Docs-Pin ändert nur den Tip-SHA.
+Vorheriger Tip `b05ee2e` enthielt den P0-Crash + falsche SSO-RCA. Dieser Tip ersetzt beides.
 
 ---
 

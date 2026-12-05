@@ -2,12 +2,19 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
+  ADMIN_TOURNAMENT_FILTERS_STORAGE_KEY,
   areAdminTournamentFiltersDefault,
   buildAdminTournamentListItem,
   DEFAULT_ADMIN_TOURNAMENT_FILTERS,
   filterAdminTournamentList,
+  parseStoredAdminTournamentFilters,
   sortAdminTournamentList,
 } from "@/lib/admin-tournament-filters";
+import {
+  getAdminTournamentFiltersSnapshot,
+  resetAdminTournamentFiltersSnapshotCache,
+  writeAdminTournamentFilters,
+} from "@/lib/admin-tournament-filters-store";
 import {
   inferTournamentImageSeries,
   isBrandedSeriesTournamentImageSrc,
@@ -224,4 +231,74 @@ test("Release 7.0.4 schedule board surfaces delete disabled reason and CL clear 
   assert.match(board, /schedule-delete-disabled-hint/);
   assert.match(board, /Ein gespeicherter Ligaplan ohne Ergebnisse kann hier gelöscht werden/);
   assert.match(board, /disabled=\{pending \|\| previewLoading \|\| !generateAllowed\}/);
+});
+
+test("Release 7.0.4 filter getSnapshot stays referentially stable after write (useSyncExternalStore)", async () => {
+  // Documents the pre-fix crash: parseStored* returns a new object every call.
+  const raw = JSON.stringify({
+    ...DEFAULT_ADMIN_TOURNAMENT_FILTERS,
+    query: "kirchheim",
+  });
+  const parsedA = parseStoredAdminTournamentFilters(raw);
+  const parsedB = parseStoredAdminTournamentFilters(raw);
+  assert.ok(parsedA);
+  assert.ok(parsedB);
+  assert.notEqual(
+    parsedA,
+    parsedB,
+    "naive JSON.parse+map must not be used directly as useSyncExternalStore getSnapshot",
+  );
+
+  const memory = new Map();
+  const storage = {
+    getItem(key) {
+      return memory.has(key) ? memory.get(key) : null;
+    },
+    setItem(key, value) {
+      memory.set(key, String(value));
+    },
+    removeItem(key) {
+      memory.delete(key);
+    },
+  };
+
+  resetAdminTournamentFiltersSnapshotCache();
+  const emptyA = getAdminTournamentFiltersSnapshot(storage);
+  const emptyB = getAdminTournamentFiltersSnapshot(storage);
+  assert.equal(emptyA, emptyB);
+  assert.equal(emptyA, DEFAULT_ADMIN_TOURNAMENT_FILTERS);
+
+  writeAdminTournamentFilters(
+    { ...DEFAULT_ADMIN_TOURNAMENT_FILTERS, query: "kirchheim", series: "sommercup" },
+    storage,
+  );
+  assert.equal(memory.get(ADMIN_TOURNAMENT_FILTERS_STORAGE_KEY)?.includes("kirchheim"), true);
+
+  const writtenA = getAdminTournamentFiltersSnapshot(storage);
+  const writtenB = getAdminTournamentFiltersSnapshot(storage);
+  assert.equal(writtenA, writtenB, "getSnapshot must return the same reference while storage unchanged");
+  assert.equal(writtenA.query, "kirchheim");
+  assert.equal(writtenA.series, "sommercup");
+
+  // Simulate React's store-consistency check: consecutive getSnapshot calls must be Object.is-equal.
+  assert.equal(Object.is(writtenA, getAdminTournamentFiltersSnapshot(storage)), true);
+
+  writeAdminTournamentFilters(DEFAULT_ADMIN_TOURNAMENT_FILTERS, storage);
+  const resetA = getAdminTournamentFiltersSnapshot(storage);
+  const resetB = getAdminTournamentFiltersSnapshot(storage);
+  assert.equal(resetA, resetB);
+  assert.equal(resetA.query, "");
+  assert.equal(areAdminTournamentFiltersDefault(resetA), true);
+
+  const boardSource = await readFile(
+    new URL("../../src/components/admin/TournamentsAdminBoard.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(boardSource, /getAdminTournamentFiltersSnapshot/);
+  assert.match(boardSource, /writeAdminTournamentFilters/);
+  assert.doesNotMatch(
+    boardSource,
+    /parseStoredAdminTournamentFilters\(\s*window\.sessionStorage/,
+    "board must not parse sessionStorage inline inside getSnapshot",
+  );
 });
