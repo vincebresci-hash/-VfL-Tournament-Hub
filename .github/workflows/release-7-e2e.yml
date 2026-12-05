@@ -7,6 +7,10 @@ on:
       - feat/release-7-0-smart-live-qr-sponsors
       - fix/release-7-0-1-production-feedback
       - fix/release-7-0-3-knockout-consistency
+      - feat/release-7-0-4-admin-usability-sommercup
+  pull_request:
+    branches:
+      - main
 
 concurrency:
   group: release70-e2e-${{ github.ref }}
