@@ -111,7 +111,9 @@ test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", as
   await page.goto(`/turniere/${u16Slug}`);
   const u16Hero = page.getByAltText(u16Name);
   await expect(u16Hero).toBeVisible();
-  await expect(u16Hero).toHaveAttribute("src", /ksk-u16\.webp/i);
+  // Public detail remaps stored /ksk-u16.webp → /ksk-u16-card.webp (4:3 cover).
+  await expect(u16Hero).toHaveAttribute("src", /ksk-u16-card\.webp/i);
+  await expect(u16Hero).toHaveClass(/object-cover/);
   // Verify the stored age group is actually U16 on the public page, not merely
   // inferred from the tournament name.
   await expect(page.getByText("U16", { exact: true }).first()).toBeVisible();
