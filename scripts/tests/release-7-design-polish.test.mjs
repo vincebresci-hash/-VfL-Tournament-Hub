@@ -69,3 +69,18 @@ test("all eleven supplied KSK assets are optimized WebP files with valid headers
     assert.ok(bytes.length < 300_000, `ksk-u${age} should stay below 300 KB`);
   }
 });
+
+test("Release 7.0.2 tournament cards share one compact image aspect for standard + KSK", async () => {
+  const source = await readFile(
+    new URL("../../src/components/tournaments/TournamentCard.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /TOURNAMENT_CARD_IMAGE_ASPECT_CLASS\s*=\s*"aspect-\[4\/3\]"/);
+  assert.match(source, /aspectClassName=\{TOURNAMENT_CARD_IMAGE_ASPECT_CLASS\}/);
+  assert.doesNotMatch(
+    source,
+    /aspectClassName=\{isKskImage \? "aspect-square" : "aspect-\[16\/9\]"\}/,
+  );
+  assert.match(source, /imageFit=\{isKskImage \? "contain" : "cover"\}/);
+  assert.match(source, /data-card-image-aspect="4\/3"/);
+});

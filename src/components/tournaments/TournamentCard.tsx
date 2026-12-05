@@ -24,6 +24,9 @@ type TournamentCardProps = {
   waitlistEnabled?: boolean;
 };
 
+/** Shared card media ratio — standard and KSK use the same height in grids. */
+export const TOURNAMENT_CARD_IMAGE_ASPECT_CLASS = "aspect-[4/3]";
+
 export function TournamentCard({
   tournament,
   applicationsEnabled = true,
@@ -65,17 +68,25 @@ export function TournamentCard({
         "transition-[transform,box-shadow,border-color] duration-200",
         "hover:-translate-y-0.5 hover:border-navy/12 hover:shadow-[0_10px_24px_rgba(16,20,28,0.07)]",
       )}
+      data-tournament-card=""
+      data-card-image-aspect="4/3"
+      data-card-image-fit={isKskImage ? "contain" : "cover"}
     >
       <Link
         href={href}
-        className="relative block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+        className="relative block shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
         aria-label={`${tournament.name} – Turnier ansehen`}
       >
+        {/*
+          Release 7.0.2: one shared compact 4:3 frame for standard + KSK cards so
+          grid rows stay aligned. KSK keeps object-contain (no crop/distortion) on
+          navy; standard keeps cover. Square was taller and mixed poorly with 16:9.
+        */}
         <TournamentImageFrame
           src={tournament.image}
           alt=""
           className="w-full"
-          aspectClassName={isKskImage ? "aspect-square" : "aspect-[16/9]"}
+          aspectClassName={TOURNAMENT_CARD_IMAGE_ASPECT_CLASS}
           sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
           objectPosition={tournamentImageObjectPosition(tournament.ageGroup)}
           imageFit={isKskImage ? "contain" : "cover"}
@@ -86,7 +97,7 @@ export function TournamentCard({
         />
       </Link>
 
-      <div className="flex flex-1 flex-col px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-5">
+      <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-5">
         <p className="text-[11px] font-medium tracking-[0.08em] text-muted uppercase">
           <span className="text-ink">{tournament.ageGroup}</span>
           <span className="mx-1.5 text-line" aria-hidden="true">
@@ -95,7 +106,7 @@ export function TournamentCard({
           <time dateTime={tournament.date}>{formatDateDe(tournament.date)}</time>
         </p>
 
-        <h3 className="mt-2 font-display text-[1.15rem] leading-snug font-bold tracking-wide text-ink uppercase sm:text-lg">
+        <h3 className="mt-2 line-clamp-2 min-h-[2.5rem] font-display text-[1.15rem] leading-snug font-bold tracking-wide text-ink uppercase sm:min-h-[2.75rem] sm:text-lg">
           <Link
             href={href}
             className="transition-colors hover:text-brand-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
@@ -104,11 +115,11 @@ export function TournamentCard({
           </Link>
         </h3>
 
-        {tournament.location ? (
-          <p className="mt-1.5 text-[13px] leading-5 text-muted">{tournament.location}</p>
-        ) : null}
+        <p className="mt-1.5 line-clamp-1 min-h-5 text-[13px] leading-5 text-muted">
+          {tournament.location || "\u00A0"}
+        </p>
 
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <div className="mt-3 flex min-h-6 flex-wrap items-center gap-1.5">
           {/* E2: a single coherent badge set — never "offen" next to "geschlossen". */}
           {publicTournamentCardBadges(effectiveStatus, applicationState).map((badge) =>
             badge.kind === "status" ? (
@@ -135,11 +146,9 @@ export function TournamentCard({
           ) : null}
         </div>
 
-        {capacity ? (
-          <p className="mt-3 text-[12px] font-medium tracking-[0.04em] text-ink">
-            Max. {capacity.maxTeams} Teams
-          </p>
-        ) : null}
+        <p className="mt-3 min-h-4 text-[12px] font-medium tracking-[0.04em] text-ink">
+          {capacity ? <>Max. {capacity.maxTeams} Teams</> : "\u00A0"}
+        </p>
 
         <div className="mt-auto flex flex-col gap-2.5 pt-5">
           {canApply ? (
