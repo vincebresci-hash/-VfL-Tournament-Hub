@@ -47,7 +47,8 @@
     "test:release7-1-helper": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-helper-tokens.test.mjs",
     "test:release7-1-time": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-time.test.mjs",
     "test:release7-1-conflicts": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-conflicts.test.mjs",
-    "test:release7-1-messages": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-messages.test.mjs"
+    "test:release7-1-messages": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-messages.test.mjs",
+    "test:release7-1-cl-sim": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-cl-sim.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

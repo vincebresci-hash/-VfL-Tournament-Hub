@@ -11,6 +11,8 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Phase C implementiert** — Smart Zeitmanagement (Prognose, Countdown, bestätigte Verschiebung)
 - **Phase D implementiert** — Konflikterkennung + regelbasierter Smart Assistant (ohne KI, nur mit Bestätigung anwendbar)
 - **Phase E implementiert** — Live-Nachrichten mit Zielgruppen-Isolation (öffentlich / Helfer / ein Feld), Entwurf-first, kein Auto-Publish
+- **Phase F implementiert** — Abnahme-Gates, CL-18-Team/3-Feld-Simulation (offline), Concurrency-Vertrag, Screenshots, GO/NO-GO
+- **Technisches Votum:** GO für Draft Preview / Owner Preview · **NO-GO** für Merge / Prod-Migration / Prod-Deploy ohne Freigabe (`TECHNICAL-GO-NO-GO.md`)
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
 - Draft PR: noch nicht
 
@@ -25,8 +27,8 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | 7.1C Zeitmanagement | **DONE** | `feat(release-7.1C)` | Prognose-Engine, Countdown, Admin-Bestätigung (predict-only / confirm-reschedule) |
 | 7.1D Konflikte + Assistant | **DONE** | `feat(release-7.1D)` | Regelbasierter Detektor, Lösungsvorschläge mit Impact-Vorschau, Apply nur mit `confirmed: true` |
 | 7.1E Live Messages | **DONE** | `feat(release-7.1E)` | Audience-Isolation (public/helpers/fields), Entwurf-first, Verspätungs-Entwurf, Leak-Tests |
-| 7.1F Abnahme + Gates | PENDING | — | |
-| Draft PR + GO/NO-GO | PENDING | — | |
+| 7.1F Abnahme + Gates | **DONE (technisch, mit BLOCKED-Punkten)** | `test(release-7.1F)` | Gates grün; PG/RLS, Playwright-E2E und Vercel Preview **nicht** gelaufen (siehe Phase F) |
+| Draft PR + GO/NO-GO | PENDING | — | Technisches Votum: siehe `TECHNICAL-GO-NO-GO.md` |
 
 ## Phase A – Abnahme kurz
 
@@ -125,6 +127,50 @@ Migration (**nur lokal/CI anwenden, nicht auf Prod ohne Freigabe**): `supabase/m
 
 Bekannte Grenzen: Migration vor dem Deploy anwenden (sonst zeigt die Live-Seite schlicht keine Nachrichten, das Panel meldet „Migration ausstehend“; die Realtime-Option fällt bei fehlender Tabelle auf Polling zurück). Die 7.1-Migrationen liegen chronologisch nach dem aktuellen Schema-Stand (`20261206…` nach `20261205…`). Keine Arena/TV-Anzeige (7.2), kein Prod-Apply.
 
+## Phase F – Abnahme + Gates (DONE, technisch)
+
+Lauf am 2026-12-05 auf `feat/release-7-1-smart-tournament-control`, Node 24, Windows. Details/Checkliste: `ABNAHME.md`. Verdikt: `TECHNICAL-GO-NO-GO.md`.
+
+### Technische Gates
+
+| Gate | Ergebnis | Detail |
+|------|----------|--------|
+| `npx tsc --noEmit` | **PASS** | 0 Fehler |
+| `npm run lint` (voll) | **PASS** | 0 Fehler, 5 Warnungen (alle vorbestehend, keine in Release-7.1-Dateien) |
+| `npm run build` | **PASS** | Platzhalter-`NEXT_PUBLIC_SUPABASE_URL/ANON/PUBLISHABLE_KEY/SITE_URL`; `/helper`, `/helper/feld/[fieldId]`, `/api/helper/exchange` im Routenbaum |
+| `test:release7-1-hq` / `-live` / `-helper` / `-time` / `-conflicts` / `-messages` | **PASS** | je 1/1 |
+| `test:release7-1-cl-sim` (neu) | **PASS** | 4/4 (CL-18/3-Feld, klassisch, Bambini, Finish-Concurrency-Vertrag) |
+| Regression `test:release7` / `-design` / `-0-4` / `-0-5` | **PASS** | 5 / 10 / 5 / 4 |
+| Regression `test:nav` / `schedule-consistency` / `live-display-name` | **PASS** | 7 / 18 / 1 |
+| Regression `test:cl-public` + 10 weitere CL-Suiten | **PASS** | cl-public 16, advanced 11, scenarios 14, edit 9, club 11, ko-seeding 5, no-dup-pairings 9, club-identity 15, team-numbering 11, ko-placeholders 7, ko-timetable 5, ko-persistence 10 |
+| PostgreSQL / RLS / echte RPC-Concurrency | **BLOCKED** | Docker-Daemon läuft nicht (`dockerDesktopLinuxEngine` fehlt), `supabase`-CLI nicht installiert; Migrationen **nie** gegen Postgres ausgeführt |
+| Playwright-E2E gegen Supabase-Stack | **BLOCKED / SKIPPED** | gleicher Grund; für 7.1 existiert zudem noch keine E2E-Spec und der Workflow `release-7-e2e.yml` listet den 7.1-Branch nicht |
+| Vercel Preview / CI auf Final HEAD | **OFFEN** | noch kein Draft PR / Push |
+
+### CL-18-Team / 3-Feld-Simulation (offline, rein)
+
+`src/lib/control/release-7-1-cl-sim-checks.ts` + `scripts/tests/release-7-1-cl-sim.test.mjs` (`npm run test:release7-1-cl-sim`). Synthetische Daten, keine DB, keine Uhr (`now` explizit).
+
+- **CL 18 Teams / 3 Felder:** 36 Ligaspiele (Kreismethode, jedes Team genau 4×, keine Wiederholung) + 7 KO-Platzhalter. Prüft Control-HQ-Modell (Baseline + Mitte), Zeitprognose mit Knock-on **nur auf dem verspäteten Feld** (Feld 1: 10 Min Spätstart + 5 Min Pause → 12 Min Verzug, durch Planlücken bis zum Finale abgebaut), nur `scheduled` in Verschiebungsvorschlägen, `live` nie verschiebbar, veraltete `row_version` abgelehnt, Konflikterkennung (Live-Überlauf, injizierte Feldüberschneidung + Team-Doppelbuchung, Sortierung critical zuerst), bestätigte Prognosen lösen die Überschneidung, Assistent ohne `confirmed` / mit veraltetem Fingerprint abgelehnt, **Interim ≠ Official** (Live-Karte zeigt Zwischenstand, Tabelle zählt nur `completed`, Interim ändert Tabelle nie), Nachrichten-Isolation über 3 Felder.
+- **Klassisch Gruppen + KO (Mini):** 2 Gruppen × 3 Teams, 2 Felder; Spätstart innerhalb/außerhalb der Planlücke; Tabelle nur offiziell.
+- **Bambini:** `bambini-no-scoring`-Modus, kein Score/Tabelle/KO/Ergebnis in Navigation + HQ, Zeit-/Konfliktlogik weiterhin aktiv, serverseitiger Scoring-Guard (Quelltext: vor RPC, fail-closed).
+- **Concurrency-Vertrag (Quelltext-SQL):** `finish_live_match_result` und `helper_finish_match` — `FOR UPDATE` → idempotenter `completed`-Pfad (`idempotent: true`, schreibt nichts) → `row_version`-Vergleich (`40001`) → `UPDATE … WHERE row_version = expected` → `NOT FOUND` ⇒ `40001`; Feld-Scope vor Idempotenz; Abschluss-Sperre; Interim wird beim Finish geleert; `helper_set_live_score` lehnt `completed` ab und schreibt nie offizielle Scores; App mappt `40001` → `conflict`. **Kein Ersatz** für einen echten Zwei-Sessions-Test auf Postgres.
+
+### Screenshots
+
+`Release-7-1/screens/` (Desktop 1440×900, Tablet 820×1180, Mobile 390×844), erzeugt mit `capture-screens.mjs` (Playwright-Chromium gegen `next dev` auf `localhost:3000`, Platzhalter-Supabase, keine Netzwerk-Schreibzugriffe):
+
+- **Echte App-Route:** `/helper` (`r71-helper-entry-REAL-ROUTE-*`).
+- **Echte Komponenten + synthetische Daten** (temporäre Harness-Route, nicht committet): Control HQ CL-18 + Bambini, Helper-Feldansicht CL + Bambini, Live-Karten Zwischenstand vs. offiziell.
+- **Nicht als echte Route möglich** (Supabase-Stack fehlt): `/admin/turniere/[id]/steuerung` (Login/RBAC), `/helper/feld/[fieldId]` (Session), `/live/[publicId]` (DB). Die Panels Zeit/Assistent/Nachrichten/Helfer-Token der Admin-Seite sind daher **nicht** abgebildet.
+
+### Funde
+
+- `next dev` schreibt `AGENTS.md` um (Überschriftenebene) und hinterlässt `.next/dev/types`, das `tsc`/`next build` nach Entfernen der Harness-Route bricht. Das Capture-Skript räumt `.next/dev` auf; `AGENTS.md` wurde per `git checkout` zurückgesetzt (nicht Teil des Commits).
+- Der Detektor meldet einen Live-Überlauf in den nächsten geplanten Slot desselben Felds korrekt als `critical` (Feldüberschneidung), bis die Prognose bestätigt (`predicted_kickoff_at`) wurde — gewolltes Verhalten.
+
 ## Nächster Schritt
 
-Phase F: Abnahme + Gates (lokale Migrationsverifikation, Gesamtlauf, Draft PR, GO/NO-GO) — nach Review von Phase E (nicht Teil dieses Commits).
+1. Draft PR öffnen (Eltern-Agent), CI laufen lassen; CI/Workflow um den 7.1-Branch und die 7.1-Migrationen erweitern (PG/RLS + Playwright DTM auf Wegwerf-Supabase-Stack).
+2. Owner Preview mit echten Daten **nur** nach Anwenden der vier 7.1-Migrationen auf einer Preview-/Wegwerf-DB (nie Prod).
+3. Merge, Prod-Migration und Prod-Deploy ausschließlich nach ausdrücklicher Owner-Freigabe.
