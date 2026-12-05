@@ -741,8 +741,9 @@ export function TournamentAdminForm({
         </h2>
         <p className="mt-2 max-w-2xl text-[13px] leading-6 text-muted">
           Vorhandenes Bild auswählen — unabhängig von der Altersklasse. Standard-,
-          Kreissparkassen-, Sommercup-2027- und NLZ-Cup-2027-Grafiken stehen parallel
-          zur Auswahl. Bestehende Turnierbilder werden nicht automatisch geändert.
+          Kreissparkassen-, Sommercup-2027-, NLZ-Cup-2027- und Juniorinnen-Sommercup-
+          2027-Grafiken stehen parallel zur Auswahl. Bestehende Turnierbilder werden
+          nicht automatisch geändert.
         </p>
         <div className="mt-4 grid gap-6">
           {TOURNAMENT_IMAGE_GROUPS.map((group) => (
@@ -759,7 +760,9 @@ export function TournamentAdminForm({
                 {group.images.map((image) => {
                   const selected = values.imageUrl === image.src;
                   const landscapeThumb =
-                    group.category === "sommercup" || group.category === "nlz-cup";
+                    group.category === "sommercup" ||
+                    group.category === "nlz-cup" ||
+                    group.category === "juniorinnen-sommercup";
                   return (
                     <button
                       type="button"

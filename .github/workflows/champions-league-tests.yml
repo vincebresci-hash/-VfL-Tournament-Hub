@@ -149,6 +149,9 @@ jobs:
       - name: Release 7.0.4 admin usability / filter snapshot regression
         run: npm run test:release7-0-4
 
+      - name: Release 7.0.5 Juniorinnen Sommercup image library
+        run: npm run test:release7-0-5
+
       # CL Release 6.2 shared-core suites (navigation, bracket view, cockpit,
       # knockout-started 4-state, game numbers, round-robin table, KO timetable).
       # Previously defined but not wired into the gate — added so they cannot

@@ -75,10 +75,13 @@ test("Release 7.0 Design: U16/U17 und erweiterbare Bildauswahl persistieren", as
   await expect(page.getByTestId("tournament-image-group-ksk")).toBeVisible();
   await expect(page.getByTestId("tournament-image-group-sommercup")).toBeVisible();
   await expect(page.getByTestId("tournament-image-group-nlz-cup")).toBeVisible();
+  await expect(page.getByTestId("tournament-image-group-juniorinnen-sommercup")).toBeVisible();
   await expect(imageChoice(page, "/ksk-u16.webp")).toBeVisible();
   await expect(imageChoice(page, "/ksk-u17.webp")).toBeVisible();
   await expect(imageChoice(page, "/sommercup-u11.webp")).toBeVisible();
   await expect(imageChoice(page, "/nlz-cup-u13.webp")).toBeVisible();
+  await expect(imageChoice(page, "/juniorinnen-sommercup-u11.webp")).toBeVisible();
+  await expect(imageChoice(page, "/juniorinnen-sommercup-u13.webp")).toBeVisible();
   await ageSelect.selectOption("U16");
   await expect(ageSelect).toHaveValue("U16");
   await loadImageGallery(page);

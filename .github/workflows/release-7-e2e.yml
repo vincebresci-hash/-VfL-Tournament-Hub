@@ -8,6 +8,7 @@ on:
       - fix/release-7-0-1-production-feedback
       - fix/release-7-0-3-knockout-consistency
       - feat/release-7-0-4-admin-usability-sommercup
+      - feat/release-7-0-5-juniorinnen-images
   pull_request:
     branches:
       - main
@@ -61,6 +62,7 @@ jobs:
       - run: npm run test:release7
       - run: npm run test:release7-design
       - run: npm run test:release7-0-4
+      - run: npm run test:release7-0-5
       - run: npm run build
       - name: Start app
         run: |
@@ -84,6 +86,8 @@ jobs:
         run: npx playwright test --config e2e/playwright.config.ts release-7-0-1-acceptance.spec
       - name: Release 7.0.4 admin tournament filters + Sommercup/NLZ gallery
         run: npx playwright test --config e2e/playwright.config.ts release-7-0-4-admin-usability.spec
+      - name: Release 7.0.5 Juniorinnen Sommercup gallery
+        run: npx playwright test --config e2e/playwright.config.ts release-7-0-5-juniorinnen.spec
       - name: Complete 30-game tournament and generate bracket/multipage artifacts
         run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
       - name: Decode QR codes from the actual generated PDFs

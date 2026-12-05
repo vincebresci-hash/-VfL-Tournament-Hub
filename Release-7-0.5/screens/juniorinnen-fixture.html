@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>R7.0.5 Juniorinnen Sommercup 2027 Gallery</title>
+    <style>
+      body {
+        font-family: Segoe UI, sans-serif;
+        margin: 24px;
+        background: #f6f7f9;
+        color: #111;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        max-width: 960px;
+      }
+      figure {
+        margin: 0;
+        background: #fff;
+        border: 1px solid #d7dbe3;
+        overflow: hidden;
+      }
+      img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+      }
+      figcaption {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Juniorinnen Sommercup 2027 – 2× 4:3 object-cover</h1>
+    <div class="grid">
+      <figure>
+        <img
+          src="../../public/juniorinnen-sommercup-u11.webp"
+          alt="U11 Juniorinnen – Sommercup 2027"
+        />
+        <figcaption>juniorinnen-sommercup-u11</figcaption>
+      </figure>
+      <figure>
+        <img
+          src="../../public/juniorinnen-sommercup-u13.webp"
+          alt="U13 Juniorinnen – Sommercup 2027"
+        />
+        <figcaption>juniorinnen-sommercup-u13</figcaption>
+      </figure>
+    </div>
+  </body>
+</html>

@@ -56,6 +56,7 @@ test("the extensible image registry has stable unique IDs and the exact requeste
     "ksk",
     "sommercup",
     "nlz-cup",
+    "juniorinnen-sommercup",
   ]);
   assert.deepEqual(
     TOURNAMENT_IMAGES.filter((image) => image.category === "ksk").map((image) => image.ageGroup),
@@ -69,9 +70,19 @@ test("the extensible image registry has stable unique IDs and the exact requeste
     TOURNAMENT_IMAGES.filter((image) => image.category === "nlz-cup").map((image) => image.id),
     ["nlz-cup-u13"],
   );
+  assert.deepEqual(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "juniorinnen-sommercup").map(
+      (image) => image.id,
+    ),
+    ["juniorinnen-sommercup-u11", "juniorinnen-sommercup-u13"],
+  );
   assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/ksk-u17.webp"), true);
   assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/sommercup-u7.webp"), true);
   assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/nlz-cup-u13.webp"), true);
+  assert.equal(
+    TOURNAMENT_IMAGES.some((image) => image.src === "/juniorinnen-sommercup-u11.webp"),
+    true,
+  );
 });
 
 test("an intentional or persisted image survives an age-group change", () => {
@@ -234,4 +245,49 @@ test("Release 7.0.4 NLZ-Cup assets are optimized 4:3 WebP with extensible catego
   assert.equal(resolveTournamentCardImageSrc("/u13.webp"), "/u13.webp");
   assert.equal(resolveTournamentCardImageSrc("/ksk-u13.webp"), "/ksk-u13-card.webp");
   assert.equal(resolveTournamentCardImageSrc("/sommercup-u13.webp"), "/sommercup-u13.webp");
+});
+
+test("Release 7.0.5 Juniorinnen Sommercup assets are optimized 4:3 WebP with stable IDs", async () => {
+  const juniorinnen = TOURNAMENT_IMAGES.filter(
+    (image) => image.category === "juniorinnen-sommercup",
+  );
+  assert.equal(juniorinnen.length, 2);
+  assert.deepEqual(
+    juniorinnen.map((image) => image.id),
+    ["juniorinnen-sommercup-u11", "juniorinnen-sommercup-u13"],
+  );
+  assert.deepEqual(
+    juniorinnen.map((image) => image.src),
+    ["/juniorinnen-sommercup-u11.webp", "/juniorinnen-sommercup-u13.webp"],
+  );
+  assert.equal(juniorinnen[0].label, "U11 Juniorinnen – Sommercup 2027");
+  assert.equal(juniorinnen[1].label, "U13 Juniorinnen – Sommercup 2027");
+  assert.equal(juniorinnen[0].ageGroup, "U11");
+  assert.equal(juniorinnen[1].ageGroup, "U13");
+
+  for (const image of juniorinnen) {
+    const bytes = await readFile(new URL(`../../public${image.src}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF", image.id);
+    assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP", image.id);
+    assert.ok(bytes.length < 300_000, `${image.id} should stay below 300 KB`);
+    const { width, height } = readWebpDimensions(bytes);
+    assert.equal(width, 1448, `${image.id} width`);
+    assert.equal(height, 1086, `${image.id} height`);
+    assert.equal(Number((width / height).toFixed(3)), 1.333);
+    assert.equal(resolveTournamentCardImageSrc(image.src), image.src);
+  }
+
+  // Juniorinnen must not rewrite other series identities or auto-assign.
+  assert.equal(resolveTournamentCardImageSrc("/u11.webp"), "/u11.webp");
+  assert.equal(resolveTournamentCardImageSrc("/ksk-u11.webp"), "/ksk-u11-card.webp");
+  assert.equal(resolveTournamentCardImageSrc("/sommercup-u11.webp"), "/sommercup-u11.webp");
+  assert.equal(resolveTournamentCardImageSrc("/nlz-cup-u13.webp"), "/nlz-cup-u13.webp");
+  assert.equal(
+    resolveImageAfterAgeGroupChange({
+      currentImage: "/juniorinnen-sommercup-u11.webp",
+      nextAgeGroup: "U13",
+      imageSelectionTouched: true,
+    }),
+    "/juniorinnen-sommercup-u11.webp",
+  );
 });
