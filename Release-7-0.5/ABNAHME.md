@@ -2,29 +2,59 @@
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-5-juniorinnen-images`  
 **Basis:** productive Release 7.0.4 `origin/main` = `80b2e6a` (docs tip; Feature-Merge `9d6338f`)  
+**Tip (Code):** `f228d1688155e97214e4f81de776592c905fc53a`  
 **Scope:** Juniorinnen Sommercup 2027 Bildbibliothek (U11/U13)  
-**Hard Forbidden bis Owner-Freigabe:** kein Merge, kein Prod-Deploy, keine DB-Migration, keine produktiven Daten-/Image-Zuweisungen, kein Start von Release 7.1
+**Forbidden eingehalten:** keine DB-Migration, keine produktiven Daten-/Image-Zuweisungen, keine Schedule-Änderungen, kein Start von Release 7.1, keine neuen Keys
 
 ---
 
 ## PRODUKTIONS-GO / NO-GO
 
-### Verdict: **TECHNISCHER GO** · **OWNER-FREIGABE AUSSTEHEND** → **NO-GO für Merge/Prod**
-
-Entwicklung + Draft-PR abgeschlossen. CI-/Unit-Gate lokal grün. Publication nur nach expliziter Owner-Freigabe.
+### Verdict: **PRODUKTIONS-GO** · Owner-Freigabe **ERTEILT** · Owner Preview Abnahme **PASSED**
 
 | Gate | Status |
 | --- | --- |
 | Basis SHA `80b2e6a` / Merge `9d6338f` verifiziert | **PASS** |
+| Tip `f228d16` verifiziert | **PASS** |
 | Neue Kategorie + stabile IDs | **PASS** |
 | Optimierte WebPs 1448×1086 (4:3), &lt; 300 KB | **PASS** |
 | Keine Auto-Zuweisung / keine DB-Migration | **PASS** |
+| Diff `supabase/migrations` vs `origin/main` | **leer** |
 | Standard / KSK / Sommercup / NLZ unverändert | **PASS** |
 | Admin Filter getSnapshot-Regression (7.0.4) | **PASS** |
 | Unit `test:release7` / `design` / `7-0-4` / `7-0-5` | **PASS** |
 | `npm run build` | **PASS** |
-| E2E Specs ergänzt (CI auf Draft-PR) | **FIX** (s. CI-Failure unten) |
-| Owner Preview / Freigabe | **AUSSTEHEND** |
+| Full CI + E2E @ `f228d16` | **PASS** |
+| PR #148 mergeable / CLEAN | **PASS** |
+| Owner Preview Abnahme | **PASSED** |
+| Owner Production-Freigabe 7.0.5 | **ERTEILT** (explizit) |
+
+---
+
+## Final Production-Preflight (2026-12-05)
+
+| Check | Ergebnis |
+| --- | --- |
+| HEAD tip | `f228d16` |
+| `origin/main` ancestor of tip | **PASS** (`80b2e6a`) |
+| Ahead/behind vs main | 2 / 0 |
+| Mergeable / Merge state | MERGEABLE / CLEAN |
+| Draft-PR | #148 (vor Ready) |
+| Migrations-Diff | **keine** |
+| Aktuelle Prod vor Merge | Deployment `8309916549` @ `80b2e6a` (docs tip); Feature-Merge Deploy `8309786252` @ `9d6338f` |
+| Rollback-Ziel | App → Release **7.0.4** `80b2e6a` / `9d6338f`; **kein** DB-Rollback |
+| Prod HTTP `/` + `/turniere` | 200 |
+| Owner Preview + Freigabe | PASSED / ERTEILT |
+
+### CI @ tip `f228d16` (SUCCESS)
+
+| Workflow | Run | Ergebnis |
+| --- | --- | --- |
+| Champions League Tests (Typecheck/Lint/Build/Node + PG17) | [47530240605](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47530240605) | **PASS** |
+| Inbox SQL Integration | [47530240723](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47530240723) | **PASS** |
+| Release 7.0 E2E | [47530240704](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47530240704) | **PASS** |
+| Release 7.0 E2E (push) | [47530236107](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47530236107) | **PASS** |
+| Vercel Preview | [EHm3VBMBJJYGrMmv19cpMMbngymp](https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/EHm3VBMBJJYGrMmv19cpMMbngymp) | **PASS** |
 
 ---
 
@@ -72,9 +102,11 @@ Quell-PNGs via `.gitignore` ausgeschlossen (wie KSK/Sommercup/NLZ).
 | Desktop / Tablet / Mobile Visual | **PASS** (`screens/r705-juniorinnen-both-*.png`) |
 | Regression bestehende Bildbibliotheken | **PASS** |
 | Regression Admin Suche/Filter getSnapshot | **PASS** (`test:release7-0-4` + `test:release7-0-5`) |
-| Full CI + E2E | **IN REPAIR** — Failure run `47528009037`, Fix gepusht, Fresh-CI pending |
+| Full CI + E2E @ `f228d16` | **PASS** |
+| Owner Preview Abnahme | **PASSED** |
+| Owner Production-Freigabe | **ERTEILT** |
 
-### CI-Failure + Fix (2026-12-05)
+### CI-Failure + Fix (historisch, behoben)
 
 | Feld | Wert |
 | --- | --- |
@@ -82,12 +114,9 @@ Quell-PNGs via `.gitignore` ausgeschlossen (wie KSK/Sommercup/NLZ).
 | Job / Step | `e2e` · Release 7.0.5 Juniorinnen Sommercup gallery |
 | Spec | `e2e/release-7-0-5-juniorinnen.spec.ts:114` |
 | Assertion | `locator('[data-card-juniorinnen-sommercup="true"]').first()` visible on `/` |
-| Desktop + Mobile | beide **FAIL** (Timeout 10s, element not found) |
-| Vorherige Steps | Unit/Build/7.0/7.0.1/7.0.4 **PASS**; `/turniere` Card-Check im Spec war erreicht |
-
-**Root Cause:** Startseite zeigt nur `FEATURED_TOURNAMENT_LIMIT` (4) Karten (`active` zuerst, dann Datum aufsteigend). Init-Seed + CI-Seed füllen Sept–Dez 2026. Das E2E-Turnier mit Datum `2027-07-25` und Status `coming-soon` erscheint auf `/turniere`, aber **nicht** in den Featured-Slots auf `/`. Kein Juniorinnen-Feature-Bug — Testannahme falsch.
-
-**Fix:** E2E legt das Turnier mit Datum `2026-08-15` und Status `active` an, damit Start + Übersicht den `data-card-juniorinnen-sommercup`-Marker zuverlässig rendern. Feature-Code unverändert.
+| Root Cause | Startseite zeigt nur `FEATURED_TOURNAMENT_LIMIT` (4) Karten; E2E-Turnier mit Datum `2027-07-25` / `coming-soon` nicht featured |
+| Fix @ `f228d16` | E2E legt Turnier mit Datum `2026-08-15` und Status `active` an; Feature-Code unverändert |
+| Re-CI | alle Workflows **PASS** |
 
 ### Screenshots
 
@@ -101,10 +130,14 @@ Quell-PNGs via `.gitignore` ausgeschlossen (wie KSK/Sommercup/NLZ).
 ## Rollback (App only)
 
 - Redeploy / Revert auf Release **7.0.4** (`80b2e6a` / `9d6338f`)
+- Prod vor Merge: Deployment `8309916549` @ `80b2e6a` · Feature-Merge `8309786252` @ `9d6338f`
 - **Kein** DB-Rollback nötig (keine Migration, keine Prod-Datenänderung)
 
 ---
 
-## Freigabe-Hinweis
+## Freigabe / Serie
 
-Nach erfolgreicher Publication von 7.0.5 wird die Release-7.0-Serie geschlossen — **erst nach Owner-Freigabe**, nicht in diesem Entwicklungs-Schritt.
+- Owner Preview Abnahme: **PASSED**
+- Owner Production-Freigabe Release **7.0.5**: **ERTEILT** (explizit)
+- Nach erfolgreicher Publication: Release-**7.0**-Serie **CLOSED** (Dokumentation only)
+- Release **7.1**: **nicht gestartet** — gemeinsame Planung als nächster Schritt
