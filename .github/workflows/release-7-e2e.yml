@@ -7,6 +7,10 @@ on:
       - feat/release-7-0-smart-live-qr-sponsors
       - fix/release-7-0-1-production-feedback
       - fix/release-7-0-3-knockout-consistency
+      - feat/release-7-0-4-admin-usability-sommercup
+  pull_request:
+    branches:
+      - main
 
 concurrency:
   group: release70-e2e-${{ github.ref }}
@@ -56,6 +60,7 @@ jobs:
       - run: node e2e/seed/ci-seed.mjs
       - run: npm run test:release7
       - run: npm run test:release7-design
+      - run: npm run test:release7-0-4
       - run: npm run build
       - name: Start app
         run: |
@@ -77,6 +82,8 @@ jobs:
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
       - name: Release 7.0.1 visual/functional acceptance (KSK, Normannia, QR)
         run: npx playwright test --config e2e/playwright.config.ts release-7-0-1-acceptance.spec
+      - name: Release 7.0.4 admin tournament filters + Sommercup/NLZ gallery
+        run: npx playwright test --config e2e/playwright.config.ts release-7-0-4-admin-usability.spec
       - name: Complete 30-game tournament and generate bracket/multipage artifacts
         run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
       - name: Decode QR codes from the actual generated PDFs

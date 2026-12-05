@@ -4,7 +4,7 @@ import type { AgeGroup } from "@/types/tournament";
  * Categories for the tournament image picker. Add a new category here (and a
  * label below) to introduce another image series without touching AGE_GROUPS.
  */
-export type TournamentImageCategory = "standard" | "ksk";
+export type TournamentImageCategory = "standard" | "ksk" | "sommercup" | "nlz-cup";
 
 export type TournamentImageOption = {
   /** Stable, unique identifier. Also used as the React key. */
@@ -22,10 +22,17 @@ export type TournamentImageOption = {
 export const TOURNAMENT_IMAGE_CATEGORY_LABELS: Record<TournamentImageCategory, string> = {
   standard: "Standard-Turnierbilder",
   ksk: "Kreissparkassen Next Generation Cup",
+  sommercup: "Sommercup 2027",
+  "nlz-cup": "NLZ-Cup 2027",
 };
 
 /** Display order of the categories in the picker. */
-export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = ["standard", "ksk"];
+export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = [
+  "standard",
+  "ksk",
+  "sommercup",
+  "nlz-cup",
+];
 
 /**
  * Central, extensible registry of selectable tournament images.
@@ -37,9 +44,10 @@ export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = ["stan
  *
  * The standard images below are the original tournament photos and must not be
  * replaced. The KSK (Kreissparkassen Next Generation Cup) graphics are an
- * additional set covering U7 through U17. The supplied U17 graphic carries a
- * "U16/U17" caption in its artwork; it was accepted by the owner for the U17
- * slot (documented in Release-7-0/ABNAHME.md).
+ * additional set covering U7 through U17. The Sommercup 2027 graphics cover
+ * U7–U15 as a third selectable series (U8/U9 labeled Sommerspieltag 2027).
+ * NLZ-Cup 2027 starts with U13 and is extensible for future age classes.
+ * Existing tournament `image_url` values are never rewritten by this registry.
  */
 export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
   { id: "std-u7", label: "U7 Bild", src: "/u7.webp", category: "standard", ageGroup: "U7" },
@@ -69,6 +77,76 @@ export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
   { id: "ksk-u15", label: "KSK U15", src: "/ksk-u15.webp", category: "ksk", ageGroup: "U15" },
   { id: "ksk-u16", label: "KSK U16", src: "/ksk-u16.webp", category: "ksk", ageGroup: "U16" },
   { id: "ksk-u17", label: "KSK U17", src: "/ksk-u17.webp", category: "ksk", ageGroup: "U17" },
+  {
+    id: "sommercup-u7",
+    label: "Sommercup U7",
+    src: "/sommercup-u7.webp",
+    category: "sommercup",
+    ageGroup: "U7",
+  },
+  {
+    id: "sommercup-u8",
+    label: "Sommerspieltag 2027 U8",
+    src: "/sommercup-u8.webp",
+    category: "sommercup",
+    ageGroup: "U8",
+  },
+  {
+    id: "sommercup-u9",
+    label: "Sommerspieltag 2027 U9",
+    src: "/sommercup-u9.webp",
+    category: "sommercup",
+    ageGroup: "U9",
+  },
+  {
+    id: "sommercup-u10",
+    label: "Sommercup U10",
+    src: "/sommercup-u10.webp",
+    category: "sommercup",
+    ageGroup: "U10",
+  },
+  {
+    id: "sommercup-u11",
+    label: "Sommercup U11",
+    src: "/sommercup-u11.webp",
+    category: "sommercup",
+    ageGroup: "U11",
+  },
+  {
+    id: "sommercup-u12",
+    label: "Sommercup U12",
+    src: "/sommercup-u12.webp",
+    category: "sommercup",
+    ageGroup: "U12",
+  },
+  {
+    id: "sommercup-u13",
+    label: "Sommercup U13",
+    src: "/sommercup-u13.webp",
+    category: "sommercup",
+    ageGroup: "U13",
+  },
+  {
+    id: "sommercup-u14",
+    label: "Sommercup U14",
+    src: "/sommercup-u14.webp",
+    category: "sommercup",
+    ageGroup: "U14",
+  },
+  {
+    id: "sommercup-u15",
+    label: "Sommercup U15",
+    src: "/sommercup-u15.webp",
+    category: "sommercup",
+    ageGroup: "U15",
+  },
+  {
+    id: "nlz-cup-u13",
+    label: "U13 Quali-Turnier zum NLZ-Cup 2027",
+    src: "/nlz-cup-u13.webp",
+    category: "nlz-cup",
+    ageGroup: "U13",
+  },
 ];
 
 /** All known image paths, used to detect whether a value is a preset or a custom URL. */
@@ -85,6 +163,28 @@ export function isKskTournamentImageSrc(src: string | null | undefined): boolean
   return normalized.startsWith("/ksk-");
 }
 
+export function isSommercupTournamentImageSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  return src.trim().toLowerCase().startsWith("/sommercup-");
+}
+
+export function isNlzCupTournamentImageSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  return src.trim().toLowerCase().startsWith("/nlz-cup-");
+}
+
+/**
+ * Branded series artwork (KSK / Sommercup / NLZ-Cup) already includes crest/logo
+ * treatment. Public cards and heroes skip the extra VfL crest overlay for these paths.
+ */
+export function isBrandedSeriesTournamentImageSrc(src: string | null | undefined): boolean {
+  return (
+    isKskTournamentImageSrc(src) ||
+    isSommercupTournamentImageSrc(src) ||
+    isNlzCupTournamentImageSrc(src)
+  );
+}
+
 /**
  * Public 4:3 landscape variants keyed by the productive square KSK identity.
  *
@@ -92,6 +192,9 @@ export function isKskTournamentImageSrc(src: string | null | undefined): boolean
  * surfaces — start page, tournament cards, and tournament detail heroes —
  * resolve to `/ksk-uN-card.webp` without rewriting stored paths. Admin picker
  * thumbnails keep the square originals.
+ *
+ * Sommercup and NLZ-Cup assets are already 4:3 landscapes stored as
+ * `/sommercup-uN.webp` / `/nlz-cup-uN.webp` and need no remap.
  *
  * U17 artwork intentionally carries a "U16/U17" caption; the slot remains U17.
  */
@@ -165,4 +268,30 @@ function ageGroupDefaultImage(ageGroup: AgeGroup): string {
   }
 
   return image?.src ?? "/u10.webp";
+}
+
+/** Infer image-series category from a stored image path or tournament name. */
+export function inferTournamentImageSeries(input: {
+  imageUrl?: string | null;
+  name?: string | null;
+}): TournamentImageCategory {
+  const image = input.imageUrl?.trim().toLowerCase() ?? "";
+  if (image.startsWith("/nlz-cup-")) return "nlz-cup";
+  if (image.startsWith("/sommercup-")) return "sommercup";
+  if (image.startsWith("/ksk-")) return "ksk";
+
+  const name = input.name?.toLowerCase() ?? "";
+  if (name.includes("nlz-cup") || name.includes("nlz cup") || /\bnlz\b/.test(name)) {
+    return "nlz-cup";
+  }
+  if (name.includes("sommercup") || name.includes("sommerspieltag")) return "sommercup";
+  if (
+    name.includes("kreissparkasse") ||
+    name.includes("next generation") ||
+    /\bksk\b/.test(name)
+  ) {
+    return "ksk";
+  }
+
+  return "standard";
 }

@@ -146,6 +146,8 @@ jobs:
 
       - name: Release 7 design and age-group checks
         run: npm run test:release7-design
+      - name: Release 7.0.4 admin usability / filter snapshot regression
+        run: npm run test:release7-0-4
 
       # CL Release 6.2 shared-core suites (navigation, bracket view, cockpit,
       # knockout-started 4-state, game numbers, round-robin table, KO timetable).

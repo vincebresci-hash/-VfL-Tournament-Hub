@@ -73,15 +73,28 @@ export const SCHEDULE_CONFIG_LOCKED_MESSAGE =
   "Dieses Turnier ist gesperrt: Es gibt bereits Ergebnisse, laufende oder K.-o.-Spiele oder es ist abgeschlossen. Spielparameter, Spielfelder und der gespeicherte Spielplan können nicht mehr verändert werden.";
 
 /**
- * Saved-schedule direct mutations (classic match list, direct generate, clear)
+ * Classic saved-schedule operations (direct generate / classic preview apply)
  * stay available only for the legacy mode already stored on the tournament.
- * Champions League never edits the saved classic schedule through this path.
+ * Champions League never uses „Direkt generieren“.
  */
 export function scheduleEditingEnabled(
   selected: AdminCompetitionMode,
   saved: AdminCompetitionMode,
 ) {
   return selected === saved && selected !== "champions-league";
+}
+
+/**
+ * „Spielplan löschen“ is allowed for the currently saved mode — including
+ * Champions League — when the draft selection matches the saved mode.
+ * Started/result protection (C6-B) still hard-blocks via scheduleConfigLocked
+ * and the server-side deleteTournamentScheduleAction policy.
+ */
+export function scheduleClearEnabled(
+  selected: AdminCompetitionMode,
+  saved: AdminCompetitionMode,
+) {
+  return selected === saved;
 }
 
 /**

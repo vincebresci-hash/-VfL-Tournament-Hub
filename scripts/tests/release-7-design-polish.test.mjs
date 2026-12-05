@@ -51,12 +51,27 @@ test("age groups are ordered from U7 through U17, followed by company tournament
 test("the extensible image registry has stable unique IDs and the exact requested KSK set", () => {
   assert.equal(new Set(TOURNAMENT_IMAGES.map((image) => image.id)).size, TOURNAMENT_IMAGES.length);
   assert.equal(new Set(TOURNAMENT_IMAGES.map((image) => image.src)).size, TOURNAMENT_IMAGES.length);
-  assert.deepEqual(tournamentImagesByCategory().map((group) => group.category), ["standard", "ksk"]);
+  assert.deepEqual(tournamentImagesByCategory().map((group) => group.category), [
+    "standard",
+    "ksk",
+    "sommercup",
+    "nlz-cup",
+  ]);
   assert.deepEqual(
     TOURNAMENT_IMAGES.filter((image) => image.category === "ksk").map((image) => image.ageGroup),
     ["U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17"],
   );
+  assert.deepEqual(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "sommercup").map((image) => image.ageGroup),
+    ["U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15"],
+  );
+  assert.deepEqual(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "nlz-cup").map((image) => image.id),
+    ["nlz-cup-u13"],
+  );
   assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/ksk-u17.webp"), true);
+  assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/sommercup-u7.webp"), true);
+  assert.equal(TOURNAMENT_IMAGES.some((image) => image.src === "/nlz-cup-u13.webp"), true);
 });
 
 test("an intentional or persisted image survives an age-group change", () => {
@@ -144,16 +159,79 @@ test("Release 7.0.2 tournament cards share one compact image aspect for standard
   );
   assert.match(source, /resolveTournamentCardImageSrc\(tournament\.image\)/);
   assert.match(source, /imageFit="cover"/);
-  assert.match(source, /showCrest=\{!isKskImage\}/);
+  assert.match(source, /showCrest=\{!isBrandedSeries\}/);
   assert.match(source, /data-card-image-aspect="4\/3"/);
   assert.match(source, /data-card-image-fit="cover"/);
   assert.match(frame, /showCrest\s*=\s*true/);
   assert.match(frame, /data-tournament-crest=""/);
   // Detail hero uses the same public 4:3 landscape remap + cover fit as cards.
   assert.match(hero, /resolveTournamentCardImageSrc\(image\)/);
-  assert.match(hero, /aspectClassName=\{isKskImage \? "aspect-\[4\/3\]" : "aspect-\[16\/9\]"\}/);
+  assert.match(
+    hero,
+    /aspectClassName=\{isBrandedSeries \? "aspect-\[4\/3\]" : "aspect-\[16\/9\]"\}/,
+  );
   assert.match(hero, /imageFit="cover"/);
-  assert.match(hero, /showCrest=\{!isKskImage\}/);
+  assert.match(hero, /showCrest=\{!isBrandedSeries\}/);
   assert.doesNotMatch(hero, /imageFit=\{isKskImage \? "contain" : "cover"\}/);
   assert.doesNotMatch(hero, /aspect-square/);
+});
+
+test("Release 7.0.4 Sommercup assets are optimized 4:3 WebP with stable IDs", async () => {
+  const ages = [7, 8, 9, 10, 11, 12, 13, 14, 15];
+  assert.deepEqual(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "sommercup").map((image) => image.id),
+    ages.map((age) => `sommercup-u${age}`),
+  );
+  assert.deepEqual(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "sommercup").map((image) => image.src),
+    ages.map((age) => `/sommercup-u${age}.webp`),
+  );
+  assert.equal(
+    TOURNAMENT_IMAGES.find((image) => image.id === "sommercup-u8")?.label,
+    "Sommerspieltag 2027 U8",
+  );
+  assert.equal(
+    TOURNAMENT_IMAGES.find((image) => image.id === "sommercup-u9")?.label,
+    "Sommerspieltag 2027 U9",
+  );
+
+  for (const age of ages) {
+    const bytes = await readFile(new URL(`../../public/sommercup-u${age}.webp`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF", `sommercup-u${age}`);
+    assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP", `sommercup-u${age}`);
+    assert.ok(bytes.length < 300_000, `sommercup-u${age} should stay below 300 KB`);
+    const { width, height } = readWebpDimensions(bytes);
+    assert.equal(width, 1448, `sommercup-u${age} width`);
+    assert.equal(height, 1086, `sommercup-u${age} height`);
+    assert.equal(Number((width / height).toFixed(3)), 1.333);
+    assert.equal(resolveTournamentCardImageSrc(`/sommercup-u${age}.webp`), `/sommercup-u${age}.webp`);
+  }
+
+  // Existing standard + KSK identities remain untouched by Sommercup integration.
+  assert.equal(resolveTournamentCardImageSrc("/u10.webp"), "/u10.webp");
+  assert.equal(resolveTournamentCardImageSrc("/ksk-u10.webp"), "/ksk-u10-card.webp");
+});
+
+test("Release 7.0.4 NLZ-Cup assets are optimized 4:3 WebP with extensible category", async () => {
+  const nlz = TOURNAMENT_IMAGES.filter((image) => image.category === "nlz-cup");
+  assert.equal(nlz.length, 1);
+  assert.equal(nlz[0].id, "nlz-cup-u13");
+  assert.equal(nlz[0].src, "/nlz-cup-u13.webp");
+  assert.equal(nlz[0].label, "U13 Quali-Turnier zum NLZ-Cup 2027");
+  assert.equal(nlz[0].ageGroup, "U13");
+
+  const bytes = await readFile(new URL("../../public/nlz-cup-u13.webp", import.meta.url));
+  assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP");
+  assert.ok(bytes.length < 300_000);
+  const { width, height } = readWebpDimensions(bytes);
+  assert.equal(width, 1448);
+  assert.equal(height, 1086);
+  assert.equal(Number((width / height).toFixed(3)), 1.333);
+  assert.equal(resolveTournamentCardImageSrc("/nlz-cup-u13.webp"), "/nlz-cup-u13.webp");
+
+  // NLZ selection must not rewrite standard/KSK/Sommercup identities.
+  assert.equal(resolveTournamentCardImageSrc("/u13.webp"), "/u13.webp");
+  assert.equal(resolveTournamentCardImageSrc("/ksk-u13.webp"), "/ksk-u13-card.webp");
+  assert.equal(resolveTournamentCardImageSrc("/sommercup-u13.webp"), "/sommercup-u13.webp");
 });

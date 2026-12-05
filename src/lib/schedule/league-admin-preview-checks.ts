@@ -10,6 +10,7 @@ import {
   parseMatchesPerTeam,
   SCHEDULE_CONFIG_LOCKED_MESSAGE,
   savedCompetitionMode,
+  scheduleClearEnabled,
   scheduleEditingEnabled,
   scheduleParametersEditable,
 } from "@/lib/schedule/league-admin-preview";
@@ -182,15 +183,19 @@ export function runLeagueAdminPreviewChecks() {
   ]);
   assert(identities.join(",") === "a,b,ext-1", "participant ids are explicit, unique and ordered");
 
-  // Behavioral checks of the draft/saved-mode decoupling (CL Release 5).
-  // scheduleEditingEnabled now gates ONLY classic saved-schedule operations
-  // (direct generate / clear / classic apply) and never Champions League.
+  // Behavioral checks of the draft/saved-mode decoupling (CL Release 5 / 7.0.4).
+  // scheduleEditingEnabled gates classic ops (direct generate); clear is separate.
   assert(scheduleEditingEnabled("round-robin", "round-robin"), "saved round robin keeps classic schedule ops");
   assert(scheduleEditingEnabled("groups-knockout", "groups-knockout"), "saved groups mode keeps classic schedule ops");
   assert(!scheduleEditingEnabled("champions-league", "champions-league"), "champions league never uses the classic schedule path");
   assert(!scheduleEditingEnabled("champions-league", "groups-knockout"), "champions league is not a classic schedule op");
   assert(!scheduleEditingEnabled("groups-knockout", "round-robin"), "the other unsaved legacy mode is not a classic op here");
   assert(!scheduleEditingEnabled("round-robin", "groups-knockout"), "the other unsaved legacy mode is not a classic op here");
+  assert(scheduleClearEnabled("round-robin", "round-robin"), "classic clear stays available for saved round robin");
+  assert(scheduleClearEnabled("groups-knockout", "groups-knockout"), "classic clear stays available for saved groups");
+  assert(scheduleClearEnabled("champions-league", "champions-league"), "CL clear is allowed for the saved CL mode");
+  assert(!scheduleClearEnabled("champions-league", "groups-knockout"), "CL draft cannot clear a classic saved schedule");
+  assert(!scheduleClearEnabled("groups-knockout", "champions-league"), "classic draft cannot clear a saved CL schedule");
 
   // Parameters/fields are a draft, editable for ANY mode unless the tournament
   // is truly locked by the started/result protection.
