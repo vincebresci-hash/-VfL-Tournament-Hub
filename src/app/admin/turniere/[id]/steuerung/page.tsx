@@ -3,6 +3,12 @@ import { notFound } from "next/navigation";
 import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome";
 import { HelperTokenPanel } from "@/components/admin/control/HelperTokenPanel";
 import { ControlTimePanel } from "@/components/admin/control/ControlTimePanel";
+import { ControlAssistantPanel } from "@/components/admin/control/ControlAssistantPanel";
+import {
+  analyzeConflicts,
+} from "@/lib/control/conflicts/propose-solutions";
+import { matchRecordToConflictInput } from "@/lib/control/conflicts/detect-conflicts";
+import { berlinWallTimeToIso } from "@/lib/schedule/datetime";
 import { TournamentControlHq } from "@/components/admin/control/TournamentControlHq";
 import { matchRecordToTimeInput } from "@/lib/control/time-predictions";
 import {
@@ -96,6 +102,28 @@ export default async function AdminTournamentControlPage({
     tournament.status !== "completed" &&
     lifecycle.model?.effective !== "completed";
 
+  // Release 7.1D: rule-based conflicts (pure, server-side, no AI).
+  const serverNowIso = new Date().toISOString();
+  let softDeadlineIso: string | null = null;
+  if (tournament.date && tournament.endTime) {
+    try {
+      softDeadlineIso = berlinWallTimeToIso(tournament.date, tournament.endTime);
+    } catch {
+      softDeadlineIso = null;
+    }
+  }
+  const assistant = stage.ready
+    ? analyzeConflicts({
+        matches: stage.matches.map(matchRecordToConflictInput),
+        fields: stage.fields.map((field) => ({ id: field.id, name: field.name })),
+        nowIso: serverNowIso,
+        settings: {
+          minimumRestMinutes: tournament.minimumRestMinutes ?? null,
+          softDeadlineIso,
+        },
+      })
+    : { issues: [], proposals: [] };
+
   return (
     <TournamentAdminChrome
       tournament={tournament}
@@ -117,6 +145,14 @@ export default async function AdminTournamentControlPage({
             fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
             matchLabels={matchLabels}
             serverNowIso={new Date().toISOString()}
+            locked={!realtimeEnabled}
+          />
+          <ControlAssistantPanel
+            tournamentId={tournament.id}
+            issues={assistant.issues}
+            proposals={assistant.proposals}
+            fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
+            matchLabels={matchLabels}
             locked={!realtimeEnabled}
           />
           <HelperTokenPanel

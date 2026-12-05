@@ -9,6 +9,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Phase A implementiert** — Control HQ unter `/admin/turniere/[id]/steuerung`
 - **Phase B Kern implementiert** — Helper-Tokens (Hash-only) + Live-Scoring (Interim ≠ Official)
 - **Phase C implementiert** — Smart Zeitmanagement (Prognose, Countdown, bestätigte Verschiebung)
+- **Phase D implementiert** — Konflikterkennung + regelbasierter Smart Assistant (ohne KI, nur mit Bestätigung anwendbar)
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
 - Draft PR: noch nicht
 
@@ -21,7 +22,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | 7.1A Control HQ | DONE | `344043d` | Metriken, Felder, Realtime+Polling, Responsive, Nav |
 | 7.1B Helper + Live Scoring | **CORE DONE** | `feat(release-7.1B)` | Anwendungsschicht umgesetzt; Migrationen nur lokal/CI, nicht auf Prod |
 | 7.1C Zeitmanagement | **DONE** | `feat(release-7.1C)` | Prognose-Engine, Countdown, Admin-Bestätigung (predict-only / confirm-reschedule) |
-| 7.1D Konflikte + Assistant | PENDING | — | |
+| 7.1D Konflikte + Assistant | **DONE** | `feat(release-7.1D)` | Regelbasierter Detektor, Lösungsvorschläge mit Impact-Vorschau, Apply nur mit `confirmed: true` |
 | 7.1E Live Messages | PENDING | — | |
 | 7.1F Abnahme + Gates | PENDING | — | |
 | Draft PR + GO/NO-GO | PENDING | — | |
@@ -84,10 +85,28 @@ Keine neue Migration (nutzt `predicted_kickoff_at`, `actual_*`, `paused_at`, `pa
 
 Bekannte Grenzen: Das Anwenden schreibt Spiel für Spiel mit Versions-Guard (keine DB-Transaktion über alle Spiele); bei Konflikt wird abgebrochen und die Anzahl bereits angewendeter Spiele gemeldet. Prognosen werden bei Aktualisieren/Refresh neu berechnet (kein Dauer-Tick). Kein Prod-Apply der Migrationen.
 
+## Phase D – Konflikte + Smart Assistant (DONE)
+
+Keine neue Migration, keine Prod-Änderung. Regelbasiert, **keine kostenpflichtige KI**.
+
+- **Typen:** `src/lib/control/conflicts/types.ts` — `ConflictSeverity` (`critical|warning|hint`), `ConflictIssue`, `SolutionProposal` mit Impact-Vorschau (`affectedMatchIds` + Einträge mit von → nach).
+- **Detektor:** `detect-conflicts.ts` (rein, `now` als Parameter, nutzt die Prognose-Engine aus 7.1C):
+  - *critical:* Überschneidung live/geplant auf demselben Feld (Zeitfenster), Team doppelt eingeplant, laufendes Spiel ohne Feld
+  - *warning:* Verzug > Schwelle (Standard 10 Min), Ruhezeit unter `minimum_rest_minutes`, Prognose-Turnierende nach Zeitlimit (Turnierende `end_time`, wenn gesetzt)
+  - *hint:* große Lücke auf einem Feld, anstehendes geplantes Spiel ohne Feld
+- **Vorschläge:** `propose-solutions.ts` — pro Konflikt 0–N Lösungen: `set_predicted_kickoffs` (nur Prognose), `confirm_reschedule_scheduled`, `assign_field` (nur bei genau einem freien Feld), `flag_for_admin` (nur Information, nie anwendbar). Vorschläge betreffen **nur `scheduled`-Spiele**; Paarungen, offizielle Ergebnisse und beendete/laufende Spiele sind nicht darstellbar. Jeder Vorschlag hat einen Fingerprint der konkreten Änderungen.
+- **Apply-Planer:** `apply-plan.ts` (rein) — verlangt `confirmed === true`, re-detektiert auf frischen Daten, lehnt veraltete Vorschauen (Fingerprint/`row_version`) und nicht erlaubte Aktionen ab.
+- **Server-Actions:** `src/lib/db/control-assistant-actions.ts`
+  - `previewAssistantSolutionAction` — `requireScheduleManage`, lädt frisch, **revalidiert** (re-detect) und liefert die frische Vorschau
+  - `applyAssistantSolutionAction` — Bestätigungs-Flag zuerst, `requireScheduleManage`, Abschluss-Sperre, **Revalidierung vor dem Schreiben**, nur `predicted_kickoff_at` / `scheduled_at` (nur `scheduled`) / `field_id` (nur wenn aktuell `null`); je Spiel Status- und `row_version`-Guard, Abbruch beim ersten Konflikt; Audit best-effort in `tournament_control_audit`
+- **UI:** `ControlAssistantPanel` auf `/admin/turniere/[id]/steuerung` — Konflikte nach Schweregrad, aufklappbare Vorschläge mit Auswirkung, Bestätigungs-Checkbox vor „Änderung anwenden“, Erfolg-/Fehlermeldung.
+- **Tests:** `npm run test:release7-1-conflicts` PASS (Feldüberschneidung kritisch, Team-Doppelbuchung, Verzug/Ruhezeit/Zeitlimit, Hinweise, Vorschläge berühren nie completed/live/Ergebnisse/Paarungen, Apply ohne `confirmed` abgelehnt, Revalidierung im Apply-Pfad). `test:release7-1-hq|live|helper|time` PASS, `tsc --noEmit` PASS, ESLint (neue/geänderte Dateien) PASS.
+
+Bekannte Grenzen: Apply schreibt Spiel für Spiel (keine DB-Transaktion über mehrere Spiele); bei Konflikt wird abgebrochen und die Anzahl bereits angewendeter Spiele gemeldet. Ruhezeit-/Zeitlimit-/Doppelbuchungs-Konflikte werden nur gemeldet („Manuell prüfen“), nicht automatisch gelöst. Phase E/F nicht Teil dieses Commits.
 ## Bestand Prod (unverändert, READ-ONLY)
 
 Supabase `ogopebvpojuvheimzged` — keine Writes aus diesem Release-Zweig ohne Freigabe.
 
 ## Nächster Schritt
 
-Phase D: Konflikte + Assistant — nach Review von Phase C (nicht Teil dieses Commits).
+Phase E: Live Messages — nach Review von Phase D (nicht Teil dieses Commits).
