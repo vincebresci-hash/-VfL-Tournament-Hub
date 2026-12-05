@@ -1,14 +1,19 @@
 # Release 7.0.2 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-2-team-identity-visual-consistency`  
-Verifizierter Code-HEAD: `3f628420715f18606fdd45c747613495485f0b86`  
+Verifizierter Code-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
 Basis: `24123a9` (Release 7.0.1 auf main)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 
 ## Verdict
 
-**Technischer GO für Feature-Branch / Draft-PR** bei bestandenen Pflichtgates (Node CL/R7/Identity/Design inkl. KSK-Card-Mapping, PG17 inkl. `club_public_identity`, Inbox SQL CI, Vercel Deploy Ready, Release-7 E2E).  
+**Technischer GO für Feature-Branch / Draft-PR** bei bestandenen Pflichtgates (Node CL/R7/Identity/Design inkl. KSK-Card-Mapping auf Cards+Start+Detail, PG17 inkl. `club_public_identity`, Inbox SQL CI, Vercel Deploy Ready, Release-7 E2E).  
 **Kein Produktions-GO** — Draft belassen. Kein Merge, kein Prod-Deploy, keine weiteren produktiven Datenkorrekturen, keine Prod-Migration bis ausdrückliche Freigabe.
+
+## Änderung vs. vorherigem Ansatz
+
+Vorher (Commits `7b8bc22`/`3f62842`): KSK-4:3-Card-Assets nur auf Startseite/Übersicht; Detail-Hero blieb Square + `object-contain` (dunkle Sidebars).  
+Jetzt (Korrektur): **dieselbe** `*-card.webp`-Landschaft auf **allen drei** öffentlichen Surfaces — Startseite, Cards, Detail — mit `aspect-[4/3]`, `object-cover`, ohne Crest-Overlay. Square-Originale bleiben auf Disk/DB/Picker.
 
 ## Phasen
 
@@ -17,14 +22,14 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 | 1 Normannia Datenkorrektur | DONE (Prod, 1 Zeile) | `DATA-CORRECTION-NORMANNIA.md` |
 | 2 RLS/`club_public_identity` | DONE (lokal/CI only) | Migration + PG17 suite PASS |
 | 3 Team Identity | DONE | club-identity + write-path + read-only audit |
-| 4 Card Design | DONE | einheitliches 4:3 + KSK Landscape-Card-Assets |
+| 4 Card/Detail Design | DONE | 4:3 + KSK Landscape auf Cards+Start+Detail |
 | 5 Regression | DONE lokal + CI | siehe Matrix |
 | 6 Runtime Logs | LIMITATION | Vercel Login-Seite; kein Log-Zugriff |
 | 7 GitHub/Preview | Draft-PR + CI green | Preview SSO-geschützt |
 
-## Phase 4 – KSK 4:3 Card-Integration (Nachzug nach Draft-Review)
+## Phase 4 – KSK 4:3 Public Surfaces
 
-| Alter | Square (Detail/DB) | Card 4:3 (Start/Übersicht) | Card-Maße |
+| Alter | Square (DB/Picker, Disk) | Public 4:3 (Start/Cards/Detail) | Maße |
 | --- | --- | --- | --- |
 | U7 | `/ksk-u7.webp` 1254×1254 | `/ksk-u7-card.webp` | 1448×1086 |
 | U8 | `/ksk-u8.webp` 1254×1254 | `/ksk-u8-card.webp` | 1448×1086 |
@@ -38,18 +43,34 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 | U16 | `/ksk-u16.webp` 1254×1254 | `/ksk-u16-card.webp` | 1448×1086 |
 | U17 | `/ksk-u17.webp` 1254×1254 | `/ksk-u17-card.webp` | 1448×1086 (Artwork-Label **U16/U17**) |
 
-- Mapping: `resolveTournamentCardImageSrc()` anhand der bestehenden Square-Identität — **keine** produktiven Image-Pfad-Updates.
-- Cards: `object-cover`, kein Letterbox, kein Extra-VfL-Crest auf KSK.
-- Detail-Hero: Square + `object-contain` unverändert.
-- Standardbilder unverändert (SHA-256-Regression).
+### Code-Pfade
+
+- `src/data/tournament-images.ts` — `resolveTournamentCardImageSrc()` (einheitlicher Public-Resolver)
+- `src/components/tournaments/TournamentCard.tsx` — Startseite + Übersicht
+- `src/components/tournaments/TournamentHero.tsx` — Detail-Hero (jetzt gleiches Mapping/`cover`/kein Crest)
+- `src/components/sponsors/TournamentSponsorSection.tsx` — kompakterer Sponsorenblock
+- E2E: `e2e/release-7-0-1-acceptance.spec.ts`, `e2e/release-7-design-polish.spec.ts`
+
+- Mapping anhand Square-Identität — **keine** produktiven Image-Pfad-Updates.
+- Alle drei Surfaces: `object-cover`, kein Letterbox, kein Extra-VfL-Crest auf KSK.
+- Standardbilder unverändert (SHA-256-Regression); Standard-Detail bleibt 16:9 cover.
 - Quell-PNGs `public/KSK U*.png` lokal, **nicht** committed.
 
-Screenshots (gemischt Standard + KSK):
+### Screenshots
+
+Cards (gemischt Standard + KSK):
 
 - `screens/r702-mixed-cards-desktop.png`
 - `screens/r702-mixed-cards-tablet.png`
 - `screens/r702-mixed-cards-mobile.png`
 - Fixture: `screens/card-layout-mixed-fixture.html`
+
+Detail-Heroes (KSK 4:3 + Standard 16:9):
+
+- `screens/r702-detail-heroes-desktop.png`
+- `screens/r702-detail-heroes-tablet.png`
+- `screens/r702-detail-heroes-mobile.png`
+- Fixture: `screens/detail-hero-mixed-fixture.html`
 
 ## Phase 2 – Security Proof
 
@@ -74,16 +95,16 @@ Compat: Reihenfolge korrekt (Identity-Read vor/unabhängig von Write-Härtung). 
 - Write-Pfade setzen `applications.club_name` / external `club_name` aus `clubs.name` wenn `club_id` gesetzt
 - Inkonsistenzen: nur read-only dokumentiert (`INCONSISTENT-DATA-READONLY.md`)
 
-## Phase 5 – Regression Matrix (HEAD `3f62842`)
+## Phase 5 – Regression Matrix (HEAD `d01fe5f`)
 
 | Gate | Ergebnis | Link |
 | --- | --- | --- |
-| `test:release7-design` (Mapping/4:3/Standard-SHA) | PASS lokal | — |
-| Type check, lint, build and Node CL tests | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47461616445 |
+| `test:release7-design` (Mapping/4:3/Hero/Standard-SHA) | PASS lokal + CI | — |
+| Type check, lint, build and Node CL tests | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463078676 |
 | Disposable PostgreSQL 17 | **PASS CI** | (same run) |
-| Inbox SQL Integration | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47461616692 |
-| Vercel Preview Deploy | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/CMHFepQJLJdceNvn43pep8eHAXDx |
-| Browser E2E (Release 7.0) | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47461612037 |
+| Inbox SQL Integration | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463078661 |
+| Vercel Preview Deploy | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/GZ67Ldz51sN23x9Xs5MQmMHFwKF7 |
+| Browser E2E (Release 7.0) | **PASS CI** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463071848 |
 
 ## Phase 6 – Logs
 
