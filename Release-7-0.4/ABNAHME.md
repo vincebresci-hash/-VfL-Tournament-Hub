@@ -1,7 +1,7 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Final HEAD:** `4b4546e` (`docs(release-7.0.4): root-cause Preview-Nav as Vercel SSO / Cursor tooling`) · Feature-Inhalt unverändert seit `4a1ea34` · prior CI-Tip `af88ff4`  
+**Final HEAD:** `d3c94ec` (docs tip; RCA in `4b4546e`) · Feature-Inhalt unverändert seit `4a1ea34` · prior feature-CI-Tip `af88ff4`  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
@@ -161,18 +161,18 @@ Alle genannten WebPs: **1448×1086** (4:3).
 | Rollback | Zurück auf Release **7.0.3** (`0cd4ba7`) / vorherigen Main-Tip |
 | Forbidden eingehalten | kein Merge, kein Deploy, keine Prod-Daten/Löschtests, kein Release 7.1 |
 
-### CI-Matrix (final feature HEAD `4a1ea34`)
+### CI-Matrix (Tip `d3c94ec` nach Preview-Nav-RCA)
 
 | Check | Ergebnis | Link |
 | --- | --- | --- |
-| Type check, lint, build and Node CL tests | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428416/job/145634798379 |
-| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428416/job/145634798202 |
-| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428423/job/145634797807 |
-| e2e (PR) | **PASS** 6m43s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428434 |
-| e2e (push) | **PASS** 8m13s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507424151 |
-| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/9ntPgq2Kp3Csf7KQZdXikBEp7AhG |
+| Type check, lint, build and Node CL tests | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408314/job/145644123489 |
+| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408314/job/145644123237 |
+| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408237/job/145644122720 |
+| e2e (push) | **PASS** 6m39s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510405520 |
+| e2e (PR) | **PASS** 6m41s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47510408306 |
+| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/DjHJXJ1YULPWcqqy37k8nmRBfDEG |
 
-Hinweis: Ein nachfolgender Docs-Commit (CI-Links in dieser Datei) ändert den Tip-SHA; Feature-Inhalt und grüne Checks beziehen sich auf `4a1ea34`.
+Hinweis: Feature-Inhalt unverändert seit `4a1ea34`. Tip `d3c94ec` = Docs (Preview-Nav Root-Cause + CI-Pin). Ein weiterer Docs-Pin ändert nur den Tip-SHA.
 
 ---
 
