@@ -1,6 +1,7 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
+**Final HEAD:** `4a1ea34` (`feat(release-7.0.4): Sommerspieltag U8/U9 assets and NLZ-Cup 2027 image category`)  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
@@ -82,7 +83,7 @@ Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel b
 | `test:cl-public` | **PASS** 16/16 |
 | `test:schedule-consistency` | **PASS** 18/18 |
 | `test:nav` | **PASS** 7/7 |
-| Inbox SQL / PG17 / Browser-E2E / Vercel Preview | **CI nach Push** (siehe Matrix unten) |
+| Inbox SQL / PG17 / Browser-E2E / Vercel Preview | **PASS** (siehe CI-Matrix unten) |
 
 ### Asset-Checksummen (SHA256)
 
@@ -124,15 +125,18 @@ Alle genannten WebPs: **1448×1086** (4:3).
 | Rollback | Zurück auf Release **7.0.3** (`0cd4ba7`) / vorherigen Main-Tip |
 | Forbidden eingehalten | kein Merge, kein Deploy, keine Prod-Daten/Löschtests, kein Release 7.1 |
 
-### CI-Matrix (finaler HEAD – nach Push aktualisieren)
+### CI-Matrix (final feature HEAD `4a1ea34`)
 
 | Check | Ergebnis | Link |
 | --- | --- | --- |
-| Type check, lint, build and Node CL tests | **pending push** | — |
-| Disposable PostgreSQL 17 | **pending push** | — |
-| Local Supabase inbox SQL | **pending push** | — |
-| e2e | **pending push** | — |
-| Vercel Preview | **pending push** | — |
+| Type check, lint, build and Node CL tests | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428416/job/145634798379 |
+| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428416/job/145634798202 |
+| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428423/job/145634797807 |
+| e2e (PR) | **PASS** 6m43s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507428434 |
+| e2e (push) | **PASS** 8m13s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47507424151 |
+| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/9ntPgq2Kp3Csf7KQZdXikBEp7AhG |
+
+Hinweis: Ein nachfolgender Docs-Commit (CI-Links in dieser Datei) ändert den Tip-SHA; Feature-Inhalt und grüne Checks beziehen sich auf `4a1ea34`.
 
 ---
 
