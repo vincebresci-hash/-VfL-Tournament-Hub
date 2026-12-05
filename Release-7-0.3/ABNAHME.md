@@ -1,7 +1,8 @@
 # Release 7.0.3 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-3-knockout-consistency`  
-**Final HEAD:** `cdea0c1b86748ac826e4f4352e6383b831c8ba04`  
+**Tip HEAD:** `b504020` (Docs/Screens/Abnahme)  
+**Feature-Code-HEAD / CI-Gates:** `cdea0c1b86748ac826e4f4352e6383b831c8ba04`  
 Basis: `origin/main` = `773371e` (enthält 7.0.2 Merge `c808a6b`)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/146
 
