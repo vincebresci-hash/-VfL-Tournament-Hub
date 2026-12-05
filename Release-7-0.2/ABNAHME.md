@@ -1,32 +1,93 @@
 # Release 7.0.2 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-2-team-identity-visual-consistency`  
-Verifizierter Feature-/E2E-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
-Branch-Tip (Docs inkl. dieser Abnahme): siehe `git rev-parse HEAD` / PR #144  
-Basis: `24123a9` (Release 7.0.1 auf main)  
+**Final HEAD (Pre-Docs-Push-Gate):** `a330e2f7c4aad2c62ffb18017c760270ff91e832`  
+Feature-Code-HEAD (identisch für Runtime): `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
+Basis: `24123a9` (Release 7.0.1 auf main / Production)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 
-## Verdict
+---
 
-**Technischer GO für Feature-Branch / Draft-PR** bei bestandenen Pflichtgates (Node CL/R7/Identity/Design inkl. KSK-Card-Mapping auf Cards+Start+Detail, PG17 inkl. `club_public_identity`, Inbox SQL CI, Vercel Deploy Ready, Release-7 E2E).  
-**Kein Produktions-GO** — Draft belassen. Kein Merge, kein Prod-Deploy, keine weiteren produktiven Datenkorrekturen, keine Prod-Migration bis ausdrückliche Freigabe.
+## PRODUKTIONS-GO / NO-GO
+
+### Verdict: **PRODUKTIONS-GO** (Freigabe-bereit)
+
+Release 7.0.2 ist **technisch freigabefähig**. Alle Pflichtchecks am Tip `a330e2f` sind grün.  
+**Nicht ausgeführt** (bewusst, Hard Forbidden): kein Merge, keine Prod-Migration, kein Prod-Deploy, keine weiteren Daten-UPDATEs (Normannia nicht erneut).
+
+Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt und die Deploy-Sequenz unten startet.
+
+### Test-Ergebnis-Matrix
+
+| Check | Ergebnis | Nachweis |
+| --- | --- | --- |
+| HEAD verifiziert | **PASS** | Tip = `a330e2f7c4aad2c62ffb18017c760270ff91e832` |
+| Draft PR #144 | **PASS** | OPEN + `isDraft=true` |
+| Type check / lint / build / Node CL | **PASS** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463970386 |
+| Disposable PostgreSQL 17 (inkl. `club_public_identity`) | **PASS** @ tip | same run |
+| Inbox SQL Integration | **PASS** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463970506 |
+| Release 7.0 Browser-E2E (full) | **PASS** @ tip `a330e2f` | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47465141613 |
+| `test:release7-design` lokal | **PASS** (7/7) | Standard-SHA + 11× KSK Card-Mapping + 4:3 Contract |
+| Vercel Preview | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/4Eytmf73nqMFA5dMoNzPsECEhYcV · Preview https://vf-l-tournament-hub-git-fix-release-3cac5c-briefscan-s-projects.vercel.app (SSO) |
+| Migration Security/Compat Review | **PASS** (read-only) | siehe unten; **nicht** auf Prod angewandt |
+| Visuell alle 11 KSK (Desktop/Tablet/Mobile) | **PASS** | `screens/r702-ksk-all-11-*.png` + Mixed Cards/Detail |
+| Standardbilder SHA unverändert | **PASS** | Design-Test + Bitgleichheit vs. Baseline |
+| Prod DB Image-Assignments unverändert (Square) | **PASS** (read-only) | alle KSK-Turniere weiter `/ksk-uN.webp`; keine `*-card.webp` in DB |
+| Sponsorenblock kompakt | **PASS** | Code + `screens/r702-sponsors-compact-*.png` / Detail-Heroes |
+| Prod-State / Backup / Rollback dokumentiert | **PASS** | siehe Abschnitte unten; nichts ausgeführt |
+
+### Offene Risiken (nicht blockierend für GO)
+
+| Risiko | Bewertung |
+| --- | --- |
+| Preview SSO – Live-Preview nicht vollautomatisch im Browser | Limitation; Deploy Ready + Fixture-/E2E-Nachweis |
+| Vercel Runtime-Logs ohne Login | Limitation; kein Blocker |
+| `club_public_identity` noch **nicht** auf Prod | erwartet; Apply erst nach Freigabe |
+| Bestehend: U15-KSK-Turnier in Prod hat `image_url=/u15.webp` (nicht `/ksk-u15.webp`) | bewusst **keine** Prod-Image-Pfad-Änderung in 7.0.2 |
+| Bestehend: „Firmenturnier“-Zeile zeigt `image_url=/ksk-u17.webp` | pre-existing; nicht Teil dieses Releases |
+| U17-Artwork trägt Label „U16/U17“ | akzeptiert / dokumentiert |
+
+### Deploy-Sequenz (NUR nach Owner-Freigabe — jetzt **nicht** ausführen)
+
+1. **Draft → Ready** und PR #144 nach `main` **mergen** (Vercel Production Deploy folgt typischerweise automatisch).
+2. **Prod-Migration apply** in Reihenfolge (Supabase linked / Pipeline, Projekt `ogopebvpojuvheimzged`):
+   1. `20261205120000_club_public_identity.sql`
+   2. `20261205123000_club_application_canonical_name.sql`
+3. **Smoke** (Prod):
+   - Startseite / `/turniere`: KSK-Cards 4:3 gefüllt, kein Letterbox, kein Crest
+   - Detail-Hero KSK: gleiches Mapping/`object-cover`
+   - U12 Roster/Live: Normannia kanonisch (`1.FC Normannia Gmünd`), kein „Kirchheim 3“
+   - RPC `club_public_identity` liefert nur public-tournament Clubs
+4. Bei Problemen: Rollback-Pfad unten — **kein** Normannia-Re-UPDATE.
+
+### Explizit NICHT getan (dieser Lauf)
+
+- Kein Merge nach `main`
+- Keine produktive Migration (`migration list`: beide 7.0.2-Migrationen remote leer)
+- Kein Production-Deploy
+- Keine produktiven Datenänderungen / kein Normannia-Re-UPDATE
+- Keine neuen Projekte / API-Keys / Credentials
+- Release 7.1 nicht gestartet
+
+---
 
 ## Änderung vs. vorherigem Ansatz
 
 Vorher (Commits `7b8bc22`/`3f62842`): KSK-4:3-Card-Assets nur auf Startseite/Übersicht; Detail-Hero blieb Square + `object-contain` (dunkle Sidebars).  
-Jetzt (Korrektur): **dieselbe** `*-card.webp`-Landschaft auf **allen drei** öffentlichen Surfaces — Startseite, Cards, Detail — mit `aspect-[4/3]`, `object-cover`, ohne Crest-Overlay. Square-Originale bleiben auf Disk/DB/Picker.
+Jetzt: **dieselbe** `*-card.webp`-Landschaft auf **allen drei** öffentlichen Surfaces — Startseite, Cards, Detail — mit `aspect-[4/3]`, `object-cover`, ohne Crest-Overlay. Square-Originale bleiben auf Disk/DB/Picker.
 
 ## Phasen
 
 | Phase | Status | Nachweis |
 | --- | --- | --- |
-| 1 Normannia Datenkorrektur | DONE (Prod, 1 Zeile) | `DATA-CORRECTION-NORMANNIA.md` |
-| 2 RLS/`club_public_identity` | DONE (lokal/CI only) | Migration + PG17 suite PASS |
+| 1 Normannia Datenkorrektur | DONE (Prod, 1 Zeile) | `DATA-CORRECTION-NORMANNIA.md` · Read-only Re-Check 2026-12-05: `club_name=1.FC Normannia Gmünd` |
+| 2 RLS/`club_public_identity` | DONE (lokal/CI only) | Migration + PG17 suite PASS; Prod RPC noch abwesend |
 | 3 Team Identity | DONE | club-identity + write-path + read-only audit |
 | 4 Card/Detail Design | DONE | 4:3 + KSK Landscape auf Cards+Start+Detail |
-| 5 Regression | DONE lokal + CI | siehe Matrix |
-| 6 Runtime Logs | LIMITATION | Vercel Login-Seite; kein Log-Zugriff |
+| 5 Regression | DONE | Matrix oben |
+| 6 Runtime Logs | LIMITATION | Vercel Login-Seite |
 | 7 GitHub/Preview | Draft-PR + CI green | Preview SSO-geschützt |
+| 8 Final Production Readiness | **PRODUKTIONS-GO** | dieser Abschnitt |
 
 ## Phase 4 – KSK 4:3 Public Surfaces
 
@@ -48,7 +109,7 @@ Jetzt (Korrektur): **dieselbe** `*-card.webp`-Landschaft auf **allen drei** öff
 
 - `src/data/tournament-images.ts` — `resolveTournamentCardImageSrc()` (einheitlicher Public-Resolver)
 - `src/components/tournaments/TournamentCard.tsx` — Startseite + Übersicht
-- `src/components/tournaments/TournamentHero.tsx` — Detail-Hero (jetzt gleiches Mapping/`cover`/kein Crest)
+- `src/components/tournaments/TournamentHero.tsx` — Detail-Hero (gleiches Mapping/`cover`/kein Crest)
 - `src/components/sponsors/TournamentSponsorSection.tsx` — kompakterer Sponsorenblock
 - E2E: `e2e/release-7-0-1-acceptance.spec.ts`, `e2e/release-7-design-polish.spec.ts`
 
@@ -56,6 +117,7 @@ Jetzt (Korrektur): **dieselbe** `*-card.webp`-Landschaft auf **allen drei** öff
 - Alle drei Surfaces: `object-cover`, kein Letterbox, kein Extra-VfL-Crest auf KSK.
 - Standardbilder unverändert (SHA-256-Regression); Standard-Detail bleibt 16:9 cover.
 - Quell-PNGs `public/KSK U*.png` lokal, **nicht** committed.
+- Square-KSK SHA-256 bitgleich zu Release 7.0.1 (`Release-7-0.1/KSK-CHECKSUMS.md`).
 
 ### Screenshots
 
@@ -73,12 +135,25 @@ Detail-Heroes (KSK 4:3 + Standard 16:9):
 - `screens/r702-detail-heroes-mobile.png`
 - Fixture: `screens/detail-hero-mixed-fixture.html`
 
+Alle 11 KSK Landscapes (final visual control):
+
+- `screens/r702-ksk-all-11-desktop.png`
+- `screens/r702-ksk-all-11-tablet.png`
+- `screens/r702-ksk-all-11-mobile.png`
+- Fixture: `screens/ksk-all-11-fixture.html`
+
+Sponsoren kompakt:
+
+- `screens/r702-sponsors-compact-desktop.png`
+- `screens/r702-sponsors-compact-tablet.png`
+- `screens/r702-sponsors-compact-mobile.png`
+
 ## Phase 2 – Security Proof
 
 - Kein blanket `clubs` SELECT für anon
 - RPC liefert nur `id/name/logo_url`, gated via `can_view_archived_tournament`
 - `SECURITY DEFINER` + `search_path=public`
-- `GRANT EXECUTE` nur anon+authenticated
+- `GRANT EXECUTE` nur anon+authenticated; `REVOKE ALL … FROM PUBLIC`
 - PG17 disposable: anon RPC=1, direct clubs privilege denied; archived/orphan blocked; auth non-member = 1
 
 ## Migration Review (read-only, **nicht** auf Prod angewandt)
@@ -88,41 +163,32 @@ Detail-Heroes (KSK 4:3 + Standard 16:9):
 | `20261205120000_club_public_identity.sql` | zuerst | Neu: schmale SECURITY DEFINER RPC; Spalten begrenzt; EXECUTE nur anon+authenticated; REVOKE PUBLIC; feste `search_path`. App: `loadClubIdentityMap` bevorzugt RPC. |
 | `20261205123000_club_application_canonical_name.sql` | danach | Ersetzt `create_club_applications`; schreibt immer `clubs.name` bei gesetztem `club_id`. Grants nur authenticated. Keine Schema-DDL außer Function replace. |
 
-Compat: Reihenfolge korrekt (Identity-Read vor/unabhängig von Write-Härtung). Rollback: DROP RPC bzw. Function auf Vordefinition zurücksetzen — siehe `MIGRATION-ROLLBACK.md`. App bleibt ohne Prod-Apply lauffähig (Fallback/alte Function bis Deploy+Migrate).
+Compat: Reihenfolge korrekt. Rollback: DROP RPC bzw. Function auf Vordefinition zurücksetzen — siehe `MIGRATION-ROLLBACK.md`.  
+Prod-Check 2026-12-05: `to_regprocedure('club_public_identity(uuid[])')` = **NULL**; `create_club_applications` existiert (Vorversion). Beide 7.0.2-Migrationen in `supabase migration list` remote **leer**.
+
+## Production State / Backup / Rollback (dokumentiert, nicht ausgeführt)
+
+| Item | Stand |
+| --- | --- |
+| Production Code | `24123a9` (Release 7.0.1) · Vercel Production Deploy 2026-12-05T00:10:53Z |
+| Production DB | Supabase `ogopebvpojuvheimzged` · `ACTIVE_HEALTHY` · PG17 |
+| Prod Schema vs Branch | bis `20261203120000` remote; 7.0.2-Migrationen nur lokal |
+| Normannia Phase 1 | bestätigt read-only (`club_name` korrekt) |
+| Backup-Posture | Managed Supabase-Backups / PITR der Plattform; vor Prod-Migrate optional Snapshot/PITR-Fenster notieren — **kein Restore ausgeführt** |
+| Code-Rollback | Vercel vorheriges Production-Deployment / Revert Merge auf `24123a9` |
+| Migration-Rollback | `DROP FUNCTION public.club_public_identity(uuid[]);` + `create_club_applications` aus `20260917140000_…` wiederherstellen — siehe `MIGRATION-ROLLBACK.md` |
+| Daten-Rollback Normannia | **nicht nötig / nicht rückgängig machen** |
 
 ## Phase 3 – Identity
 
 - Unterschiedliche `club_id`s mergen nicht über Namens-Strings
-- Write-Pfade setzen `applications.club_name` / external `club_name` aus `clubs.name` wenn `club_id` gesetzt
+- Write-Pfade setzen `applications.club_name` aus `clubs.name` wenn `club_id` gesetzt
 - Inkonsistenzen: nur read-only dokumentiert (`INCONSISTENT-DATA-READONLY.md`)
-
-## Phase 5 – Regression Matrix (tip `a284340`, E2E `d01fe5f`)
-
-| Gate | Ergebnis | Link |
-| --- | --- | --- |
-| `test:release7-design` (Mapping/4:3/Hero/Standard-SHA) | PASS lokal + CI | — |
-| Type check, lint, build and Node CL tests | **PASS CI** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463765631 |
-| Disposable PostgreSQL 17 | **PASS CI** @ tip | (same run) |
-| Inbox SQL Integration | **PASS CI** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463765462 |
-| Vercel Preview Deploy | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/FdXfDQn1N4ok5FqZnAZxWwJx6bnc |
-| Browser E2E (Release 7.0) | **PASS CI** @ `d01fe5f` | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463071848 |
 
 ## Phase 6 – Logs
 
-Vercel Dashboard erfordert Login (`vercel.com/login`) → Runtime-Logs in dieser Session **nicht** einsehbar. Limitation dokumentiert; kein Blocker für technischen Draft-GO.
-
-## Phase 7 – GitHub / Preview
-
-| Item | Wert |
-| --- | --- |
-| Draft PR | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144 |
-| Preview Zugriff | **SSO/Vercel Login** — Browser-Automation gegen Live-Preview blockiert; Deploy-Status Ready |
-| CI Pflichtgates am Code-HEAD | PASS (CL Node + PG17 + Inbox SQL + Vercel + Release-7 E2E) |
-
-## Migration / Rollback
-
-Siehe `MIGRATION-ROLLBACK.md`. Prod-Apply **nur nach Freigabe**.
+Vercel Dashboard erfordert Login → Runtime-Logs in dieser Session **nicht** einsehbar. Limitation dokumentiert; kein Blocker für PRODUKTIONS-GO.
 
 ## Explizit wartend
 
-**Produktions-Freigabe** für: Merge nach main, Prod-Migration apply, Prod-Deploy. Bis dahin Draft belassen.
+**Owner-Freigabe** zum Start der Deploy-Sequenz (Merge → Migration → Smoke). Bis dahin Draft belassen.

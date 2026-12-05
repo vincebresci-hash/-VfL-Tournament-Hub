@@ -39,6 +39,19 @@ Gemischte Standard + KSK Cards (Desktop / Tablet / Mobile):
 - `screens/r702-mixed-cards-mobile.png`
 - Fixture: `screens/card-layout-mixed-fixture.html`
 
+Alle 11 KSK Landscapes (Desktop / Tablet / Mobile):
+
+- `screens/r702-ksk-all-11-desktop.png`
+- `screens/r702-ksk-all-11-tablet.png`
+- `screens/r702-ksk-all-11-mobile.png`
+- Fixture: `screens/ksk-all-11-fixture.html`
+
+Sponsoren kompakt:
+
+- `screens/r702-sponsors-compact-desktop.png`
+- `screens/r702-sponsors-compact-tablet.png`
+- `screens/r702-sponsors-compact-mobile.png`
+
 Detail-Heroes KSK 4:3 + Standard 16:9 (Desktop / Tablet / Mobile):
 
 - `screens/r702-detail-heroes-desktop.png`
