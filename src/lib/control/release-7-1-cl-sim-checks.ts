@@ -6,7 +6,11 @@
  * (Control HQ model → time predictions → conflict detector/assistant → interim
  * vs. official display → message audience isolation) over:
  *
- *   1. a Champions-League fixture with 18 teams on 3 fields,
+ *   1. a Champions-League fixture with 18 teams on 3 fields: 36 league
+ *      matches + the full Top-16 knockout (8 Round of 16, 4 QF, 2 SF, third
+ *      place, final = 16) = 52 matches, including three helpers (one per
+ *      field) that finish their live matches concurrently up to the official
+ *      result,
  *   2. a classic groups + knockout mini fixture,
  *   3. a Bambini (no scoring) fixture.
  *
@@ -142,7 +146,9 @@ type SimFixture = {
 /**
  * 18 teams / 3 fields. League phase: 4 circle rounds × 9 pairings = 36 matches
  * (each team plays exactly 4 times, no repeat pairing), 3 slots per round.
- * Knockout placeholders (seeds only): 4 quarter-finals, 2 semi-finals, final.
+ * Knockout placeholders (seeds only, Top-16 of the league table), slots 12-19:
+ * 8 Round of 16 (slots 12-14), 4 quarter-finals (15-16), 2 semi-finals (17),
+ * third-place match (18), final (19) = 16 KO matches, 52 in total.
  */
 export function buildCl18Fixture(): SimFixture {
   const fields = makeFields(3);
@@ -175,13 +181,22 @@ export function buildCl18Fixture(): SimFixture {
   });
 
   const ko: Array<{ id: string; slot: number; field: string; round: TournamentMatchRecord["round"]; homeSeed?: number; awaySeed?: number }> = [
-    { id: "ko-qf1", slot: 12, field: "f1", round: "quarterfinal", homeSeed: 1, awaySeed: 8 },
-    { id: "ko-qf2", slot: 12, field: "f2", round: "quarterfinal", homeSeed: 2, awaySeed: 7 },
-    { id: "ko-qf3", slot: 12, field: "f3", round: "quarterfinal", homeSeed: 3, awaySeed: 6 },
-    { id: "ko-qf4", slot: 13, field: "f1", round: "quarterfinal", homeSeed: 4, awaySeed: 5 },
-    { id: "ko-sf1", slot: 14, field: "f1", round: "semifinal" },
-    { id: "ko-sf2", slot: 14, field: "f2", round: "semifinal" },
-    { id: "ko-final", slot: 15, field: "f1", round: "final" },
+    { id: "ko-r16-1", slot: 12, field: "f1", round: "round-of-16", homeSeed: 1, awaySeed: 16 },
+    { id: "ko-r16-2", slot: 12, field: "f2", round: "round-of-16", homeSeed: 2, awaySeed: 15 },
+    { id: "ko-r16-3", slot: 12, field: "f3", round: "round-of-16", homeSeed: 3, awaySeed: 14 },
+    { id: "ko-r16-4", slot: 13, field: "f1", round: "round-of-16", homeSeed: 4, awaySeed: 13 },
+    { id: "ko-r16-5", slot: 13, field: "f2", round: "round-of-16", homeSeed: 5, awaySeed: 12 },
+    { id: "ko-r16-6", slot: 13, field: "f3", round: "round-of-16", homeSeed: 6, awaySeed: 11 },
+    { id: "ko-r16-7", slot: 14, field: "f1", round: "round-of-16", homeSeed: 7, awaySeed: 10 },
+    { id: "ko-r16-8", slot: 14, field: "f2", round: "round-of-16", homeSeed: 8, awaySeed: 9 },
+    { id: "ko-qf1", slot: 15, field: "f1", round: "quarterfinal" },
+    { id: "ko-qf2", slot: 15, field: "f2", round: "quarterfinal" },
+    { id: "ko-qf3", slot: 15, field: "f3", round: "quarterfinal" },
+    { id: "ko-qf4", slot: 16, field: "f1", round: "quarterfinal" },
+    { id: "ko-sf1", slot: 17, field: "f1", round: "semifinal" },
+    { id: "ko-sf2", slot: 17, field: "f2", round: "semifinal" },
+    { id: "ko-third", slot: 18, field: "f1", round: "third-place" },
+    { id: "ko-final", slot: 19, field: "f1", round: "final" },
   ];
   for (const k of ko) {
     slotOf[k.id] = k.slot;
@@ -262,10 +277,32 @@ function sorted(ids: readonly string[]) {
 export function runCl18ThreeFieldSimulation() {
   const fixture = buildCl18Fixture();
 
-  // --- fixture sanity: 36 league + 7 KO, exact games per team, no repeats ---
-  assert.equal(fixture.matches.length, 43, "CL fixture size");
+  // --- fixture sanity: 36 league + 16 KO = 52, exact games per team, no repeats ---
+  assert.equal(fixture.matches.length, 52, "CL fixture size (36 league + 16 KO)");
   const league = fixture.matches.filter((m) => m.phase === "group");
   assert.equal(league.length, 36, "36 league matches (18 teams × 4 / 2)");
+  const koMatches = fixture.matches.filter((m) => m.phase === "knockout");
+  assert.equal(koMatches.length, 16, "KO phase size");
+  const roundCount = (round: string) => koMatches.filter((m) => m.round === round).length;
+  assert.equal(roundCount("round-of-16"), 8, "8 Round of 16");
+  assert.equal(roundCount("quarterfinal"), 4, "4 quarter-finals");
+  assert.equal(roundCount("semifinal"), 2, "2 semi-finals");
+  assert.equal(roundCount("third-place"), 1, "1 third-place match");
+  assert.equal(roundCount("final"), 1, "1 final");
+  const maxLeagueSlot = Math.max(...league.map((m) => fixture.slotOf[m.id]!));
+  const minKoSlot = Math.min(...koMatches.map((m) => fixture.slotOf[m.id]!));
+  assert(maxLeagueSlot < minKoSlot, "league ends before the knockout starts");
+  // Rounds are strictly ordered in time (R16 → QF → SF → 3rd → final).
+  const roundOrder = ["round-of-16", "quarterfinal", "semifinal", "third-place", "final"];
+  for (let i = 1; i < roundOrder.length; i += 1) {
+    const prevMax = Math.max(
+      ...koMatches.filter((m) => m.round === roundOrder[i - 1]).map((m) => fixture.slotOf[m.id]!),
+    );
+    const nextMin = Math.min(
+      ...koMatches.filter((m) => m.round === roundOrder[i]).map((m) => fixture.slotOf[m.id]!),
+    );
+    assert(prevMax < nextMin, `${roundOrder[i - 1]} finishes before ${roundOrder[i]}`);
+  }
   const games = new Map<string, number>();
   const pairs = new Set<string>();
   for (const m of league) {
@@ -297,8 +334,8 @@ export function runCl18ThreeFieldSimulation() {
     teamLabels: fixture.teamLabels,
     mode,
   });
-  assert.equal(baselineHq.metrics.total, 43);
-  assert.equal(baselineHq.metrics.scheduled, 43);
+  assert.equal(baselineHq.metrics.total, 52);
+  assert.equal(baselineHq.metrics.scheduled, 52);
   assert.equal(baselineHq.metrics.live, 0);
   assert.equal(baselineHq.metrics.unassignedField, 0);
   assert.equal(baselineHq.metrics.fieldsConfigured, 3);
@@ -738,6 +775,317 @@ export function runCl18ThreeFieldSimulation() {
     (officialGames + liveMatches.filter((m) => m.phase === "group").length) * 2,
     "official result enters standings only after finish",
   );
+
+  // ---------------------------------------------------------------------
+  // F) Three concurrent helpers (one per field) → official completion.
+  //    Pure model of helper_set_live_score / helper_finish_match: each helper
+  //    is scoped to its own field, finishing is a compare-and-swap on
+  //    row_version and idempotent for already-completed matches.
+  // ---------------------------------------------------------------------
+  simulateConcurrentHelpers({ fixture, midMatches, memberIds, officialGames });
+}
+
+type HelperResult =
+  | { ok: true; idempotent: boolean }
+  | { ok: false; code: "scope" | "conflict" | "not-live" };
+
+type HelperOp =
+  | { kind: "score"; helperField: string; matchId: string; home: number; away: number }
+  | {
+      kind: "finish";
+      helperField: string;
+      matchId: string;
+      expectedVersion: number;
+      home: number;
+      away: number;
+    };
+
+/** Pure mirror of the helper RPCs. Mutates `state` in place on success. */
+function applyHelperOp(
+  state: Map<string, TournamentMatchRecord>,
+  op: HelperOp,
+  nowIso: string,
+): HelperResult {
+  const match = state.get(op.matchId)!;
+  // Field scope is checked first (no cross-field probing, even when completed).
+  if (match.fieldId !== op.helperField) return { ok: false, code: "scope" };
+  if (op.kind === "finish" && match.status === "completed") {
+    return { ok: true, idempotent: true };
+  }
+  if (match.status !== "live") return { ok: false, code: "not-live" };
+  if (op.kind === "score") {
+    // Interim only: never touches the official columns.
+    state.set(match.id, {
+      ...match,
+      liveHomeScore: op.home,
+      liveAwayScore: op.away,
+      rowVersion: (match.rowVersion ?? 1) + 1,
+    });
+    return { ok: true, idempotent: false };
+  }
+  if (match.rowVersion !== op.expectedVersion) return { ok: false, code: "conflict" };
+  state.set(match.id, {
+    ...match,
+    status: "completed",
+    homeScore: op.home,
+    awayScore: op.away,
+    liveHomeScore: null,
+    liveAwayScore: null,
+    actualEndedAt: nowIso,
+    rowVersion: (match.rowVersion ?? 1) + 1,
+  });
+  return { ok: true, idempotent: false };
+}
+
+function simulateConcurrentHelpers(input: {
+  fixture: SimFixture;
+  midMatches: TournamentMatchRecord[];
+  memberIds: string[];
+  officialGames: number;
+}) {
+  const { fixture, midMatches, memberIds } = input;
+  const mode = "champions-league" as const;
+  const state = new Map(midMatches.map((m) => [m.id, m]));
+  const liveByField = new Map(
+    midMatches.filter((m) => m.status === "live").map((m) => [m.fieldId!, m]),
+  );
+  assert.equal(liveByField.size, 3, "one live match per field = one helper per field");
+  const [f1Live, f2Live, f3Live] = ["f1", "f2", "f3"].map((f) => liveByField.get(f)!);
+  const completedLeague = () =>
+    [...state.values()].filter((m) => m.phase === "group" && m.status === "completed").length;
+  const playedTotal = () =>
+    computeGroupStandings(memberIds, [...state.values()]).reduce((s, r) => s + r.played, 0);
+  const finishAt = at(5, 30);
+
+  assert.equal(completedLeague(), input.officialGames);
+  assert.equal(playedTotal(), input.officialGames * 2);
+
+  // Interleaved timeline: all three helpers push interim updates first, then
+  // finish in a different order than they started (h3, h1, h2).
+  const timeline: HelperOp[] = [
+    { kind: "score", helperField: "f1", matchId: f1Live!.id, home: 2, away: 0 },
+    { kind: "score", helperField: "f2", matchId: f2Live!.id, home: 0, away: 3 },
+    { kind: "score", helperField: "f3", matchId: f3Live!.id, home: 1, away: 1 },
+  ];
+  for (const op of timeline) {
+    assert.deepEqual(applyHelperOp(state, op, finishAt), { ok: true, idempotent: false });
+    const m = state.get(op.matchId)!;
+    assert.equal(m.homeScore, null, "interim update never writes official score");
+    assert.equal(m.status, "live");
+    assert.equal(
+      playedTotal(),
+      input.officialGames * 2,
+      "interim updates on 3 fields never change standings",
+    );
+  }
+  // Isolation: a helper cannot touch a neighbouring field's match.
+  assert.deepEqual(
+    applyHelperOp(
+      state,
+      { kind: "score", helperField: "f1", matchId: f2Live!.id, home: 9, away: 9 },
+      finishAt,
+    ),
+    { ok: false, code: "scope" },
+    "helper 1 cannot score on field 2",
+  );
+  assert.equal(state.get(f2Live!.id)!.liveHomeScore, 0, "cross-field attempt changed nothing");
+
+  const hqWhileLive = buildControlHqModel({
+    tournamentId: TOURNAMENT_ID,
+    fields: fixture.fields,
+    matches: [...state.values()],
+    teamLabels: fixture.teamLabels,
+    mode,
+  });
+  assert.equal(hqWhileLive.metrics.live, 3, "three live matches while helpers play");
+  assert(
+    hqWhileLive.fields.every((f) => f.current?.officialScore === null),
+    "HQ shows no official score for any of the three live matches",
+  );
+
+  const finishOrder: Array<{ field: string; match: TournamentMatchRecord; home: number; away: number }> = [
+    { field: "f3", match: f3Live!, home: 2, away: 2 },
+    { field: "f1", match: f1Live!, home: 3, away: 0 },
+    { field: "f2", match: f2Live!, home: 0, away: 3 },
+  ];
+  let expectedCompleted = input.officialGames;
+  for (const step of finishOrder) {
+    const current = state.get(step.match.id)!;
+    // A stale helper (read the version before its own interim update) loses.
+    assert.deepEqual(
+      applyHelperOp(
+        state,
+        {
+          kind: "finish",
+          helperField: step.field,
+          matchId: step.match.id,
+          expectedVersion: (current.rowVersion ?? 1) - 1,
+          home: step.home,
+          away: step.away,
+        },
+        finishAt,
+      ),
+      { ok: false, code: "conflict" },
+      `stale finish on ${step.field} is rejected`,
+    );
+    assert.equal(state.get(step.match.id)!.status, "live", "rejected finish changes nothing");
+    assert.equal(completedLeague(), expectedCompleted);
+
+    const result = applyHelperOp(
+      state,
+      {
+        kind: "finish",
+        helperField: step.field,
+        matchId: step.match.id,
+        expectedVersion: current.rowVersion ?? 1,
+        home: step.home,
+        away: step.away,
+      },
+      finishAt,
+    );
+    assert.deepEqual(result, { ok: true, idempotent: false });
+    expectedCompleted += 1;
+    const done = state.get(step.match.id)!;
+    assert.equal(done.status, "completed");
+    assert.equal(done.homeScore, step.home, "official home score set");
+    assert.equal(done.awayScore, step.away, "official away score set");
+    assert.equal(done.liveHomeScore, null, "interim home cleared");
+    assert.equal(done.liveAwayScore, null, "interim away cleared");
+    assert.deepEqual(officialScoresOnly(done), { home: step.home, away: step.away });
+    assert.equal(displayScoreForLiveCard(done, "completed"), `${step.home} : ${step.away}`);
+    // Standings count only completed matches: exactly one more game per finish,
+    // while the other helpers' still-live matches stay excluded.
+    assert.equal(completedLeague(), expectedCompleted);
+    assert.equal(playedTotal(), expectedCompleted * 2, "standings = completed matches only");
+
+    // Idempotent re-finish (double tap / retry): no write, version unchanged.
+    const versionBefore = done.rowVersion;
+    assert.deepEqual(
+      applyHelperOp(
+        state,
+        {
+          kind: "finish",
+          helperField: step.field,
+          matchId: step.match.id,
+          expectedVersion: 0,
+          home: 9,
+          away: 9,
+        },
+        finishAt,
+      ),
+      { ok: true, idempotent: true },
+    );
+    assert.equal(state.get(step.match.id)!.rowVersion, versionBefore);
+    assert.equal(state.get(step.match.id)!.homeScore, step.home, "retry cannot overwrite official");
+    // Completed matches are locked for further interim updates.
+    assert.deepEqual(
+      applyHelperOp(
+        state,
+        { kind: "score", helperField: step.field, matchId: step.match.id, home: 5, away: 5 },
+        finishAt,
+      ),
+      { ok: false, code: "not-live" },
+    );
+  }
+
+  const afterThree = [...state.values()];
+  assert.equal(afterThree.filter((m) => m.status === "live").length, 0, "no live match left");
+  assert.equal(completedLeague(), input.officialGames + 3);
+  const hqAfter = buildControlHqModel({
+    tournamentId: TOURNAMENT_ID,
+    fields: fixture.fields,
+    matches: afterThree,
+    teamLabels: fixture.teamLabels,
+    mode,
+  });
+  assert.equal(hqAfter.metrics.live, 0);
+  assert.equal(hqAfter.metrics.completed, 18, "15 + 3 concurrently finished");
+  assert.equal(hqAfter.metrics.scheduled, 34, "52 − 18 still scheduled");
+
+  // Carry the three helpers through the rest of the league phase: every slot
+  // all three go live, push interim scores and finish — in rotating order.
+  const leagueSlots = Math.max(
+    ...fixture.matches.filter((m) => m.phase === "group").map((m) => fixture.slotOf[m.id]!),
+  );
+  for (let slot = 6; slot <= leagueSlots; slot += 1) {
+    const slotMatches = fixture.matches.filter((m) => fixture.slotOf[m.id] === slot);
+    assert.equal(slotMatches.length, 3, `league slot ${slot} uses all three fields`);
+    const fieldsInSlot = new Set(slotMatches.map((m) => m.fieldId));
+    assert.equal(fieldsInSlot.size, 3, "one match per field per slot");
+    for (const m of slotMatches) {
+      state.set(m.id, {
+        ...state.get(m.id)!,
+        status: "live",
+        actualStartedAt: at(slot),
+        liveHomeScore: 0,
+        liveAwayScore: 0,
+        rowVersion: 2,
+      });
+    }
+    const rotated = [...slotMatches.slice(slot % 3), ...slotMatches.slice(0, slot % 3)];
+    for (const m of rotated) {
+      const field = m.fieldId!;
+      assert.equal(
+        applyHelperOp(state, { kind: "score", helperField: field, matchId: m.id, home: 1, away: 0 }, at(slot, 8)).ok,
+        true,
+      );
+    }
+    let completedInSlot = 0;
+    for (const m of [...rotated].reverse()) {
+      const before = completedLeague();
+      assert.equal(playedTotal(), before * 2);
+      const live = state.get(m.id)!;
+      assert.deepEqual(
+        applyHelperOp(
+          state,
+          {
+            kind: "finish",
+            helperField: m.fieldId!,
+            matchId: m.id,
+            expectedVersion: live.rowVersion ?? 1,
+            home: (slot + 1) % 4,
+            away: slot % 3,
+          },
+          at(slot, DURATION_MINUTES),
+        ),
+        { ok: true, idempotent: false },
+      );
+      completedInSlot += 1;
+      assert.equal(completedLeague(), before + 1);
+      assert.equal(playedTotal(), (before + 1) * 2, "standings follow completed only");
+    }
+    assert.equal(completedInSlot, 3);
+    assert(
+      [...state.values()].filter((m) => fixture.slotOf[m.id] === slot).every(
+        (m) => m.status === "completed" && m.liveHomeScore === null && m.liveAwayScore === null,
+      ),
+      `slot ${slot}: all three fields officially completed, interim cleared`,
+    );
+  }
+
+  // End of league phase: all 36 league matches official, every team 4 games,
+  // the 16 knockout matches (8 R16 … final) are still untouched placeholders.
+  const finalState = [...state.values()];
+  assert.equal(completedLeague(), 36, "league fully completed by the three helpers");
+  const finalStandings = computeGroupStandings(memberIds, finalState);
+  assert(finalStandings.every((row) => row.played === 4), "every team played exactly 4");
+  assert.equal(finalStandings.reduce((s, r) => s + r.played, 0), 72);
+  assert.equal(
+    finalState.filter((m) => m.phase === "knockout" && m.status === "scheduled").length,
+    16,
+    "knockout untouched (8 R16 + 4 QF + 2 SF + 3rd + final)",
+  );
+  const hqEnd = buildControlHqModel({
+    tournamentId: TOURNAMENT_ID,
+    fields: fixture.fields,
+    matches: finalState,
+    teamLabels: fixture.teamLabels,
+    mode,
+  });
+  assert.equal(hqEnd.metrics.completed, 36);
+  assert.equal(hqEnd.metrics.scheduled, 16);
+  assert.equal(hqEnd.metrics.live, 0);
+  assert.equal(hqEnd.metrics.total, 52);
 }
 
 // ---------------------------------------------------------------------------

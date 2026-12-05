@@ -76,3 +76,18 @@ ist nur eine manuelle, nicht schreibende Prüfung zulässig: Produktions-Preview
 öffnen, ohne Anmeldung öffentliche Seiten und vorhandene veröffentlichte
 Spielpläne ansehen, Browserbreiten Desktop/Mobile prüfen und keinerlei Formulare
 absenden oder Daten verändern.
+
+## Release 7.1 — Smart Tournament Control
+
+- Spec: `e2e/release-7-1-control.spec.ts` · Seed: `e2e/seed/ci-seed-release-7-1.mjs`
+  (run after `ci-seed.mjs`; slugs `release71-control-{desktop,tablet,mobile,conflict}`,
+  override prefix with `E2E_SLUG_71`).
+- Workflow: `.github/workflows/release-7-e2e.yml` (seed → unit suites → Playwright).
+- Scenarios: desktop (project default), tablet 820x1180 (desktop project) and
+  mobile 390x844 (mobile project) — each on its own tournament; the conflict and
+  negative-path tests run once in the desktop project.
+- Needs a FRESH seed (matches are started/finished by the test); on a reused local
+  stack run `supabase db reset` first. Localhost-only; the seed and the optional
+  DB probe in the spec refuse every non-`127.0.0.1:54321` Supabase URL.
+- Screenshots: `e2e/screenshots/release-7-1/<scenario>-<name>.png`. The one-time
+  helper link/QR are masked in the artifact.

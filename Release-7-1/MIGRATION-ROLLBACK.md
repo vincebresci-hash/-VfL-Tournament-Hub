@@ -1,6 +1,6 @@
 # Release 7.1 – Migration & Rollback
 
-Stand: 2026-03-05 (Phase E Live Messages)
+Stand: 2026-12-06 (Phase F Runtime — Migrationen auf disposable PG17 verifiziert, **nicht** auf Prod)
 
 ## Migrationsliste (additiv)
 
@@ -18,7 +18,8 @@ Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3 → 4).
 | Target | Allowed |
 |--------|---------|
 | Local Docker / local Postgres | Yes |
-| CI ephemeral DB | Yes |
+| CI ephemeral DB (disposable PG17 / local Supabase) | Yes — **Phase F: alle vier 7.1-Migrationen real angewendet (PASS)** |
+| Vercel Preview (≈ Prod-Supabase) | **No** — keine mutierenden Apply-Tests |
 | Prod `ogopebvpojuvheimzged` | **No until Freigabe** |
 
 ## Soft Rollback (bevorzugt)

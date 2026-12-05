@@ -1,59 +1,56 @@
 # Release 7.1 – Security
 
-Stand: 2026-03-05  
-Status: **Design + Gates geplant** (Implementierung Phasen B–F)
+Stand: 2026-12-06  
+Status: **Implementiert + Runtime-Gates (isoliert) PASS** — Prod-Apply weiter gesperrt
 
-## Ergebnis (Zielzustand)
+## Ergebnis
 
 - Helper-Zugang: Hash-only, TTL, revoke/renew/disable-all, Session-Cookie, URL-Strip
-- Keine Service-Role im Browser; kein Anon-Write auf Match-/Control-Tabellen
-- Interim-Scores zählen nie als Official Results
-- Completed-/Archive-Locks auf allen neuen Mutationspfaden
-- Audience-Isolation für Live-Messages
-- Audit ohne Tokens/PII
-- Rate-Limit + CSRF auf Helper-Exchange und Helper-Mutations
+- Keine Service-Role im Browser; kein Anon-Write auf Match-/Control-Tabellen (**PG Runtime PASS**)
+- Interim-Scores zählen nie als Official Results (**PG Runtime PASS**)
+- Completed-/Archive-Locks auf Mutationspfaden; Reopen reaktiviert revoked **nicht** (**PG Runtime PASS**)
+- Audience-Isolation für Live-Messages (**PG Runtime PASS**)
+- Audit ohne Tokens/PII (Contract + Audit-Inserts in RPCs)
+- Rate-Limit + CSRF auf Helper-Exchange (Contract / App)
 
 ## Bedrohungsmodell (Kurz)
 
-| Bedrohung | Gegenmaßnahme |
-|-----------|---------------|
-| Token leak in Logs/Referrer | Strip URL nach Exchange; HttpOnly Cookie; kein Token in Audit |
-| Anon schreibt Scores | Keine Table Grants; nur RPC/Server Action mit Session |
-| Cross-field Helper | Session an `field_id` gebunden; RPC prüft Match.field_id |
-| Interim als Tabelle | Standings/KO lesen nur Official-Spalten; Contract-Tests |
-| Stale Finish Race | `row_version` + atomare Finish-RPC |
-| Internal Message Leak | RLS + Public Query Whitelist + Realtime Filter Tests |
-| Completed Tournament Edit | Trigger + App requireEditable + RPC guards |
-| Reopen reaktiviert revoked | Explizite Semantik: revoked bleibt revoked; neue Tokens nötig |
-| CSRF | SameSite Cookie + Origin/CSRF token auf Mutations |
-| Rate abuse | IP+token bucket auf Exchange; Session rate auf score updates |
+| Bedrohung | Gegenmaßnahme | Nachweis |
+|-----------|---------------|----------|
+| Token leak in Logs/Referrer | Strip URL; HttpOnly Cookie; kein Token in Audit | Contract |
+| Anon schreibt Scores | Keine Table Grants; nur RPC/Server Action | **PG Runtime** |
+| Cross-field Helper | Session an `field_id`; RPC prüft Match.field_id | **PG Runtime** |
+| Interim als Tabelle | Standings/KO nur Official-Spalten | Sim + **PG Runtime** |
+| Stale Finish Race | `row_version` + atomare Finish-RPC | **PG Concurrency** |
+| Internal Message Leak | RLS + Public Query Whitelist | **PG Runtime** |
+| Completed Tournament Edit | Trigger + `assert_tournament_editable_for_control` | **PG Runtime** |
+| Reopen reaktiviert revoked | `revoked_at` bleibt; Exchange abgelehnt | **PG Runtime** |
+| Preview = Prod-DB | Keine mutierenden 7.1-Tests / kein Schema-Apply auf Preview | Abnahme-Policy |
 
 ## Token-Vertrag
 
-1. Plaintext nur einmal bei Issue (QR/Link/Print) — nie DB
-2. DB: `token_hash` SHA-256 hex length 64 (Reuse `hashSecureAccessToken`)
-3. Timing-safe compare
-4. Expire enforced server-side
-5. Revoke sets `revoked_at`; Sessions der Token-ID ebenfalls revoked
-6. Disable-all: alle Tokens + Sessions des Turniers
-7. Renew = Rotate (neues Secret) empfohlen
+1. Plaintext nur einmal bei Issue — nie DB  
+2. DB: `token_hash` SHA-256 hex length 64  
+3. Expire server-side  
+4. Revoke setzt `revoked_at` (+ Sessions)  
+5. Disable-all: alle Tokens + Sessions des Turniers  
+6. Renew = Rotate (neues Secret)
 
-## RBAC
+## Test-Gates (Security) – Stand Phase F
 
-Bestehende Permissions wiederverwenden (`schedule.manage`, `results.manage`, `tournaments.manage`). Keine neuen öffentlichen Anon-Policies für Writes. Optional spätere Permission `control.manage` nur wenn nötig — Default: reuse.
+| Gate | Art | Ergebnis |
+|------|-----|----------|
+| Hash-only / strip URL / interim≠official | Contract | PASS |
+| Anon cannot update matches / select tokens / see helper messages | **PG Runtime** | PASS |
+| Doppelter Finish / concurrent score / revoke+score | **PG Runtime** | PASS |
+| Helper out-of-scope / revoked / completed lock | **PG Runtime** (+ E2E CI) | PASS |
+| Service-role strings im Client-Bundle | Contract (`rg` auf `.next/static`) | PASS |
 
-## Secrets
+## Preview / Prod
 
-- Keine `.env` in Git
-- Helper Cookie Secret: bestehende App-Secret-Infra / `AUTH`-nahe Server-Env (nicht committen)
-- Docs/STATUS: keine Prod-Keys, keine Plaintext-Tokens
-
-## Test-Gates (Security)
-
-- Unit: hash-only storage, strip URL, interim≠official, audience filter
-- PG/RLS: anon cannot update matches; anon cannot select helper tokens; public messages only
-- Concurrency: doppelter Finish idempotent / second fails cleanly
-- Playwright: Helper out-of-scope field blocked; revoked token rejected; completed lock
+- Prod-Projekt: `ogopebvpojuvheimzged` — **keine** 7.1-Migration ohne Freigabe  
+- Vercel Preview: SSO; teilt voraussichtlich Prod-Env → **keine** mutierenden 7.1-Tests dort  
+- Owner-Abnahme Runtime: isolierte GHA (disposable PG17 + local Supabase E2E)
 
 ## Backup / Prod
 

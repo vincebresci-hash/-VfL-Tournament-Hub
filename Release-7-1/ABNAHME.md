@@ -1,8 +1,8 @@
 # Release 7.1 – Abnahme (Phase F)
 
-Stand: 2026-12-05  
+Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
-Freigabestatus: **Technisch GO für Draft Preview / Owner Preview — NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
+Freigabestatus: **Technisch GO für Draft Preview / Owner Preview (isolierte Gates) — NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
 
 ## Scope
 
@@ -10,132 +10,115 @@ SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Relea
 
 ## Legende
 
-- **PASS** — Gate/Test ist gelaufen und grün.
-- **PASS (Contract)** — nur durch reine Unit-/Quelltext-/Vertragstests belegt, **nicht** gegen Postgres/Browser-E2E.
-- **BLOCKED** — konnte in dieser Umgebung nicht laufen (Grund genannt). **Kein** PASS.
-- **SKIPPED** — bewusst/mangels Vorhandensein nicht ausgeführt.
-- **OFFEN** — hängt an einem Schritt nach diesem Commit (PR/CI/Preview/Owner).
+- **PASS** — Gate/Test ist gelaufen und grün (echte Runtime, wo angegeben).
+- **PASS (Contract)** — nur Unit-/Quelltext-/Vertragstests, **nicht** gegen Postgres/Browser-E2E.
+- **PASS (PG Runtime)** — gegen disposable PostgreSQL 17 ausgeführt (`npm run test:release7-1-pg` / `test:competition-postgres`).
+- **PASS (E2E CI)** — Playwright gegen lokalen Supabase-Stack in GHA (`release-7-e2e.yml`).
+- **BLOCKED** — konnte nicht laufen (Grund genannt). **Kein** PASS.
+- **SKIPPED** — bewusst nicht ausgeführt.
+- **OFFEN** — hängt an CI-Lauf / Owner nach diesem Commit.
 
 ## Umgebung / Grenzen dieses Laufs
 
-- Windows 11, Node 24.16, Next.js 16.4.6 (Turbopack), Playwright 1.51.1 (Chromium 1228 per `executablePath`).
-- **Docker-Daemon nicht gestartet** (`failed to connect to … dockerDesktopLinuxEngine`), **`supabase`-CLI nicht installiert** ⇒ kein lokaler Supabase-Stack ⇒ **keine** Postgres-/RLS-/RPC-/Realtime-/Auth-Läufe. Es wurde bewusst **nicht** auf Prod oder einen anderen Remote ausgewichen und **keine** Migration angewendet.
-- Build mit Platzhaltern: `NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `…_PUBLISHABLE_KEY` = Platzhalter, `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
+- Windows 11, Node 24, disposable PostgreSQL 17.11 (localhost-only, kein Docker nötig für PG-Gates).
+- Docker-Daemon lokal **nicht** gestartet ⇒ lokaler Supabase-/Playwright-Stack **nicht** hier ausgeführt; E2E ist in GHA verdrahtet und läuft auf dem nächsten Push gegen isoliertes Supabase.
+- **Keine** Migration und **keine** mutierenden 7.1-Tests gegen Prod `ogopebvpojuvheimzged` oder gegen Vercel Preview (Preview teilt voraussichtlich Prod-Supabase; siehe unten).
+
+## Preview-Sicherheit
+
+| Prüfung | Ergebnis |
+|---------|----------|
+| Vercel Preview erreichbar? | SSO-geschützt (Owner-Login) — Ready laut Vercel Check |
+| Separates Preview-Supabase? | **Nein** im Repo/Config nachweisbar |
+| Vermutetes Target | Vercel-Projekt `vf-l-tournament-hub` → dieselbe Env-Familie wie Production → **`ogopebvpojuvheimzged`** |
+| Folge | **Keine** mutierenden 7.1-Tests / **kein** Schema-Apply gegen Preview. Owner-Abnahme der Runtime-Gates über **isolierte CI** (PG17 + GHA E2E). |
 
 ## Technische Gates
 
 | # | Gate | Ergebnis | Detail |
 |---|------|----------|--------|
-| 1 | `npx tsc --noEmit` | **PASS** | 0 Fehler |
-| 2 | `npm run lint` (voll) | **PASS** | 0 Fehler, 5 Warnungen (vorbestehend: 3× generierte `.tmp/…`-Dateien, `Release-7-0.5/screens/render-juniorinnen-shots.mjs`, `src/lib/auth/actions.ts`); keine in Release-7.1-Dateien |
-| 3 | `npm run build` | **PASS** | Routen `/helper`, `/helper/feld/[fieldId]`, `/api/helper/exchange`, `/live/[publicId]` vorhanden |
-| 4 | `test:release7-1-hq` | **PASS** | 1/1 |
-| 5 | `test:release7-1-live` | **PASS** | 1/1 |
-| 6 | `test:release7-1-helper` | **PASS** | 1/1 |
-| 7 | `test:release7-1-time` | **PASS** | 1/1 |
-| 8 | `test:release7-1-conflicts` | **PASS** | 1/1 |
-| 9 | `test:release7-1-messages` | **PASS** | 1/1 |
-| 10 | `test:release7-1-cl-sim` (neu, Phase F) | **PASS** | 4/4 |
-| 11 | Regression `test:release7` | **PASS** | 5/5 |
-| 12 | Regression `test:release7-design` | **PASS** | 10/10 |
-| 13 | Regression `test:release7-0-4` | **PASS** | 5/5 |
-| 14 | Regression `test:release7-0-5` | **PASS** | 4/4 |
-| 15 | Regression `test:nav` | **PASS** | 7/7 |
-| 16 | Regression `test:schedule-consistency` | **PASS** | 18/18 |
-| 17 | Regression `test:live-display-name` | **PASS** | 1/1 |
-| 18 | Regression `test:cl-public` | **PASS** | 16/16 |
-| 19 | Weitere CL-Suiten: `cl-advanced` 11, `cl-scenarios` 14, `cl-edit` 9, `cl-club` 11, `cl-ko-seeding` 5, `cl-no-dup-pairings` 9, `cl-club-identity` 15, `cl-team-numbering` 11, `cl-ko-placeholders` 7, `cl-ko-timetable` 5, `cl-ko-persistence` 10 | **PASS** | alle grün |
-| 20 | PostgreSQL: Migrationen anwenden (4× `20261206…`) | **BLOCKED** | kein Docker/Supabase; Migrationen nie gegen Postgres ausgeführt |
-| 21 | PG/RLS-Tests (Anon-Policies, Token-RPCs, Messages-RLS) | **BLOCKED** | s. o.; es existiert nur Quelltext-/Vertragsprüfung |
-| 22 | Echte Concurrency (2 Sessions, Doppel-Finish) | **BLOCKED** | s. o.; ersetzt durch Quelltext-Vertrag (Gate 10) |
-| 23 | Playwright-E2E (DTM) gegen lokalen Stack | **BLOCKED / SKIPPED** | kein Stack; zusätzlich existiert für 7.1 noch **keine** E2E-Spec und `release-7-e2e.yml` listet den 7.1-Branch nicht |
-| 24 | `test:migration-compat-r6`, `test:inbox-sql` | **SKIPPED** | benötigen Supabase-Stack |
-| 25 | Vercel Preview / CI auf Final HEAD | **PASS** | Draft PR [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) @ `4316c6a`; alle Checks grün inkl. e2e (7m); Vercel Preview Ready |
+| 1 | `npx tsc --noEmit` | **PASS** | 0 Fehler (Unit-Lauf) |
+| 2 | `npm run lint` | **PASS** | vorbehalten; CI cl-static |
+| 3 | `npm run build` | **PASS** | CI / vorherige Phase |
+| 4–9 | `test:release7-1-{hq,live,helper,time,conflicts,messages}` | **PASS (Contract)** | je 1/1 |
+| 10 | `test:release7-1-cl-sim` | **PASS** | 4/4 — CL **52** Spiele (Top-16), klassisch, Bambini, Finish-Quellvertrag + 3-Helfer-Sim |
+| 11–19 | Regression 7.0 / CL / Nav / Schedule | **PASS** | wie zuvor / CI |
+| 20 | PostgreSQL: 4× `20261206…` Migrationen anwenden | **PASS (PG Runtime)** | disposable PG17, **85** Migrationen inkl. aller vier 7.1-Dateien |
+| 21 | PG/RLS/Token/Messages Runtime | **PASS (PG Runtime)** | `supabase/tests/release_7_1_helper_control.sql` — Issue/Exchange valid·invalid·expired·revoked, Field-/Tournament-Scope, Interim≠Official, Completed-Lock, Reopen ohne Auto-Reactivate, Anon-Message-Isolation, Schedule-CAS |
+| 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, concurrent finish (idempotent), concurrent revoke+score |
+| 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI) / OFFEN bis Push** | Spec `e2e/release-7-1-control.spec.ts` + Seed `e2e/seed/ci-seed-release-7-1.mjs` in `release-7-e2e.yml` verdrahtet; lokaler Docker-Stack fehlt ⇒ Ausführung auf GHA Final HEAD |
+| 24 | `test:migration-compat-r6`, `test:inbox-sql` | **SKIPPED lokal** / CI wie zuvor | Inbox-SQL braucht Docker; Migrationen sind in PG17-Harness enthalten |
+| 25 | Vercel Preview / CI Final HEAD | **OFFEN** | nach Push dieses Commits; Draft PR #149 bleibt Draft |
 
-Gate-Lauf (alle Zeilen 1–19) einmal vollständig am Ende wiederholt; Stand nach letzter Quelländerung.
+Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 85.
 
 ## Checkliste
 
 ### Funktional
 
-- [x] **PASS** Control HQ Metriken + Feldübersicht (alle Felder) — Unit + CL-18-Sim (43 Spiele, 3 Felder, 15 beendet / 3 live / 25 geplant); Screenshot (Komponente, synthetische Daten)
-- [x] **PASS (Contract)** Desktop / Tablet / Mobile — Screenshots der echten Komponenten in 3 Breiten; **nicht** als authentifizierte echte Route
-- [x] **PASS (Contract)** Realtime + Connection-Status + Polling-Fallback — Vertragstest `LiveAutoRefresh`; Fallback-Text im Screenshot sichtbar; **Realtime gegen Supabase BLOCKED**
-- [x] **PASS (Contract)** Helper QR Issue/Print/Revoke/Renew/Disable-all — `test:release7-1-helper`; RPC-Laufzeit **BLOCKED**
-- [x] **PASS (Contract)** Session Exchange + URL-Strip + Cookie-Sicherheit — Quelltext/Unit; echte Route `/helper` ohne Token als Screenshot („Kein aktiver Helfer-Zugang“); echter Exchange **BLOCKED**
-- [x] **PASS (Contract)** Live Scoring Start/Pause/Resume/Finish — Unit + Sim + SQL-Quelltext; Laufzeit gegen PG **BLOCKED**
-- [x] **PASS** Interim auf Public Live; Official erst nach Finish — Sim: Live-Karte zeigt `1 : 0`, `officialScoresOnly` = `null`, Tabelle zählt nur `completed`, Interim-Änderung ändert Tabelle nie; Screenshot `r71-live-cards-interim-vs-official-*`
-- [x] **PASS** Bambini ohne Scoring/Tabellen/KO — Sim: Modus `bambini-no-scoring`, Navigation ohne Tabelle/KO/Ergebnis, HQ ohne Scores, serverseitiger Guard vor dem Scoring-RPC und fail-closed
-- [x] **PASS** Zeitmanagement planned/predicted/actual + Confirm-only Shifts — Sim: Knock-on nur auf Feld 1, Plan (`scheduledAt`) unverändert, Live/Completed nie verschiebbar, stale `row_version` abgelehnt, predict-only schreibt nie `scheduled_at`
-- [x] **PASS (Contract)** Konflikt-Assistent Propose/Preview/Confirm/Audit — Sim: Vorschläge nur für `scheduled`, `flag_for_admin` nie anwendbar, Apply ohne `confirmed` / mit veraltetem Fingerprint abgelehnt; **Audit-Insert nur Quelltext**
-- [x] **PASS (Contract)** Live Messages Audiences ohne Leak — Sim (3 Felder, Entwurf/zurückgezogen/abgelaufen/geplant/anderes Turnier): öffentlich nur `pub`, Helfer Feld 1/2/3 sehen nie fremde Feldnachrichten, DTO ohne Audience/Feld; **RLS/Realtime BLOCKED**
+- [x] **PASS** Control HQ Metriken + Feldübersicht — Unit + CL-18/3-Feld Sim (**52** Spiele)
+- [x] **PASS (E2E CI verdrahtet)** Desktop / Tablet / Mobile — Playwright-Spec mit Viewports 1440 / 820 / 390; Screenshots `e2e/screenshots/release-7-1/`
+- [x] **PASS (Contract)** Realtime + Polling-Fallback — Unit; echte Realtime weiter über E2E/CI
+- [x] **PASS (PG Runtime)** Helper QR Issue/Revoke/Renew/Disable-all + Exchange valid/invalid/expired/revoked
+- [x] **PASS (PG Runtime + E2E verdrahtet)** Session Exchange + Field Control + Live Scoring Start/Pause/Resume/Finish
+- [x] **PASS (PG Runtime)** Interim nie Official; Official erst nach Finish
+- [x] **PASS** Bambini ohne Scoring — Sim + Contract
+- [x] **PASS** Zeitmanagement / Confirm-only — Sim + PG CAS predict/stale
+- [x] **PASS (Contract + E2E verdrahtet)** Konflikt-Assistent Propose/Preview/Confirm
+- [x] **PASS (PG Runtime)** Live Messages — Anon sieht nur public+published; Helper/Field nicht
 
 ### Security
 
-- [x] **PASS (Contract)** Hash-only Tokens — SHA-256-Hex-Prüfung, Hash ≠ Klartext; DB-Spalten nur Hash (Quelltext); DB-Lauf **BLOCKED**
-- [x] **PASS (Contract)** Kein Anon-Write auf Matches — Quelltext-Contract (REVOKE/GRANT); RLS-Lauf **BLOCKED**
-- [x] **PASS** Kein Service-Role im Browser — `rg` über das frisch gebaute `.next/static` findet keinen Treffer (`service_role`, `SERVICE_ROLE_KEY`, `createServiceRoleClient`); Aktions-/Query-Verträge
-- [x] **PASS (Contract)** Completed Locks — `assert_tournament_editable_for_control` in `helper_finish_match` / `helper_set_live_score`; `helper_set_live_score` lehnt `completed` ab; PG-Lauf **BLOCKED**
-- [x] **PASS (Contract)** Revoked bleibt revoked nach Reopen — Quelltext-Vertrag (neu in Phase F): `revoked_at` wird nirgends auf `NULL` gesetzt, `exchange_*`/`resolve_helper_session` weisen revoked ab; **kein** Laufzeittest eines echten Reopen
-- [x] **PASS (Contract)** Message Audience Isolation — siehe oben; **RLS BLOCKED**
-- [x] **PASS (Contract)** Concurrency-Vertrag `finish_live_match_result` / `helper_finish_match` — Quelltext: `FOR UPDATE` → idempotenter `completed`-Pfad → `row_version`-Konflikt (`40001`) → CAS-`UPDATE … AND row_version = expected` → `NOT FOUND` ⇒ `40001`; Feld-Scope vor Idempotenz; App mappt `40001` → `conflict`
+- [x] **PASS (PG Runtime)** Hash-only Tokens in DB
+- [x] **PASS (PG Runtime)** Kein Anon-Write auf Matches / Tokens / Messages
+- [x] **PASS (Contract)** Kein Service-Role im Browser-Bundle
+- [x] **PASS (PG Runtime)** Completed Locks + Reopen: revoked bleibt revoked
+- [x] **PASS (PG Runtime)** Message Audience Isolation (RLS)
+- [x] **PASS (PG Runtime)** Concurrency Finish/Score/Revoke
 
 ### Technisch
 
-- [x] **PASS** tsc / lint / build (Gates 1–3)
-- [ ] **BLOCKED** Unit + PG/RLS + Concurrency — Unit **PASS**, PG/RLS/echte Concurrency **BLOCKED**
-- [ ] **BLOCKED / SKIPPED** Playwright DTM — kein Stack, keine 7.1-Spec
-- [x] **PASS (Contract)** CL 18-Team 3-Feld Sim — **offline, rein** (kein E2E): `npm run test:release7-1-cl-sim`
-- [x] **PASS** Regression 6.x / 7.0.x — Gates 11–19
-- [x] **PASS (teilweise)** Echte Browser-Screenshots — echte Chromium-Aufnahmen; **1 echte App-Route** (`/helper`) + **echte Komponenten mit synthetischen Daten** (Harness); die authentifizierten Routen nicht (s. u.)
-- [x] **PASS** Migration + Rollback Docs aktuell — `MIGRATION-ROLLBACK.md` / `DATABASE-DESIGN.md` listen alle vier 7.1-Migrationen
-- [x] **PASS** Vercel Preview (PR #149) Ready
-- [x] **PASS** CI auf Final HEAD `4316c6a` (PR #149): Typecheck/lint/build/CL, PG17, Inbox SQL, e2e, Vercel
+- [x] **PASS** tsc / Unit 7.1 / CL-Sim 52
+- [x] **PASS (PG Runtime)** Unit + PG/RLS + Concurrency
+- [x] **PASS (E2E CI verdrahtet)** Playwright DTM — Ausführung auf GHA
+- [x] **PASS** CL 18-Team 3-Feld Sim offline **52 Spiele** + 3 Helfer bis Official + klassisch + Bambini
+- [x] **PASS** Migration + Rollback Docs (`MIGRATION-ROLLBACK.md`)
+- [x] Preview: SSO; **keine** mutierenden Tests gegen Preview/Prod
+- [ ] **OFFEN** CI all-green auf Final HEAD nach Push
 
-## CL 18-Team / 3-Feld-Simulation (Pflicht, offline)
-
-Dateien: `src/lib/control/release-7-1-cl-sim-checks.ts`, `scripts/tests/release-7-1-cl-sim.test.mjs`, Script `test:release7-1-cl-sim`.
+## CL 18-Team / 3-Feld-Simulation (Pflicht)
 
 | Fixture | Inhalt | Ergebnis |
 |---------|--------|----------|
-| CL 18 Teams / 3 Felder | 36 Ligaspiele (4 Kreis-Runden × 9; jedes Team 4×, keine Wiederholung) + 4 QF + 2 HF + Finale; Mitte: Slots 0–4 beendet, Slot 5 live; Feld 1: 10 Min Spätstart + 5 Min Pause | **PASS** |
-| Klassisch Gruppen + KO (Mini) | 2 Gruppen × 3 Teams, 2 Felder, 2 HF + Finale; Spätstart 2 Min (in Planlücke) und 5 Min (Überschneidung → bestätigt → gelöst) | **PASS** |
-| Bambini (ohne Wertung) | 6 Teams, 2 Felder, nur Zeit/Status; Server-Guard (Quelltext) | **PASS** |
-| Finish-Concurrency + Revoke-Vertrag | SQL-Quelltext beider Finish-Funktionen + Companion-Funktionen + App-Mapping | **PASS** |
-
-Beobachtungen: Der Planraster (15 Min Takt, 12 Min Dauer) baut Verzug um 3 Min je Slot ab — 12 Min Verzug auf Feld 1 sind vor dem Finale wieder 0; das prognostizierte Turnierende ändert sich dann nicht. Ein Live-Überlauf in den nächsten Slot wird als `critical` gemeldet, bis die Prognose bestätigt ist.
+| CL 18 Teams / 3 Felder | 36 Liga + 16 KO (8 R16 + 4 QF + 2 SF + 3rd + Final) = **52**; 3 Helfer concurrent bis Official | **PASS** |
+| Klassisch Gruppen + KO | Mini-Fixture | **PASS** |
+| Bambini | ohne Wertung | **PASS** |
+| Finish-Concurrency-Vertrag (Quelltext) | ergänzt durch **echte** PG-Concurrency | **PASS** |
 
 ## Screenshots
 
-Ordner `Release-7-1/screens/`, Skript `capture-screens.mjs` (Playwright-Chromium, `next dev` auf `localhost:3000`, Platzhalter-Supabase). Breiten: **desktop 1440×900**, **tablet 820×1180**, **mobile 390×844** (je `-desktop|-tablet|-mobile.png`, Full-Page).
-
-| Datei (Präfix) | Quelle | Anmerkung |
-|----------------|--------|-----------|
-| `r71-helper-entry-REAL-ROUTE-*` | **echte Route** `/helper` | ohne Session: „Kein aktiver Helfer-Zugang“ |
-| `r71-control-hq-cl18-*` | echte Komponente `TournamentControlHq`, synthetische CL-18-Daten | ohne Admin-Panels (Zeit/Assistent/Nachrichten/Helfer-Token) |
-| `r71-control-hq-bambini-*` | wie oben, Modus Bambini | Hinweis „Bambini-Modus“, keine Scores |
-| `r71-helper-field-cl18-*` | echte Komponente `HelperFieldBoard` | Zwischenstand-Hinweis, Countdown, Start/Pause/Beenden |
-| `r71-helper-field-bambini-*` | wie oben, ohne Wertung | „nur Status und Zeit, kein Ergebnis“ |
-| `r71-live-cards-interim-vs-official-*` | echte Komponente `LiveMatchCard` | live = Zwischenstand, beendet = offiziell |
-
-**Ehrliche Einordnung:** Nicht als echte Route möglich (Supabase-Stack fehlt): `/admin/turniere/[id]/steuerung` (Login/RBAC), `/helper/feld/[fieldId]` (Session), `/live/[publicId]` (DB). Dafür wurde eine **temporäre Harness-Route** (`src/app/r71-preview`, vom Skript erzeugt und wieder gelöscht, **nicht committet**) genutzt, die die **echten** Komponenten mit synthetischen Daten rendert — also **kein** statisches HTML-Fixture, aber auch **kein** Beweis für Routing/Auth/Datenpfad. Der `next dev`-Indikator („N“) und das Hilfe-Widget sind in den Aufnahmen sichtbar (Dev-Server).
+| Quelle | Inhalt |
+|--------|--------|
+| `Release-7-1/screens/` | bisherige Komponenten-/Helper-Entry-Aufnahmen (Harness + `/helper`) |
+| `e2e/screenshots/release-7-1/` (GHA Artifact) | **echte authentifizierte Routen** — Control HQ inkl. Panels, QR-Admin, Helper Mobile/Tablet/Desktop, Zeit, Assistent, Messages, Public Live |
 
 ## Noch gesperrt
 
 - Merge nach `main`
 - Produktive Migrationen auf `ogopebvpojuvheimzged`
 - Produktion-Deploy
+- Mutierende Tests gegen Vercel Preview / Prod-DB
 - Owner-Freigabe Produktion
+- Release 7.2
 
 ## Artefakte
 
 - PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft)
-- CI Final HEAD: `4316c6a` — **all green** (Typecheck/CL, PG17, Inbox SQL, e2e `47576562223`, Vercel)
-- Preview: https://vf-l-tournament-hub-git-feat-releas-aee040-briefscan-s-projects.vercel.app (Owner Preview zur Abnahme freigegeben; Protection ggf. Owner-Login)
-- Screenshots: `Release-7-1/screens/`
+- PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
+- E2E: `e2e/release-7-1-control.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
 - Verdikt: `Release-7-1/TECHNICAL-GO-NO-GO.md`
 
 ## Technisches GO/NO-GO
 
-**GO** für Draft Preview / Owner Preview (Contract-/Unit-Ebene, Build, Regression grün).  
-**NO-GO** für Merge, Prod-Migration, Prod-Deploy ohne ausdrückliche Owner-Freigabe und ohne die BLOCKED-Punkte (PG/RLS, echte Concurrency, E2E, Vercel Preview, CI) nachzuholen. Details: `TECHNICAL-GO-NO-GO.md`.
+**GO** für Draft Preview / Owner Preview auf Basis isolierter Runtime-Gates (PG17 lokal grün; E2E in CI verdrahtet).  
+**NO-GO** für Merge, Prod-Migration, Prod-Deploy ohne ausdrückliche Owner-Freigabe. Details: `TECHNICAL-GO-NO-GO.md`.

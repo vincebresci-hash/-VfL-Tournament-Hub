@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { assertIsolation, openClient, startDisposableCluster } from "./cluster.mjs";
 import { prepareDatabase } from "./apply.mjs";
 import { runConcurrency } from "./concurrency.mjs";
+import { runRelease71Concurrency } from "./release-7-1-concurrency.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contractFile = path.join(repoRoot, "supabase", "tests", "save_competition_configuration.sql");
@@ -19,6 +20,7 @@ const ageGroupsFile = path.join(repoRoot, "supabase", "tests", "age_groups_u16_u
 const completedLockFile = path.join(repoRoot, "supabase", "tests", "completed_tournament_match_lock.sql");
 const rotateTokenFile = path.join(repoRoot, "supabase", "tests", "rotate_participation_cancellation_token.sql");
 const clubPublicIdentityFile = path.join(repoRoot, "supabase", "tests", "club_public_identity.sql");
+const release71File = path.join(repoRoot, "supabase", "tests", "release_7_1_helper_control.sql");
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -91,10 +93,14 @@ async function snapshot(cluster) {
       SELECT
         (SELECT count(*)::integer FROM public.tournament_groups g
           JOIN public.tournaments t ON t.id = g.tournament_id
-          WHERE t.slug NOT LIKE 'contract-%' AND t.slug NOT LIKE 'concurrency-%') AS groups,
+          WHERE t.slug NOT LIKE 'contract-%'
+            AND t.slug NOT LIKE 'concurrency-%'
+            AND t.slug NOT LIKE 'completed-lock-%') AS groups,
         (SELECT count(*)::integer FROM public.tournament_matches m
           JOIN public.tournaments t ON t.id = m.tournament_id
-          WHERE t.slug NOT LIKE 'contract-%' AND t.slug NOT LIKE 'concurrency-%') AS matches
+          WHERE t.slug NOT LIKE 'contract-%'
+            AND t.slug NOT LIKE 'concurrency-%'
+            AND t.slug NOT LIKE 'completed-lock-%') AS matches
     `);
     return rows[0];
   } finally {
@@ -133,12 +139,24 @@ try {
   const completedLock = await runContract(cluster, completedLockFile, "completed-lock");
   const rotateToken = await runContract(cluster, rotateTokenFile, "rotate-token");
   const clubPublicIdentity = await runContract(cluster, clubPublicIdentityFile, "club-public-identity");
+  const release71 = await runContract(cluster, release71File, "release-7-1");
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
   } catch (error) {
     concurrency = [{
       name: "Concurrency",
+      status: "FAIL",
+      detail: error instanceof Error ? error.message : String(error),
+      ms: 0,
+    }];
+  }
+  let release71Concurrency;
+  try {
+    release71Concurrency = await runRelease71Concurrency(cluster);
+  } catch (error) {
+    release71Concurrency = [{
+      name: "Release 7.1 concurrency",
       status: "FAIL",
       detail: error instanceof Error ? error.message : String(error),
       ms: 0,
@@ -158,7 +176,19 @@ try {
         detail: `seed groups ${afterCounts.groups}, matches ${afterCounts.matches}`,
         ms: 0,
       }];
-  const tests = [...contract, ...leagueApply, ...sponsorAssignments, ...ageGroups, ...completedLock, ...rotateToken, ...clubPublicIdentity, ...concurrency, ...drift];
+  const tests = [
+    ...contract,
+    ...leagueApply,
+    ...sponsorAssignments,
+    ...ageGroups,
+    ...completedLock,
+    ...rotateToken,
+    ...clubPublicIdentity,
+    ...release71,
+    ...concurrency,
+    ...release71Concurrency,
+    ...drift,
+  ];
   const counts = { PASS: 0, FAIL: 0, BLOCKED: 0, SKIPPED: 0 };
   for (const test of tests) counts[test.status] += 1;
   const status = counts.BLOCKED > 0 && counts.FAIL === 0 ? "BLOCKED" : counts.FAIL || counts.SKIPPED ? "FAIL" : "PASS";

@@ -1,0 +1,758 @@
+/**
+ * Release 7.1 — Smart Tournament Control (LOCAL ONLY, synthetic data).
+ *
+ * Covers, against the disposable local Supabase stack seeded by
+ * e2e/seed/ci-seed-release-7-1.mjs:
+ *
+ *   - admin login -> Steuerung (Control HQ): metrics, field boards, nav tab
+ *   - Zeitmanagement panel (planned / predicted / actual, recompute, confirm dialog)
+ *   - Smart Assistant (conflicts + proposals, information-only vs applicable)
+ *   - Live-Nachrichten panel (draft -> preview -> publish -> pin -> withdraw) and
+ *     its public / helper audience scoping
+ *   - Helfer-Zugänge: issue token + QR via the admin UI, exchange in a clean
+ *     browser context (no admin cookies), field board, start / score / pause /
+ *     resume / finish, field scoping, revoke
+ *   - public live page: interim (LIVE, Zwischenstand) vs official (Beendet)
+ *   - negative helper paths (no token, malformed token, unknown token)
+ *
+ * Viewports (one dedicated tournament each, so nothing races):
+ *   desktop  -> project desktop-chromium  (project default viewport)
+ *   tablet   -> project desktop-chromium  (820x1180)
+ *   mobile   -> project mobile-chromium   (390x844 override of Pixel 7)
+ *
+ * Screenshots: e2e/screenshots/release-7-1/<scenario>-<name>.png
+ *
+ * Never point this at a hosted/production URL (playwright.config.ts refuses
+ * non-localhost; the optional DB probe below refuses non-local Supabase too).
+ */
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
+import {
+  expect,
+  test,
+  type Browser,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
+
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid";
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me";
+const SLUG_PREFIX = process.env.E2E_SLUG_71 ?? "release71-control";
+const SHOT_DIR = path.join("e2e", "screenshots", "release-7-1");
+
+type ScenarioKey = "desktop" | "tablet" | "mobile";
+
+type Scenario = {
+  key: ScenarioKey;
+  project: string;
+  viewport?: { width: number; height: number };
+};
+
+const SCENARIOS: Scenario[] = [
+  { key: "desktop", project: "desktop-chromium" },
+  { key: "tablet", project: "desktop-chromium", viewport: { width: 820, height: 1180 } },
+  { key: "mobile", project: "mobile-chromium", viewport: { width: 390, height: 844 } },
+];
+
+const controlPath = (slug: string) => `/admin/turniere/${slug}/steuerung`;
+
+// ---------------------------------------------------------------------------
+// shared helpers
+// ---------------------------------------------------------------------------
+
+async function login(page: Page) {
+  await page.goto("/admin/login");
+  await page.getByLabel(/e-?mail/i).fill(ADMIN_EMAIL);
+  await page.getByLabel(/passwort/i).fill(ADMIN_PASSWORD);
+  await Promise.all([
+    page.waitForURL((url) => url.pathname.startsWith("/admin") && url.pathname !== "/admin/login"),
+    page.getByRole("button", { name: /anmelden|login/i }).click(),
+  ]);
+}
+
+async function shot(page: Page, prefix: string, name: string, mask: Locator[] = []) {
+  mkdirSync(SHOT_DIR, { recursive: true });
+  await page.screenshot({
+    path: path.join(SHOT_DIR, `${prefix}-${name}.png`),
+    fullPage: true,
+    mask,
+  });
+}
+
+/**
+ * Optional read-only probe of the LOCAL stack (service role is available in CI
+ * through GITHUB_ENV). Returns null when no local credentials are configured so
+ * the UI assertions still run. Refuses anything that is not the local stack.
+ */
+function localServiceDb() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "";
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (!url || !key) return null;
+  const parsed = new URL(url);
+  if (
+    parsed.protocol !== "http:" ||
+    !["127.0.0.1", "localhost"].includes(parsed.hostname) ||
+    parsed.port !== "54321" ||
+    /ogopebvpojuvheimzged|supabase\.co/i.test(url)
+  ) {
+    throw new Error("Release 7.1 E2E refuses a non-local Supabase URL");
+  }
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+type MatchRow = {
+  status: string;
+  home_score: number | null;
+  away_score: number | null;
+  live_home_score: number | null;
+  live_away_score: number | null;
+};
+
+async function readMatchRow(matchId: string): Promise<MatchRow | null> {
+  const db = localServiceDb();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("tournament_matches")
+    .select("status, home_score, away_score, live_home_score, live_away_score")
+    .eq("id", matchId)
+    .maybeSingle();
+  if (error) throw new Error(`match probe failed: ${error.message}`);
+  return (data as MatchRow | null) ?? null;
+}
+
+/** Tournament id == public live id. Read from the "Smart Live & QR" card (same as release-7-0). */
+async function loadPublicId(page: Page, slug: string) {
+  await page.goto(`/admin/turniere/${slug}/bearbeiten`);
+  const liveUrlText = await page
+    .locator("section")
+    .filter({ hasText: "Smart Live & QR" })
+    .locator("p.font-mono")
+    .first()
+    .textContent();
+  const publicId = new URL(liveUrlText!.trim()).pathname.split("/").at(-1)!;
+  expect(publicId).toMatch(/^[0-9a-f-]{36}$/);
+  return publicId;
+}
+
+async function controlFields(page: Page) {
+  const fields = await page.locator("[data-control-field]").evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      id: node.getAttribute("data-control-field") ?? "",
+      name: node.querySelector("h3")?.textContent?.trim() ?? "",
+    })),
+  );
+  return fields.filter((field) => field.id && field.id !== "unassigned");
+}
+
+function metric(page: Page, label: string) {
+  return page
+    .locator('section[aria-label="Turnierkennzahlen"] > div')
+    .filter({ hasText: new RegExp(`^${label}`) })
+    .locator("p")
+    .nth(1);
+}
+
+function fieldCard(page: Page, fieldName: string) {
+  return page.locator(`section[aria-label="Feldübersicht ${fieldName}"]`);
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, "page must not scroll horizontally").toBeLessThanOrEqual(1);
+}
+
+async function openLivePage(browser: Browser, page: Page, publicId: string) {
+  const context = await browser.newContext({
+    viewport: page.viewportSize() ?? { width: 1280, height: 900 },
+  });
+  const spectator = await context.newPage();
+  await spectator.goto(`/live/${publicId}`);
+  return { context, spectator };
+}
+
+// ---- Live-Nachrichten panel helpers (labels read from LiveMessagesPanel.tsx) ----
+
+function messagesPanel(page: Page) {
+  return page.locator('[data-live-messages-panel="true"]');
+}
+
+function messageForm(page: Page) {
+  return messagesPanel(page).locator('[data-live-message-form="true"]');
+}
+
+function formControl(form: Locator, labelStart: RegExp, tag: "select" | "input" | "textarea") {
+  return form.locator("label").filter({ hasText: labelStart }).locator(tag);
+}
+
+async function saveMessageDraft(
+  page: Page,
+  input: { title: string; body: string; audience?: string; fieldName?: string; withPreview?: boolean },
+) {
+  const form = messageForm(page);
+  await expect(form).toBeVisible();
+  if (input.audience) {
+    await formControl(form, /^Zielgruppe/, "select").selectOption({ label: input.audience });
+  }
+  if (input.fieldName) {
+    await formControl(form, /^Feld/, "select").selectOption({ label: input.fieldName });
+  }
+  await formControl(form, /^Titel/, "input").fill(input.title);
+  await formControl(form, /^Text/, "textarea").fill(input.body);
+
+  if (input.withPreview) {
+    await form.getByRole("button", { name: "Vorschau" }).click();
+    const preview = form.locator('[data-live-message-preview="true"]');
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText(input.title);
+  }
+
+  await form.getByRole("button", { name: "Als Entwurf speichern" }).click();
+  await expect(messagesPanel(page).getByText(/Entwurf gespeichert/)).toBeVisible();
+  const row = messagesPanel(page).locator("[data-live-message-row]").filter({ hasText: input.title });
+  await expect(row).toHaveAttribute("data-live-message-status", "draft");
+  return row;
+}
+
+async function publishMessage(page: Page, row: Locator) {
+  await row.getByRole("button", { name: "Veröffentlichen" }).click();
+  await expect(messagesPanel(page).getByText("Nachricht veröffentlicht.")).toBeVisible();
+  await expect(row).toHaveAttribute("data-live-message-status", "published");
+}
+
+// ---------------------------------------------------------------------------
+// per-viewport scenarios
+// ---------------------------------------------------------------------------
+
+for (const scenario of SCENARIOS) {
+  test.describe(`Release 7.1 Steuerung · ${scenario.key}`, () => {
+    test.describe.configure({ mode: "serial" });
+    if (scenario.viewport) test.use({ viewport: scenario.viewport });
+
+    const slug = `${SLUG_PREFIX}-${scenario.key}`;
+    const tag = scenario.key;
+    let publicId = "";
+
+    function scenarioTest(
+      title: string,
+      body: (args: { page: Page; browser: Browser }, info: TestInfo) => Promise<void>,
+    ) {
+      test(title, async ({ page, browser }, info) => {
+        test.skip(
+          info.project.name !== scenario.project,
+          `${scenario.key} runs in ${scenario.project} only`,
+        );
+        await body({ page, browser }, info);
+      });
+    }
+
+    scenarioTest("Control HQ: Kennzahlen, Feldübersicht, Navigation", async ({ page }) => {
+      await login(page);
+      publicId = await loadPublicId(page, slug);
+
+      // Real navigation path: the "Steuerung" tab of the tournament admin chrome
+      // (the chrome links by tournament id, so accept id or slug in the URL).
+      await page.goto(`/admin/turniere/${slug}/spielplan`);
+      await page.getByRole("navigation", { name: "Turnierbereiche" }).getByRole("link", { name: "Steuerung", exact: true }).click();
+      await expect(page).toHaveURL(/\/admin\/turniere\/[^/]+\/steuerung$/);
+      await expect(page).toHaveTitle(/Steuerung/);
+
+      const hq = page.locator('[data-control-hq="true"]');
+      await expect(hq).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Turniersteuerung" })).toBeVisible();
+      await expect(hq.getByText("Release 7.1 · Control HQ")).toBeVisible();
+      await expect(hq.locator("[data-connection-panel]")).toBeVisible();
+
+      // Seed: 3 fields, 9 scheduled matches, nothing live / finished / unassigned.
+      await expect(metric(page, "Gesamt")).toHaveText("9");
+      await expect(metric(page, "Geplant")).toHaveText("9");
+      await expect(metric(page, "Live")).toHaveText("0");
+      await expect(metric(page, "Beendet")).toHaveText("0");
+      await expect(metric(page, "Felder")).toHaveText("3");
+      await expect(metric(page, "Ohne Feld")).toHaveText("0");
+      await expect(hq.getByText("Kein laufendes Spiel").first()).toBeVisible();
+
+      const fields = await controlFields(page);
+      expect(fields.map((field) => field.name)).toEqual(["Platz 1", "Platz 2", "Platz 3"]);
+      for (const field of fields) {
+        const card = fieldCard(page, field.name);
+        await expect(card).toBeVisible();
+        await expect(card).toContainText("0 live · 3 geplant · 0 beendet");
+        await expect(card.getByText("Als Nächstes")).toBeVisible();
+      }
+
+      // All five Release-7.1 panels live on this page.
+      await expect(page.locator('[data-control-time="true"]')).toBeVisible();
+      await expect(page.locator('[data-control-assistant="true"]')).toBeVisible();
+      await expect(page.locator('[data-live-messages-panel="true"]')).toBeVisible();
+      await expect(page.locator('[data-helper-token-panel="true"]')).toBeVisible();
+
+      await shot(page, tag, "01-control-hq");
+    });
+
+    scenarioTest("Zeitmanagement: geplant · Prognose · tatsächlich", async ({ page }) => {
+      await login(page);
+      await page.goto(controlPath(slug));
+      const panel = page.locator('[data-control-time="true"]');
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole("heading", { name: "Geplant · Prognose · Tatsächlich" })).toBeVisible();
+      for (const label of ["Geplantes Ende", "Prognose Turnierende", "Tatsächlich", "Max. Verzug"]) {
+        await expect(panel.getByText(label, { exact: true })).toBeVisible();
+      }
+      await expect(panel.getByText("0 beendet")).toBeVisible();
+
+      // One forecast row per field.
+      await expect.poll(() => panel.locator("[data-time-field]").count()).toBeGreaterThanOrEqual(3);
+
+      const recompute = panel.locator('[data-time-action="recompute"]');
+      await expect(recompute).toBeEnabled();
+      await recompute.click();
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole("alert")).toHaveCount(0);
+
+      const applyPredictOnly = panel.locator('[data-time-action="apply-predict-only"]');
+      const openReschedule = panel.locator('[data-time-action="open-reschedule-confirm"]');
+      const noDeviation = panel.getByText("Keine Abweichung zum Spielplan – nichts zu übernehmen.");
+      if (await noDeviation.isVisible()) {
+        // Nothing late -> nothing to apply; the destructive reschedule stays disabled.
+        await expect(applyPredictOnly).toBeDisabled();
+        await expect(openReschedule).toBeDisabled();
+        await expect(panel.locator('[data-time-action="draft-delay-message"]')).toBeDisabled();
+      } else {
+        // Proposals exist: rescheduling needs an explicit second confirmation, Abbrechen writes nothing.
+        await openReschedule.click();
+        const dialog = page.locator('[data-reschedule-dialog="true"]');
+        await expect(dialog.getByRole("alertdialog")).toBeVisible();
+        await expect(dialog.getByText("Spielplan wirklich verschieben?")).toBeVisible();
+        await dialog.getByRole("button", { name: "Abbrechen" }).click();
+        await expect(dialog).toHaveCount(0);
+      }
+      await shot(page, tag, "02-time-management");
+    });
+
+    scenarioTest("Smart Assistant: Panel, Konfliktliste, kein Auto-Anwenden", async ({ page }) => {
+      await login(page);
+      await page.goto(controlPath(slug));
+      const panel = page.locator('[data-control-assistant="true"]');
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole("heading", { name: /Konflikte & Vorschläge/ })).toBeVisible();
+      await expect(panel.getByText("Regelbasierte Prüfung ohne KI.", { exact: false })).toBeVisible();
+      // Either "no conflicts" or a severity-grouped list - never a blank panel.
+      await expect(
+        panel.locator("[data-assistant-empty], [data-assistant-issue]").first(),
+      ).toBeVisible();
+      // Nothing is applied just by looking.
+      await expect(panel.locator('[data-assistant-success="true"]')).toHaveCount(0);
+      await expect(panel.getByRole("button", { name: "Änderung anwenden" })).toHaveCount(0);
+      await shot(page, tag, "03-assistant");
+    });
+
+    scenarioTest("Live-Nachrichten: Entwurf → Vorschau → veröffentlichen → anheften → zurückziehen", async ({ page, browser }) => {
+      test.setTimeout(120_000);
+      await login(page);
+      if (!publicId) publicId = await loadPublicId(page, slug);
+      await page.goto(controlPath(slug));
+
+      const panel = messagesPanel(page);
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole("heading", { name: /Hinweise & Meldungen/ })).toBeVisible();
+      await expect(panel.getByText("Nachrichten starten immer als Entwurf.", { exact: false })).toBeVisible();
+
+      const title = `R71 Info ${tag} ${Date.now()}`;
+      const row = await saveMessageDraft(page, {
+        title,
+        body: "Synthetischer Hinweis der Turnierleitung (E2E).",
+        withPreview: true,
+      });
+
+      // Draft is NOT public yet.
+      const { context, spectator } = await openLivePage(browser, page, publicId);
+      await expect(spectator.getByText(title)).toHaveCount(0);
+
+      await publishMessage(page, row);
+      await spectator.reload();
+      const publicBanner = spectator.locator('[data-live-messages="public"]');
+      await expect(publicBanner).toBeVisible();
+      await expect(publicBanner).toContainText(title);
+
+      await row.getByRole("button", { name: "Anheften" }).click();
+      await expect(panel.getByText("Nachricht angeheftet.")).toBeVisible();
+      await expect(row).toContainText("Angeheftet");
+      await shot(page, tag, "04-live-messages");
+
+      // Withdraw needs a confirmation dialog; it vanishes from the public page afterwards.
+      await row.getByRole("button", { name: "Zurückziehen" }).click();
+      const dialog = page.locator('[data-withdraw-dialog="true"]');
+      await expect(dialog.getByText("Nachricht zurückziehen?")).toBeVisible();
+      await dialog.getByRole("button", { name: "Ja, zurückziehen" }).click();
+      await expect(panel.getByText("Nachricht zurückgezogen.")).toBeVisible();
+      await expect(row).toHaveAttribute("data-live-message-status", "withdrawn");
+      await spectator.reload();
+      await expect(spectator.getByText(title)).toHaveCount(0);
+      await context.close();
+    });
+
+    scenarioTest("Helfer: Token → Session → Live-Scoring → öffentlich Zwischenstand vs offiziell → Widerruf", async ({ page, browser }) => {
+      test.setTimeout(300_000);
+      await login(page);
+      if (!publicId) publicId = await loadPublicId(page, slug);
+      await page.goto(controlPath(slug));
+
+      const fields = await controlFields(page);
+      expect(fields.length).toBe(3);
+      const [field1, field2] = fields;
+
+      // ---- 1. audience-scoped messages (helpers + one field), never public ----
+      const stamp = Date.now();
+      const fieldTitle = `R71 Nur ${field1.name} ${tag} ${stamp}`;
+      const helpersTitle = `R71 Alle Helfer ${tag} ${stamp}`;
+      const fieldRow = await saveMessageDraft(page, {
+        title: fieldTitle,
+        body: "Nur für dieses Feld sichtbar.",
+        audience: "Nur ein Feld (Helfer)",
+        fieldName: field1.name,
+      });
+      await publishMessage(page, fieldRow);
+      const helpersRow = await saveMessageDraft(page, {
+        title: helpersTitle,
+        body: "Für alle Helfer sichtbar.",
+        audience: "Alle Helfer",
+      });
+      await publishMessage(page, helpersRow);
+
+      // ---- 2. issue helper token via the admin UI ----
+      const panel = page.locator('[data-helper-token-panel="true"]');
+      await expect(panel.getByRole("heading", { name: "Helfer-Zugänge pro Feld" })).toBeVisible();
+      const activeBefore = Number(
+        (await panel.getByText(/^Zugänge \(\d+ aktiv\)/).textContent())?.match(/\((\d+) aktiv\)/)?.[1] ?? "0",
+      );
+      if (activeBefore === 0) {
+        await expect(panel.getByRole("button", { name: "Alle deaktivieren" })).toBeDisabled();
+      }
+      const tokenLabel = `E2E Helfer ${tag} ${stamp}`;
+      await panel.locator("label").filter({ hasText: /^Feld/ }).locator("select").selectOption({ label: field1.name });
+      const issueButton = panel.getByRole("button", { name: "Zugang erstellen" });
+      await expect(issueButton).toBeDisabled(); // label required
+      await panel.locator("label").filter({ hasText: /^Bezeichnung/ }).locator("input").fill(tokenLabel);
+      await panel.locator("label").filter({ hasText: /^Gültigkeit/ }).locator("select").selectOption({ label: "6 Stunden" });
+      await issueButton.click();
+
+      await expect(panel.getByText("Helfer-Zugang erstellt. Der Link wird nur jetzt angezeigt.")).toBeVisible();
+      const issued = panel.locator('[data-helper-issued="true"]');
+      await expect(issued).toBeVisible();
+      await expect(issued.getByAltText(`Helfer-QR für ${field1.name}`)).toBeVisible();
+      await expect(issued).toContainText(`${field1.name} · ${tokenLabel}`);
+      await expect(issued.getByRole("button", { name: "Link kopieren" })).toBeVisible();
+      await expect(issued.getByRole("button", { name: "Drucken" })).toBeVisible();
+      const accessText = (await issued.locator("p.break-all").first().textContent())?.trim() ?? "";
+      expect(accessText).toContain("/helper?token=");
+      const accessUrl = new URL(accessText);
+      const tokenRow = panel
+        .locator('li[data-helper-token-state="active"]')
+        .filter({ hasText: `${field1.name} · ${tokenLabel}` });
+      await expect(tokenRow).toHaveCount(1);
+      await expect(panel.getByText(`Zugänge (${activeBefore + 1} aktiv)`)).toBeVisible();
+      // The one-time link is a credential: keep it out of the screenshot artifact.
+      await shot(page, tag, "05-helper-token-panel", [issued.locator("p.break-all"), issued.locator("img")]);
+
+      // ---- 3. helper opens the link in a CLEAN context (no admin cookies) ----
+      const viewport = page.viewportSize() ?? { width: 1280, height: 900 };
+      const helperContext = await browser.newContext({ viewport });
+      const helper = await helperContext.newPage();
+      await helper.goto(`${accessUrl.pathname}${accessUrl.search}`);
+      await helper.waitForURL(new RegExp(`/helper/feld/${field1.id}$`), { timeout: 30_000 });
+      expect(helper.url()).not.toContain("token=");
+
+      const board = helper.locator('[data-helper-board="true"]');
+      await expect(board).toBeVisible();
+      await expect(helper.getByRole("heading", { level: 1, name: field1.name })).toBeVisible();
+      await expect(board).toContainText("R7.1 Steuerung");
+      await expect(board.locator("[data-connection-panel]")).toBeVisible();
+
+      // messages: helpers + own field are visible here...
+      const helperMessages = helper.locator('[data-helper-messages="true"]');
+      await expect(helperMessages).toContainText(fieldTitle);
+      await expect(helperMessages).toContainText(helpersTitle);
+      await expect(helperMessages.locator('[data-helper-message-audience="fields"]')).toHaveCount(1);
+      await expect(helperMessages.locator('[data-helper-message-audience="helpers"]')).toHaveCount(1);
+
+      // ...field scoping: another field's URL redirects back to the own field.
+      await helper.goto(`/helper/feld/${field2.id}`);
+      await helper.waitForURL(new RegExp(`/helper/feld/${field1.id}$`));
+      await expect(helper.getByRole("heading", { level: 1, name: field1.name })).toBeVisible();
+
+      await expect(helper.getByRole("heading", { name: "Nächstes Spiel" })).toBeVisible();
+      await expect(helper.getByRole("heading", { name: "Danach" })).toBeVisible();
+      await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
+      if (scenario.key !== "desktop") await expectNoHorizontalOverflow(helper);
+      await shot(helper, tag, "06-helper-board-ready");
+
+      // ---- 4. public live page must not leak helper / field messages ----
+      const { context: spectatorContext, spectator } = await openLivePage(browser, page, publicId);
+      await expect(spectator.getByText(fieldTitle)).toHaveCount(0);
+      await expect(spectator.getByText(helpersTitle)).toHaveCount(0);
+
+      // ---- 5. live scoring: start ----
+      const scheduledPanel = helper.locator('[data-helper-match][data-helper-status="scheduled"]').first();
+      const matchId = await scheduledPanel.getAttribute("data-helper-match");
+      expect(matchId).toBeTruthy();
+      const matchPanel = helper.locator(`[data-helper-match="${matchId}"]`);
+
+      await helper.getByRole("button", { name: "Spiel starten" }).click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
+      await expect(helper.getByRole("heading", { name: "Aktuelles Spiel" })).toBeVisible();
+      await expect(matchPanel.getByText(/Läuft/)).toBeVisible();
+      await expect(matchPanel.locator('[data-match-countdown="running"]')).toBeVisible();
+      await expect(matchPanel.getByText("Zwischenstand – wird erst mit „Spiel beenden“ offiziell gewertet.")).toBeVisible();
+      await expect(matchPanel.locator('[aria-label="Heim: 0"]')).toBeVisible();
+      await expect(matchPanel.locator('[aria-label="Gast: 0"]')).toBeVisible();
+
+      // ---- 6. score: Heim +1, Gast +1, Gast −1 -> 1 : 0 ----
+      const plusButtons = matchPanel.getByRole("button", { name: /Tor \+1$/ });
+      const minusButtons = matchPanel.getByRole("button", { name: /Tor [−-]1$/ });
+      if (scenario.key !== "desktop") {
+        // touch targets must stay comfortably large on tablet / phone
+        const box = await plusButtons.first().boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+      }
+      await plusButtons.first().click();
+      await expect(matchPanel.locator('[aria-label="Heim: 1"]')).toBeVisible();
+      await plusButtons.nth(1).click();
+      await expect(matchPanel.locator('[aria-label="Gast: 1"]')).toBeVisible();
+      await minusButtons.nth(1).click();
+      await expect(matchPanel.locator('[aria-label="Gast: 0"]')).toBeVisible();
+      await expect(matchPanel.locator('[aria-label="Heim: 1"]')).toBeVisible();
+      await shot(helper, tag, "07-helper-live-scoring");
+
+      // interim only in the database: official columns untouched
+      const interimRow = await readMatchRow(matchId!);
+      if (interimRow) {
+        expect(interimRow.status).toBe("live");
+        expect(interimRow.live_home_score).toBe(1);
+        expect(interimRow.live_away_score).toBe(0);
+        expect(interimRow.home_score).toBeNull();
+        expect(interimRow.away_score).toBeNull();
+      }
+
+      // ---- 7. public live page: interim score is LIVE, never "Beendet" ----
+      await spectator.reload();
+      const mainMatch = spectator.locator('section[aria-label="Hauptspiel"] article[aria-label*="Stand 1 : 0"]');
+      await expect(mainMatch).toBeVisible();
+      await expect(mainMatch).toContainText("LIVE");
+      await expect(mainMatch).not.toContainText("Beendet");
+      await expect(spectator.getByText("Läuft gerade").first()).toBeVisible();
+      await expect(spectator.locator('article[aria-label*="Stand 1 : 0"]', { hasText: "Beendet" })).toHaveCount(0);
+      await shot(spectator, tag, "08-public-live-interim");
+
+      // ---- 8. admin Control HQ + time panel reflect the live match ----
+      await page.goto(controlPath(slug));
+      await expect(metric(page, "Live")).toHaveText("1");
+      await expect(metric(page, "Geplant")).toHaveText("8");
+      const card1 = fieldCard(page, field1.name);
+      await expect(card1).toContainText("1 live · 2 geplant · 0 beendet");
+      await expect(card1.getByText("Aktiv", { exact: true })).toBeVisible();
+      const timePanel = page.locator('[data-control-time="true"]');
+      await expect(timePanel.locator('[aria-label="Laufende Spiele"]')).toBeVisible();
+      await expect(timePanel.locator("[data-match-countdown]").first()).toBeVisible();
+      await shot(page, tag, "09-control-hq-live");
+
+      // ---- 9. pause / resume ----
+      await matchPanel.getByRole("button", { name: "Pause", exact: true }).click();
+      await expect(matchPanel.getByText(/Pausiert/).first()).toBeVisible();
+      await expect(matchPanel.locator('[data-match-countdown="paused"]')).toBeVisible();
+      await matchPanel.getByRole("button", { name: "Fortsetzen", exact: true }).click();
+      await expect(matchPanel.locator('[data-match-countdown="running"]')).toBeVisible();
+
+      // ---- 10. finish (explicit confirmation) -> official result ----
+      await matchPanel.getByRole("button", { name: "Spiel beenden", exact: true }).click();
+      await expect(matchPanel.getByRole("button", { name: "Ja, Spiel beenden" })).toBeVisible();
+      await matchPanel.getByRole("button", { name: "Abbrechen" }).click(); // cancel keeps it live
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
+      await matchPanel.getByRole("button", { name: "Spiel beenden", exact: true }).click();
+      await matchPanel.getByRole("button", { name: "Ja, Spiel beenden" }).click();
+
+      await expect(helper.locator(`[data-helper-match="${matchId}"]`)).toHaveCount(0);
+      const recent = helper.locator("section").filter({ has: helper.getByRole("heading", { name: "Zuletzt beendet" }) });
+      await expect(recent).toContainText("1 : 0");
+      // the next match of the field is startable again
+      await expect(helper.getByRole("heading", { name: "Nächstes Spiel" })).toBeVisible();
+      await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
+      await shot(helper, tag, "10-helper-after-finish");
+
+      const officialRow = await readMatchRow(matchId!);
+      if (officialRow) {
+        expect(officialRow.status).toBe("completed");
+        expect(officialRow.home_score).toBe(1);
+        expect(officialRow.away_score).toBe(0);
+      }
+
+      // ---- 11. public: official result under "Letzte Ergebnisse" ----
+      await spectator.reload();
+      const official = spectator.locator('article[aria-label*="Stand 1 : 0"]', { hasText: "Beendet" }).first();
+      await expect(official).toBeVisible();
+      await expect(spectator.getByText("Letzte Ergebnisse").first()).toBeVisible();
+      await expect(spectator.locator('article[aria-label*="Stand 1 : 0"]', { hasText: "LIVE" })).toHaveCount(0);
+      await shot(spectator, tag, "11-public-live-official");
+      await spectatorContext.close();
+
+      // ---- 12. admin: finished match is counted, official score on the board ----
+      await page.goto(controlPath(slug));
+      await expect(metric(page, "Live")).toHaveText("0");
+      await expect(metric(page, "Beendet")).toHaveText("1");
+      await expect(fieldCard(page, field1.name)).toContainText("0 live · 2 geplant · 1 beendet");
+      await expect(fieldCard(page, field1.name).getByText("Zuletzt beendet")).toBeVisible();
+      await expect(fieldCard(page, field1.name)).toContainText("1:0");
+      await shot(page, tag, "12-control-hq-after-finish");
+
+      // ---- 13. revoke: session dies, link is dead ----
+      const revokePanel = page.locator('[data-helper-token-panel="true"]');
+      const activeRow = revokePanel
+        .locator('li[data-helper-token-state="active"]')
+        .filter({ hasText: `${field1.name} · ${tokenLabel}` });
+      await expect(activeRow).toHaveCount(1);
+      await activeRow.getByRole("button", { name: "Widerrufen" }).click();
+      await expect(revokePanel.getByText(/widerrufen\./)).toBeVisible();
+      await expect(
+        revokePanel
+          .locator('li[data-helper-token-state="revoked"]')
+          .filter({ hasText: `${field1.name} · ${tokenLabel}` }),
+      ).toHaveCount(1);
+
+      await helper.reload();
+      await expect(helper.getByRole("heading", { name: "Zugang abgelaufen" })).toBeVisible();
+      await expect(helper.locator('[data-helper-board="true"]')).toHaveCount(0);
+      await helperContext.close();
+
+      const retryContext = await browser.newContext({ viewport });
+      const retry = await retryContext.newPage();
+      await retry.goto(`${accessUrl.pathname}${accessUrl.search}`);
+      // scoped to <main>: Next's route announcer is a second role=alert outside it
+      await expect(retry.locator('main [role="alert"]')).toContainText("ungültig, abgelaufen oder widerrufen");
+      await expect(retry.locator('[data-helper-board="true"]')).toHaveCount(0);
+      await shot(retry, tag, "13-helper-revoked-link");
+      await retryContext.close();
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// desktop-only: conflict assistant on a dedicated overlapping-fields tournament
+// ---------------------------------------------------------------------------
+
+test.describe("Release 7.1 Smart Assistant · Konflikt", () => {
+  test("Feldüberschneidung: Kritisch-Gruppe, Info-only-Vorschlag, bestätigungspflichtige Anwendung", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop-chromium", "conflict flow runs once, in the desktop project");
+    test.setTimeout(120_000);
+    await login(page);
+    await page.goto(controlPath(`${SLUG_PREFIX}-conflict`));
+
+    const panel = page.locator('[data-control-assistant="true"]');
+    await expect(panel).toBeVisible();
+    const critical = panel.locator('[data-assistant-severity="critical"]');
+    await expect(critical).toBeVisible();
+    await expect(critical).toContainText(/Kritisch \(\d+\)/);
+
+    const issue = critical
+      .locator("[data-assistant-issue]")
+      .filter({ hasText: /Feldüberschneidung auf Platz 1/ });
+    await expect(issue).toHaveCount(1);
+    await expect(issue).toContainText("dasselbe Feld zur selben Zeit");
+    await shot(page, "conflict", "14-assistant-conflict");
+
+    // Information-only proposal: preview text, never an apply button.
+    const manual = issue.getByRole("button", { name: /Manuell prüfen/ });
+    await expect(manual).toBeVisible();
+    await manual.click();
+    await expect(manual).toHaveAttribute("aria-expanded", "true");
+    await expect(issue.getByText("Keine automatische Änderung – nur zur Kenntnis.")).toBeVisible();
+    await expect(issue.getByRole("button", { name: "Änderung anwenden" })).toHaveCount(0);
+    await manual.click();
+    await expect(manual).toHaveAttribute("aria-expanded", "false");
+
+    // Applicable proposal (prediction only): needs fresh preview + explicit confirm checkbox.
+    const predict = issue.getByRole("button", { name: /Spätere Spiele nur als Prognose verschieben/ });
+    if ((await predict.count()) === 0) {
+      test.info().annotations.push({
+        type: "note",
+        description: "prediction proposal not offered for this overlap - apply flow not exercised",
+      });
+      return;
+    }
+    await predict.click();
+    const confirm = issue.locator('[data-assistant-confirm="true"]');
+    const apply = issue.getByRole("button", { name: "Änderung anwenden" });
+    await expect(confirm).toBeEnabled({ timeout: 20_000 }); // enabled only after the server preview arrived
+    await expect(issue.locator('[data-assistant-impact="true"]')).toBeVisible();
+    await expect(apply).toBeDisabled();
+    await confirm.check();
+    await expect(apply).toBeEnabled();
+    await shot(page, "conflict", "15-assistant-preview-confirm");
+    await apply.click();
+
+    await expect(panel.locator('[data-assistant-error="true"]')).toHaveCount(0);
+    await expect(panel.locator('[data-assistant-success="true"]')).toContainText("Spiel(e) angepasst");
+    await expect(panel.locator('[data-assistant-success="true"]')).toContainText("protokolliert");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// desktop-only: negative helper / auth paths (no token, malformed, unknown)
+// ---------------------------------------------------------------------------
+
+test.describe("Release 7.1 Helfer · Negativpfade", () => {
+  test("ohne Anmeldung, ohne Token, ungültiger und unbekannter Token", async ({ browser, page }, info) => {
+    test.skip(info.project.name !== "desktop-chromium", "negative paths run once, in the desktop project");
+
+    // Control HQ is admin-only.
+    await page.goto(controlPath(`${SLUG_PREFIX}-desktop`));
+    await expect(page).toHaveURL(/\/admin\/login/);
+
+    const context = await browser.newContext();
+    const anon = await context.newPage();
+
+    // no token, no session
+    await anon.goto("/helper");
+    await expect(anon.getByRole("heading", { name: "Helfer-Zugang" })).toBeVisible();
+    await expect(anon.getByText("Kein aktiver Helfer-Zugang.")).toBeVisible();
+
+    // field board without a session
+    await anon.goto("/helper/feld/00000000-0000-4000-8000-000000000000");
+    await expect(anon.getByRole("heading", { name: "Zugang abgelaufen" })).toBeVisible();
+
+    // malformed token (fails the format check on the server page, no exchange call)
+    await anon.goto("/helper?token=nicht%20gueltig!");
+    await expect(anon.getByText("Der Helfer-Link ist ungültig.")).toBeVisible();
+
+    // well-formed but unknown token -> generic 401 message from the exchange API
+    await anon.goto(`/helper?token=${"A".repeat(43)}`);
+    await expect(anon.locator('main [role="alert"]')).toContainText("ungültig, abgelaufen oder widerrufen");
+    await expect(anon.locator('[data-helper-board="true"]')).toHaveCount(0);
+    expect(anon.url()).not.toContain("token=");
+    await shot(anon, "negative", "16-helper-unknown-token");
+
+    await context.close();
+  });
+
+  test("Exchange-API: Fehlerantworten ohne Token-Echo, kein Caching", async ({ request }, info) => {
+    test.skip(info.project.name !== "desktop-chromium", "API contract runs once, in the desktop project");
+
+    const bad = await request.post("/api/helper/exchange", { data: { token: "!!not valid!!" } });
+    expect(bad.status()).toBe(400);
+    expect(bad.headers()["cache-control"]).toContain("no-store");
+    const badBody = await bad.json();
+    expect(badBody.ok).toBe(false);
+    expect(JSON.stringify(badBody)).not.toContain("not valid");
+
+    const unknownToken = "B".repeat(43);
+    const unknown = await request.post("/api/helper/exchange", { data: { token: unknownToken } });
+    expect(unknown.status()).toBe(401);
+    expect(unknown.headers()["cache-control"]).toContain("no-store");
+    expect(JSON.stringify(await unknown.json())).not.toContain(unknownToken);
+    expect(unknown.headers()["set-cookie"] ?? "").not.toContain("vfl_helper_session");
+  });
+});

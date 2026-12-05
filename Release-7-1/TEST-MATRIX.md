@@ -1,83 +1,54 @@
 # Release 7.1 – Testmatrix
 
-Stand: 2026-03-05
+Stand: 2026-12-06
 
 ## Ebenen
 
-| Ebene | Tooling | Wann |
-|-------|---------|------|
-| Contract/Unit | `node --test` + `*-checks.ts` | jede Phase |
-| PG/RLS | isolierte Postgres / CI scripts | ab B (Tokens/Messages) |
-| Concurrency | Node/PG Doppel-Finish | B, F |
-| Playwright DTM | `e2e/` localhost only | A UI smoke, F full |
-| Real Browser Screenshots | Playwright capture (kein reines HTML-Fixture) | F |
-| Regression | bestehende `test:cl-*`, `test:release7*`, Nav, KO, Schedule | F |
+| Ebene | Tooling | Status Phase F |
+|-------|---------|----------------|
+| Contract/Unit | `node --test` + `*-checks.ts` / `test:release7-1-*` | **PASS** |
+| PG/RLS Runtime | disposable PG17 `test:release7-1-pg` / `test:competition-postgres` | **PASS** (lokal + CI cl-postgres) |
+| Concurrency | `scripts/competition-postgres/release-7-1-concurrency.mjs` | **PASS** |
+| Playwright DTM | `e2e/release-7-1-control.spec.ts` + local Supabase in GHA | **verdrahtet** (GHA) |
+| Real Browser Screenshots | E2E Artifacts `e2e/screenshots/release-7-1/` + `Release-7-1/screens/` | Harness lokal; Routen via E2E |
+| Offline Sim | `test:release7-1-cl-sim` — 52 Spiele / 3 Helfer / klassisch / Bambini | **PASS** |
+| Regression | `test:cl-*`, `test:release7*`, Nav, KO, Schedule | **PASS** |
+
+## Unterscheidung Contract vs. Runtime
+
+| Thema | Contract/Unit | PG Runtime | E2E |
+|-------|---------------|------------|-----|
+| HQ / Time / Conflicts / Messages Logik | ja | — | UI smoke |
+| Token Issue/Exchange/Revoke | Quelltext | **ja** | UI + Cookie |
+| Field-Scope / Interim≠Official | ja | **ja** | ja |
+| RLS Anon | Quelltext | **ja** | — |
+| Concurrent Finish/Score/Revoke | Quelltext | **ja** | — |
+| Completed + Reopen (revoked bleibt) | Quelltext | **ja** | — |
+| Schedule CAS / stale proposal | Apply-Plan Unit | **ja** (predict CAS) | Assistent UI |
+| CL 52-Spiele / 3 Helfer | offline Sim | — | — |
 
 ## Formate
 
-| Format | A HQ | B Score | C Time | D Conflict | E Msg | F E2E |
-|--------|------|---------|--------|------------|-------|-------|
-| Classic groups-knockout | x | x | x | x | x | x |
-| Classic round-robin | x | x | x | x | x | x |
-| Champions League 18 Teams / 3 Felder | x | x | x | x | x | **Pflicht-Sim** |
-| Bambini (no scoring) | x | status/time/msg only | x | limited | x | x |
+| Format | A HQ | B Score | C Time | D Conflict | E Msg | F |
+|--------|------|---------|--------|------------|-------|---|
+| Classic groups-knockout | x | x | x | x | x | Sim + E2E |
+| Classic round-robin | x | x | x | x | x | Regression |
+| Champions League 18 / 3 Felder / **52** | x | x | x | x | x | **Pflicht-Sim PASS** |
+| Bambini | x | status only | x | limited | x | Sim PASS |
 
-## Phase A
+## Phase F – Gates
 
-- HQ lädt Metriken (live/scheduled/completed, Felder)
-- Connection-Status + Polling-Fallback sichtbar/testbar
-- Responsive Breakpoints Desktop/Tablet/Mobile
-- RBAC: ohne schedule/tournaments view → 403/redirect
-- Design-Tokens VfL vorhanden (checks)
-
-## Phase B
-
-- Issue → QR/Link → Exchange → Cookie → URL ohne Token
-- Revoke / Renew / Disable-all
-- Hash-only in DB
-- Field-scope: anderes Feld blocked
-- Interim auf Live-Page sichtbar; Standings unverändert bis Finish
-- Finish atomar + idempotent; row_version conflict
-- Bambini: keine Score-UI / keine Score-RPC
-- Completed lock; Reopen ≠ reactivate revoked
-- Rate-limit / CSRF negativtests
-- Kein service_role im Client-Bundle (grep/check)
-
-## Phase C
-
-- planned vs predicted vs actual Display (Europe/Berlin)
-- Pause akkumuliert; Countdown server-based
-- Knock-on predictions; kein Auto-Shift ohne Confirm
-- Nie Auto-Move live/completed
-
-## Phase D
-
-- Critical/Warning/Hint Regeln
-- Preview ohne Apply
-- Confirm + Revalidate + Audit
-- Verbotene Actions rejected
-
-## Phase E
-
-- CRUD + Preview + Publish + Withdraw + Pin + Expiry
-- Public API leak-test (helpers/fields nie öffentlich)
-- Auto-draft delay nicht published
-- Realtime nur public published
-
-## Phase F – Gates (alle grün für technisches GO)
-
-1. `tsc --noEmit` / project typecheck
-2. `eslint`
-3. `next build`
-4. Unit/Contract suite 7.1 + Regression 6.x/7.0.x
-5. PG/RLS suite
-6. Concurrency suite
-7. Playwright DTM (localhost)
-8. Realtime smoke
-9. Audit payload scrub check
-10. Browser screenshots Desktop/Tablet/Mobile (echte App, nicht nur Fixture)
+1. Typecheck / eslint / build  
+2. Unit/Contract 7.1 + Regression  
+3. **PG/RLS suite** (`release_7_1_helper_control.sql`)  
+4. **Concurrency suite** (`release-7-1-concurrency.mjs`)  
+5. Playwright DTM (`release-7-1-control.spec.ts`)  
+6. CL-Sim 52 + Screenshots  
+7. CI Final HEAD grün  
 
 ## Isolierung
 
-- Playwright/Config: nur localhost; Remote-Supabase in CI verweigert (bestehende Policy)
-- Keine Tests gegen Prod-Daten mutierend
+- Playwright/Config: nur localhost; Remote-Supabase in CI verweigert  
+- Disposable PG17: nur `127.0.0.1`, Marker `app.disposable_competition_test=on`  
+- **Keine** mutierenden Tests gegen Prod oder Vercel Preview (Preview ≈ Prod-Supabase)  
+- Scripts: `test:release7-1-all`, `test:release7-1-pg`, `test:release7-1-e2e`
