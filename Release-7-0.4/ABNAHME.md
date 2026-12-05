@@ -1,7 +1,8 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Feature HEAD:** `101ab9d` (Feature-Code `150d931` + Docs)  
+**Tip HEAD (CI-verifiziert):** `ba21d23`  
+**Feature-Code-HEAD:** `150d931` (danach Docs/CI-Wiring)  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
@@ -60,20 +61,19 @@ Server-seitig erlaubt `deleteTournamentScheduleAction` Löschen bereits für jed
 
 ---
 
-## Test-Ergebnis-Matrix (lokal vor Push)
+## Test-Ergebnis-Matrix
 
 | Check | Ergebnis | Nachweis |
 | --- | --- | --- |
-| Typecheck (`tsc --noEmit`) | **PASS** | lokal |
-| Lint (`eslint`) | **PASS** (1 pre-existing Warning in `auth/actions.ts`) | lokal; Scratch-Ignores in `eslint.config.mjs` |
-| Build (`next build`) | **PASS** | lokal |
-| `test:release7-design` | **PASS** 8/8 | inkl. Sommercup 4:3 Assets |
-| `test:release7-0-4` | **PASS** 4/4 | Filter + CL Clear |
-| league-admin-preview-checks | **PASS** | inkl. `scheduleClearEnabled` |
-| `test:cl-public` | **PASS** 16/16 | lokal |
+| Typecheck / Lint / Build / Node CL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47505400328 |
+| Disposable PostgreSQL 17 | **PASS** | same run |
+| Inbox SQL Integration | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47505400346 |
+| Release 7.0 Browser-E2E | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47505400352 |
+| `test:release7-design` | **PASS** 8/8 | lokal + CI |
+| `test:release7-0-4` | **PASS** 4/4 | lokal |
 | `test:schedule-consistency` | **PASS** 18/18 | lokal |
-| `test:nav` | **PASS** 7/7 | lokal |
-| Inbox SQL / PG17 / Browser-E2E / Vercel Preview | **pending CI** | Draft-PR Checks |
+| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/Dke7PS6n9TesQLkn4b74AEAA74Ff (@ Tip `ba21d23`) |
+| Migrationen | **leer** | keine `supabase/migrations` Diff |
 
 ### Screenshots
 
