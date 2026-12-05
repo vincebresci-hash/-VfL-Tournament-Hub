@@ -1,12 +1,12 @@
 # Release 7.0.3 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-3-knockout-consistency`  
-**Tip HEAD:** _(dieser Commit; nur Docs nach Feature-/Tip-Gates)_  
+**Tip HEAD (CI-verifiziert):** `d9511b78548ed2233107a9d7e83fae753b2a8fd4` — CL/PG17/E2E/Vercel **PASS**  
 **Feature-Code-HEAD:** `cdea0c1b86748ac826e4f4352e6383b831c8ba04`  
-**Tip-CI-Nachweis (CL / PG17 / E2E / Vercel):** `49b1dc91adf798b9c24381ad77cd48f9c3d8e124`  
 **Inbox-SQL-Nachweis:** Feature-HEAD `cdea0c1` (danach nur Docs)  
 Basis: `origin/main` = `773371e` (enthält 7.0.2 Merge `c808a6b`)  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/146
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/146  
+Hinweis: Nachfolgende reine Docs-Commits ändern das Verdict nicht; Gate-Nachweis bleibt Tip `d9511b7` + Feature `cdea0c1`.
 
 ---
 
@@ -47,13 +47,13 @@ Methode: `npx supabase db query --remote --read-only` + lokaler Check. **Keine W
 
 | Check | Ergebnis | Nachweis |
 | --- | --- | --- |
-| Typecheck / Lint / Build / Node CL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47471409782 (@ `49b1dc9`) |
-| Disposable PostgreSQL 17 | **PASS** | same run (@ `49b1dc9`) |
+| Typecheck / Lint / Build / Node CL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47499674164 (@ Tip `d9511b7`) |
+| Disposable PostgreSQL 17 | **PASS** | same run (@ Tip `d9511b7`) |
 | Inbox SQL Integration | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47470572210 (@ Feature-HEAD `cdea0c1`; danach nur Docs) |
-| Release 7.0 Browser-E2E | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47471405951 (@ `49b1dc9`) |
+| Release 7.0 Browser-E2E | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47499669907 (@ Tip `d9511b7`) |
 | `test:schedule-consistency` | **PASS** 18/18 | lokal + CI |
 | Prod KO compare READ-ONLY | **PASS** 8/4/4/4 → 0 | `PROD-KO-PROOF.md` |
-| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/GZEAbF51ABw8LgNugzw5uFF7zCsF · Preview https://vf-l-tournament-j682xlguc-briefscan-s-projects.vercel.app (@ `49b1dc9`) |
+| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/3Jio6TBCaDsTwQAUHG7dYZzS15nP · Preview https://vf-l-tournament-8f2owadks-briefscan-s-projects.vercel.app (@ Tip `d9511b7`) |
 | Desktop / Mobile Screenshots | **PASS** | `screens/` (Bracket Desktop/Mobile + Live/Schedule aus E2E) |
 | Migrationen | **leer** | `git diff origin/main -- supabase/migrations` |
 
