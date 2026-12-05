@@ -33,8 +33,8 @@ Folgendes ist **nicht** nachgewiesen und darf nicht als PASS gelten:
 2. **Echte Concurrency ungeprüft.** Der Doppel-Finish/`row_version`-Vertrag ist nur als SQL-Quelltext geprüft, nicht mit zwei parallelen Sessions.
 3. **Keine E2E-Läufe.** Kein Playwright-Lauf gegen einen Supabase-Stack; für 7.1 existiert noch keine E2E-Spec, und der CI-Workflow `release-7-e2e.yml` führt den 7.1-Branch nicht.
 4. **Authentifizierte Routen nicht als echte Routen gesehen.** `/admin/turniere/[id]/steuerung`, `/helper/feld/[fieldId]`, `/live/[publicId]` wurden nur über die echten Komponenten mit synthetischen Daten aufgenommen; die Admin-Panels (Zeit, Assistent, Nachrichten, Helfer-Token) sind nicht visuell abgenommen.
-5. **Kein Vercel Preview, keine CI auf Final HEAD** (noch kein PR).
-6. **Migrations-Zeitleiste:** Die 7.1-Migrationen (`20261206…`) liegen nach dem aktuellen Schema-Stand; Reihenfolge/Kompatibilität mit dem Prod-Schema ist nur dokumentiert, nicht auf einer Prod-Kopie getestet.
+5. ~~Kein Vercel Preview / keine CI~~ → **erledigt auf Draft PR #149 @ `4316c6a`** (alle Checks grün inkl. e2e mit lokalen Migrationen). Prod-Schema-Apply bleibt gesperrt.
+6. **Prod-Migrations-Apply** auf `ogopebvpojuvheimzged` ist weiterhin **nicht** getestet (nur disposable CI-Stack).
 
 ## Bedingungen für eine spätere Freigabeempfehlung
 

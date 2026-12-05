@@ -14,9 +14,9 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Phase F implementiert** — Abnahme-Gates, CL-18-Team/3-Feld-Simulation (offline), Concurrency-Vertrag, Screenshots, GO/NO-GO
 - **Technisches Votum:** GO für Draft Preview / Owner Preview · **NO-GO** für Merge / Prod-Migration / Prod-Deploy ohne Freigabe (`TECHNICAL-GO-NO-GO.md`)
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
-- Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) (`isDraft=true`, HEAD `138d2c9`)
-- CI/Vercel Preview: gestartet nach Push — Ergebnis folgt in ABNAHME
-- Owner Preview: **freigegeben zur Abnahme** über Draft-PR Preview (Vercel Deployment Protection ggf. Owner-Login)
+- Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) (`isDraft=true`, HEAD `4316c6a`)
+- CI Final HEAD: **PASS** (Typecheck/CL, PG17, Inbox SQL, e2e, Vercel)
+- Vercel Preview: https://vf-l-tournament-hub-git-feat-releas-aee040-briefscan-s-projects.vercel.app (**Ready** — Owner Preview zur Abnahme freigegeben)
 
 ## Phasenfortschritt
 
@@ -30,7 +30,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | 7.1D Konflikte + Assistant | **DONE** | `9395202` | Regelbasierter Detektor, Lösungsvorschläge mit Impact-Vorschau, Apply nur mit `confirmed: true` |
 | 7.1E Live Messages | **DONE** | `cbeac66` | Audience-Isolation (public/helpers/fields), Entwurf-first, Verspätungs-Entwurf, Leak-Tests |
 | 7.1F Abnahme + Gates | **DONE (technisch, mit BLOCKED-Punkten)** | `138d2c9` | Gates grün; PG/RLS lokal BLOCKED; CI/Preview auf PR #149 |
-| Draft PR + GO/NO-GO | **DRAFT PR OFFEN** | — | [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) · siehe `TECHNICAL-GO-NO-GO.md` |
+| Draft PR + GO/NO-GO | **DRAFT PR + CI PASS** | `4316c6a` | [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) · Owner Preview Ready · siehe `TECHNICAL-GO-NO-GO.md` |
 
 ## Phase A – Abnahme kurz
 
