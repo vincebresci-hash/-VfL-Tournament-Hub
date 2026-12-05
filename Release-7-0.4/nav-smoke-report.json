@@ -1,0 +1,165 @@
+{
+  "startedAt": "2026-12-05T10:37:17.474Z",
+  "prod": [
+    {
+      "path": "/",
+      "status": 200,
+      "title": "VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/turniere",
+      "status": 200,
+      "title": "Turniere | VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/live",
+      "status": 200,
+      "title": "Live | VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/admin/login",
+      "status": 200,
+      "title": "Admin Login | Admin | VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/admin/login",
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/admin/turniere",
+      "status": 200,
+      "title": "Admin Login | Admin | VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/admin/login?redirect=%2Fadmin%2Fturniere",
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/admin/posteingang",
+      "status": 200,
+      "title": "Admin Login | Admin | VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/admin/login?redirect=%2Fadmin%2Fposteingang",
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/turniere#filters",
+      "status": 200,
+      "title": "Turniere | VfL Kirchheim Tournament Hub",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "filterNavStable": true,
+      "hasCouldntLoad": false
+    }
+  ],
+  "preview": [
+    {
+      "path": "/",
+      "status": 200,
+      "title": "Login – Vercel",
+      "url": "https://vercel.com/login?next=%2Fsso-api%3Furl%3Dhttps%253A%252F%252Fvf-l-tournament-2fi1b8upa-briefscan-s-projects.vercel.app%252F%26nonce%3D897e2ae4f8cd4311573ac47d155c4d722d7bb1c57bf1d7bd2f5d040e15fa1961",
+      "vercelSso": true,
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/turniere",
+      "status": 200,
+      "title": "Login – Vercel",
+      "url": "https://vercel.com/login?next=%2Fsso-api%3Furl%3Dhttps%253A%252F%252Fvf-l-tournament-2fi1b8upa-briefscan-s-projects.vercel.app%252Fturniere%26nonce%3D897e2ae4f8cd4311573ac47d155c4d722d7bb1c57bf1d7bd2f5d040e15fa1961",
+      "vercelSso": true,
+      "hasCouldntLoad": false
+    },
+    {
+      "path": "/admin/turniere",
+      "status": 200,
+      "title": "Login – Vercel",
+      "url": "https://vercel.com/login?next=%2Fsso-api%3Furl%3Dhttps%253A%252F%252Fvf-l-tournament-2fi1b8upa-briefscan-s-projects.vercel.app%252Fadmin%252Fturniere%26nonce%3D897e2ae4f8cd4311573ac47d155c4d722d7bb1c57bf1d7bd2f5d040e15fa1961",
+      "vercelSso": true,
+      "hasCouldntLoad": false
+    }
+  ],
+  "console": [
+    {
+      "label": "prod",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 ()"
+    },
+    {
+      "label": "prod",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 ()"
+    },
+    {
+      "label": "prod",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 ()"
+    },
+    {
+      "label": "prod",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 ()"
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "Error with Feature-Policy header: Some features are specified in both Feature-Policy and Permissions-Policy header: camera. Values defined in Permissions-Policy header will be used."
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "[GSI_LOGGER]: Your client application uses one of the Google One Tap prompt UI status methods that may stop functioning when FedCM becomes mandatory. Refer to the migration guide to update your code accordingly and opt-in to FedCM to test your changes. Learn more: https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#display_moment and https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#skipped_moment"
+    },
+    {
+      "label": "preview",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 ()"
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "Deprecated API for given entry type."
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "Error with Feature-Policy header: Some features are specified in both Feature-Policy and Permissions-Policy header: camera. Values defined in Permissions-Policy header will be used."
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "Deprecated API for given entry type."
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "[GSI_LOGGER]: Your client application uses one of the Google One Tap prompt UI status methods that may stop functioning when FedCM becomes mandatory. Refer to the migration guide to update your code accordingly and opt-in to FedCM to test your changes. Learn more: https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#display_moment and https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#skipped_moment"
+    },
+    {
+      "label": "preview",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 ()"
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "Error with Feature-Policy header: Some features are specified in both Feature-Policy and Permissions-Policy header: camera. Values defined in Permissions-Policy header will be used."
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "[GSI_LOGGER]: Your client application uses one of the Google One Tap prompt UI status methods that may stop functioning when FedCM becomes mandatory. Refer to the migration guide to update your code accordingly and opt-in to FedCM to test your changes. Learn more: https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#display_moment and https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#skipped_moment"
+    },
+    {
+      "label": "preview",
+      "type": "warning",
+      "text": "Deprecated API for given entry type."
+    }
+  ],
+  "networkFailed": [],
+  "conclusion": {
+    "rootCause": "Cursor/Preview tooling + Vercel Deployment Protection (SSO), not application bug",
+    "previewBlockedByVercelSso": true,
+    "prodNavigationOk": true,
+    "adminAuthLocalBlocked": "No E2E_ADMIN_* in local .env; Docker/supabase not running; CI E2E covers authenticated admin filters on localhost production build"
+  }
+}

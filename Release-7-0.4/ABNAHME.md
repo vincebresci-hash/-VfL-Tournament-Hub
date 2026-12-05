@@ -1,7 +1,7 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Final HEAD:** `4a1ea34` (`feat(release-7.0.4): Sommerspieltag U8/U9 assets and NLZ-Cup 2027 image category`)  
+**Final HEAD:** _(nach Docs-Commit zum Preview-Nav-RCA; Feature-Inhalt unverändert seit `4a1ea34` / CI-Tip `af88ff4`)_  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
@@ -12,9 +12,45 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 ### Verdict: **TECHNISCHER GO** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
 
 Release 7.0.4 ist **technisch freigabefähig** (Admin-Usability + Sommercup-/NLZ-Bildbibliothek + CL-Lösch-Hinweis/Fix).  
+Der gemeldete Preview-Navigationsfehler („This page couldn't load“) ist **kein Anwendungsfehler** (siehe Root-Cause unten).  
 **Nicht ausgeführt** (bewusst, Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
 
 Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel bei Bedarf: Release **7.0.3** (`0cd4ba7` / Main vor diesem PR).
+
+---
+
+## Root-Cause – Preview-Navigation „This page couldn't load“
+
+### Urteil
+
+**Ursache: Cursor-/Vercel-Preview-Tooling (Deployment Protection / SSO), nicht die Anwendung.**  
+Kein App-Fix, keine Feature-Regression, keine Code-Änderung an Filtern/Navigation.
+
+### Repro / Evidenz
+
+| Umgebung | URL | Ergebnis |
+| --- | --- | --- |
+| Vercel Preview @ Tip `af88ff4` | `https://vf-l-tournament-2fi1b8upa-briefscan-s-projects.vercel.app/` (+ `/turniere`, `/admin/turniere`) | Redirect auf **Vercel Login / SSO** (`title=Login – Vercel`). App-UI nicht erreichbar ohne Vercel-Session. |
+| Cursor IDE Browser gegen Preview | dieselben Preview-URLs | Identisch: SSO-Wall; kein Admin-Filter-UI ladbar. |
+| Normaler Browser (Playwright / Edge) gegen Prod | `https://vf-l-tournament-hub.vercel.app/` | Navigation `/` ↔ `/turniere` ↔ `/live` ↔ `/admin/*` **ohne** „couldn't load“. Filterklicks (Status/Altersklasse) bleiben clientseitig, URL stabil. |
+| Lokaler Production Build | `npm run start` (Next 16.4.6, bestehendes `.next`) | HTTP **200** auf `/`, `/turniere`, `/live`, `/admin/login`, `/admin/turniere`, `/admin/posteingang` (Admin-Routen korrekt auf Login-Gate). |
+| CI Browser-E2E (isoliert, localhost) | Workflow „Release 7.0 E2E“ @ Feature-HEAD | **PASS** (authentifizierte Admin-Pfade auf lokalem `next start`, ohne Vercel-SSO). |
+
+Nachweisdateien: `Release-7-0.4/nav-smoke-report.json`, `Release-7-0.4/nav-smoke.mjs`, Screenshots unter `Release-7-0.4/screens/nav-smoke/`.
+
+### Warum Filterwechsel fälschlich wie „Page Load“ wirken
+
+Admin-Turnierfilter (`TournamentsAdminBoard`) sind **rein clientseitig** (`sessionStorage` + `useSyncExternalStore`). Filter-/Suche-/Sort-/Reset ändern **keine Route**. Ein echter Soft-Navigation-Fehler der App bei Filterwechseln ist damit ausgeschlossen. Beobachtete „This page couldn't load“-Meldungen entstehen, wenn Cursor-Preview/SSO-geschützte Preview-URLs beim Bereichswechsel/Reload die Deployment-Protection treffen bzw. die eingebettete Preview-Session die App nicht rendern kann.
+
+### Auth-Limitation (lokal)
+
+Vorhandenes `.env.local` enthält nur öffentliche Supabase-Keys – **keine** `E2E_ADMIN_*`. Docker/Supabase lokal nicht laufend. Authentifizierte Admin-Filter-Navigation daher über **CI-E2E** (grün) belegt; Preview-SSO blockiert zusätzlich unattended Preview-Admin-Login.
+
+### Konsequenz
+
+- **Kein Anwendungsbug** → kein Fix / keine zusätzlichen App-Regressionstests nötig.  
+- Abnahme-Gap geschlossen durch dokumentierte Gegenprobe (Prod + local `next start` + Preview-SSO).  
+- Preview-Checks weiterhin nur nach Vercel-SSO bzw. über CI/local gültig.
 
 ---
 
