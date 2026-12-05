@@ -204,9 +204,8 @@ export async function addManualTournamentParticipantAction(input: {
       return { error: "Der gewählte Hub-Verein wurde nicht gefunden.", notice: null };
     }
 
-    if (!input.clubName.trim()) {
-      clubName = String(club.name);
-    }
+    // Release 7.0.2: club_id wins — never persist a mismatched free-text club_name.
+    clubName = String(club.name).trim() || clubName;
   }
 
   if (logoUrl && !(logoUrl.startsWith("https://") || logoUrl.startsWith("http://") || logoUrl.startsWith("/"))) {
@@ -294,16 +293,18 @@ export async function updateManualTournamentParticipantAction(input: {
 
   const clubId = input.clubId?.trim() || null;
   const logoUrl = input.logoUrl?.trim() || null;
+  let resolvedClubName = clubName;
 
   if (clubId) {
     const { data: club } = await supabase
       .from("clubs")
-      .select("id")
+      .select("id, name")
       .eq("id", clubId)
       .maybeSingle();
     if (!club) {
       return { error: "Der gewählte Hub-Verein wurde nicht gefunden.", notice: null };
     }
+    resolvedClubName = String(club.name).trim() || clubName;
   }
 
   if (logoUrl && !(logoUrl.startsWith("https://") || logoUrl.startsWith("http://") || logoUrl.startsWith("/"))) {
@@ -313,9 +314,9 @@ export async function updateManualTournamentParticipantAction(input: {
   const { error } = await supabase
     .from("tournament_external_teams")
     .update({
-      club_name: clubName,
+      club_name: resolvedClubName,
       team_name: teamName,
-      name: `${clubName} · ${teamName}`,
+      name: `${resolvedClubName} · ${teamName}`,
       age_group: input.ageGroup?.trim() || null,
       birth_year: input.birthYear ?? null,
       club_id: clubId,

@@ -53,12 +53,31 @@ test("mixed: team with club_id + team without club_id, same name → same club",
   assert.equal(map.a, map.b);
 });
 
-test("mixed: different club_ids but same normalised name → kept apart (same club, conservative)", () => {
+test("mixed: different club_ids but same normalised name → stay distinct (7.0.2)", () => {
   const map = sameClubIdentityMap([
     { participantId: "a", clubId: "X", teamName: "VfL Kirchheim" },
     { participantId: "b", clubId: "Y", teamName: "VfL Kirchheim II" },
   ]);
-  assert.equal(map.a, map.b, "shared name key unions them so they never meet in the league");
+  assert.notEqual(
+    map.a,
+    map.b,
+    "distinct club_ids must not merge via a shared/wrong name string",
+  );
+});
+
+test("Release 7.0.2: wrong denormalized Kirchheim name cannot merge Normannia club_id", () => {
+  const map = sameClubIdentityMap([
+    { participantId: "kirchheim-1", clubId: "club-kirchheim", clubName: "VfL Kirchheim", teamName: "VfL Kirchheim I" },
+    { participantId: "kirchheim-2", clubId: "club-kirchheim", clubName: "VfL Kirchheim", teamName: "VfL Kirchheim II" },
+    {
+      participantId: "normannia",
+      clubId: "club-normannia",
+      clubName: "VfL Kirchheim",
+      teamName: "VfL Kirchheim 3",
+    },
+  ]);
+  assert.equal(map["kirchheim-1"], map["kirchheim-2"]);
+  assert.notEqual(map.normannia, map["kirchheim-1"]);
 });
 
 test("mixed: same club_id, different name variants → same club", () => {

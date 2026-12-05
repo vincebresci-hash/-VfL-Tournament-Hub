@@ -385,7 +385,17 @@ async function submitClubApplication(
   const clubId = session.user.clubId;
   const supabase = await createClient();
   const values = input.values;
-  const snapshot = applicationSnapshot(values);
+  // Release 7.0.2: when club_id is set, persist canonical clubs.name so a stale
+  // form value cannot denormalize the wrong club into applications.club_name.
+  const { data: canonicalClub } = await supabase
+    .from("clubs")
+    .select("name")
+    .eq("id", clubId)
+    .maybeSingle();
+  const snapshot = {
+    ...applicationSnapshot(values),
+    club_name: String(canonicalClub?.name ?? values.clubName).trim() || values.clubName.trim(),
+  };
   let teamId = input.teamId ?? null;
 
   if (teamId) {
