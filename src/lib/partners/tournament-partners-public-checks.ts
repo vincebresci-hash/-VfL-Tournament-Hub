@@ -155,7 +155,8 @@ export function runTournamentPartnersPublicChecks() {
     section.includes('tone="secondary"') &&
       (section.includes('className="mt-6"') ||
         section.includes('className="mt-8 sm:mt-10"') ||
-        section.includes('className="mt-7 sm:mt-8"')) &&
+        section.includes('className="mt-7 sm:mt-8"') ||
+        section.includes('className="mt-4 sm:mt-5"')) &&
       partnerGrid.includes('tone?: "default" | "secondary"') &&
       partnerGrid.includes('tone = "default"'),
     "Partner heading uses secondary tone; shared header default unchanged",

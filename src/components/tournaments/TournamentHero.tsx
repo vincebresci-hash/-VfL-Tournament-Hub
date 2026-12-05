@@ -4,7 +4,10 @@ import { IconCalendar, IconClock, IconPin, IconUsers } from "@/components/ui/ico
 import type { PublicApplicationStatusDisplay } from "@/lib/public-application-state";
 import type { PublicApplicationState } from "@/lib/public-application-state";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
-import { isKskTournamentImageSrc } from "@/data/tournament-images";
+import {
+  isKskTournamentImageSrc,
+  resolveTournamentCardImageSrc,
+} from "@/data/tournament-images";
 import type { AgeGroup } from "@/types/tournament";
 
 type TournamentHeroProps = {
@@ -52,18 +55,20 @@ export function TournamentHero({
 }: TournamentHeroProps) {
   const venueLine = [location, address].filter(Boolean).join(" · ");
   const isKskImage = isKskTournamentImageSrc(image);
+  // Same public remap as cards/start page: square DB identity → 4:3 landscape.
+  const heroImageSrc = resolveTournamentCardImageSrc(image);
 
   return (
     <section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-7">
       <TournamentImageFrame
-        src={image}
+        src={heroImageSrc}
         alt={name}
         variant="hero"
         className="w-full"
-        aspectClassName={isKskImage ? "aspect-square lg:aspect-[4/3]" : "aspect-[16/9]"}
+        aspectClassName={isKskImage ? "aspect-[4/3]" : "aspect-[16/9]"}
         sizes="(min-width: 1024px) 50vw, 100vw"
-        imageFit={isKskImage ? "contain" : "cover"}
-        imageClassName={isKskImage ? "bg-[#0a1628]" : undefined}
+        imageFit="cover"
+        showCrest={!isKskImage}
         objectPosition={
           ageGroup
             ? tournamentImageObjectPosition(ageGroup)

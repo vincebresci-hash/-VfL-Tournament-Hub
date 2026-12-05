@@ -21,16 +21,18 @@
 | `src/lib/db/tournament-participants-actions.ts` | Manual Teams mit `club_id` → kanonischer Name |
 | `Release-7-0.2/INCONSISTENT-DATA-READONLY.md` | Read-only Drift-Audit |
 
-## Phase 4 – Cards
+## Phase 4 – Cards + Detail + Startseite
 
 | Artefakt | Inhalt |
 | --- | --- |
 | `public/ksk-u{7..17}-card.webp` | Neue 4:3 Landscape-Varianten (1448×1086); Square-Originale unverändert |
 | `src/data/tournament-images.ts` | `KSK_CARD_IMAGE_BY_SQUARE_SRC` + `resolveTournamentCardImageSrc` (DB-Pfade bleiben Square) |
-| `src/components/tournaments/TournamentCard.tsx` | Einheitliches `aspect-[4/3]`, Card-Pfad-Mapping, `cover`, kein Crest auf KSK |
-| `src/components/brand/TournamentImageFrame.tsx` | Optionales `showCrest` (KSK-Cards: aus) |
-| `src/components/tournaments/TournamentHero.tsx` | Unverändert Square/`contain` für Detail |
-| `scripts/tests/release-7-design-polish.test.mjs` | Mapping-, Dimensions-, Crest- und Aspect-Contracts |
+| `src/components/tournaments/TournamentCard.tsx` | Einheitliches `aspect-[4/3]`, Card-Pfad-Mapping, `cover`, kein Crest auf KSK (Start + Übersicht) |
+| `src/components/tournaments/TournamentHero.tsx` | Gleiches Mapping + `aspect-[4/3]` + `cover` + kein Crest auf KSK-Detail |
+| `src/components/brand/TournamentImageFrame.tsx` | Optionales `showCrest` (KSK public: aus) |
+| `src/components/sponsors/TournamentSponsorSection.tsx` | Kompakterer Sponsorenblock |
+| `scripts/tests/release-7-design-polish.test.mjs` | Mapping-, Dimensions-, Crest-, Hero- und Aspect-Contracts |
+| `e2e/release-7-0-1-acceptance.spec.ts` | Cards + Detail erwarten `*-card.webp` + `cover` |
 
 ## Deploy-Hinweis
 

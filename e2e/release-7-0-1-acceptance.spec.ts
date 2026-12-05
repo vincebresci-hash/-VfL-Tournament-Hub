@@ -83,7 +83,7 @@ test("Release 7.0.1: all eleven KSK graphics render without crop on public + adm
   }
 
   // Create one representative tournament per age. DB/picker keep square /ksk-uN.webp;
-  // public cards remap to /ksk-uN-card.webp; detail heroes keep the square originals.
+  // public cards, start page, and detail heroes all remap to /ksk-uN-card.webp.
   for (const age of KSK_AGES) {
     const src = `/ksk-u${age}.webp`;
     const slug = `${SLUG_PREFIX}-ksk-u${age}-${viewport}`;
@@ -127,9 +127,9 @@ test("Release 7.0.1: all eleven KSK graphics render without crop on public + adm
     await page.goto(`/turniere/${item.slug}`);
     const hero = page.getByAltText(item.name);
     await expect(hero).toBeVisible();
-    await expect(hero).toHaveAttribute("src", new RegExp(`ksk-u${item.age}\\.webp`, "i"));
-    await expect(hero).not.toHaveAttribute("src", /ksk-u\d+-card\.webp/i);
-    await assertContainFit(hero);
+    await expect(hero).toHaveAttribute("src", new RegExp(`ksk-u${item.age}-card\\.webp`, "i"));
+    await expect(hero).not.toHaveAttribute("src", new RegExp(`ksk-u${item.age}\\.webp$`, "i"));
+    await assertCoverFit(hero);
     if (item.age === 7 || item.age === 14 || item.age === 17) {
       await shot(page, `r701-detail-ksk-u${item.age}-${viewport}`);
     }

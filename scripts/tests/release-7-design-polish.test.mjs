@@ -149,7 +149,11 @@ test("Release 7.0.2 tournament cards share one compact image aspect for standard
   assert.match(source, /data-card-image-fit="cover"/);
   assert.match(frame, /showCrest\s*=\s*true/);
   assert.match(frame, /data-tournament-crest=""/);
-  // Detail hero keeps square originals (no card-path remap).
-  assert.doesNotMatch(hero, /resolveTournamentCardImageSrc/);
-  assert.match(hero, /imageFit=\{isKskImage \? "contain" : "cover"\}/);
+  // Detail hero uses the same public 4:3 landscape remap + cover fit as cards.
+  assert.match(hero, /resolveTournamentCardImageSrc\(image\)/);
+  assert.match(hero, /aspectClassName=\{isKskImage \? "aspect-\[4\/3\]" : "aspect-\[16\/9\]"\}/);
+  assert.match(hero, /imageFit="cover"/);
+  assert.match(hero, /showCrest=\{!isKskImage\}/);
+  assert.doesNotMatch(hero, /imageFit=\{isKskImage \? "contain" : "cover"\}/);
+  assert.doesNotMatch(hero, /aspect-square/);
 });

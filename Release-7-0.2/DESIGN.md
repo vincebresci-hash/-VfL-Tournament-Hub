@@ -16,14 +16,19 @@ Standard-Karten nutzten `aspect-[16/9]`, KSK-Karten `aspect-square` → ungleich
 
 Zusätzlich: stabile Min-Höhen für Titel/Ort/Badges/Kapazität, damit Buttons in Grid-Zeilen alignen.
 
-## KSK 4:3 Card-Assets (Release-Nachzug)
+## KSK 4:3 Public Surfaces (Korrektur)
 
 - Neue Landschaftsgrafiken U7–U17 als `public/ksk-u{N}-card.webp` (1448×1086, Ratio 4:3).
 - Produktive DB-/Picker-Identität bleibt `/ksk-u{N}.webp` (quadratische Originale 1254×1254) — **keine** Prod-Image-Pfad-Änderung.
-- Public Cards + Startseite: `resolveTournamentCardImageSrc()` mappt Square → Card-Variante; `object-cover`, **kein** zusätzliches VfL-Crest-Overlay.
-- Tournament-Detail (`TournamentHero`) und Admin-Picker behalten die Square-Originale.
+- **Alle drei** öffentlichen Surfaces nutzen die Card-Variante via `resolveTournamentCardImageSrc()`:
+  1. Startseite (`TournamentCard`)
+  2. Turnier-Übersicht / Cards (`TournamentCard`)
+  3. Turnier-Detail (`TournamentHero`)
+- Überall: `aspect-[4/3]`, `object-cover`, **kein** Extra-VfL-Crest, keine dunklen Sidebars.
+- Admin-Picker behält Square-Originale.
 - U17-Slot bleibt `ageGroup: "U17"`; Artwork trägt bewusst die Beschriftung **U16/U17**.
-- Standardbilder (`/u7.webp`…`/u15.webp`, Firmenturnier) unverändert (SHA-256-Regression).
+- Standardbilder (`/u7.webp`…`/u15.webp`, Firmenturnier) unverändert (SHA-256-Regression); Detail-Standard bleibt 16:9 cover.
+- Sponsorenblock auf Detailseiten kompakter (weniger Padding/Höhe).
 
 ## Screenshots
 
@@ -33,5 +38,12 @@ Gemischte Standard + KSK Cards (Desktop / Tablet / Mobile):
 - `screens/r702-mixed-cards-tablet.png`
 - `screens/r702-mixed-cards-mobile.png`
 - Fixture: `screens/card-layout-mixed-fixture.html`
+
+Detail-Heroes KSK 4:3 + Standard 16:9 (Desktop / Tablet / Mobile):
+
+- `screens/r702-detail-heroes-desktop.png`
+- `screens/r702-detail-heroes-tablet.png`
+- `screens/r702-detail-heroes-mobile.png`
+- Fixture: `screens/detail-hero-mixed-fixture.html`
 
 Frühere Layout-Entscheidung (vor Landscape-Assets): `artifacts/after-card-layout-4x3-*.png`

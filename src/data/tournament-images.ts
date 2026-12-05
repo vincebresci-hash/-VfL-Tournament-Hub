@@ -86,11 +86,12 @@ export function isKskTournamentImageSrc(src: string | null | undefined): boolean
 }
 
 /**
- * Card-only 4:3 landscape variants keyed by the productive square KSK identity.
+ * Public 4:3 landscape variants keyed by the productive square KSK identity.
  *
- * Productive DB / picker values stay on `/ksk-uN.webp` (square). Public cards and
- * the start-page grid resolve to `/ksk-uN-card.webp` without rewriting stored paths.
- * Detail heroes and admin picker thumbnails keep the square originals.
+ * Productive DB / picker values stay on `/ksk-uN.webp` (square). All public
+ * surfaces — start page, tournament cards, and tournament detail heroes —
+ * resolve to `/ksk-uN-card.webp` without rewriting stored paths. Admin picker
+ * thumbnails keep the square originals.
  *
  * U17 artwork intentionally carries a "U16/U17" caption; the slot remains U17.
  */
@@ -108,7 +109,7 @@ export const KSK_CARD_IMAGE_BY_SQUARE_SRC: Readonly<Record<string, string>> = {
   "/ksk-u17.webp": "/ksk-u17-card.webp",
 };
 
-/** Resolve the public card/start-page media path from a stored tournament image. */
+/** Resolve the public media path (cards, start page, detail hero) from a stored tournament image. */
 export function resolveTournamentCardImageSrc(src: string | null | undefined): string | undefined {
   if (!src) return undefined;
   const normalized = src.trim();

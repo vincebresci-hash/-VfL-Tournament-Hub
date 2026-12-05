@@ -83,10 +83,10 @@ export function TournamentCard({
         aria-label={`${tournament.name} – Turnier ansehen`}
       >
         {/*
-          Release 7.0.2: shared 4:3 frame for standard + KSK. KSK cards map the
-          stored square identity (/ksk-uN.webp) to landscape /ksk-uN-card.webp so
-          the frame fills without letterbox, crop, or an extra VfL crest overlay.
-          Detail pages keep the square originals unchanged.
+          Release 7.0.2: shared 4:3 frame for standard + KSK. KSK public surfaces
+          map the stored square identity (/ksk-uN.webp) to landscape
+          /ksk-uN-card.webp so the frame fills without letterbox or an extra
+          VfL crest overlay (cards, start page, and detail heroes).
         */}
         <TournamentImageFrame
           src={cardImageSrc}
