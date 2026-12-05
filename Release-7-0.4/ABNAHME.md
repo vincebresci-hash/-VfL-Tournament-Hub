@@ -1,18 +1,20 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Final HEAD:** *(dieser Tip – Filter-Snapshot-Fix)* · rejected RCA tip was `b05ee2e`  
+**Final HEAD:** `2378c36` (P0 Filter-Snapshot-Fix) · rejected RCA tip was `b05ee2e`  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147  
+Vercel Preview @ Fix: https://vf-l-tournament-9adan2864-briefscan-s-projects.vercel.app/
 
 ---
 
 ## PRODUKTIONS-GO / NO-GO
 
-### Verdict: **TECHNISCHER GO (nach CI + Preview-Nachweis)** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
+### Verdict: **TECHNISCHER GO** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
 
-P0 Client-Crash auf `/admin/turniere` nach Filter-/Suche-Interaktion ist **behoben** (referenziell stabiles `useSyncExternalStore`-Snapshot).  
+P0 Client-Crash auf `/admin/turniere` nach Filter-/Suche-Interaktion ist **behoben** (CI grün inkl. neuer Regression).  
 Feature-Inhalt (Admin-Filter, Sommercup/NLZ, CL-Lösch-Hinweis) bleibt erhalten.  
+**Expliziter Abnahme-Blocker (unattended Preview):** Cursor-IDE-Browser trifft Vercel SSO-Wall – authentifizierter Preview-Filter-Smoke muss vom Owner mit bestehender Session erfolgen.  
 **Nicht ausgeführt** (Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
 
 Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel: Release **7.0.3** (`0cd4ba7`).
@@ -178,16 +180,18 @@ Alle genannten WebPs: **1448×1086** (4:3).
 | Rollback | Zurück auf Release **7.0.3** (`0cd4ba7`) / vorherigen Main-Tip |
 | Forbidden eingehalten | kein Merge, kein Deploy, keine Prod-Daten/Löschtests, kein Release 7.1 |
 
-### CI-Matrix (nach Filter-Snapshot-Fix – Links nach frischem Push aktualisieren)
+### CI-Matrix (Tip `2378c36` – Filter-Snapshot-Fix)
 
-| Check | Erwartung |
-| --- | --- |
-| Type check, lint, build and Node CL tests | inkl. `test:release7-0-4` |
-| Disposable PostgreSQL 17 / Inbox SQL | unverändert PASS |
-| Release 7.0 E2E | inkl. `release-7-0-4-admin-usability.spec` + Unit `test:release7-0-4` |
-| Vercel Preview | neuer Deployment-Tip; Admin-Filter-Smoke nach SSO/Session |
+| Check | Ergebnis | Link |
+| --- | --- | --- |
+| Type check, lint, build and Node CL tests | **PASS** (inkl. `test:release7-0-4` 5/5) | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489353/job/145653806342 |
+| Disposable PostgreSQL 17 | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489353/job/145653806487 |
+| Local Supabase inbox SQL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489350 |
+| e2e (PR) | **PASS** 7m1s inkl. `release-7-0-4-admin-usability` D+M | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513489341 |
+| e2e (push) | **PASS** 8m51s | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47513484555 |
+| Vercel Preview | **PASS** deploy `2378c36` | https://vf-l-tournament-9adan2864-briefscan-s-projects.vercel.app/ |
 
-Vorheriger Tip `b05ee2e` enthielt den P0-Crash + falsche SSO-RCA. Dieser Tip ersetzt beides.
+Vorheriger Tip `b05ee2e` enthielt den P0-Crash + falsche SSO-RCA. Tip `2378c36` ersetzt beides.
 
 ---
 
