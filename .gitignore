@@ -27,6 +27,7 @@
 # Local source artwork (optimized WebPs are committed)
 /public/KSK U*.png
 /public/Sommercup U*.png
+/public/NLZ-Cup *.png
 
 # debug
 npm-debug.log*

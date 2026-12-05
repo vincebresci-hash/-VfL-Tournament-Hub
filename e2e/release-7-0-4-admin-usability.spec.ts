@@ -54,10 +54,21 @@ test("Release 7.0.4: Sommercup gallery + admin tournament filters", async ({ pag
   await expect(page.getByTestId("tournament-image-group-standard")).toBeVisible();
   await expect(page.getByTestId("tournament-image-group-ksk")).toBeVisible();
   await expect(page.getByTestId("tournament-image-group-sommercup")).toBeVisible();
+  await expect(page.getByTestId("tournament-image-group-nlz-cup")).toBeVisible();
 
   for (const age of [7, 8, 9, 10, 11, 12, 13, 14, 15]) {
     await expect(imageChoice(page, `/sommercup-u${age}.webp`)).toBeVisible();
   }
+  await expect(imageChoice(page, "/nlz-cup-u13.webp")).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "Sommerspieltag 2027 U8" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "Sommerspieltag 2027 U9" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "U13 Quali-Turnier zum NLZ-Cup 2027" }),
+  ).toBeVisible();
 
   await page.getByLabel("Turniername").fill(name);
   await page.getByLabel("Slug").fill(slug);
@@ -66,6 +77,12 @@ test("Release 7.0.4: Sommercup gallery + admin tournament filters", async ({ pag
   await imageChoice(page, "/sommercup-u11.webp").click();
   await expect(page.getByLabel("Bild-URL")).toHaveValue("/sommercup-u11.webp");
   await shot(page, `r704-sommercup-picker-${viewport}`);
+
+  // NLZ-Cup is selectable independently of age class; no auto-assign.
+  await imageChoice(page, "/nlz-cup-u13.webp").click();
+  await expect(page.getByLabel("Bild-URL")).toHaveValue("/nlz-cup-u13.webp");
+  await imageChoice(page, "/sommercup-u11.webp").click();
+  await expect(page.getByLabel("Bild-URL")).toHaveValue("/sommercup-u11.webp");
 
   await Promise.all([
     page.waitForURL(/\/admin\/turniere\/[0-9a-f-]+\/bearbeiten$/),

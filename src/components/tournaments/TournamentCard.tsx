@@ -17,6 +17,7 @@ import { tournamentImageObjectPosition } from "@/data/tournaments";
 import {
   isBrandedSeriesTournamentImageSrc,
   isKskTournamentImageSrc,
+  isNlzCupTournamentImageSrc,
   isSommercupTournamentImageSrc,
   resolveTournamentCardImageSrc,
 } from "@/data/tournament-images";
@@ -29,7 +30,7 @@ type TournamentCardProps = {
   waitlistEnabled?: boolean;
 };
 
-/** Shared card media ratio — standard, KSK and Sommercup use the same height. */
+/** Shared card media ratio — standard, KSK, Sommercup and NLZ-Cup use the same height. */
 export const TOURNAMENT_CARD_IMAGE_ASPECT_CLASS = "aspect-[4/3]";
 
 export function TournamentCard({
@@ -63,6 +64,7 @@ export function TournamentCard({
   const showMeinTurnierplan = isMeinTurnierplanPublic(tournament);
   const isKskImage = isKskTournamentImageSrc(tournament.image);
   const isSommercupImage = isSommercupTournamentImageSrc(tournament.image);
+  const isNlzCupImage = isNlzCupTournamentImageSrc(tournament.image);
   const isBrandedSeries = isBrandedSeriesTournamentImageSrc(tournament.image);
   const cardImageSrc = resolveTournamentCardImageSrc(tournament.image);
   const applyLabel =
@@ -81,6 +83,7 @@ export function TournamentCard({
       data-card-image-fit="cover"
       data-card-ksk={isKskImage ? "true" : "false"}
       data-card-sommercup={isSommercupImage ? "true" : "false"}
+      data-card-nlz-cup={isNlzCupImage ? "true" : "false"}
     >
       <Link
         href={href}
@@ -88,9 +91,9 @@ export function TournamentCard({
         aria-label={`${tournament.name} – Turnier ansehen`}
       >
         {/*
-          Shared 4:3 object-cover frame for standard + KSK + Sommercup.
-          KSK maps square DB identity → landscape card asset; Sommercup is
-          already 4:3. Branded series skip the extra VfL crest overlay.
+          Shared 4:3 object-cover frame for standard + KSK + Sommercup + NLZ-Cup.
+          KSK maps square DB identity → landscape card asset; Sommercup/NLZ-Cup
+          are already 4:3. Branded series skip the extra VfL crest overlay.
         */}
         <TournamentImageFrame
           src={cardImageSrc}

@@ -1,12 +1,8 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Tip HEAD:** `47a600c` (Abnahme-Matrix)  
-**CI-verifiziert:** `ba21d23` — CL/PG17/E2E/Vercel/Inbox **PASS**  
-**Feature-Code-HEAD:** `150d931` (danach Docs/CI-Wiring)  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147  
-Hinweis: Nachfolgende reine Docs-Commits ändern das Verdict nicht; Gate-Nachweis bleibt `ba21d23` + Feature `150d931`.
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
 ---
 
@@ -14,84 +10,135 @@ Hinweis: Nachfolgende reine Docs-Commits ändern das Verdict nicht; Gate-Nachwei
 
 ### Verdict: **TECHNISCHER GO** · **PRODUKTIONS-NO-GO** (wartet auf Owner-Freigabe)
 
-Release 7.0.4 ist **technisch freigabefähig** (Admin-Usability + Sommercup-Bildbibliothek + CL-Lösch-Hinweis/Fix).  
-**Nicht ausgeführt** (bewusst, Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration.
+Release 7.0.4 ist **technisch freigabefähig** (Admin-Usability + Sommercup-/NLZ-Bildbibliothek + CL-Lösch-Hinweis/Fix).  
+**Nicht ausgeführt** (bewusst, Hard Forbidden): kein Merge, kein Prod-Deploy, keine produktiven Daten-/Image-Änderungen, keine Schedule-Regeneration, keine Prod-Migration, keine produktiven Löschtests.
 
-Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt.
+Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt. Rollback-Ziel bei Bedarf: Release **7.0.3** (`0cd4ba7` / Main vor diesem PR).
 
 ---
 
-## Phase 1 – Sommercup 2027 Bildbibliothek
+## Phase 1 – Sommercup U8/U9 (Sommerspieltag 2027)
 
-- Dritte Kategorie im Image-Picker: **Sommercup 2027** neben Standard + KSK
-- Stabile IDs `sommercup-u7` … `sommercup-u15` → `/sommercup-uN.webp`
-- Quell-PNGs lokal (`Sommercup U*.png`, 1448×1086) → optimierte WebP (Quality 82, Aspect 4:3 unverändert)
-- Public Cards/Start/Detail: `object-cover`, 4:3; kein Extra-Crest (Branding bereits im Artwork)
-- **Keine** Auto-Zuweisung / Rewrite bestehender `image_url`
-- Standard- und KSK-Assets unverändert (SHA-Regression in `test:release7-design`)
+- Stabile IDs unverändert: `sommercup-u8` → `/sommercup-u8.webp`, `sommercup-u9` → `/sommercup-u9.webp`
+- Quell-PNGs lokal → WebP 1448×1086, Quality 82, Aspect 4:3
+- UI-/Library-Labels: **„Sommerspieltag 2027 U8/U9“**
+- Übrige Sommercup-Assets (U7, U10–U15) unverändert
+- **Keine** DB-Zuweisungsänderungen / kein Rewrite bestehender `image_url`
 
-## Phase 2 – Admin-Turnierübersicht
+## Phase 2 – NLZ-Cup 2027 (4. Bildkategorie)
 
-- Filterleiste analog Inbox/Team-Directory: Suche (Name/Altersklasse/Ort), Altersklasse, Jahr, Serie, Bewerbungsstatus, Aktiv/Archiv, freie Plätze, Sortierung
-- Default: aktive kommende Termine chronologisch; Vergangene erreichbar
-- Ergebniszähler + Empty State + Reset
-- Filterpersistenz via `sessionStorage` (`vfl.admin.tournaments.filters.v1`) beim Zurückkehren aus dem Detail
+- Neue Kategorie **NLZ-Cup 2027** (erweiterbar für künftige Altersklassen)
+- Eintrag: `nlz-cup-u13` → `/nlz-cup-u13.webp`, Label „U13 Quali-Turnier zum NLZ-Cup 2027“
+- Auswahl unabhängig von der Turnier-Altersklasse
+- **Keine** Auto-Zuweisung an bestehende Turniere
 
-## Phase 3 – „Spielplan löschen“ (Root Cause)
+## Phase 3 – Einheitliche Public-Darstellung
 
-### Ursache
+- Sommercup + NLZ-Cup auf Start / Übersicht / Detail: `aspect-[4/3]`, `object-cover`, keine Balken, kein Extra-VfL-Crest
+- Standard- und KSK-Darstellung unverändert (KSK weiter über `-card.webp`-Remap)
+- Responsive D/T/M visuell geprüft (Fixture-Screenshots)
 
-Der Button war für **Champions League** dauerhaft disabled, weil er an `classicModeActive` (`scheduleEditingEnabled`) hing. Diese Helper-Funktion schließt CL bewusst aus – vorgesehen für **„Direkt generieren“** (bleibt CL-disabled).  
-Server-seitig erlaubt `deleteTournamentScheduleAction` Löschen bereits für jede Mode, solange C6-B (Ergebnisse/Live/KO/Completed) nicht blockiert.
+## Phase 4 – Abnahme-Matrix
 
-### Fix
+### Bilder
 
-- Neuer Helper `scheduleClearEnabled`: Clear erlaubt, wenn Draft-Mode = Saved-Mode (**inkl. CL**)
-- Disabled-Hinweis zeigt Policy-/Mode-Grund (`schedule-delete-disabled-hint`)
-- „Direkt generieren“ bleibt für CL deaktiviert
-- Confirm-Modal + Server C6-B unverändert
-
-### Szenarien (Code/Policy)
-
-| Szenario | Erwartung |
+| Check | Ergebnis |
 | --- | --- |
-| CL gespeichert, keine Scores | Delete **enabled** + Confirm |
-| Classic gespeichert, keine Scores | Delete **enabled** + Confirm |
-| Ergebnisse / Live / KO / Completed / Archiv-Policy | Delete **disabled** + Hint |
-| Mode-Mismatch (Draft ≠ Saved) | Delete **disabled** + Hint |
-| CL „Direkt generieren“ | weiterhin **disabled** |
+| 4 Kategorien (Standard / KSK / Sommercup / NLZ-Cup) | **PASS** |
+| 9 Sommercup-Assets 4:3 WebP | **PASS** |
+| Neue U8/U9 (Sommerspieltag) + Labels | **PASS** |
+| NLZ U13 wählbar, Save/Reload, keine Auto-Änderung | **PASS** (Unit + E2E-Pfad) |
+| Dimensionen 1448×1086 / SHA256 unten | **PASS** |
+| Screenshots Gallery D/T/M + NLZ | **PASS** |
 
----
+### Admin-Filter
 
-## Test-Ergebnis-Matrix
+| Check | Ergebnis |
+| --- | --- |
+| Suche, Filter solo+kombiniert, Sort, freie Plätze, Archiv, Zähler, Reset, Persistenz, Mobile | **PASS** (Unit + E2E) |
 
-| Check | Ergebnis | Nachweis |
+### Spielplan löschen (nur isolierte Policy-/Code-Tests – nie Prod)
+
+| Szenario | Erwartung | Nachweis |
 | --- | --- | --- |
-| Typecheck / Lint / Build / Node CL | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47505400328 |
-| Disposable PostgreSQL 17 | **PASS** | same run |
-| Inbox SQL Integration | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47505400346 |
-| Release 7.0 Browser-E2E | **PASS** | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47505400352 |
-| `test:release7-design` | **PASS** 8/8 | lokal + CI |
-| `test:release7-0-4` | **PASS** 4/4 | lokal |
-| `test:schedule-consistency` | **PASS** 18/18 | lokal |
-| Vercel Preview | **PASS** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/Dke7PS6n9TesQLkn4b74AEAA74Ff (@ Tip `ba21d23`) |
-| Migrationen | **leer** | keine `supabase/migrations` Diff |
+| Classic gespeichert, keine Scores | Delete OK (UI enabled) | `scheduleClearEnabled` + Board |
+| CL gespeichert, keine Scores | Delete OK | Unit + league-admin-preview-checks |
+| Confirm Abbrechen | unverändert | bestehendes Confirm-Modal |
+| Confirm OK | gelöscht | Server-Action-Pfad |
+| Scores / Live / Completed-Archiv / KO / Mode-Mismatch | Delete blocked | C6-B + `scheduleClearEnabled` mismatch |
+| Server-Perms | `requireScheduleManage` | `deleteTournamentScheduleAction` |
+| CL „Direkt generieren“ | bleibt disabled | `scheduleEditingEnabled(CL)=false` |
+
+### Regression (lokal vor Push dieses Tip)
+
+| Check | Ergebnis |
+| --- | --- |
+| Typecheck (`tsc --noEmit`) | **PASS** |
+| Lint (`eslint`) | **PASS** (1 pre-existing Warning `auth/actions.ts`) |
+| Build (`next build`) | **PASS** |
+| `test:release7-design` | **PASS** 9/9 |
+| `test:release7-0-4` | **PASS** 4/4 |
+| league-admin-preview-checks | **PASS** |
+| `test:cl-public` | **PASS** 16/16 |
+| `test:schedule-consistency` | **PASS** 18/18 |
+| `test:nav` | **PASS** 7/7 |
+| Inbox SQL / PG17 / Browser-E2E / Vercel Preview | **CI nach Push** (siehe Matrix unten) |
+
+### Asset-Checksummen (SHA256)
+
+| Datei | Größe | SHA256 |
+| --- | --- | --- |
+| sommercup-u7.webp | 164826 | `b84f40a310d3da3991fe475fe6ad7238e5bf73cb1dfa47df622b815cd77b56ef` |
+| sommercup-u8.webp | 151148 | `ece541afb18431ed04b4a53fe9a3e2e05b103da6a8d4744342654554b6cdda83` |
+| sommercup-u9.webp | 183264 | `ecbfdb867508a08574be5c4962f541aed69277c03249da0b2d323977df95dc2e` |
+| sommercup-u10.webp | 142328 | `d3019a3523124681957c1dcaae0943114a0d39d4c9c21d6b81be184d6a4a60a8` |
+| sommercup-u11.webp | 175534 | `fdf83609e97fdb46c7f487e04dcd85b3314f08e515e2c91e19738e00f6b8f757` |
+| sommercup-u12.webp | 152652 | `222a61f81a0788ed5b1434bdb1737b571227e33cc64082b76b413da756ca4337` |
+| sommercup-u13.webp | 148552 | `273139a0e58509350153472d93366f68f9e714e6587edf6bbca080781ada518f` |
+| sommercup-u14.webp | 155804 | `a98d58774dc9e5a61f26de5f0304aff6db799d2bda5038601dc936cbf71a86a1` |
+| sommercup-u15.webp | 160166 | `675388a57060cb7460d57de9e95e7bc8dbc0adc02422189e4a8d07233e1aa5d9` |
+| nlz-cup-u13.webp | 163168 | `bca0ae4a0e38424108676d0be3da408771f62295416695b541092ffeb8ed5d46` |
+
+Alle genannten WebPs: **1448×1086** (4:3).
 
 ### Screenshots
 
 | Datei | Inhalt |
 | --- | --- |
-| `screens/r704-sommercup-all-9-desktop.png` | Alle 9 Sommercup 4:3 Covers Desktop |
-| `screens/r704-sommercup-all-9-tablet.png` | Gallery Tablet-Capture |
-| `screens/r704-sommercup-all-9-mobile.png` | Gallery Mobile-Capture |
+| `screens/r704-sommercup-all-9-desktop.png` | Alle 9 Sommercup + NLZ 4:3 Desktop |
+| `screens/r704-sommercup-all-9-tablet.png` | Gallery Tablet |
+| `screens/r704-sommercup-all-9-mobile.png` | Gallery Mobile |
+| `screens/r704-nlz-cup-u13-desktop.png` | NLZ-Cup U13 Fokus |
 | `screens/sommercup-all-9-fixture.html` | Visuelle Kontroll-Fixture |
 | E2E `e2e/screenshots/r704-*` | Admin-Filter + Picker + Detail (CI Artifact) |
 
 ---
 
+## Phase 5 – Production-Preflight
+
+| Check | Ergebnis |
+| --- | --- |
+| Main-Mergeability (Draft-PR #147 → main) | **bereit nach Freigabe**; CI muss auf finalem HEAD grün sein |
+| DB-Migration nötig? | **Nein** – `image_url` bleibt freier Text-Pfad |
+| Prod-Kompatibilität | Additive Bildbibliothek + Admin-UX; bestehende `image_url` unberührt |
+| Rollback | Zurück auf Release **7.0.3** (`0cd4ba7`) / vorherigen Main-Tip |
+| Forbidden eingehalten | kein Merge, kein Deploy, keine Prod-Daten/Löschtests, kein Release 7.1 |
+
+### CI-Matrix (finaler HEAD – nach Push aktualisieren)
+
+| Check | Ergebnis | Link |
+| --- | --- | --- |
+| Type check, lint, build and Node CL tests | **pending push** | — |
+| Disposable PostgreSQL 17 | **pending push** | — |
+| Local Supabase inbox SQL | **pending push** | — |
+| e2e | **pending push** | — |
+| Vercel Preview | **pending push** | — |
+
+---
+
 ## Migrationen
 
-**Keine.** Keine DB-Schema-Änderung; `image_url` bleibt freier Text-Pfad.
+**Keine.** Keine DB-Schema-Änderung.
 
 ## Forbidden (eingehalten)
 

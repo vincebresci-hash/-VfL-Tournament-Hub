@@ -10,23 +10,32 @@ import {
 } from "@/lib/admin-tournament-filters";
 import {
   inferTournamentImageSeries,
+  isBrandedSeriesTournamentImageSrc,
+  isNlzCupTournamentImageSrc,
   isSommercupTournamentImageSrc,
   TOURNAMENT_IMAGES,
   tournamentImagesByCategory,
 } from "@/data/tournament-images";
 import { scheduleClearEnabled, scheduleEditingEnabled } from "@/lib/schedule/league-admin-preview";
 
-test("Release 7.0.4 image registry exposes Sommercup as third category", () => {
+test("Release 7.0.4 image registry exposes Sommercup + NLZ-Cup categories", () => {
   assert.deepEqual(
     tournamentImagesByCategory().map((group) => group.category),
-    ["standard", "ksk", "sommercup"],
+    ["standard", "ksk", "sommercup", "nlz-cup"],
   );
   assert.equal(
     TOURNAMENT_IMAGES.filter((image) => image.category === "sommercup").length,
     9,
   );
+  assert.equal(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "nlz-cup").length,
+    1,
+  );
   assert.equal(isSommercupTournamentImageSrc("/sommercup-u12.webp"), true);
   assert.equal(isSommercupTournamentImageSrc("/ksk-u12.webp"), false);
+  assert.equal(isNlzCupTournamentImageSrc("/nlz-cup-u13.webp"), true);
+  assert.equal(isNlzCupTournamentImageSrc("/sommercup-u13.webp"), false);
+  assert.equal(isBrandedSeriesTournamentImageSrc("/nlz-cup-u13.webp"), true);
   assert.equal(
     inferTournamentImageSeries({ imageUrl: "/sommercup-u9.webp", name: "U9 Test" }),
     "sommercup",
@@ -36,8 +45,28 @@ test("Release 7.0.4 image registry exposes Sommercup as third category", () => {
     "sommercup",
   );
   assert.equal(
+    inferTournamentImageSeries({ imageUrl: "/u8.webp", name: "Sommerspieltag 2027 U8" }),
+    "sommercup",
+  );
+  assert.equal(
+    inferTournamentImageSeries({ imageUrl: "/nlz-cup-u13.webp", name: "U13 Quali" }),
+    "nlz-cup",
+  );
+  assert.equal(
+    inferTournamentImageSeries({ imageUrl: "/u13.webp", name: "NLZ-Cup Quali U13" }),
+    "nlz-cup",
+  );
+  assert.equal(
     inferTournamentImageSeries({ imageUrl: "/ksk-u9.webp", name: "U9" }),
     "ksk",
+  );
+  assert.equal(
+    TOURNAMENT_IMAGES.find((image) => image.id === "sommercup-u8")?.label,
+    "Sommerspieltag 2027 U8",
+  );
+  assert.equal(
+    TOURNAMENT_IMAGES.find((image) => image.id === "nlz-cup-u13")?.label,
+    "U13 Quali-Turnier zum NLZ-Cup 2027",
   );
 });
 
@@ -169,10 +198,20 @@ test("Release 7.0.4 admin tournament filters combine search, series and free slo
   assert.equal(areAdminTournamentFiltersDefault(DEFAULT_ADMIN_TOURNAMENT_FILTERS), true);
 });
 
-test("Release 7.0.4 CL schedule clear is enabled while Direkt generieren stays classic-only", () => {
-  assert.equal(scheduleEditingEnabled("champions-league", "champions-league"), false);
+test("Release 7.0.4 schedule clear policy: classic/CL OK, mode mismatch blocked, generate stays classic-only", () => {
+  // Classic without mode mismatch → clear OK (scores/live/completed still gated by C6-B UI/server).
+  assert.equal(scheduleClearEnabled("round-robin", "round-robin"), true);
+  assert.equal(scheduleClearEnabled("groups-knockout", "groups-knockout"), true);
+  assert.equal(scheduleEditingEnabled("round-robin", "round-robin"), true);
+
+  // CL saved, no mode mismatch → clear OK; Direkt generieren stays classic-only.
   assert.equal(scheduleClearEnabled("champions-league", "champions-league"), true);
+  assert.equal(scheduleEditingEnabled("champions-league", "champions-league"), false);
+
+  // Mode mismatch → clear blocked (confirm cancel leaves schedule unchanged; OK delete is UI confirm).
   assert.equal(scheduleClearEnabled("champions-league", "groups-knockout"), false);
+  assert.equal(scheduleClearEnabled("groups-knockout", "champions-league"), false);
+  assert.equal(scheduleClearEnabled("round-robin", "champions-league"), false);
 });
 
 test("Release 7.0.4 schedule board surfaces delete disabled reason and CL clear path", async () => {
