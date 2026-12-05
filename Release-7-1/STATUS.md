@@ -14,7 +14,9 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Phase F implementiert** — Abnahme-Gates, CL-18-Team/3-Feld-Simulation (offline), Concurrency-Vertrag, Screenshots, GO/NO-GO
 - **Technisches Votum:** GO für Draft Preview / Owner Preview · **NO-GO** für Merge / Prod-Migration / Prod-Deploy ohne Freigabe (`TECHNICAL-GO-NO-GO.md`)
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
-- Draft PR: noch nicht
+- Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) (`isDraft=true`, HEAD `138d2c9`)
+- CI/Vercel Preview: gestartet nach Push — Ergebnis folgt in ABNAHME
+- Owner Preview: **freigegeben zur Abnahme** über Draft-PR Preview (Vercel Deployment Protection ggf. Owner-Login)
 
 ## Phasenfortschritt
 
@@ -23,12 +25,12 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | Inventar | DONE | — | Schema/RPC/RLS/Token/Realtime kartiert |
 | Docs A–F Suite | DONE | `5b3462f` | MASTERPLAN…HANDOVER |
 | 7.1A Control HQ | DONE | `344043d` | Metriken, Felder, Realtime+Polling, Responsive, Nav |
-| 7.1B Helper + Live Scoring | **CORE DONE** | `feat(release-7.1B)` | Anwendungsschicht umgesetzt; Migrationen nur lokal/CI, nicht auf Prod |
-| 7.1C Zeitmanagement | **DONE** | `feat(release-7.1C)` | Prognose-Engine, Countdown, Admin-Bestätigung (predict-only / confirm-reschedule) |
-| 7.1D Konflikte + Assistant | **DONE** | `feat(release-7.1D)` | Regelbasierter Detektor, Lösungsvorschläge mit Impact-Vorschau, Apply nur mit `confirmed: true` |
-| 7.1E Live Messages | **DONE** | `feat(release-7.1E)` | Audience-Isolation (public/helpers/fields), Entwurf-first, Verspätungs-Entwurf, Leak-Tests |
-| 7.1F Abnahme + Gates | **DONE (technisch, mit BLOCKED-Punkten)** | `test(release-7.1F)` | Gates grün; PG/RLS, Playwright-E2E und Vercel Preview **nicht** gelaufen (siehe Phase F) |
-| Draft PR + GO/NO-GO | PENDING | — | Technisches Votum: siehe `TECHNICAL-GO-NO-GO.md` |
+| 7.1B Helper + Live Scoring | **CORE DONE** | `b374524` | Anwendungsschicht umgesetzt; Migrationen nur lokal/CI, nicht auf Prod |
+| 7.1C Zeitmanagement | **DONE** | `d78ae2c` | Prognose-Engine, Countdown, Admin-Bestätigung (predict-only / confirm-reschedule) |
+| 7.1D Konflikte + Assistant | **DONE** | `9395202` | Regelbasierter Detektor, Lösungsvorschläge mit Impact-Vorschau, Apply nur mit `confirmed: true` |
+| 7.1E Live Messages | **DONE** | `cbeac66` | Audience-Isolation (public/helpers/fields), Entwurf-first, Verspätungs-Entwurf, Leak-Tests |
+| 7.1F Abnahme + Gates | **DONE (technisch, mit BLOCKED-Punkten)** | `138d2c9` | Gates grün; PG/RLS lokal BLOCKED; CI/Preview auf PR #149 |
+| Draft PR + GO/NO-GO | **DRAFT PR OFFEN** | — | [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) · siehe `TECHNICAL-GO-NO-GO.md` |
 
 ## Phase A – Abnahme kurz
 

@@ -50,7 +50,7 @@ SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 22 | Echte Concurrency (2 Sessions, Doppel-Finish) | **BLOCKED** | s. o.; ersetzt durch Quelltext-Vertrag (Gate 10) |
 | 23 | Playwright-E2E (DTM) gegen lokalen Stack | **BLOCKED / SKIPPED** | kein Stack; zusätzlich existiert für 7.1 noch **keine** E2E-Spec und `release-7-e2e.yml` listet den 7.1-Branch nicht |
 | 24 | `test:migration-compat-r6`, `test:inbox-sql` | **SKIPPED** | benötigen Supabase-Stack |
-| 25 | Vercel Preview / CI auf Final HEAD | **OFFEN** | Draft PR/Push folgt durch den Eltern-Agent |
+| 25 | Vercel Preview / CI auf Final HEAD | **IN PROGRESS** | Draft PR [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) @ `138d2c9`; Checks/Preview nach Push gestartet |
 
 Gate-Lauf (alle Zeilen 1–19) einmal vollständig am Ende wiederholt; Stand nach letzter Quelländerung.
 
@@ -89,8 +89,8 @@ Gate-Lauf (alle Zeilen 1–19) einmal vollständig am Ende wiederholt; Stand nac
 - [x] **PASS** Regression 6.x / 7.0.x — Gates 11–19
 - [x] **PASS (teilweise)** Echte Browser-Screenshots — echte Chromium-Aufnahmen; **1 echte App-Route** (`/helper`) + **echte Komponenten mit synthetischen Daten** (Harness); die authentifizierten Routen nicht (s. u.)
 - [x] **PASS** Migration + Rollback Docs aktuell — `MIGRATION-ROLLBACK.md` / `DATABASE-DESIGN.md` listen alle vier 7.1-Migrationen
-- [ ] **OFFEN** Vercel Preview
-- [ ] **OFFEN** CI grün auf Final HEAD
+- [ ] **IN PROGRESS** Vercel Preview (PR #149)
+- [ ] **IN PROGRESS** CI auf Final HEAD `138d2c9` (PR #149)
 
 ## CL 18-Team / 3-Feld-Simulation (Pflicht, offline)
 
@@ -129,9 +129,9 @@ Ordner `Release-7-1/screens/`, Skript `capture-screens.mjs` (Playwright-Chromium
 
 ## Artefakte
 
-- PR: TBD (Eltern-Agent)
-- CI: TBD
-- Preview: TBD
+- PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft)
+- CI: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149/checks (läuft / Ergebnis pin nach Abschluss)
+- Preview: Vercel Deployment auf PR #149 (Owner Preview zur Abnahme freigegeben; Protection ggf. Owner-Login)
 - Screenshots: `Release-7-1/screens/`
 - Verdikt: `Release-7-1/TECHNICAL-GO-NO-GO.md`
 
