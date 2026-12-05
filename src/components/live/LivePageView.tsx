@@ -369,7 +369,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   <p className="text-[13px] text-muted">
                     Hub-Live · Ergebnisse und Tabellen aus dem Tournament Hub
                   </p>
-                  <LiveAutoRefresh enabled={!tournamentDayFinished} tournamentId={primary.id} />
+                  <LiveAutoRefresh enabled={!tournamentDayFinished} tournamentId={primary.id} watchMessages={Boolean(primary.livePublishedAt)} />
                 </div>
 
                 {participants.length > 0 ? (

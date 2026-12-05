@@ -1,20 +1,17 @@
 # Release 7.1 – Migration & Rollback
 
-Stand: 2026-03-05 (Phase B Kern)
+Stand: 2026-03-05 (Phase E Live Messages)
 
 ## Migrationsliste (additiv)
 
-Exakte Dateinamen (Stand Phase B, im Repo vorhanden):
+Exakte Dateinamen (Stand Phase E, im Repo vorhanden):
 
 1. `supabase/migrations/20260305120000_release_7_1_match_live_control.sql` — Live-Spalten an `tournament_matches` (`live_*`, `actual_*`, `paused_at`, `pause_total_seconds`, `predicted_kickoff_at`, `row_version`) + `finish_live_match_result`
 2. `supabase/migrations/20260305120500_release_7_1_control_audit.sql` — Audit-Tabelle `tournament_control_audit`
 3. `supabase/migrations/20260305121000_release_7_1_helper_tokens.sql` — `tournament_helper_tokens` + `tournament_helper_sessions` + RPCs (issue/revoke/renew/exchange/resolve/helper_*)
+4. `supabase/migrations/20260305122000_release_7_1_live_messages.sql` — `tournament_live_messages` (+ Constraints, Feld-Trigger, RLS, Realtime-Publication falls vorhanden)
 
-Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3).
-
-Noch nicht vorhanden (Phase E, Dateiname wird beim Commit von 7.1E ergänzt):
-
-- Live Messages (`tournament_live_messages` + RLS + Realtime)
+Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3 → 4).
 
 ## Apply Policy
 
@@ -30,7 +27,7 @@ Noch nicht vorhanden (Phase E, Dateiname wird beim Commit von 7.1E ergänzt):
 2. Additive Spalten bleiben harmlos (NULL / unused)
 3. Helper Routes disabled → Tokens nutzlos (`/helper`, `/api/helper/exchange` entfallen)
 4. Alle Helfer-Zugänge in der Steuerung per „Alle deaktivieren“ widerrufen (vor dem Rollback, falls App noch erreichbar)
-5. Messages unpublished / Route hidden (ab Phase E)
+5. Messages zurückziehen/unpublished (Panel „Hinweise & Meldungen“) bzw. Route/Banner ausblenden; die Tabelle selbst bleibt harmlos (Anon sieht nur `public + published`)
 
 ## Hard Rollback (nur mit Freigabe + Backup)
 
@@ -38,6 +35,9 @@ Nur wenn Soft Rollback unzureichend und **keine** produktiven Abhängigkeiten:
 
 ```sql
 -- EXAMPLE ONLY — do not run on prod without Freigabe
+-- DROP TABLE IF EXISTS public.tournament_live_messages;
+-- DROP FUNCTION IF EXISTS public.tournament_live_messages_check_field();
+-- (Realtime: ALTER PUBLICATION supabase_realtime DROP TABLE public.tournament_live_messages; nur falls Publication existiert)
 -- DROP TABLE IF EXISTS public.tournament_control_audit;
 -- DROP TABLE IF EXISTS public.tournament_helper_sessions;
 -- DROP TABLE IF EXISTS public.tournament_helper_tokens;

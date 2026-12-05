@@ -80,7 +80,7 @@ RPCs (SECURITY DEFINER, `search_path=public`, minimale GRANTs):
 
 ## Migration 3 – Live Messages
 
-Datei (geplant): `supabase/migrations/20260305122000_release_7_1_live_messages.sql`
+Datei (umgesetzt in 7.1E): `supabase/migrations/20260305122000_release_7_1_live_messages.sql`
 
 ```text
 tournament_live_messages
@@ -96,13 +96,15 @@ tournament_live_messages
   publish_at timestamptz
   expires_at timestamptz
   withdrawn_at timestamptz
+  surface_live boolean NOT NULL DEFAULT true    -- Live-Seite
+  surface_arena boolean NOT NULL DEFAULT false  -- nur Vorbereitung Arena 7.2 (keine TV-UI in 7.1)
   created_by uuid
   updated_by uuid
   created_at / updated_at
 ```
 
 Realtime: ADD TABLE zu `supabase_realtime` wenn Publication existiert.  
-RLS: Anon SELECT nur `audience=public AND status=published AND (expires_at IS NULL OR expires_at > now()) AND withdrawn_at IS NULL`.
+RLS: Anon SELECT nur `audience=public AND status=published AND withdrawn_at IS NULL AND (publish_at IS NULL OR publish_at <= now()) AND (expires_at IS NULL OR expires_at > now())`. Admin `FOR ALL` mit `schedule.manage` ODER `tournaments.manage`. Constraints: `(audience = 'fields') = (field_id IS NOT NULL)`, `(status = 'withdrawn') = (withdrawn_at IS NOT NULL)`, Titel 1–120, Text 1–1000, `expires_at > publish_at`; Trigger prüft, dass `field_id` zum selben Turnier gehört. Anon hat nur `SELECT`.
 
 ## Migration 4 – Audit
 

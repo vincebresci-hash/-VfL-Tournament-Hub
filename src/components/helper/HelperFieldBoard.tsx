@@ -428,6 +428,17 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
   const refresh = useCallback(() => router.refresh(), [router]);
 
+  // Release 7.1E: helper/field messages never reach anon Realtime, so the board
+  // re-reads them (server-side, session-scoped) every 30 s while visible + online.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        router.refresh();
+      }
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [router]);
+
   const live = view.matches.filter((match) => match.status === "live");
   const scheduled = view.matches.filter((match) => match.status === "scheduled");
   const completed = view.matches

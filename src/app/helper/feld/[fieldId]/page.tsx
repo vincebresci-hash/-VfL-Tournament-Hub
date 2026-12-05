@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
+import { HelperMessages } from "@/components/helper/HelperMessages";
+import { listForHelper } from "@/lib/db/live-message-queries";
 import {
   loadHelperFieldView,
   resolveHelperContext,
@@ -68,8 +70,17 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     );
   }
 
+  // Release 7.1E: public + helpers + THIS field's messages (session-scoped).
+  const messages = await listForHelper({
+    tournamentId: resolved.context.tournamentId,
+    fieldId: resolved.context.fieldId,
+  });
+
   return (
     <main id="inhalt" className="min-h-screen bg-surface px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto mb-5 w-full max-w-3xl">
+        <HelperMessages messages={messages} />
+      </div>
       <HelperFieldBoard view={view} />
     </main>
   );

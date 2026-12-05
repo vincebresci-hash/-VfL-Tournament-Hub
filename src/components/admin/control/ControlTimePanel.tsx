@@ -7,6 +7,7 @@ import {
   applyPredictedScheduleShiftsAction,
   type ApplyPredictedShiftsResult,
 } from "@/lib/db/control-time-actions";
+import { draftDelayMessageFromPrediction } from "@/lib/db/live-message-actions";
 import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import {
   buildTimePredictionModel,
@@ -119,6 +120,23 @@ export function ControlTimePanel({
     const offset = serverClockOffsetMs(serverNowIso, Date.now());
     setRecomputeNowMs(Date.now() + offset);
     router.refresh();
+  }
+
+  // Release 7.1E: creates a DRAFT only. Publishing stays an explicit click in the messages panel.
+  function draftDelayNotice() {
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      const outcome = await draftDelayMessageFromPrediction(tournamentId);
+      if (outcome.error) {
+        setError(outcome.error);
+        return;
+      }
+      setNotice(
+        "Entwurf für den Verspätungs-Hinweis erstellt. Er ist noch NICHT veröffentlicht – bitte unter „Hinweise & Meldungen“ prüfen und veröffentlichen.",
+      );
+      router.refresh();
+    });
   }
 
   function toggle(matchId: string) {
@@ -371,6 +389,16 @@ export function ControlTimePanel({
             data-time-action="open-reschedule-confirm"
           >
             Spielplan verschieben…
+          </button>
+          <button
+            type="button"
+            className={secondary}
+            disabled={pending || locked || !delayed}
+            onClick={draftDelayNotice}
+            data-time-action="draft-delay-message"
+            title="Erstellt nur einen Entwurf – nichts wird automatisch veröffentlicht."
+          >
+            Draft Verspätungs-Hinweis
           </button>
         </div>
         <p className="text-[12px] text-muted">

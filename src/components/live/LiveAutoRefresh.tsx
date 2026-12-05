@@ -8,12 +8,14 @@ type Props = {
   enabled: boolean;
   tournamentId?: string | null;
   intervalMs?: number;
+  /** Release 7.1E: also refresh when public live messages change (opt-in). */
+  watchMessages?: boolean;
 };
 
 type ConnectionState = "connecting" | "live" | "fallback";
 
 /** One filtered Realtime channel per spectator, with conservative polling fallback. */
-export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_000 }: Props) {
+export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_000, watchMessages = false }: Props) {
   const router = useRouter();
   const [manualPending, setManualPending] = useState(false);
   const [connection, setConnection] = useState<ConnectionState>(() => tournamentId ? "connecting" : "fallback");
@@ -60,7 +62,7 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
     const subscribeTimeout = window.setTimeout(() => {
       if (!disposed) setConnection((current) => current === "connecting" ? "fallback" : current);
     }, 10_000);
-    const channel = supabase
+    const baseChannel = supabase
       .channel(`live-tournament-${tournamentId}`)
       .on(
         "postgres_changes",
@@ -71,8 +73,16 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "tournaments", filter: `id=eq.${tournamentId}` },
         refresh,
-      )
-      .subscribe((status) => {
+      );
+    // Release 7.1E: RLS applies to realtime, so anon only ever receives public+published rows.
+    const channel = (watchMessages
+      ? baseChannel.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "tournament_live_messages", filter: `tournament_id=eq.${tournamentId}` },
+          refresh,
+        )
+      : baseChannel
+    ).subscribe((status) => {
         if (disposed) return;
         if (status === "SUBSCRIBED") {
           window.clearTimeout(subscribeTimeout);
@@ -88,7 +98,7 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
       window.clearTimeout(subscribeTimeout);
       void supabase.removeChannel(channel);
     };
-  }, [browserOnline, enabled, pageVisible, refresh, tournamentId]);
+  }, [browserOnline, enabled, pageVisible, refresh, tournamentId, watchMessages]);
 
   useEffect(() => {
     if (!browserOnline || !enabled || !pageVisible || displayConnection !== "fallback") return;

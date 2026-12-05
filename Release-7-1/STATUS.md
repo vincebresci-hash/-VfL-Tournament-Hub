@@ -10,6 +10,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Phase B Kern implementiert** — Helper-Tokens (Hash-only) + Live-Scoring (Interim ≠ Official)
 - **Phase C implementiert** — Smart Zeitmanagement (Prognose, Countdown, bestätigte Verschiebung)
 - **Phase D implementiert** — Konflikterkennung + regelbasierter Smart Assistant (ohne KI, nur mit Bestätigung anwendbar)
+- **Phase E implementiert** — Live-Nachrichten mit Zielgruppen-Isolation (öffentlich / Helfer / ein Feld), Entwurf-first, kein Auto-Publish
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
 - Draft PR: noch nicht
 
@@ -23,7 +24,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | 7.1B Helper + Live Scoring | **CORE DONE** | `feat(release-7.1B)` | Anwendungsschicht umgesetzt; Migrationen nur lokal/CI, nicht auf Prod |
 | 7.1C Zeitmanagement | **DONE** | `feat(release-7.1C)` | Prognose-Engine, Countdown, Admin-Bestätigung (predict-only / confirm-reschedule) |
 | 7.1D Konflikte + Assistant | **DONE** | `feat(release-7.1D)` | Regelbasierter Detektor, Lösungsvorschläge mit Impact-Vorschau, Apply nur mit `confirmed: true` |
-| 7.1E Live Messages | PENDING | — | |
+| 7.1E Live Messages | **DONE** | `feat(release-7.1E)` | Audience-Isolation (public/helpers/fields), Entwurf-first, Verspätungs-Entwurf, Leak-Tests |
 | 7.1F Abnahme + Gates | PENDING | — | |
 | Draft PR + GO/NO-GO | PENDING | — | |
 
@@ -102,11 +103,28 @@ Keine neue Migration, keine Prod-Änderung. Regelbasiert, **keine kostenpflichti
 - **UI:** `ControlAssistantPanel` auf `/admin/turniere/[id]/steuerung` — Konflikte nach Schweregrad, aufklappbare Vorschläge mit Auswirkung, Bestätigungs-Checkbox vor „Änderung anwenden“, Erfolg-/Fehlermeldung.
 - **Tests:** `npm run test:release7-1-conflicts` PASS (Feldüberschneidung kritisch, Team-Doppelbuchung, Verzug/Ruhezeit/Zeitlimit, Hinweise, Vorschläge berühren nie completed/live/Ergebnisse/Paarungen, Apply ohne `confirmed` abgelehnt, Revalidierung im Apply-Pfad). `test:release7-1-hq|live|helper|time` PASS, `tsc --noEmit` PASS, ESLint (neue/geänderte Dateien) PASS.
 
-Bekannte Grenzen: Apply schreibt Spiel für Spiel (keine DB-Transaktion über mehrere Spiele); bei Konflikt wird abgebrochen und die Anzahl bereits angewendeter Spiele gemeldet. Ruhezeit-/Zeitlimit-/Doppelbuchungs-Konflikte werden nur gemeldet („Manuell prüfen“), nicht automatisch gelöst. Phase E/F nicht Teil dieses Commits.
+Bekannte Grenzen: Apply schreibt Spiel für Spiel (keine DB-Transaktion über mehrere Spiele); bei Konflikt wird abgebrochen und die Anzahl bereits angewendeter Spiele gemeldet. Ruhezeit-/Zeitlimit-/Doppelbuchungs-Konflikte werden nur gemeldet („Manuell prüfen“), nicht automatisch gelöst. Phase E/F nicht Teil dieses Commits (Phase E: siehe unten).
 ## Bestand Prod (unverändert, READ-ONLY)
 
 Supabase `ogopebvpojuvheimzged` — keine Writes aus diesem Release-Zweig ohne Freigabe.
 
+## Phase E – Live Messages (DONE)
+
+Migration (**nur lokal/CI anwenden, nicht auf Prod ohne Freigabe**): `supabase/migrations/20260305122000_release_7_1_live_messages.sql`.
+
+- **Tabelle `tournament_live_messages`:** Kategorie `delay|info|emergency|helper|system`, Zielgruppe `public|helpers|fields` (`field_id` Pflicht genau bei `fields`, CHECK + Trigger „Feld gehört zum Turnier“), Status `draft|published|withdrawn` (`withdrawn_at` genau bei `withdrawn`), `pinned`, `publish_at`, `expires_at`, optionale Flags `surface_live` (Standard `true`) und `surface_arena` (Standard `false`, nur Vorbereitung für Arena 7.2 – **keine TV-Oberfläche**).
+- **RLS:** Anon/Besucher lesen nur `audience = public AND status = published AND withdrawn_at IS NULL AND (publish_at IS NULL OR publish_at <= now()) AND (expires_at IS NULL OR expires_at > now())`. Admin-Verwaltung (alle Zielgruppen/Status) nur mit `schedule.manage` ODER `tournaments.manage`. Anon hat nur `SELECT`. Realtime-Publication wird nur ergänzt, wenn sie existiert (RLS gilt auch für Realtime → kein Leak von Helfer-/Feld-Nachrichten).
+- **Typen/Sanitizing:** `src/types/live-messages.ts` (voller Datensatz + schmale DTOs `PublicLiveMessage` ohne Zielgruppe/Feld/Autor und `HelperLiveMessage`), `src/lib/control/live-message-sanitize.ts` (reiner Text via `sanitize-html` mit leerer Tag-Liste; Skripte/Tags/Attribute/URLs/Steuer- und Bidi-Zeichen entfernt, Längenlimit 120/1000; Validierung der Enums und Zielgruppe↔Feld).
+- **Sichtbarkeit (rein):** `src/lib/control/live-message-visibility.ts` — öffentlich / Helfer (public + helpers + **nur das eigene Feld**) / Sortierung (angeheftet zuerst, dann neueste). Wird zusätzlich zur RLS im Code angewendet, weil ein angemeldeter Admin sonst über die Admin-Policy Entwürfe auf der öffentlichen Seite lesen würde.
+- **Queries:** `src/lib/db/live-message-queries.ts` — `listPublicForTournament` (explizite Spalten ohne `field_id`/`audience`/Autor, filtert `audience=public`, `published`, nicht zurückgezogen; kein Service-Role), `listForHelper({tournamentId, fieldId})` (server-only, Service-Role, Kontext aus der validierten Helfer-Session, nicht aus der URL), `listForAdmin` (RBAC-geprüft).
+- **Actions:** `src/lib/db/live-message-actions.ts` — Vorschau, Erstellen (immer **Entwurf**), Bearbeiten, Veröffentlichen (explizit, auch geplant per `publish_at`), Zurückziehen (mit Bestätigung, bleibt im Verlauf, erneut veröffentlichbar), Anheften, Ablauf setzen/entfernen, Entwurf löschen (nur Entwürfe). Autorisierung `requireLiveMessagesManage` (`tournaments.manage` ODER `schedule.manage`), Session-Client + RLS (kein Service-Role).
+- **Verspätungs-Entwurf:** `draftDelayMessageFromPrediction(tournamentId)` + reiner Textbaustein `live-message-draft.ts`. Erstellt **ausschließlich einen Entwurf** aus der serverseitig berechneten Prognose (ab 5 Min Verzug), veröffentlicht **nie** automatisch. Button „Draft Verspätungs-Hinweis“ im `ControlTimePanel`.
+- **UI:** `LiveMessagesPanel` auf `/admin/turniere/[id]/steuerung` (Formular, Vorschau mit ehrlicher Sichtbarkeitsangabe, Gruppen Veröffentlicht/Entwürfe/Verlauf, Veröffentlichen/Zurückziehen/Anheften/Ablauf/Löschen). Öffentliche Live-Seite `/live/[publicId]`: `LiveMessagesBanner` (nur öffentliche, angeheftete zuerst). Helferseite `/helper/feld/[fieldId]`: `HelperMessages` (public + Helfer + eigenes Feld).
+- **Aktualisierung:** `LiveAutoRefresh` hat die Option `watchMessages` (Postgres-Changes auf `tournament_live_messages`, nur auf der veröffentlichten Live-Seite); die Helferseite lädt serverseitig alle 30 s neu (Helfer-/Feld-Nachrichten erreichen anon-Realtime nie).
+- **Leak-Tests:** `npm run test:release7-1-messages` PASS — Sanitizer, Validierung, Sichtbarkeitsmatrix (Entwurf/zurückgezogen/abgelaufen/geplant/andere Felder/anderes Turnier), öffentliches DTO ohne Scoping-Felder, Migration-RLS-Vertrag (Anon-Policy erwähnt weder `helpers` noch `fields`, keine Anon-Schreibrechte), Quellcode-Verträge (öffentliche Query ohne Helfer/Feld, Live-Seite lädt nie `listForHelper`/`listForAdmin`, kein `dangerouslySetInnerHTML`, Aktionen ohne Auto-Publish/Service-Role). `tsc --noEmit` PASS.
+
+Bekannte Grenzen: Migration vor dem Deploy anwenden (sonst zeigt die Live-Seite schlicht keine Nachrichten, das Panel meldet „Migration ausstehend“; die Realtime-Option fällt bei fehlender Tabelle auf Polling zurück). Die Dateinamen-Reihenfolge der 7.1-Migrationen (`20260305…`) liegt vor `20260819170000_init_tournament_hub.sql`; für frische lokale/CI-Datenbanken muss die Anwendungsreihenfolge bewusst gewählt werden (gilt auch für 7.1A–B). Keine Arena/TV-Anzeige (Phase F/7.2), kein Prod-Apply.
+
 ## Nächster Schritt
 
-Phase E: Live Messages — nach Review von Phase D (nicht Teil dieses Commits).
+Phase F: Abnahme + Gates (lokale Migrationsverifikation, Gesamtlauf, Draft PR, GO/NO-GO) — nach Review von Phase E (nicht Teil dieses Commits).

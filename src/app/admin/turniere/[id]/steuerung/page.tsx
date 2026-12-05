@@ -4,6 +4,8 @@ import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome"
 import { HelperTokenPanel } from "@/components/admin/control/HelperTokenPanel";
 import { ControlTimePanel } from "@/components/admin/control/ControlTimePanel";
 import { ControlAssistantPanel } from "@/components/admin/control/ControlAssistantPanel";
+import { LiveMessagesPanel } from "@/components/admin/control/LiveMessagesPanel";
+import { listForAdmin } from "@/lib/db/live-message-queries";
 import {
   analyzeConflicts,
 } from "@/lib/control/conflicts/propose-solutions";
@@ -67,6 +69,9 @@ export default async function AdminTournamentControlPage({
   const helperTokens = stage.ready
     ? await listHelperTokens(tournament.id)
     : { tokens: [], error: null };
+  const liveMessages = stage.ready
+    ? await listForAdmin(tournament.id)
+    : { messages: [], error: null, ready: true };
   const teamLabels = teamLabelsFromParticipants(rosterParticipants);
   const mode = resolveTournamentMode({
     competitionFormat:
@@ -154,6 +159,14 @@ export default async function AdminTournamentControlPage({
             fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
             matchLabels={matchLabels}
             locked={!realtimeEnabled}
+          />
+          <LiveMessagesPanel
+            tournamentId={tournament.id}
+            messages={liveMessages.messages}
+            fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
+            ready={liveMessages.ready}
+            loadError={liveMessages.error}
+            serverNowIso={serverNowIso}
           />
           <HelperTokenPanel
             tournamentId={tournament.id}

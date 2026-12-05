@@ -316,6 +316,28 @@ export type TournamentHelperTokenRow = {
   updated_at: string;
 };
 
+/** Release 7.1E — live message (audience isolation enforced by RLS + server). */
+export type TournamentLiveMessageRow = {
+  id: string;
+  tournament_id: string;
+  category: "delay" | "info" | "emergency" | "helper" | "system";
+  audience: "public" | "helpers" | "fields";
+  field_id: string | null;
+  title: string;
+  body: string;
+  status: "draft" | "published" | "withdrawn";
+  pinned: boolean;
+  publish_at: string | null;
+  expires_at: string | null;
+  withdrawn_at: string | null;
+  surface_live: boolean;
+  surface_arena: boolean;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ActiveEmailTemplateRow = {
   id: string;
   subject: string;
@@ -1333,6 +1355,31 @@ export type Database = {
           },
           {
             foreignKeyName: "tournament_helper_tokens_field_id_fkey";
+            columns: ["field_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_fields";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      tournament_live_messages: Table<
+        TournamentLiveMessageRow,
+        Partial<TournamentLiveMessageRow> &
+          Pick<
+            TournamentLiveMessageRow,
+            "tournament_id" | "category" | "audience" | "title" | "body"
+          >,
+        Partial<TournamentLiveMessageRow>,
+        [
+          {
+            foreignKeyName: "tournament_live_messages_tournament_id_fkey";
+            columns: ["tournament_id"];
+            isOneToOne: false;
+            referencedRelation: "tournaments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tournament_live_messages_field_id_fkey";
             columns: ["field_id"];
             isOneToOne: false;
             referencedRelation: "tournament_fields";
