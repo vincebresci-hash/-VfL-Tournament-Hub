@@ -135,9 +135,22 @@ Quell-PNGs via `.gitignore` ausgeschlossen (wie KSK/Sommercup/NLZ).
 
 ---
 
+## Produktive Publication (2026-12-05)
+
+| Item | Wert |
+| --- | --- |
+| PR | [#148](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/148) MERGED |
+| Merge SHA | `d3ecfaab8d14ab19bd66ec7a5ee88d6a2f87e929` |
+| Vercel Production Deploy | `8315750248` @ `d3ecfaa` · **success** |
+| Prod Endabnahme | **PASS** (HTTP + Browser read-only; siehe `PRODUCTION-RELEASE-7.0.5.md`) |
+| Juniorinnen Assets | `/juniorinnen-sommercup-u11.webp` + `/juniorinnen-sommercup-u13.webp` · 200 |
+| Bestehende Bildbibliotheken | **PASS** (Sommercup / NLZ / KSK / Standard) |
+| Admin Suche/Filter | Owner Preview **PASSED**; Login-Gate OK; **keine** Prod-Deletes |
+| Verdict | **PRODUKTIONS-GO bestätigt** |
+
 ## Freigabe / Serie
 
 - Owner Preview Abnahme: **PASSED**
 - Owner Production-Freigabe Release **7.0.5**: **ERTEILT** (explizit)
-- Nach erfolgreicher Publication: Release-**7.0**-Serie **CLOSED** (Dokumentation only)
-- Release **7.1**: **nicht gestartet** — gemeinsame Planung als nächster Schritt
+- Release-**7.0**-Serie: **CLOSED** (Dokumentation only, nach erfolgreicher 7.0.5 Publication)
+- Release **7.1**: **nicht gestartet** — gemeinsame Planung als nächster Schritt (warte auf weitere Anweisung)
