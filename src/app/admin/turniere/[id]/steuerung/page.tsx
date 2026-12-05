@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome";
+import { HelperTokenPanel } from "@/components/admin/control/HelperTokenPanel";
 import { TournamentControlHq } from "@/components/admin/control/TournamentControlHq";
 import {
   getAdminTournamentById,
@@ -11,6 +12,7 @@ import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { buildControlHqModel } from "@/lib/control/control-hq-model";
+import { listHelperTokens } from "@/lib/db/helper-token-actions";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 
@@ -54,6 +56,9 @@ export default async function AdminTournamentControlPage({
     getTournamentParticipants(tournament.id),
   ]);
 
+  const helperTokens = stage.ready
+    ? await listHelperTokens(tournament.id)
+    : { tokens: [], error: null };
   const teamLabels = teamLabelsFromParticipants(rosterParticipants);
   const mode = resolveTournamentMode({
     competitionFormat:
@@ -88,7 +93,16 @@ export default async function AdminTournamentControlPage({
           Supabase SQL Editor ausführen.
         </p>
       ) : (
-        <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} />
+        <div className="grid gap-5">
+          <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} />
+          <HelperTokenPanel
+            tournamentId={tournament.id}
+            fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
+            tokens={helperTokens.tokens}
+            loadError={helperTokens.error}
+            locked={!realtimeEnabled}
+          />
+        </div>
       )}
     </TournamentAdminChrome>
   );

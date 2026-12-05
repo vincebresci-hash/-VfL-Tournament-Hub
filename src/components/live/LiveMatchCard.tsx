@@ -1,5 +1,6 @@
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import type { LiveTeamRef } from "@/lib/db/live-queries";
+import { displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { LIVE_TYPO, type MatchCardVariant } from "@/lib/live/match-center";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
@@ -16,11 +17,12 @@ export type LiveMatchCardProps = {
   hideScore?: boolean;
 };
 
+/**
+ * R7.1B: live variant shows the interim score (display only); completed shows
+ * the official score. Interim is never written to or promoted to official.
+ */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
-  if (match.homeScore == null || match.awayScore == null) {
-    return variant === "next" ? "VS" : "–";
-  }
-  return `${match.homeScore} : ${match.awayScore}`;
+  return displayScoreForLiveCard(match, variant);
 }
 
 function homeWon(match: TournamentMatchRecord) {

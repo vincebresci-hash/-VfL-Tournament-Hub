@@ -42,7 +42,9 @@
     "test:release7-design": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-design-polish.test.mjs",
     "test:release7-0-4": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-0-4-admin-usability.test.mjs",
     "test:release7-0-5": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-0-5-juniorinnen.test.mjs",
-    "test:release7-1-hq": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-control-hq.test.mjs"
+    "test:release7-1-hq": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-control-hq.test.mjs",
+    "test:release7-1-live": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-live-scoring.test.mjs",
+    "test:release7-1-helper": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-helper-tokens.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

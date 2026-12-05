@@ -174,8 +174,8 @@ export function TournamentControlHq({
               Turniersteuerung
             </h2>
             <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">
-              Überblick über alle Felder, Live-Spiele und Anstoßzeiten. Helper-QR und
-              Live-Scoring folgen in den nächsten Phasen.
+              Überblick über alle Felder, Live-Spiele und Anstoßzeiten. Helfer-Zugänge
+              (QR/Link) für das Live-Scoring pro Feld findest du unten.
             </p>
             {!model.scoringEnabled ? (
               <p className="mt-2 text-[13px] font-semibold text-navy">

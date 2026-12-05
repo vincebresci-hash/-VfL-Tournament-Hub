@@ -1,15 +1,20 @@
 # Release 7.1 – Migration & Rollback
 
-Stand: 2026-03-05
+Stand: 2026-03-05 (Phase B Kern)
 
-## Migrationsliste (geplant, additiv)
+## Migrationsliste (additiv)
 
-1. `20260305120000_release_7_1_match_live_control.sql` — Spalten an `tournament_matches`
-2. `20260305121000_release_7_1_helper_tokens.sql` — Tokens + Sessions + RPCs
-3. `20260305122000_release_7_1_live_messages.sql` — Messages + RLS + Realtime
-4. `20260305123000_release_7_1_control_audit.sql` — Audit-Tabelle
+Exakte Dateinamen (Stand Phase B, im Repo vorhanden):
 
-Exact filenames may shift during implementation; this doc is updated per phase commit.
+1. `supabase/migrations/20260305120000_release_7_1_match_live_control.sql` — Live-Spalten an `tournament_matches` (`live_*`, `actual_*`, `paused_at`, `pause_total_seconds`, `predicted_kickoff_at`, `row_version`) + `finish_live_match_result`
+2. `supabase/migrations/20260305120500_release_7_1_control_audit.sql` — Audit-Tabelle `tournament_control_audit`
+3. `supabase/migrations/20260305121000_release_7_1_helper_tokens.sql` — `tournament_helper_tokens` + `tournament_helper_sessions` + RPCs (issue/revoke/renew/exchange/resolve/helper_*)
+
+Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3).
+
+Noch nicht vorhanden (Phase E, Dateiname wird beim Commit von 7.1E ergänzt):
+
+- Live Messages (`tournament_live_messages` + RLS + Realtime)
 
 ## Apply Policy
 
@@ -23,8 +28,9 @@ Exact filenames may shift during implementation; this doc is updated per phase c
 
 1. Deploy vorherigen App-Commit (ohne 7.1 Routes/Actions)
 2. Additive Spalten bleiben harmlos (NULL / unused)
-3. Helper Routes disabled → Tokens nutzlos
-4. Messages unpublished / Route hidden
+3. Helper Routes disabled → Tokens nutzlos (`/helper`, `/api/helper/exchange` entfallen)
+4. Alle Helfer-Zugänge in der Steuerung per „Alle deaktivieren“ widerrufen (vor dem Rollback, falls App noch erreichbar)
+5. Messages unpublished / Route hidden (ab Phase E)
 
 ## Hard Rollback (nur mit Freigabe + Backup)
 
@@ -33,11 +39,21 @@ Nur wenn Soft Rollback unzureichend und **keine** produktiven Abhängigkeiten:
 ```sql
 -- EXAMPLE ONLY — do not run on prod without Freigabe
 -- DROP TABLE IF EXISTS public.tournament_control_audit;
--- DROP TABLE IF EXISTS public.tournament_live_messages;
 -- DROP TABLE IF EXISTS public.tournament_helper_sessions;
 -- DROP TABLE IF EXISTS public.tournament_helper_tokens;
--- ALTER TABLE public.tournament_matches DROP COLUMN IF EXISTS live_home_score;
--- ... remaining 7.1 columns ...
+-- DROP FUNCTION IF EXISTS public.finish_live_match_result(uuid, integer, integer, integer, text, integer, integer);
+-- ALTER TABLE public.tournament_matches
+--   DROP COLUMN IF EXISTS live_home_score,
+--   DROP COLUMN IF EXISTS live_away_score,
+--   DROP COLUMN IF EXISTS live_home_penalties,
+--   DROP COLUMN IF EXISTS live_away_penalties,
+--   DROP COLUMN IF EXISTS actual_started_at,
+--   DROP COLUMN IF EXISTS actual_ended_at,
+--   DROP COLUMN IF EXISTS paused_at,
+--   DROP COLUMN IF EXISTS pause_total_seconds,
+--   DROP COLUMN IF EXISTS predicted_kickoff_at,
+--   DROP COLUMN IF EXISTS row_version;
+-- (helper_* / exchange / resolve / issue / revoke / renew / assert_* Funktionen analog droppen)
 ```
 
 Hard Drop riskiert Datenverlust von während 7.1 erzeugten Control-Daten. Bevorzugt: Spalten belassen.

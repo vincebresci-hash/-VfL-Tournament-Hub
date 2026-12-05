@@ -1,0 +1,297 @@
+/**
+ * Release 7.1B — contract checks for helper tokens / sessions.
+ */
+
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  HELPER_DEFAULT_EXPIRY_HOURS,
+  HELPER_MAX_EXPIRY_HOURS,
+  HELPER_MIN_EXPIRY_HOURS,
+  HELPER_SESSION_COOKIE,
+  buildHelperAccessUrl,
+  generateHelperToken,
+  hashHelperToken,
+  helperExpiryDate,
+  helperFieldPath,
+  isValidHelperTokenFormat,
+  normalizeHelperExpiryHours,
+  normalizeHelperLabel,
+} from "@/lib/control/helper-tokens";
+
+const root = process.cwd();
+
+function read(rel: string) {
+  return readFileSync(join(root, rel), "utf8");
+}
+
+function listSourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      out.push(...listSourceFiles(rel));
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      out.push(rel);
+    }
+  }
+  return out;
+}
+
+const MIGRATION = "supabase/migrations/20260305121000_release_7_1_helper_tokens.sql";
+const LIVE_MIGRATION = "supabase/migrations/20260305120000_release_7_1_match_live_control.sql";
+const AUDIT_MIGRATION = "supabase/migrations/20260305120500_release_7_1_control_audit.sql";
+
+export function runHelperTokenContractChecks() {
+  // --- token primitives ----------------------------------------------------
+  assert.equal(HELPER_SESSION_COOKIE, "vfl_helper_session");
+  assert.equal(HELPER_DEFAULT_EXPIRY_HOURS, 12);
+
+  const token = generateHelperToken();
+  assert(isValidHelperTokenFormat(token), "generated token passes format check");
+  assert(token.length >= 40, "token has high entropy length");
+  assert.notEqual(token, generateHelperToken(), "tokens are random");
+
+  const hash = hashHelperToken(token);
+  assert.match(hash, /^[0-9a-f]{64}$/, "hash is 64-char hex (matches DB check)");
+  assert(!hash.includes(token) && hash !== token, "hash is not the plaintext");
+  assert.equal(hashHelperToken(` ${token} `), hash, "hash trims whitespace");
+
+  for (const bad of ["", "   ", "a b", "x".repeat(129), "tok/en", "tok?en", null, 12]) {
+    assert.equal(isValidHelperTokenFormat(bad), false, `rejects ${String(bad)}`);
+  }
+
+  assert.equal(
+    buildHelperAccessUrl("https://example.org/", "abc_DEF-123"),
+    "https://example.org/helper?token=abc_DEF-123",
+  );
+  assert.equal(helperFieldPath("f1"), "/helper/feld/f1");
+
+  assert.equal(normalizeHelperExpiryHours(undefined), 12);
+  assert.equal(normalizeHelperExpiryHours("abc"), 12);
+  assert.equal(normalizeHelperExpiryHours(0), HELPER_MIN_EXPIRY_HOURS);
+  assert.equal(normalizeHelperExpiryHours(10_000), HELPER_MAX_EXPIRY_HOURS);
+  assert.equal(normalizeHelperExpiryHours(6.9), 6);
+  const now = new Date("2026-06-01T08:00:00.000Z");
+  assert.equal(helperExpiryDate(12, now).toISOString(), "2026-06-01T20:00:00.000Z");
+  assert.equal(normalizeHelperLabel("  Helfer   Vormittag "), "Helfer Vormittag");
+  assert.equal(normalizeHelperLabel(""), null);
+  assert.equal(normalizeHelperLabel("x".repeat(81)), null);
+
+  // --- migration: hash only, grants ---------------------------------------
+  const migration = read(MIGRATION);
+  assert(migration.includes("token_hash text NOT NULL"), "tokens table stores token_hash");
+  assert(
+    !/\b(token|plaintext_token|secret)\s+text\b/i.test(migration),
+    "no plaintext token column in migration",
+  );
+  assert(migration.includes("session_hash text NOT NULL"), "sessions store session_hash");
+  assert(
+    migration.includes("ENABLE ROW LEVEL SECURITY"),
+    "helper tables have RLS enabled",
+  );
+  assert(
+    migration.includes("REVOKE ALL ON TABLE public.tournament_helper_tokens FROM anon"),
+    "anon has no table access to tokens",
+  );
+  assert(
+    !/GRANT\s+(INSERT|UPDATE|DELETE|ALL)[^;]*tournament_helper_(tokens|sessions)[^;]*TO\s+(anon|authenticated)/i.test(
+      migration,
+    ),
+    "no write grants on helper tables for anon/authenticated",
+  );
+
+  for (const fn of [
+    "exchange_tournament_helper_token(text, text, integer)",
+    "resolve_helper_session(text)",
+    "helper_set_live_score(text, uuid, integer, integer, integer, integer, integer)",
+    "helper_start_match(text, uuid, integer)",
+    "helper_pause_resume_match(text, uuid, integer, boolean)",
+    "helper_finish_match(text, uuid, integer, integer, integer, text, integer, integer)",
+  ]) {
+    assert(
+      migration.includes(`REVOKE ALL ON FUNCTION public.${fn} FROM PUBLIC`),
+      `${fn} revoked from PUBLIC`,
+    );
+    assert(
+      migration.includes(`GRANT EXECUTE ON FUNCTION public.${fn} TO service_role`),
+      `${fn} granted to service_role`,
+    );
+    assert(
+      !new RegExp(
+        `GRANT EXECUTE ON FUNCTION public\\.${fn.replace(/[()]/g, "\\$&")} TO (anon|authenticated)`,
+      ).test(migration),
+      `${fn} NOT granted to anon/authenticated`,
+    );
+  }
+  for (const fn of [
+    "issue_tournament_helper_token(uuid, uuid, text, text, timestamptz)",
+    "revoke_tournament_helper_token(uuid)",
+    "revoke_all_tournament_helper_tokens(uuid)",
+    "renew_tournament_helper_token(uuid, text, timestamptz)",
+  ]) {
+    assert(
+      migration.includes(`GRANT EXECUTE ON FUNCTION public.${fn} TO authenticated`),
+      `${fn} granted to authenticated (RBAC checked inside)`,
+    );
+  }
+
+  assert(read(LIVE_MIGRATION).includes("row_version"), "live-control migration exists");
+  assert(
+    read(LIVE_MIGRATION).includes(
+      "GRANT EXECUTE ON FUNCTION public.finish_live_match_result",
+    ),
+    "finish_live_match_result grant present",
+  );
+  assert(
+    existsSync(join(root, AUDIT_MIGRATION)),
+    "control audit migration exists",
+  );
+
+  // --- server modules ------------------------------------------------------
+  const sessionSrc = read("src/lib/control/helper-session.ts");
+  assert(sessionSrc.startsWith('import "server-only"'), "helper-session is server-only");
+  assert(sessionSrc.includes("httpOnly: true"), "cookie HttpOnly");
+  assert(sessionSrc.includes('sameSite: "lax"'), "cookie SameSite=Lax");
+  assert(sessionSrc.includes('path: "/"'), "cookie path=/");
+  assert(
+    sessionSrc.includes('secure: process.env.NODE_ENV === "production"'),
+    "cookie Secure in production",
+  );
+  assert(sessionSrc.includes("hashSecureAccessToken"), "session secret is hashed");
+  assert(sessionSrc.includes("consumeHelperExchangeAttempt"), "exchange rate limit exists");
+
+  const tokensSrc = read("src/lib/control/helper-tokens.ts");
+  assert(
+    tokensSrc.includes('from "@/lib/cancellations/tokens"'),
+    "reuses cancellation token crypto",
+  );
+
+  const exchangeSrc = read("src/app/api/helper/exchange/route.ts");
+  assert(exchangeSrc.includes("consumeHelperExchangeAttempt"), "exchange rate limits");
+  assert(exchangeSrc.includes("isValidHelperTokenFormat"), "exchange validates format");
+  assert(exchangeSrc.includes("hashHelperToken"), "exchange hashes token");
+  assert(
+    exchangeSrc.includes("exchange_tournament_helper_token") &&
+      exchangeSrc.includes("createServiceRoleClientIfConfigured"),
+    "exchange uses service-role RPC",
+  );
+  assert(exchangeSrc.includes("/helper/feld/") || exchangeSrc.includes("helperFieldPath"), "exchange redirects to field");
+  assert(!/console\.(log|info|warn|error|debug)/.test(exchangeSrc), "exchange never logs");
+
+  const adminActions = read("src/lib/db/helper-token-actions.ts");
+  assert(adminActions.startsWith('"use server"'), "token actions are server actions");
+  assert(adminActions.includes("hashHelperToken(plaintext)"), "only hash sent to RPC");
+  assert(
+    adminActions.includes("issue_tournament_helper_token") &&
+      adminActions.includes("renew_tournament_helper_token") &&
+      adminActions.includes("revoke_tournament_helper_token") &&
+      adminActions.includes("revoke_all_tournament_helper_tokens"),
+    "admin actions use RPCs",
+  );
+  assert(
+    adminActions.includes("requireAnyPermissionAccess") &&
+      adminActions.includes('"results.manage"') &&
+      adminActions.includes('"schedule.manage"'),
+    "admin actions require schedule/results manage",
+  );
+  assert(
+    !adminActions.includes("createServiceRoleClient"),
+    "admin token actions use the user-scoped client, not service role",
+  );
+  assert(
+    !/\.select\([^)]*token_hash/.test(adminActions),
+    "token list never selects token_hash",
+  );
+  assert(!/console\./.test(adminActions), "admin token actions never log");
+
+  const liveActions = read("src/lib/db/helper-live-actions.ts");
+  assert(liveActions.startsWith('"use server"'), "live actions are server actions");
+  assert(liveActions.includes('import "server-only"'), "live actions import server-only");
+  for (const name of [
+    "helperStartMatchAction",
+    "helperSetLiveScoreAction",
+    "helperPauseResumeAction",
+    "helperFinishMatchAction",
+  ]) {
+    assert(liveActions.includes(`export async function ${name}`), `${name} exported`);
+  }
+  for (const rpc of [
+    "helper_start_match",
+    "helper_set_live_score",
+    "helper_pause_resume_match",
+    "helper_finish_match",
+  ]) {
+    assert(liveActions.includes(`"${rpc}"`), `${rpc} called`);
+  }
+  assert(
+    liveActions.includes("fillChampionsLeagueKnockoutQualifiers"),
+    "finish triggers best-effort CL qualifier fill",
+  );
+  assert(!/console\./.test(liveActions), "live actions never log");
+
+  // --- no service role in client components --------------------------------
+  const clientFiles = [...listSourceFiles("src")].filter((file) => {
+    const head = read(file).trimStart().slice(0, 40);
+    return head.startsWith('"use client"') || head.startsWith("'use client'");
+  });
+  assert(clientFiles.length > 0, "found client components");
+  for (const file of clientFiles) {
+    const src = read(file);
+    assert(
+      !/createServiceRoleClient|SUPABASE_SERVICE_ROLE_KEY|supabase\/service-role/.test(src),
+      `${file}: no service role in client component`,
+    );
+    assert(
+      !/node:crypto|helper-session|cancellations\/tokens/.test(src),
+      `${file}: no server crypto/session import in client component`,
+    );
+  }
+  for (const required of [
+    "src/components/helper/HelperFieldBoard.tsx",
+    "src/components/helper/HelperTokenExchange.tsx",
+    "src/components/admin/control/HelperTokenPanel.tsx",
+  ]) {
+    assert(clientFiles.includes(required), `${required} is a client component`);
+  }
+
+  // --- URL strip + pages ---------------------------------------------------
+  assert(existsSync(join(root, "src/app/helper/page.tsx")), "helper entry page exists");
+  assert(
+    existsSync(join(root, "src/app/helper/feld/[fieldId]/page.tsx")),
+    "helper field page exists",
+  );
+  const entry = read("src/app/helper/page.tsx");
+  assert(entry.includes("searchParams") && entry.includes("HelperTokenExchange"), "entry reads ?token=");
+  assert(entry.includes('referrer: "no-referrer"'), "entry sets no-referrer");
+  const exchangeClient = read("src/components/helper/HelperTokenExchange.tsx");
+  assert(exchangeClient.includes("/api/helper/exchange"), "client posts to exchange");
+  assert(
+    exchangeClient.includes("history.replaceState") && exchangeClient.includes("router.replace"),
+    "token is stripped from URL (replaceState + router.replace)",
+  );
+  assert(!/console\./.test(exchangeClient), "exchange client never logs");
+
+  const fieldPage = read("src/app/helper/feld/[fieldId]/page.tsx");
+  assert(fieldPage.includes("resolveHelperContext"), "field page requires helper session");
+  assert(fieldPage.includes("context.fieldId !== fieldId"), "field page enforces field scope");
+  const board = read("src/components/helper/HelperFieldBoard.tsx");
+  assert(board.includes("LiveAutoRefresh"), "board uses LiveAutoRefresh");
+  assert(board.includes("navigator.onLine"), "board is offline-aware");
+  assert(board.includes("NICHT gespeichert"), "offline message is honest");
+  assert(board.includes("min-h-16") || board.includes("min-h-20"), "big touch targets");
+  assert(board.includes("brand-yellow") && board.includes("text-navy"), "VfL tokens");
+
+  // --- admin wiring --------------------------------------------------------
+  const control = read("src/app/admin/turniere/[id]/steuerung/page.tsx");
+  assert(
+    control.includes("HelperTokenPanel") && control.includes("listHelperTokens"),
+    "steuerung page wires HelperTokenPanel",
+  );
+  const panel = read("src/components/admin/control/HelperTokenPanel.tsx");
+  assert(panel.includes('from "qrcode"'), "panel renders QR via qrcode package");
+  for (const label of ["Zugang erstellen", "Erneuern", "Widerrufen", "Alle deaktivieren", "Drucken"]) {
+    assert(panel.includes(label), `panel UI: ${label}`);
+  }
+}
