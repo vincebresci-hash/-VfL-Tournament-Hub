@@ -42,6 +42,29 @@ async function loadClubIdentityMap(clubIds: string[]) {
   }
 
   const supabase = await createClient();
+  // Public paths cannot read clubs via RLS (clubs_select_own_or_admin). Prefer the
+  // narrowly scoped SECURITY DEFINER RPC (same pattern as club_logo_urls) so
+  // canonical clubs.name drives same-club numbering on public tournament pages.
+  const { data, error } = await supabase.rpc("club_public_identity", {
+    p_club_ids: unique,
+  });
+
+  if (!error && data) {
+    return new Map(
+      (
+        data as Array<{ id: string; name: string | null; logo_url: string | null }>
+      ).map((row) => [
+        String(row.id),
+        {
+          name: String(row.name ?? ""),
+          logoUrl: row.logo_url ? String(row.logo_url) : null,
+        },
+      ]),
+    );
+  }
+
+  // Fallback for environments where the helper RPC is not yet applied (admin can
+  // still read own / permitted clubs via RLS).
   const clubsResult = await supabase.from("clubs").select("id, name, logo_url").in("id", unique);
   return new Map(
     (clubsResult.data ?? []).map((row) => [

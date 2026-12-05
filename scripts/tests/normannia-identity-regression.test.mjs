@@ -78,6 +78,40 @@ test("Normannia keeps individual name and Kirchheim same-club numbering stays in
   assert.ok(!Object.values(labels).some((label) => /Normannia/.test(label) && /Kirchheim/.test(label)));
 });
 
+test("Release 7.0.2: distinct club_ids stay unmerged even with wrong shared club_name", () => {
+  const labels = assignTeamDisplayNames([
+    {
+      participantId: "app-kirchheim-1",
+      clubId: KIRCHHEIM_CLUB_ID,
+      clubName: "VfL Kirchheim",
+      teamName: "VfL Kirchheim I",
+    },
+    {
+      participantId: "app-kirchheim-2",
+      clubId: KIRCHHEIM_CLUB_ID,
+      clubName: "VfL Kirchheim",
+      teamName: "VfL Kirchheim II",
+    },
+    {
+      participantId: "app-normannia",
+      clubId: NORMANNIA_CLUB_ID,
+      // Intentionally wrong denormalized club_name — RPC/canonical path fixes display;
+      // identity must still refuse to number this into "VfL Kirchheim 3".
+      clubName: "VfL Kirchheim",
+      teamName: "1.FC Normannia Gmünd",
+    },
+  ]);
+
+  assert.match(labels["app-kirchheim-1"], /^VfL Kirchheim [12]$/);
+  assert.match(labels["app-kirchheim-2"], /^VfL Kirchheim [12]$/);
+  assert.notEqual(labels["app-kirchheim-1"], labels["app-kirchheim-2"]);
+  assert.notEqual(labels["app-normannia"], "VfL Kirchheim 3");
+  assert.ok(
+    !/^VfL Kirchheim \d+$/.test(labels["app-normannia"]),
+    "Normannia must not enter Kirchheim same-club numbering via wrong club_name",
+  );
+});
+
 test("mergeTournamentParticipants reproduces the bug without canonical clubName and fixes it with canonical clubName", () => {
   const buggy = mergeTournamentParticipants({
     applications: [
@@ -196,6 +230,11 @@ test("participant query layer prefers clubs.name whenever club_id is present", (
   assert.match(source, /loadClubIdentityMap/);
   assert.match(
     source,
+    /rpc\("club_public_identity"/,
+    "public paths must resolve identity via SECURITY DEFINER RPC (clubs RLS)",
+  );
+  assert.match(
+    source,
     /clubId \? clubIdentity\.get\(clubId\)\?\.name/,
     "applications must prefer canonical clubs.name",
   );
@@ -203,5 +242,34 @@ test("participant query layer prefers clubs.name whenever club_id is present", (
     source,
     /clubId\s*\?\s*\(clubIdentity\.get\(clubId\)\?\.name/,
     "external teams must prefer canonical clubs.name",
+  );
+});
+
+test("Release 7.0.2 club_public_identity migration stays narrowly scoped", () => {
+  const migration = readFileSync(
+    new URL(
+      "../../supabase/migrations/20261205120000_club_public_identity.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.club_public_identity/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /SET search_path = public/);
+  assert.match(migration, /can_view_archived_tournament/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.club_public_identity\(uuid\[\]\) TO anon, authenticated/);
+  assert.doesNotMatch(
+    migration,
+    /DISABLE ROW LEVEL SECURITY/i,
+    "must not disable RLS",
+  );
+  assert.doesNotMatch(
+    migration,
+    /CREATE POLICY[\s\S]*ON public\.clubs[\s\S]*TO anon/i,
+    "must not add blanket public SELECT on clubs",
+  );
+  assert.ok(
+    !/RETURNS TABLE \([\s\S]*?(city|website|contact_phone|created_by)/i.test(migration),
+    "must not expose private club columns",
   );
 });

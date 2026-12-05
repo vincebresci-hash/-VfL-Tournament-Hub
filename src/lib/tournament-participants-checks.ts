@@ -383,5 +383,22 @@ export function runTournamentParticipantsListChecks() {
     "application logo migration: no external shadow rows",
   );
 
+  const publicIdentityMigration = readFileSync(
+    join(process.cwd(), "supabase/migrations/20261205120000_club_public_identity.sql"),
+    "utf8",
+  );
+  assert(
+    publicIdentityMigration.includes("club_public_identity"),
+    "migration: club_public_identity helper",
+  );
+  assert(
+    publicIdentityMigration.includes("SECURITY DEFINER"),
+    "migration: club_public_identity is SECURITY DEFINER",
+  );
+  assert(
+    publicIdentityMigration.includes("can_view_archived_tournament"),
+    "migration: club_public_identity gates on public tournament visibility",
+  );
+
   return "ok";
 }
