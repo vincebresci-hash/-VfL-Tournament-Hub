@@ -1,7 +1,7 @@
 # Release 7.0.4 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `feat/release-7-0-4-admin-usability-sommercup`  
-**Final HEAD:** _(nach Docs-Commit zum Preview-Nav-RCA; Feature-Inhalt unverändert seit `4a1ea34` / CI-Tip `af88ff4`)_  
+**Final HEAD:** `4b4546e` (`docs(release-7.0.4): root-cause Preview-Nav as Vercel SSO / Cursor tooling`) · Feature-Inhalt unverändert seit `4a1ea34` · prior CI-Tip `af88ff4`  
 **Basis:** `origin/main` = `82ce3aa` (docs tip; Feature-Merge `0cd4ba7` = Release 7.0.3)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/147
 
