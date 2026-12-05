@@ -84,9 +84,6 @@ export function LiveMatchCard({
         {variant === "completed" ? (
           <span className={cn(LIVE_TYPO.badge, "bg-surface text-muted")}>Beendet</span>
         ) : null}
-        {variant === "next" && !featured ? (
-          <span className={cn(LIVE_TYPO.badge, "bg-surface text-ink")}>Als Nächstes</span>
-        ) : null}
       </div>
 
       {/* Mobile stack – PROD-001 safe */}

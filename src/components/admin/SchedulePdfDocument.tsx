@@ -63,6 +63,7 @@ export type SchedulePdfDocumentProps = {
   sponsors?: TournamentSponsors;
   qrSvg?: string | null;
   liveUrl?: string | null;
+  preferKnockoutOnNewPage?: boolean;
 };
 
 const th: CSSProperties = {
@@ -358,7 +359,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
 
   return (
     <div
-      className={`pdf-root pdf-layout-${props.layout}${props.participants.length <= 10 ? " pdf-small-tournament" : ""}${props.singleColumnMatches.length > 60 ? " pdf-long-league" : ""}`}
+      className={`pdf-root pdf-layout-${props.layout}${props.participants.length <= 10 ? " pdf-small-tournament" : ""}${props.singleColumnMatches.length > 60 ? " pdf-long-league" : ""}${props.preferKnockoutOnNewPage ? " pdf-force-knockout-page" : ""}`}
       style={{ background: "white", color: "#13223d", fontFamily: "'Segoe UI', Arial, sans-serif" }}
     >
       <style>{`
@@ -387,6 +388,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-root .pdf-participant-list { font-size: 8.5px !important; line-height: 1.15 !important; }
           .pdf-small-tournament .pdf-knockout-section { break-before: page; page-break-before: always; }
           .pdf-long-league .pdf-knockout-section { break-before: page; page-break-before: always; }
+          .pdf-force-knockout-page .pdf-knockout-section { break-before: page; page-break-before: always; }
           .pdf-layout-cl-single .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
           .pdf-layout-cl-single td { padding-top: 1.8px !important; padding-bottom: 1.8px !important; }
           .pdf-small-tournament .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }

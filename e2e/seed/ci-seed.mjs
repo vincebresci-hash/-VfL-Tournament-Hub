@@ -232,6 +232,91 @@ async function ensureRoundRobinMatches(slug) {
   if (inserted.error) fail(`round-robin match insert failed (${slug}): ${inserted.error.message}`);
 }
 
+/**
+ * Release 7.0.1 identity fixture:
+ * Normannia has the correct club_id + logo, but denormalized application
+ * club_name/team_name still say "VfL Kirchheim…". The query layer must surface
+ * the canonical clubs.name so public/admin/live never show "VfL Kirchheim 3".
+ */
+async function ensureNormanniaIdentityScenario(slug) {
+  const normanniaClubId = await ensureClub("1. FC Normannia Gmünd");
+  const kirchheimClubId = await ensureClub("VfL Kirchheim");
+  const tournamentId = await ensureTournament(slug, "R701 Normannia Identity Cup");
+
+  const existingApps = await db
+    .from("applications")
+    .select("id, team_name, club_id")
+    .eq("tournament_id", tournamentId)
+    .eq("status", "accepted");
+  if (existingApps.error) fail(`normannia application lookup failed: ${existingApps.error.message}`);
+  if ((existingApps.data?.length ?? 0) === 0) {
+    const rows = [
+      {
+        tournament_id: tournamentId,
+        club_name: "VfL Kirchheim",
+        team_name: "VfL Kirchheim I",
+        age_group: "U12",
+        birth_year: 2014,
+        status: "accepted",
+        contact_email: `${slug}-kirchheim-1@example.test`,
+        contact_first_name: "Kirchheim 1",
+        club_id: kirchheimClubId,
+      },
+      {
+        tournament_id: tournamentId,
+        club_name: "VfL Kirchheim",
+        team_name: "VfL Kirchheim II",
+        age_group: "U12",
+        birth_year: 2014,
+        status: "accepted",
+        contact_email: `${slug}-kirchheim-2@example.test`,
+        contact_first_name: "Kirchheim 2",
+        club_id: kirchheimClubId,
+      },
+      {
+        tournament_id: tournamentId,
+        // Intentionally wrong denormalized strings; club_id points at Normannia.
+        club_name: "VfL Kirchheim",
+        team_name: "VfL Kirchheim 3",
+        age_group: "U12",
+        birth_year: 2014,
+        status: "accepted",
+        contact_email: `${slug}-normannia@example.test`,
+        contact_first_name: "Normannia",
+        club_id: normanniaClubId,
+      },
+      {
+        tournament_id: tournamentId,
+        club_name: "Blue Test Club",
+        team_name: "Blue Team 04",
+        age_group: "U12",
+        birth_year: 2014,
+        status: "accepted",
+        contact_email: `${slug}-blue-4@example.test`,
+        contact_first_name: "Blue 4",
+        club_id: blueClubId,
+      },
+    ];
+    const inserted = await db.from("applications").insert(rows).select("id");
+    if (inserted.error) fail(`normannia application insert failed: ${inserted.error.message}`);
+  }
+
+  const existingFields = await db
+    .from("tournament_fields")
+    .select("id")
+    .eq("tournament_id", tournamentId);
+  if (existingFields.error) fail(`normannia field lookup failed: ${existingFields.error.message}`);
+  if ((existingFields.data?.length ?? 0) === 0) {
+    const inserted = await db.from("tournament_fields").insert([
+      { tournament_id: tournamentId, name: "Feld 1", sort_order: 1 },
+      { tournament_id: tournamentId, name: "Feld 2", sort_order: 2 },
+    ]);
+    if (inserted.error) fail(`normannia field insert failed: ${inserted.error.message}`);
+  }
+
+  await ensureRoundRobinMatches(slug);
+}
+
 for (const viewport of ["desktop", "mobile"]) {
   await ensureScenario({ slug: `${slugPrefix}-${viewport}`, assigned: true });
   await ensureScenario({ slug: `${slugPrefix}-missing-${viewport}`, assigned: false });
@@ -246,4 +331,6 @@ for (const viewport of ["desktop", "mobile"]) {
   await ensureElevenTeamScenario(`${slugPrefix}-62full-${viewport}`);
 }
 
-console.log("ci-seed ok: synthetic admin, synthetic clubs, isolated ten-/eleven-team tournaments incl. 6.2 CL + round-robin, 3 fields each");
+await ensureNormanniaIdentityScenario(`${slugPrefix}-normannia-desktop`);
+
+console.log("ci-seed ok: synthetic admin, synthetic clubs, isolated ten-/eleven-team tournaments incl. 6.2 CL + round-robin + Normannia identity fixture");

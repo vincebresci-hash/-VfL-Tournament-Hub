@@ -99,6 +99,18 @@ jobs:
       - name: Team display-name tests
         run: npm run test:team-names
 
+      - name: Normannia identity regression (Release 7.0.1)
+        run: npm run test:normannia-identity
+
+      - name: Schedule consistency diagnostics (Release 7.0.1)
+        run: npm run test:schedule-consistency
+
+      - name: Live displayName preference (Release 7.0.1)
+        run: npm run test:live-display-name
+
+      - name: U14 schedule correction proposal (Release 7.0.1)
+        run: npm run test:u14-correction
+
       - name: Champions League knockout-seeding tests
         run: npm run test:cl-ko-seeding
 

@@ -47,7 +47,7 @@ export function rosterTeamMap(roster: PublicRosterEntry[]) {
     const id = entry.externalTeamId ?? entry.applicationId;
     const ref: LiveTeamRef = {
       id,
-      label: publicTeamLabel(entry.clubName, entry.teamName),
+      label: entry.displayName ?? publicTeamLabel(entry.clubName, entry.teamName),
       clubName: entry.clubName,
       teamName: entry.teamName,
       logoUrl: entry.logoUrl ?? null,
@@ -98,7 +98,7 @@ export function buildGroupSummaries(
       name,
       teams: members.map((entry) => ({
         id: entry.externalTeamId ?? entry.applicationId,
-        label: publicTeamLabel(entry.clubName, entry.teamName),
+        label: entry.displayName ?? publicTeamLabel(entry.clubName, entry.teamName),
         clubName: entry.clubName,
         teamName: entry.teamName,
         logoUrl: entry.logoUrl ?? null,

@@ -13,6 +13,7 @@ type TournamentImageFrameProps = {
   preload?: boolean;
   objectPosition?: string;
   imageClassName?: string;
+  imageFit?: "cover" | "contain";
   /**
    * `card` = primary strength for TournamentCard.
    * `hero` = same design language, thinner accents for large detail heroes.
@@ -34,6 +35,7 @@ export function TournamentImageFrame({
   preload = false,
   objectPosition = "50% 50%",
   imageClassName,
+  imageFit = "cover",
   variant = "card",
 }: TournamentImageFrameProps) {
   const isHero = variant === "hero";
@@ -79,6 +81,7 @@ export function TournamentImageFrame({
             preload={preload}
             objectPosition={objectPosition}
             imageClassName={imageClassName}
+            fit={imageFit}
           />
 
           {/* Soft edge vignette only — center stays natural */}

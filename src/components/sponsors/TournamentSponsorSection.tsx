@@ -18,7 +18,7 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
     </span>
   );
 
-  const classes = cn("relative flex overflow-hidden bg-white", className);
+  const classes = cn("relative flex items-center justify-center overflow-hidden bg-white", className);
   return sponsor.websiteUrl ? (
     <a
       href={sponsor.websiteUrl}
@@ -36,9 +36,9 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
 
 export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartner; compact?: boolean }) {
   return (
-    <div className={cn("rounded-xl border border-white/15 bg-white p-3 text-navy shadow-sm", compact ? "max-w-[280px]" : "w-full max-w-[420px]")}>
+    <div className={cn("rounded-xl border border-white/15 bg-white p-3 text-navy shadow-sm", compact ? "max-w-[320px]" : "w-full max-w-[520px]")}>
       <p className="mb-2 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Präsentiert von</p>
-      <SponsorLink sponsor={sponsor} className={compact ? "h-16 w-full" : "h-24 w-full sm:h-28"} />
+      <SponsorLink sponsor={sponsor} className={compact ? "h-20 w-full px-2 py-1" : "h-28 w-full px-3 py-2 sm:h-32"} />
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function PartnerStrip({ partners }: { partners: PublicPartner[] }) {
         <SponsorLink
           key={partner.id}
           sponsor={partner}
-          className="h-12 w-[104px] rounded-lg border border-line p-1.5 sm:h-14 sm:w-[124px]"
+          className="h-14 w-[132px] rounded-lg border border-line px-2 py-1.5 sm:h-16 sm:w-[164px]"
         />
       ))}
     </div>

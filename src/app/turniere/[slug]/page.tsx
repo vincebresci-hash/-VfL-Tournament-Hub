@@ -271,7 +271,7 @@ export default async function TournamentDetailPage({
                     className="flex items-center gap-3 border border-line bg-white px-4 py-3 text-[15px] text-ink"
                   >
                     <ParticipantClubLogo logoUrl={entry.logoUrl} clubName={entry.clubName} />
-                    <span>{publicTeamLabel(entry.clubName, entry.teamName)}</span>
+                    <span>{entry.displayName ?? publicTeamLabel(entry.clubName, entry.teamName)}</span>
                   </li>
                 ))}
               </ul>

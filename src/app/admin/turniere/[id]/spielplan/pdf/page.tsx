@@ -386,6 +386,10 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
     place: row.place,
     teamName: teamName(row.applicationId),
   }));
+  const preferKnockoutOnNewPage =
+    knockout.length > 0 &&
+    singleColumnMatches.length >= 14 &&
+    singleColumnMatches.length <= 40;
 
   return (
     <main style={{ background: "white" }}>
@@ -431,6 +435,7 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
             sponsors={sponsors}
             qrSvg={qr?.svg ?? null}
             liveUrl={qr?.url ?? null}
+            preferKnockoutOnNewPage={preferKnockoutOnNewPage}
           />
         )}
       </div>

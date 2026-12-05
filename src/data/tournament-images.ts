@@ -78,6 +78,12 @@ export function isKnownTournamentImageSrc(src: string): boolean {
   return TOURNAMENT_IMAGE_SRCS.includes(src);
 }
 
+export function isKskTournamentImageSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  const normalized = src.trim().toLowerCase();
+  return normalized.startsWith("/ksk-");
+}
+
 export type TournamentImageGroup = {
   category: TournamentImageCategory;
   label: string;

@@ -1,0 +1,33 @@
+{
+  "recommendation": "prefer-minimal-edge-swap-when-few-or-no-results-on-removed-edges",
+  "alternative": "full-regeneration-when-removed-edges-already-have-results-or-timing-is-infeasible",
+  "expectedLeagueGames": 22,
+  "expectedKnockoutGames": 8,
+  "expectedTotalGames": 30,
+  "removedPairings": [
+    "team-1|team-10",
+    "team-2|team-9"
+  ],
+  "addedPairings": [
+    "team-1|team-11",
+    "team-10|team-11",
+    "team-11|team-2",
+    "team-11|team-9"
+  ],
+  "impact": {
+    "minimalPatch": {
+      "pairingChanges": 6,
+      "preservesUnrelatedPairings": true,
+      "preservesResultsExceptRemovedEdges": true,
+      "requiresRetimingTouchedSlots": true,
+      "note": "If either removed edge already has a recorded result, those two results are lost unless manually re-keyed onto replacement fixtures."
+    },
+    "fullRegeneration": {
+      "pairingChanges": 22,
+      "preservesUnrelatedPairings": false,
+      "preservesAllExistingResults": false,
+      "requiresFullRetiming": true,
+      "note": "Safest when many scored league games exist on edges the minimal patch would delete, or when field/rest repair of the patched graph fails."
+    }
+  }
+}

@@ -14,8 +14,8 @@ export function QrDownloadActions({
   pngDataUrl: string;
 }) {
   const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  const button = "inline-flex h-11 items-center rounded-md bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
-  const secondary = `${button} border border-line bg-white text-ink`;
+  const button = "inline-flex h-11 min-w-[132px] items-center justify-center rounded-md bg-navy px-4 text-[12px] font-semibold tracking-[0.08em] text-white uppercase hover:bg-navy-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
+  const secondary = "inline-flex h-11 min-w-[132px] items-center justify-center rounded-md border border-line bg-white px-4 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase hover:border-navy/25 hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow";
   return (
     <div className="flex flex-wrap gap-2">
       <a href={pngDataUrl} download={`${baseName}.png`} className={button}>QR als PNG</a>
