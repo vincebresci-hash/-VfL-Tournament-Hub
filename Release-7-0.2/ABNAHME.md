@@ -1,8 +1,8 @@
 # Release 7.0.2 – Abschlussbericht / Abnahme
 
 Stand: 2026-12-05 · Branch `fix/release-7-0-2-team-identity-visual-consistency`  
-**Final HEAD (Pre-Docs-Push-Gate):** `a330e2f7c4aad2c62ffb18017c760270ff91e832`  
-Feature-Code-HEAD (identisch für Runtime): `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2`  
+**Final HEAD:** `b86e6f51393cc20e71b318e79392d71125f03c37`  
+Feature-Code-HEAD: `d01fe5f2954b9a5ace2511b3fa1da98c1414e7a2` (danach nur Docs/Screens/Abnahme)  
 Basis: `24123a9` (Release 7.0.1 auf main / Production)  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 
@@ -12,7 +12,7 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/144
 
 ### Verdict: **PRODUKTIONS-GO** (Freigabe-bereit)
 
-Release 7.0.2 ist **technisch freigabefähig**. Alle Pflichtchecks am Tip `a330e2f` sind grün.  
+Release 7.0.2 ist **technisch freigabefähig**. Alle Pflichtchecks am Tip `b86e6f5` sind grün.  
 **Nicht ausgeführt** (bewusst, Hard Forbidden): kein Merge, keine Prod-Migration, kein Prod-Deploy, keine weiteren Daten-UPDATEs (Normannia nicht erneut).
 
 Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt und die Deploy-Sequenz unten startet.
@@ -21,14 +21,14 @@ Draft-PR **bleibt Draft**, bis der Owner ausdrücklich freigibt und die Deploy-S
 
 | Check | Ergebnis | Nachweis |
 | --- | --- | --- |
-| HEAD verifiziert | **PASS** | Tip = `a330e2f7c4aad2c62ffb18017c760270ff91e832` |
+| HEAD verifiziert | **PASS** | Tip = `b86e6f51393cc20e71b318e79392d71125f03c37` (erwartet war `a330e2f`; Tip bewegt durch finale Abnahme-Docs/Screens) |
 | Draft PR #144 | **PASS** | OPEN + `isDraft=true` |
-| Type check / lint / build / Node CL | **PASS** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463970386 |
+| Type check / lint / build / Node CL | **PASS** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47466190609 |
 | Disposable PostgreSQL 17 (inkl. `club_public_identity`) | **PASS** @ tip | same run |
-| Inbox SQL Integration | **PASS** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47463970506 |
-| Release 7.0 Browser-E2E (full) | **PASS** @ tip `a330e2f` | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47465141613 |
+| Inbox SQL Integration | **PASS** @ tip | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47466190664 |
+| Release 7.0 Browser-E2E (full) | **PASS** @ tip `b86e6f5` | https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47466204175 |
 | `test:release7-design` lokal | **PASS** (7/7) | Standard-SHA + 11× KSK Card-Mapping + 4:3 Contract |
-| Vercel Preview | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/4Eytmf73nqMFA5dMoNzPsECEhYcV · Preview https://vf-l-tournament-hub-git-fix-release-3cac5c-briefscan-s-projects.vercel.app (SSO) |
+| Vercel Preview | **Ready** | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/qnrUGgzMMaZgCBxU9sWiLP6c8aTU · Preview https://vf-l-tournament-hub-git-fix-release-3cac5c-briefscan-s-projects.vercel.app (SSO) |
 | Migration Security/Compat Review | **PASS** (read-only) | siehe unten; **nicht** auf Prod angewandt |
 | Visuell alle 11 KSK (Desktop/Tablet/Mobile) | **PASS** | `screens/r702-ksk-all-11-*.png` + Mixed Cards/Detail |
 | Standardbilder SHA unverändert | **PASS** | Design-Test + Bitgleichheit vs. Baseline |
