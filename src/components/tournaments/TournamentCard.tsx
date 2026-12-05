@@ -16,6 +16,7 @@ import { isMeinTurnierplanPublic } from "@/lib/mein-turnierplan";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
 import {
   isBrandedSeriesTournamentImageSrc,
+  isJuniorinnenSommercupTournamentImageSrc,
   isKskTournamentImageSrc,
   isNlzCupTournamentImageSrc,
   isSommercupTournamentImageSrc,
@@ -65,6 +66,7 @@ export function TournamentCard({
   const isKskImage = isKskTournamentImageSrc(tournament.image);
   const isSommercupImage = isSommercupTournamentImageSrc(tournament.image);
   const isNlzCupImage = isNlzCupTournamentImageSrc(tournament.image);
+  const isJuniorinnenImage = isJuniorinnenSommercupTournamentImageSrc(tournament.image);
   const isBrandedSeries = isBrandedSeriesTournamentImageSrc(tournament.image);
   const cardImageSrc = resolveTournamentCardImageSrc(tournament.image);
   const applyLabel =
@@ -84,6 +86,7 @@ export function TournamentCard({
       data-card-ksk={isKskImage ? "true" : "false"}
       data-card-sommercup={isSommercupImage ? "true" : "false"}
       data-card-nlz-cup={isNlzCupImage ? "true" : "false"}
+      data-card-juniorinnen-sommercup={isJuniorinnenImage ? "true" : "false"}
     >
       <Link
         href={href}
@@ -91,9 +94,10 @@ export function TournamentCard({
         aria-label={`${tournament.name} – Turnier ansehen`}
       >
         {/*
-          Shared 4:3 object-cover frame for standard + KSK + Sommercup + NLZ-Cup.
-          KSK maps square DB identity → landscape card asset; Sommercup/NLZ-Cup
-          are already 4:3. Branded series skip the extra VfL crest overlay.
+          Shared 4:3 object-cover frame for standard + branded series.
+          KSK maps square DB identity → landscape card asset; Sommercup /
+          NLZ-Cup / Juniorinnen are already 4:3. Branded series skip the
+          extra VfL crest overlay.
         */}
         <TournamentImageFrame
           src={cardImageSrc}

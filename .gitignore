@@ -28,6 +28,9 @@
 /public/KSK U*.png
 /public/Sommercup U*.png
 /public/NLZ-Cup *.png
+/public/*Juniorinnen*.png
+/public/U11 Juniorinnen*.png
+/public/U13-Juniorinnen*.png
 
 # debug
 npm-debug.log*

@@ -4,7 +4,12 @@ import type { AgeGroup } from "@/types/tournament";
  * Categories for the tournament image picker. Add a new category here (and a
  * label below) to introduce another image series without touching AGE_GROUPS.
  */
-export type TournamentImageCategory = "standard" | "ksk" | "sommercup" | "nlz-cup";
+export type TournamentImageCategory =
+  | "standard"
+  | "ksk"
+  | "sommercup"
+  | "nlz-cup"
+  | "juniorinnen-sommercup";
 
 export type TournamentImageOption = {
   /** Stable, unique identifier. Also used as the React key. */
@@ -24,6 +29,7 @@ export const TOURNAMENT_IMAGE_CATEGORY_LABELS: Record<TournamentImageCategory, s
   ksk: "Kreissparkassen Next Generation Cup",
   sommercup: "Sommercup 2027",
   "nlz-cup": "NLZ-Cup 2027",
+  "juniorinnen-sommercup": "Juniorinnen Sommercup 2027",
 };
 
 /** Display order of the categories in the picker. */
@@ -32,6 +38,7 @@ export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = [
   "ksk",
   "sommercup",
   "nlz-cup",
+  "juniorinnen-sommercup",
 ];
 
 /**
@@ -47,7 +54,9 @@ export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = [
  * additional set covering U7 through U17. The Sommercup 2027 graphics cover
  * U7–U15 as a third selectable series (U8/U9 labeled Sommerspieltag 2027).
  * NLZ-Cup 2027 starts with U13 and is extensible for future age classes.
- * Existing tournament `image_url` values are never rewritten by this registry.
+ * Juniorinnen Sommercup 2027 starts with U11/U13 and is selectable independently
+ * of the tournament age class. Existing tournament `image_url` values are never
+ * rewritten by this registry.
  */
 export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
   { id: "std-u7", label: "U7 Bild", src: "/u7.webp", category: "standard", ageGroup: "U7" },
@@ -147,6 +156,20 @@ export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
     category: "nlz-cup",
     ageGroup: "U13",
   },
+  {
+    id: "juniorinnen-sommercup-u11",
+    label: "U11 Juniorinnen – Sommercup 2027",
+    src: "/juniorinnen-sommercup-u11.webp",
+    category: "juniorinnen-sommercup",
+    ageGroup: "U11",
+  },
+  {
+    id: "juniorinnen-sommercup-u13",
+    label: "U13 Juniorinnen – Sommercup 2027",
+    src: "/juniorinnen-sommercup-u13.webp",
+    category: "juniorinnen-sommercup",
+    ageGroup: "U13",
+  },
 ];
 
 /** All known image paths, used to detect whether a value is a preset or a custom URL. */
@@ -173,15 +196,24 @@ export function isNlzCupTournamentImageSrc(src: string | null | undefined): bool
   return src.trim().toLowerCase().startsWith("/nlz-cup-");
 }
 
+export function isJuniorinnenSommercupTournamentImageSrc(
+  src: string | null | undefined,
+): boolean {
+  if (!src) return false;
+  return src.trim().toLowerCase().startsWith("/juniorinnen-sommercup-");
+}
+
 /**
- * Branded series artwork (KSK / Sommercup / NLZ-Cup) already includes crest/logo
- * treatment. Public cards and heroes skip the extra VfL crest overlay for these paths.
+ * Branded series artwork (KSK / Sommercup / NLZ-Cup / Juniorinnen) already
+ * includes crest/logo treatment. Public cards and heroes skip the extra VfL
+ * crest overlay for these paths.
  */
 export function isBrandedSeriesTournamentImageSrc(src: string | null | undefined): boolean {
   return (
     isKskTournamentImageSrc(src) ||
     isSommercupTournamentImageSrc(src) ||
-    isNlzCupTournamentImageSrc(src)
+    isNlzCupTournamentImageSrc(src) ||
+    isJuniorinnenSommercupTournamentImageSrc(src)
   );
 }
 
@@ -193,8 +225,9 @@ export function isBrandedSeriesTournamentImageSrc(src: string | null | undefined
  * resolve to `/ksk-uN-card.webp` without rewriting stored paths. Admin picker
  * thumbnails keep the square originals.
  *
- * Sommercup and NLZ-Cup assets are already 4:3 landscapes stored as
- * `/sommercup-uN.webp` / `/nlz-cup-uN.webp` and need no remap.
+ * Sommercup, NLZ-Cup and Juniorinnen Sommercup assets are already 4:3
+ * landscapes stored as `/sommercup-uN.webp` / `/nlz-cup-uN.webp` /
+ * `/juniorinnen-sommercup-uN.webp` and need no remap.
  *
  * U17 artwork intentionally carries a "U16/U17" caption; the slot remains U17.
  */
@@ -276,11 +309,13 @@ export function inferTournamentImageSeries(input: {
   name?: string | null;
 }): TournamentImageCategory {
   const image = input.imageUrl?.trim().toLowerCase() ?? "";
+  if (image.startsWith("/juniorinnen-sommercup-")) return "juniorinnen-sommercup";
   if (image.startsWith("/nlz-cup-")) return "nlz-cup";
   if (image.startsWith("/sommercup-")) return "sommercup";
   if (image.startsWith("/ksk-")) return "ksk";
 
   const name = input.name?.toLowerCase() ?? "";
+  if (name.includes("juniorinnen")) return "juniorinnen-sommercup";
   if (name.includes("nlz-cup") || name.includes("nlz cup") || /\bnlz\b/.test(name)) {
     return "nlz-cup";
   }

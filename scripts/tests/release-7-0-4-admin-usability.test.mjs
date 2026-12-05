@@ -28,7 +28,7 @@ import { scheduleClearEnabled, scheduleEditingEnabled } from "@/lib/schedule/lea
 test("Release 7.0.4 image registry exposes Sommercup + NLZ-Cup categories", () => {
   assert.deepEqual(
     tournamentImagesByCategory().map((group) => group.category),
-    ["standard", "ksk", "sommercup", "nlz-cup"],
+    ["standard", "ksk", "sommercup", "nlz-cup", "juniorinnen-sommercup"],
   );
   assert.equal(
     TOURNAMENT_IMAGES.filter((image) => image.category === "sommercup").length,
@@ -38,11 +38,16 @@ test("Release 7.0.4 image registry exposes Sommercup + NLZ-Cup categories", () =
     TOURNAMENT_IMAGES.filter((image) => image.category === "nlz-cup").length,
     1,
   );
+  assert.equal(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "juniorinnen-sommercup").length,
+    2,
+  );
   assert.equal(isSommercupTournamentImageSrc("/sommercup-u12.webp"), true);
   assert.equal(isSommercupTournamentImageSrc("/ksk-u12.webp"), false);
   assert.equal(isNlzCupTournamentImageSrc("/nlz-cup-u13.webp"), true);
   assert.equal(isNlzCupTournamentImageSrc("/sommercup-u13.webp"), false);
   assert.equal(isBrandedSeriesTournamentImageSrc("/nlz-cup-u13.webp"), true);
+  assert.equal(isBrandedSeriesTournamentImageSrc("/juniorinnen-sommercup-u11.webp"), true);
   assert.equal(
     inferTournamentImageSeries({ imageUrl: "/sommercup-u9.webp", name: "U9 Test" }),
     "sommercup",
@@ -64,6 +69,20 @@ test("Release 7.0.4 image registry exposes Sommercup + NLZ-Cup categories", () =
     "nlz-cup",
   );
   assert.equal(
+    inferTournamentImageSeries({
+      imageUrl: "/juniorinnen-sommercup-u11.webp",
+      name: "U11 Test",
+    }),
+    "juniorinnen-sommercup",
+  );
+  assert.equal(
+    inferTournamentImageSeries({
+      imageUrl: "/u11.webp",
+      name: "U11 Juniorinnen Sommercup 2027",
+    }),
+    "juniorinnen-sommercup",
+  );
+  assert.equal(
     inferTournamentImageSeries({ imageUrl: "/ksk-u9.webp", name: "U9" }),
     "ksk",
   );
@@ -74,6 +93,10 @@ test("Release 7.0.4 image registry exposes Sommercup + NLZ-Cup categories", () =
   assert.equal(
     TOURNAMENT_IMAGES.find((image) => image.id === "nlz-cup-u13")?.label,
     "U13 Quali-Turnier zum NLZ-Cup 2027",
+  );
+  assert.equal(
+    TOURNAMENT_IMAGES.find((image) => image.id === "juniorinnen-sommercup-u13")?.label,
+    "U13 Juniorinnen – Sommercup 2027",
   );
 });
 

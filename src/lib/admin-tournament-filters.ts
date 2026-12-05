@@ -15,6 +15,7 @@ export const ADMIN_TOURNAMENT_SERIES_FILTERS = [
   { value: "ksk", label: "KSK Next Generation" },
   { value: "sommercup", label: "Sommercup 2027" },
   { value: "nlz-cup", label: "NLZ-Cup 2027" },
+  { value: "juniorinnen-sommercup", label: "Juniorinnen Sommercup 2027" },
 ] as const;
 
 export type AdminTournamentSeriesFilter =
