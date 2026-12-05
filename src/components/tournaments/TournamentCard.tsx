@@ -14,7 +14,10 @@ import { getEffectiveTournamentStatus } from "@/lib/tournament-status";
 import { MeinTurnierplanBadge } from "@/components/tournaments/MeinTurnierplanPublicButton";
 import { isMeinTurnierplanPublic } from "@/lib/mein-turnierplan";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
-import { isKskTournamentImageSrc } from "@/data/tournament-images";
+import {
+  isKskTournamentImageSrc,
+  resolveTournamentCardImageSrc,
+} from "@/data/tournament-images";
 import { cn } from "@/lib/cn";
 import type { PublicTournament } from "@/types/tournament";
 
@@ -57,6 +60,7 @@ export function TournamentCard({
   const applyHref = `/turniere/${tournament.slug}/bewerben`;
   const showMeinTurnierplan = isMeinTurnierplanPublic(tournament);
   const isKskImage = isKskTournamentImageSrc(tournament.image);
+  const cardImageSrc = resolveTournamentCardImageSrc(tournament.image);
   const applyLabel =
     applicationState === "waitlist" ? "Warteliste →" : "Bewerben →";
 
@@ -70,7 +74,8 @@ export function TournamentCard({
       )}
       data-tournament-card=""
       data-card-image-aspect="4/3"
-      data-card-image-fit={isKskImage ? "contain" : "cover"}
+      data-card-image-fit="cover"
+      data-card-ksk={isKskImage ? "true" : "false"}
     >
       <Link
         href={href}
@@ -78,22 +83,21 @@ export function TournamentCard({
         aria-label={`${tournament.name} – Turnier ansehen`}
       >
         {/*
-          Release 7.0.2: one shared compact 4:3 frame for standard + KSK cards so
-          grid rows stay aligned. KSK keeps object-contain (no crop/distortion) on
-          navy; standard keeps cover. Square was taller and mixed poorly with 16:9.
+          Release 7.0.2: shared 4:3 frame for standard + KSK. KSK cards map the
+          stored square identity (/ksk-uN.webp) to landscape /ksk-uN-card.webp so
+          the frame fills without letterbox, crop, or an extra VfL crest overlay.
+          Detail pages keep the square originals unchanged.
         */}
         <TournamentImageFrame
-          src={tournament.image}
+          src={cardImageSrc}
           alt=""
           className="w-full"
           aspectClassName={TOURNAMENT_CARD_IMAGE_ASPECT_CLASS}
           sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
           objectPosition={tournamentImageObjectPosition(tournament.ageGroup)}
-          imageFit={isKskImage ? "contain" : "cover"}
-          imageClassName={cn(
-            "transition-transform duration-700 ease-out group-hover:scale-[1.03]",
-            isKskImage && "bg-[#0a1628]",
-          )}
+          imageFit="cover"
+          showCrest={!isKskImage}
+          imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
       </Link>
 

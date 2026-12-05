@@ -11,9 +11,27 @@ Standard-Karten nutzten `aspect-[16/9]`, KSK-Karten `aspect-square` → ungleich
 | Variante | Bewertung |
 | --- | --- |
 | Square für alle | KSK voll sichtbar, aber hohe Cards + mehr Leerraum neben 16:9-Fotos |
-| **4:3 kompakt (gewählt)** | gleiche Höhe, weniger Leerraum, KSK weiter `object-contain` auf Navy ohne Crop/Verzerrung |
+| **4:3 kompakt (gewählt)** | gleiche Höhe; mit echten 4:3-KSK-Card-Assets ohne Letterbox/Crop |
 | 16:9 für alle + contain KSK | KSK wird klein mit großen Letterbox-Balken |
 
-Zusätzlich: stabile Min-Höhen für Titel/Ort/Badges/Kapazität, damit Buttons in Grid-Zeilen alignen. Original-Grafikdateien unverändert (nur CSS/Layout).
+Zusätzlich: stabile Min-Höhen für Titel/Ort/Badges/Kapazität, damit Buttons in Grid-Zeilen alignen.
 
-Detail-Hero bleibt bewusst differenziert (`TournamentHero`: KSK square/4:3, Standard 16:9) — Fokus des Bugs war die Card-Grid-Oberfläche (Startseite + Übersicht).
+## KSK 4:3 Card-Assets (Release-Nachzug)
+
+- Neue Landschaftsgrafiken U7–U17 als `public/ksk-u{N}-card.webp` (1448×1086, Ratio 4:3).
+- Produktive DB-/Picker-Identität bleibt `/ksk-u{N}.webp` (quadratische Originale 1254×1254) — **keine** Prod-Image-Pfad-Änderung.
+- Public Cards + Startseite: `resolveTournamentCardImageSrc()` mappt Square → Card-Variante; `object-cover`, **kein** zusätzliches VfL-Crest-Overlay.
+- Tournament-Detail (`TournamentHero`) und Admin-Picker behalten die Square-Originale.
+- U17-Slot bleibt `ageGroup: "U17"`; Artwork trägt bewusst die Beschriftung **U16/U17**.
+- Standardbilder (`/u7.webp`…`/u15.webp`, Firmenturnier) unverändert (SHA-256-Regression).
+
+## Screenshots
+
+Gemischte Standard + KSK Cards (Desktop / Tablet / Mobile):
+
+- `screens/r702-mixed-cards-desktop.png`
+- `screens/r702-mixed-cards-tablet.png`
+- `screens/r702-mixed-cards-mobile.png`
+- Fixture: `screens/card-layout-mixed-fixture.html`
+
+Frühere Layout-Entscheidung (vor Landscape-Assets): `artifacts/after-card-layout-4x3-*.png`

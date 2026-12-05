@@ -19,6 +19,11 @@ type TournamentImageFrameProps = {
    * `hero` = same design language, thinner accents for large detail heroes.
    */
   variant?: "card" | "hero";
+  /**
+   * Extra VfL crest badge overlay. Disable for KSK graphics that already
+   * carry brand artwork (Release 7.0.2 card landscape variants).
+   */
+  showCrest?: boolean;
 };
 
 /**
@@ -37,6 +42,7 @@ export function TournamentImageFrame({
   imageClassName,
   imageFit = "cover",
   variant = "card",
+  showCrest = true,
 }: TournamentImageFrameProps) {
   const isHero = variant === "hero";
 
@@ -179,25 +185,28 @@ export function TournamentImageFrame({
             />
           </svg>
 
-          {/* Crest badge — ~20% larger than initial frame, still proportional on mobile */}
-          <div
-            className={cn(
-              "pointer-events-none absolute z-30 flex items-center justify-center rounded-full bg-navy/55 ring-1 ring-white/25 backdrop-blur-[2px]",
-              isHero
-                ? "top-2 left-2 h-8 w-8 sm:top-2.5 sm:left-2.5 sm:h-9 sm:w-9 lg:h-10 lg:w-10"
-                : "top-2 left-2 h-10 w-10 sm:top-2.5 sm:left-2.5 sm:h-11 sm:w-11 lg:h-12 lg:w-12",
-            )}
-            aria-hidden="true"
-          >
-            <Image
-              src={media.logo}
-              alt=""
-              width={72}
-              height={72}
-              unoptimized
-              className="h-[72%] w-[72%] object-contain"
-            />
-          </div>
+          {/* Crest badge — skipped for KSK card graphics that already include branding */}
+          {showCrest ? (
+            <div
+              className={cn(
+                "pointer-events-none absolute z-30 flex items-center justify-center rounded-full bg-navy/55 ring-1 ring-white/25 backdrop-blur-[2px]",
+                isHero
+                  ? "top-2 left-2 h-8 w-8 sm:top-2.5 sm:left-2.5 sm:h-9 sm:w-9 lg:h-10 lg:w-10"
+                  : "top-2 left-2 h-10 w-10 sm:top-2.5 sm:left-2.5 sm:h-11 sm:w-11 lg:h-12 lg:w-12",
+              )}
+              aria-hidden="true"
+              data-tournament-crest=""
+            >
+              <Image
+                src={media.logo}
+                alt=""
+                width={72}
+                height={72}
+                unoptimized
+                className="h-[72%] w-[72%] object-contain"
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

@@ -25,8 +25,12 @@
 
 | Artefakt | Inhalt |
 | --- | --- |
-| `src/components/tournaments/TournamentCard.tsx` | Einheitliches `aspect-[4/3]`, KSK `contain`, Info-Min-Höhen |
-| `scripts/tests/release-7-design-polish.test.mjs` | Contract gegen gemischte Aspect-Ratios |
+| `public/ksk-u{7..17}-card.webp` | Neue 4:3 Landscape-Varianten (1448×1086); Square-Originale unverändert |
+| `src/data/tournament-images.ts` | `KSK_CARD_IMAGE_BY_SQUARE_SRC` + `resolveTournamentCardImageSrc` (DB-Pfade bleiben Square) |
+| `src/components/tournaments/TournamentCard.tsx` | Einheitliches `aspect-[4/3]`, Card-Pfad-Mapping, `cover`, kein Crest auf KSK |
+| `src/components/brand/TournamentImageFrame.tsx` | Optionales `showCrest` (KSK-Cards: aus) |
+| `src/components/tournaments/TournamentHero.tsx` | Unverändert Square/`contain` für Detail |
+| `scripts/tests/release-7-design-polish.test.mjs` | Mapping-, Dimensions-, Crest- und Aspect-Contracts |
 
 ## Deploy-Hinweis
 
