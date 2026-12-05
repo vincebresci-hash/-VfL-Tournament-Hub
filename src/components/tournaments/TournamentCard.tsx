@@ -15,7 +15,9 @@ import { MeinTurnierplanBadge } from "@/components/tournaments/MeinTurnierplanPu
 import { isMeinTurnierplanPublic } from "@/lib/mein-turnierplan";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
 import {
+  isBrandedSeriesTournamentImageSrc,
   isKskTournamentImageSrc,
+  isSommercupTournamentImageSrc,
   resolveTournamentCardImageSrc,
 } from "@/data/tournament-images";
 import { cn } from "@/lib/cn";
@@ -27,7 +29,7 @@ type TournamentCardProps = {
   waitlistEnabled?: boolean;
 };
 
-/** Shared card media ratio — standard and KSK use the same height in grids. */
+/** Shared card media ratio — standard, KSK and Sommercup use the same height. */
 export const TOURNAMENT_CARD_IMAGE_ASPECT_CLASS = "aspect-[4/3]";
 
 export function TournamentCard({
@@ -60,6 +62,8 @@ export function TournamentCard({
   const applyHref = `/turniere/${tournament.slug}/bewerben`;
   const showMeinTurnierplan = isMeinTurnierplanPublic(tournament);
   const isKskImage = isKskTournamentImageSrc(tournament.image);
+  const isSommercupImage = isSommercupTournamentImageSrc(tournament.image);
+  const isBrandedSeries = isBrandedSeriesTournamentImageSrc(tournament.image);
   const cardImageSrc = resolveTournamentCardImageSrc(tournament.image);
   const applyLabel =
     applicationState === "waitlist" ? "Warteliste →" : "Bewerben →";
@@ -76,6 +80,7 @@ export function TournamentCard({
       data-card-image-aspect="4/3"
       data-card-image-fit="cover"
       data-card-ksk={isKskImage ? "true" : "false"}
+      data-card-sommercup={isSommercupImage ? "true" : "false"}
     >
       <Link
         href={href}
@@ -83,10 +88,9 @@ export function TournamentCard({
         aria-label={`${tournament.name} – Turnier ansehen`}
       >
         {/*
-          Release 7.0.2: shared 4:3 frame for standard + KSK. KSK public surfaces
-          map the stored square identity (/ksk-uN.webp) to landscape
-          /ksk-uN-card.webp so the frame fills without letterbox or an extra
-          VfL crest overlay (cards, start page, and detail heroes).
+          Shared 4:3 object-cover frame for standard + KSK + Sommercup.
+          KSK maps square DB identity → landscape card asset; Sommercup is
+          already 4:3. Branded series skip the extra VfL crest overlay.
         */}
         <TournamentImageFrame
           src={cardImageSrc}
@@ -96,7 +100,7 @@ export function TournamentCard({
           sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
           objectPosition={tournamentImageObjectPosition(tournament.ageGroup)}
           imageFit="cover"
-          showCrest={!isKskImage}
+          showCrest={!isBrandedSeries}
           imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
       </Link>

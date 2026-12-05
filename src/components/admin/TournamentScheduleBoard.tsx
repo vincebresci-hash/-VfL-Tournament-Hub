@@ -46,6 +46,7 @@ import {
   savedCompetitionMode,
   savedTournamentPlanTiming,
   SCHEDULE_CONFIG_LOCKED_MESSAGE,
+  scheduleClearEnabled,
   scheduleEditingEnabled,
   scheduleParametersEditable,
   type AdminCompetitionMode,
@@ -273,11 +274,19 @@ export function TournamentScheduleBoard({
   // the tournament is truly locked. This decouples the draft mode (what the
   // admin is configuring) from the saved mode (what is persisted).
   const parametersEditable = scheduleParametersEditable(scheduleConfigLocked);
-  // Classic saved-schedule operations (direct generate, clear, classic preview).
+  // Classic saved-schedule operations (direct generate, classic preview).
   const classicModeActive = scheduleEditingEnabled(competitionMode, savedMode);
+  // Clear works for classic + Champions League when viewing the saved mode.
+  const clearScheduleAllowed = scheduleClearEnabled(competitionMode, savedMode);
   // Per-match editing of the already saved schedule (works for a saved CL league too).
   const savedScheduleEditable = !scheduleConfigLocked && competitionMode === savedMode;
   const generateAllowed = parametersEditable && classicModeActive;
+  const deleteScheduleAllowed = clearScheduleAllowed && !scheduleConfigLocked;
+  const deleteScheduleDisabledReason = !clearScheduleAllowed
+    ? "Spielplan löschen ist nur für den aktuell gespeicherten Wettbewerbsmodus verfügbar. Bitte den gespeicherten Modus wählen."
+    : scheduleConfigLocked
+      ? (regenerationPolicy.reason ?? SCHEDULE_CONFIG_LOCKED_MESSAGE)
+      : null;
   const sameClubIdentityBlocked =
     competitionMode === "champions-league" && restrictSameClub && sameClubUnverifiedCount > 0;
   const previewAllowed =
@@ -365,7 +374,7 @@ export function TournamentScheduleBoard({
   }
 
   function requestClearSchedule() {
-    if (!classicModeActive || scheduleConfigLocked) {
+    if (!deleteScheduleAllowed) {
       setConfirmClear(false);
       return;
     }
@@ -373,7 +382,7 @@ export function TournamentScheduleBoard({
   }
 
   function executeClearSchedule() {
-    if (!classicModeActive || scheduleConfigLocked) {
+    if (!deleteScheduleAllowed) {
       setConfirmClear(false);
       return;
     }
@@ -1052,9 +1061,14 @@ export function TournamentScheduleBoard({
           {groupMatches.length > 0 ? (
             <button
               type="button"
-              disabled={pending || previewLoading || !classicModeActive || scheduleConfigLocked}
+              disabled={pending || previewLoading || !deleteScheduleAllowed}
               onClick={requestClearSchedule}
               className={adminSecondaryButtonClass}
+              aria-describedby={
+                deleteScheduleDisabledReason ? "schedule-delete-disabled-hint" : undefined
+              }
+              title={deleteScheduleDisabledReason ?? undefined}
+              data-testid="schedule-delete-button"
             >
               Spielplan löschen
             </button>
@@ -1063,11 +1077,21 @@ export function TournamentScheduleBoard({
             Spielplan als PDF
           </a>
         </div>
+        {groupMatches.length > 0 && deleteScheduleDisabledReason ? (
+          <p
+            id="schedule-delete-disabled-hint"
+            className="mt-2 text-[13px] leading-relaxed text-muted"
+            data-testid="schedule-delete-disabled-hint"
+          >
+            „Spielplan löschen“ ist deaktiviert: {deleteScheduleDisabledReason}
+          </p>
+        ) : null}
         {competitionMode === "champions-league" ? (
           <p className="mt-3 text-[13px] leading-relaxed text-muted">
             Champions League verwendet eine gemeinsame Ligaphase (keine Gruppenphase).
             „Direkt generieren“ bleibt deaktiviert. Die geprüfte Vorschau wird mit
             „Spielplan übernehmen“ als Wettbewerbsmodus dauerhaft gespeichert.
+            Ein gespeicherter Ligaplan ohne Ergebnisse kann hier gelöscht werden.
           </p>
         ) : competitionMode === savedMode ? (
           <p className="mt-3 text-[13px] text-muted">

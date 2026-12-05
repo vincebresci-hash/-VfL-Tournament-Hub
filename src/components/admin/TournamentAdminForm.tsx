@@ -740,9 +740,9 @@ export function TournamentAdminForm({
           Hero-/Turnierbild
         </h2>
         <p className="mt-2 max-w-2xl text-[13px] leading-6 text-muted">
-          Vorhandenes Bild auswählen — unabhängig von der Altersklasse. Die
-          bisherigen Standard-Turnierbilder bleiben erhalten; die Kreissparkassen
-          Next Generation Cup-Grafiken stehen zusätzlich zur Auswahl.
+          Vorhandenes Bild auswählen — unabhängig von der Altersklasse. Standard-,
+          Kreissparkassen- und Sommercup-2027-Grafiken stehen parallel zur Auswahl.
+          Bestehende Turnierbilder werden nicht automatisch geändert.
         </p>
         <div className="mt-4 grid gap-6">
           {TOURNAMENT_IMAGE_GROUPS.map((group) => (
@@ -758,6 +758,7 @@ export function TournamentAdminForm({
               >
                 {group.images.map((image) => {
                   const selected = values.imageUrl === image.src;
+                  const landscapeThumb = group.category === "sommercup";
                   return (
                     <button
                       type="button"
@@ -780,10 +781,14 @@ export function TournamentAdminForm({
                       <Image
                         src={image.src}
                         alt={image.label}
-                        width={320}
-                        height={320}
+                        width={landscapeThumb ? 320 : 320}
+                        height={landscapeThumb ? 240 : 320}
                         loading="lazy"
-                        className="aspect-square w-full bg-[#f4f4f4] object-contain"
+                        className={
+                          landscapeThumb
+                            ? "aspect-[4/3] w-full bg-[#f4f4f4] object-cover"
+                            : "aspect-square w-full bg-[#f4f4f4] object-contain"
+                        }
                       />
                       <span className="flex items-center justify-between gap-1 px-2 py-1.5 text-[12px] text-ink">
                         <span className="truncate">{image.label}</span>

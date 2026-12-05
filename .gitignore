@@ -24,6 +24,10 @@
 .DS_Store
 *.pem
 
+# Local source artwork (optimized WebPs are committed)
+/public/KSK U*.png
+/public/Sommercup U*.png
+
 # debug
 npm-debug.log*
 yarn-debug.log*

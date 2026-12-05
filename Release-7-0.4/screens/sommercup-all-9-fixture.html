@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>R7.0.4 Sommercup Gallery</title>
+    <style>
+      body {
+        font-family: Segoe UI, sans-serif;
+        margin: 24px;
+        background: #f6f7f9;
+        color: #111;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      figure {
+        margin: 0;
+        background: #fff;
+        border: 1px solid #d7dbe3;
+        overflow: hidden;
+      }
+      img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+      }
+      figcaption {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 600px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sommercup 2027 – 9× 4:3 object-cover</h1>
+    <div class="grid">
+      <figure>
+        <img src="/public/sommercup-u7.webp" alt="Sommercup U7" />
+        <figcaption>sommercup-u7</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u8.webp" alt="Sommercup U8" />
+        <figcaption>sommercup-u8</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u9.webp" alt="Sommercup U9" />
+        <figcaption>sommercup-u9</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u10.webp" alt="Sommercup U10" />
+        <figcaption>sommercup-u10</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u11.webp" alt="Sommercup U11" />
+        <figcaption>sommercup-u11</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u12.webp" alt="Sommercup U12" />
+        <figcaption>sommercup-u12</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u13.webp" alt="Sommercup U13" />
+        <figcaption>sommercup-u13</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u14.webp" alt="Sommercup U14" />
+        <figcaption>sommercup-u14</figcaption>
+      </figure>
+      <figure>
+        <img src="/public/sommercup-u15.webp" alt="Sommercup U15" />
+        <figcaption>sommercup-u15</figcaption>
+      </figure>
+    </div>
+  </body>
+</html>

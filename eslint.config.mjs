@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local scratch / Playwright artifact trees (not product code).
+    "scratch*/**",
+    "e2e/test-results/**",
+    "e2e/playwright-report/**",
   ]),
 ]);
 

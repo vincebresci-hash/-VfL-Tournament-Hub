@@ -5,7 +5,7 @@ import type { PublicApplicationStatusDisplay } from "@/lib/public-application-st
 import type { PublicApplicationState } from "@/lib/public-application-state";
 import { tournamentImageObjectPosition } from "@/data/tournaments";
 import {
-  isKskTournamentImageSrc,
+  isBrandedSeriesTournamentImageSrc,
   resolveTournamentCardImageSrc,
 } from "@/data/tournament-images";
 import type { AgeGroup } from "@/types/tournament";
@@ -54,7 +54,7 @@ export function TournamentHero({
   showMaxTeams,
 }: TournamentHeroProps) {
   const venueLine = [location, address].filter(Boolean).join(" · ");
-  const isKskImage = isKskTournamentImageSrc(image);
+  const isBrandedSeries = isBrandedSeriesTournamentImageSrc(image);
   // Same public remap as cards/start page: square DB identity → 4:3 landscape.
   const heroImageSrc = resolveTournamentCardImageSrc(image);
 
@@ -65,10 +65,10 @@ export function TournamentHero({
         alt={name}
         variant="hero"
         className="w-full"
-        aspectClassName={isKskImage ? "aspect-[4/3]" : "aspect-[16/9]"}
+        aspectClassName={isBrandedSeries ? "aspect-[4/3]" : "aspect-[16/9]"}
         sizes="(min-width: 1024px) 50vw, 100vw"
         imageFit="cover"
-        showCrest={!isKskImage}
+        showCrest={!isBrandedSeries}
         objectPosition={
           ageGroup
             ? tournamentImageObjectPosition(ageGroup)
