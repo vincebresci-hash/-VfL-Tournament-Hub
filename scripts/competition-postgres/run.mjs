@@ -18,6 +18,7 @@ const sponsorFile = path.join(repoRoot, "supabase", "tests", "set_tournament_spo
 const ageGroupsFile = path.join(repoRoot, "supabase", "tests", "age_groups_u16_u17.sql");
 const completedLockFile = path.join(repoRoot, "supabase", "tests", "completed_tournament_match_lock.sql");
 const rotateTokenFile = path.join(repoRoot, "supabase", "tests", "rotate_participation_cancellation_token.sql");
+const clubPublicIdentityFile = path.join(repoRoot, "supabase", "tests", "club_public_identity.sql");
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -131,6 +132,7 @@ try {
   const ageGroups = await runContract(cluster, ageGroupsFile, "age-groups");
   const completedLock = await runContract(cluster, completedLockFile, "completed-lock");
   const rotateToken = await runContract(cluster, rotateTokenFile, "rotate-token");
+  const clubPublicIdentity = await runContract(cluster, clubPublicIdentityFile, "club-public-identity");
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -156,7 +158,7 @@ try {
         detail: `seed groups ${afterCounts.groups}, matches ${afterCounts.matches}`,
         ms: 0,
       }];
-  const tests = [...contract, ...leagueApply, ...sponsorAssignments, ...ageGroups, ...completedLock, ...rotateToken, ...concurrency, ...drift];
+  const tests = [...contract, ...leagueApply, ...sponsorAssignments, ...ageGroups, ...completedLock, ...rotateToken, ...clubPublicIdentity, ...concurrency, ...drift];
   const counts = { PASS: 0, FAIL: 0, BLOCKED: 0, SKIPPED: 0 };
   for (const test of tests) counts[test.status] += 1;
   const status = counts.BLOCKED > 0 && counts.FAIL === 0 ? "BLOCKED" : counts.FAIL || counts.SKIPPED ? "FAIL" : "PASS";

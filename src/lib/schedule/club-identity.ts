@@ -1,5 +1,6 @@
 /**
- * CL Release 6.1 §A — tournament-scoped club identity WITHOUT a mandatory club_id.
+ * CL Release 6.1 §A / Release 7.0.2 — tournament-scoped club identity WITHOUT a
+ * mandatory club_id.
  *
  * The same-club protection must no longer block only because a team has no
  * club_id, and it must stay correct when club_id and name evidence are mixed.
@@ -8,19 +9,13 @@
  *   - `name:<key>`      a conservative, variant-stripped, normalised name key
  *                       (so "VfL Kirchheim", "VfL Kirchheim I" and "…II" match).
  *
- * Participants that share ANY signal are unioned into one club (transitively),
- * so these all resolve to a single club:
- *   - team A has club_id X and name "VfL Kirchheim"; team B has no club_id and
- *     name "VfL Kirchheim II"  → unioned through the shared name key;
- *   - team A and B share club_id X but have different name variants
- *     → unioned through the shared club id;
- *   - two teams with no club_id but the same normalised name
- *     → unioned through the shared name key.
- *
- * Two teams with *different* club_ids but the same normalised name are treated
- * as the SAME club (kept apart in the league): a conservative choice that never
- * produces a wrong release (never lets same-club teams meet) and is surfaced to
- * the admin as a detected multi-entry rather than silently merged away.
+ * Union rules (Release 7.0.2 hardening):
+ *   - shared `club_id` always unions;
+ *   - shared name key unions when it does not bridge two *different* club_ids
+ *     (transitively). A wrong denormalized name must never merge Normannia into
+ *     Kirchheim when both rows already carry distinct valid club_ids;
+ *   - club_id + name-only teammate with the same key still unions;
+ *   - two name-only teams with the same key still union.
  *
  * A team with no usable signal at all (empty / unusable name, no club_id) is
  * `ambiguous`: it becomes its own singleton identity — never merged into
@@ -115,6 +110,21 @@ class UnionFind {
   }
 }
 
+function clubIdsInComponent(
+  uf: UnionFind,
+  participants: readonly ParticipantIdentityInput[],
+  index: number,
+): Set<string> {
+  const root = uf.find(index);
+  const ids = new Set<string>();
+  participants.forEach((participant, i) => {
+    if (uf.find(i) !== root) return;
+    const clubId = clubSignal(participant);
+    if (clubId) ids.add(clubId);
+  });
+  return ids;
+}
+
 export function resolveTournamentClubIdentities(
   participants: readonly ParticipantIdentityInput[],
 ): TournamentClubIdentities {
@@ -122,23 +132,44 @@ export function resolveTournamentClubIdentities(
   const uf = new UnionFind(n);
   const hasSignal: boolean[] = new Array(n).fill(false);
 
-  // First participant index seen for each signal, to union subsequent sharers.
-  const signalOwner = new Map<string, number>();
+  // Pass 1: hard partitions by club_id.
+  const clubOwner = new Map<string, number>();
   participants.forEach((participant, index) => {
-    const signals = [clubSignal(participant), nameSignal(participant)].filter(
-      (signal): signal is string => signal !== null,
-    );
-    if (signals.length > 0) {
+    const club = clubSignal(participant);
+    const name = nameSignal(participant);
+    if (club || name) {
       hasSignal[index] = true;
     }
-    for (const signal of signals) {
-      const owner = signalOwner.get(signal);
-      if (owner === undefined) {
-        signalOwner.set(signal, index);
-      } else {
-        uf.union(owner, index);
-      }
+    if (!club) return;
+    const owner = clubOwner.get(club);
+    if (owner === undefined) {
+      clubOwner.set(club, index);
+    } else {
+      uf.union(owner, index);
     }
+  });
+
+  // Pass 2: name keys may attach name-only teams or expand a single club_id
+  // component, but must never merge two distinct club_id components.
+  const nameOwner = new Map<string, number>();
+  participants.forEach((participant, index) => {
+    const name = nameSignal(participant);
+    if (!name) return;
+    const owner = nameOwner.get(name);
+    if (owner === undefined) {
+      nameOwner.set(name, index);
+      return;
+    }
+    const left = clubIdsInComponent(uf, participants, owner);
+    const right = clubIdsInComponent(uf, participants, index);
+    const bridgesDistinctClubIds =
+      left.size > 0 &&
+      right.size > 0 &&
+      [...left].every((id) => !right.has(id));
+    if (bridgesDistinctClubIds) {
+      return;
+    }
+    uf.union(owner, index);
   });
 
   // Build components keyed by root index.

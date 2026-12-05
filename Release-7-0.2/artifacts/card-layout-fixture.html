@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Release 7.0.2 Card Layout Fixture</title>
+  <style>
+    :root { --navy:#0a1628; --line:#e5e7eb; --ink:#111827; --muted:#6b7280; --yellow:#ffcc00; }
+    body { margin:0; font-family:Arial,Helvetica,sans-serif; background:#f8fafc; color:var(--ink); }
+    h1 { font-size:20px; margin:24px 24px 8px; }
+    p { margin:0 24px 16px; color:var(--muted); font-size:14px; }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; padding:0 24px 32px; align-items:stretch; }
+    article { display:flex; flex-direction:column; height:100%; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#fff; }
+    .media { background:var(--navy); }
+    .media.ratio-43 { aspect-ratio:4/3; }
+    .media.ratio-square { aspect-ratio:1/1; }
+    .media.ratio-169 { aspect-ratio:16/9; }
+    .media img { width:100%; height:100%; display:block; }
+    .contain { object-fit:contain; background:#0a1628; }
+    .cover { object-fit:cover; }
+    .body { display:flex; flex:1; flex-direction:column; padding:16px; gap:8px; }
+    .meta { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+    h3 { margin:0; font-size:16px; line-height:1.25; min-height:2.5rem; text-transform:uppercase; }
+    .loc { min-height:20px; font-size:13px; color:var(--muted); }
+    .cap { min-height:16px; font-size:12px; }
+    .actions { margin-top:auto; padding-top:16px; display:flex; flex-direction:column; gap:10px; }
+    .btn { display:flex; align-items:center; justify-content:center; min-height:44px; background:var(--yellow); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; text-decoration:none; color:var(--navy); }
+    .btn.secondary { background:#111827; color:#fff; }
+    .label { margin:24px 24px 8px; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+  </style>
+</head>
+<body>
+  <h1>Release 7.0.2 – Card layout decision</h1>
+  <p>Chosen: shared compact 4:3 for standard + KSK (KSK object-contain). Compared against previous mixed square/16:9.</p>
+
+  <div class="label">AFTER — uniform 4:3 (chosen)</div>
+  <section class="grid" id="after">
+    <article>
+      <div class="media ratio-43"><img class="contain" src="../../public/ksk-u8.webp" alt="KSK U8" /></div>
+      <div class="body">
+        <div class="meta">U8 · 28.12.2026</div>
+        <h3>U8 – Kreissparkassen Next Generation Cup</h3>
+        <div class="loc">Sporthalle Lug</div>
+        <div class="cap">Max. 10 Teams</div>
+        <div class="actions"><a class="btn" href="#">Bewerben →</a></div>
+      </div>
+    </article>
+    <article>
+      <div class="media ratio-43"><img class="contain" src="../../public/ksk-u7.webp" alt="KSK U7" /></div>
+      <div class="body">
+        <div class="meta">U7 · 29.12.2026</div>
+        <h3>U7 – Kreissparkassen Next Generation Cup</h3>
+        <div class="loc">Sporthalle Lug</div>
+        <div class="cap">Max. 12 Teams</div>
+        <div class="actions"><a class="btn" href="#">Bewerben →</a></div>
+      </div>
+    </article>
+    <article>
+      <div class="media ratio-43"><img class="cover" src="../../public/u15.webp" alt="Standard U15" /></div>
+      <div class="body">
+        <div class="meta">U15 · 26.06.2027</div>
+        <h3>U15-Sommercup 2027</h3>
+        <div class="loc">Sportgelände an der Jesinger Allee</div>
+        <div class="cap">Max. 12 Teams</div>
+        <div class="actions"><a class="btn secondary" href="#">Turnier ansehen</a></div>
+      </div>
+    </article>
+    <article>
+      <div class="media ratio-43"><img class="cover" src="../../public/u14.webp" alt="Standard U14" /></div>
+      <div class="body">
+        <div class="meta">U14 · 26.06.2027</div>
+        <h3>U14-Sommercup 2027</h3>
+        <div class="loc">Sportgelände an der Jesinger Allee</div>
+        <div class="cap">Max. 12 Teams</div>
+        <div class="actions"><a class="btn secondary" href="#">Turnier ansehen</a></div>
+      </div>
+    </article>
+  </section>
+
+  <div class="label">BEFORE — mixed square (KSK) + 16:9 (standard)</div>
+  <section class="grid" id="before">
+    <article>
+      <div class="media ratio-square"><img class="contain" src="../../public/ksk-u8.webp" alt="KSK U8 before" /></div>
+      <div class="body">
+        <div class="meta">U8 · 28.12.2026</div>
+        <h3>U8 – Kreissparkassen Next Generation Cup</h3>
+        <div class="loc">Sporthalle Lug</div>
+        <div class="cap">Max. 10 Teams</div>
+        <div class="actions"><a class="btn" href="#">Bewerben →</a></div>
+      </div>
+    </article>
+    <article>
+      <div class="media ratio-square"><img class="contain" src="../../public/ksk-u7.webp" alt="KSK U7 before" /></div>
+      <div class="body">
+        <div class="meta">U7 · 29.12.2026</div>
+        <h3>U7 – Kreissparkassen Next Generation Cup</h3>
+        <div class="loc">Sporthalle Lug</div>
+        <div class="cap">Max. 12 Teams</div>
+        <div class="actions"><a class="btn" href="#">Bewerben →</a></div>
+      </div>
+    </article>
+    <article>
+      <div class="media ratio-169"><img class="cover" src="../../public/u15.webp" alt="Standard U15 before" /></div>
+      <div class="body">
+        <div class="meta">U15 · 26.06.2027</div>
+        <h3>U15-Sommercup 2027</h3>
+        <div class="loc">Sportgelände an der Jesinger Allee</div>
+        <div class="cap">Max. 12 Teams</div>
+        <div class="actions"><a class="btn secondary" href="#">Turnier ansehen</a></div>
+      </div>
+    </article>
+    <article>
+      <div class="media ratio-169"><img class="cover" src="../../public/u14.webp" alt="Standard U14 before" /></div>
+      <div class="body">
+        <div class="meta">U14 · 26.06.2027</div>
+        <h3>U14-Sommercup 2027</h3>
+        <div class="loc">Sportgelände an der Jesinger Allee</div>
+        <div class="cap">Max. 12 Teams</div>
+        <div class="actions"><a class="btn secondary" href="#">Turnier ansehen</a></div>
+      </div>
+    </article>
+  </section>
+</body>
+</html>

@@ -1385,6 +1385,10 @@ export type Database = {
         Args: { p_club_ids: string[] };
         Returns: Array<{ id: string; logo_url: string | null }>;
       };
+      club_public_identity: {
+        Args: { p_club_ids: string[] };
+        Returns: Array<{ id: string; name: string | null; logo_url: string | null }>;
+      };
       guest_application_allowed: {
         Args: { p_tournament_id: string };
         Returns: boolean;

@@ -3,12 +3,30 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
+  KSK_CARD_IMAGE_BY_SQUARE_SRC,
+  isKskCardLandscapeImageSrc,
   resolveImageAfterAgeGroupChange,
+  resolveTournamentCardImageSrc,
   TOURNAMENT_IMAGES,
   tournamentImagesByCategory,
 } from "@/data/tournament-images";
 import { ageGroupImageSrc } from "@/data/tournaments";
 import { AGE_GROUPS } from "@/types/tournament";
+
+function readWebpDimensions(bytes) {
+  const chunk = bytes.subarray(12, 16).toString("ascii");
+  if (chunk === "VP8X") {
+    return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) };
+  }
+  if (chunk === "VP8 ") {
+    return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  }
+  if (chunk === "VP8L") {
+    const bits = bytes.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  throw new Error(`unsupported webp chunk ${chunk}`);
+}
 
 const ORIGINAL_STANDARD_SHA256 = {
   "u7.webp": "becb1ab9096cde775b4e81415afc2f4e00355c0cc7cace980b1767676e1829fd",
@@ -68,4 +86,74 @@ test("all eleven supplied KSK assets are optimized WebP files with valid headers
     assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP", `ksk-u${age}`);
     assert.ok(bytes.length < 300_000, `ksk-u${age} should stay below 300 KB`);
   }
+});
+
+test("Release 7.0.2 KSK card landscapes map 1:1 from square identity without rewriting registry srcs", async () => {
+  const ages = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+  assert.deepEqual(
+    TOURNAMENT_IMAGES.filter((image) => image.category === "ksk").map((image) => image.src),
+    ages.map((age) => `/ksk-u${age}.webp`),
+  );
+  assert.equal(Object.keys(KSK_CARD_IMAGE_BY_SQUARE_SRC).length, 11);
+  for (const age of ages) {
+    const square = `/ksk-u${age}.webp`;
+    const card = `/ksk-u${age}-card.webp`;
+    assert.equal(KSK_CARD_IMAGE_BY_SQUARE_SRC[square], card);
+    assert.equal(resolveTournamentCardImageSrc(square), card);
+    assert.equal(isKskCardLandscapeImageSrc(card), true);
+    assert.equal(isKskCardLandscapeImageSrc(square), false);
+    assert.equal(resolveTournamentCardImageSrc(`/u${Math.min(age, 15)}.webp`), `/u${Math.min(age, 15)}.webp`);
+
+    const bytes = await readFile(new URL(`../../public/ksk-u${age}-card.webp`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF", `ksk-u${age}-card`);
+    assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP", `ksk-u${age}-card`);
+    assert.ok(bytes.length < 300_000, `ksk-u${age}-card should stay below 300 KB`);
+
+    const { width, height } = readWebpDimensions(bytes);
+    assert.equal(width, 1448, `ksk-u${age}-card width`);
+    assert.equal(height, 1086, `ksk-u${age}-card height`);
+    assert.equal(Number((width / height).toFixed(3)), 1.333);
+  }
+
+  // U17 slot remains U17; artwork caption U16/U17 is intentional.
+  assert.equal(
+    TOURNAMENT_IMAGES.find((image) => image.id === "ksk-u17")?.ageGroup,
+    "U17",
+  );
+  assert.equal(resolveTournamentCardImageSrc("/ksk-u17.webp"), "/ksk-u17-card.webp");
+});
+
+test("Release 7.0.2 tournament cards share one compact image aspect for standard + KSK", async () => {
+  const source = await readFile(
+    new URL("../../src/components/tournaments/TournamentCard.tsx", import.meta.url),
+    "utf8",
+  );
+  const frame = await readFile(
+    new URL("../../src/components/brand/TournamentImageFrame.tsx", import.meta.url),
+    "utf8",
+  );
+  const hero = await readFile(
+    new URL("../../src/components/tournaments/TournamentHero.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /TOURNAMENT_CARD_IMAGE_ASPECT_CLASS\s*=\s*"aspect-\[4\/3\]"/);
+  assert.match(source, /aspectClassName=\{TOURNAMENT_CARD_IMAGE_ASPECT_CLASS\}/);
+  assert.doesNotMatch(
+    source,
+    /aspectClassName=\{isKskImage \? "aspect-square" : "aspect-\[16\/9\]"\}/,
+  );
+  assert.match(source, /resolveTournamentCardImageSrc\(tournament\.image\)/);
+  assert.match(source, /imageFit="cover"/);
+  assert.match(source, /showCrest=\{!isKskImage\}/);
+  assert.match(source, /data-card-image-aspect="4\/3"/);
+  assert.match(source, /data-card-image-fit="cover"/);
+  assert.match(frame, /showCrest\s*=\s*true/);
+  assert.match(frame, /data-tournament-crest=""/);
+  // Detail hero uses the same public 4:3 landscape remap + cover fit as cards.
+  assert.match(hero, /resolveTournamentCardImageSrc\(image\)/);
+  assert.match(hero, /aspectClassName=\{isKskImage \? "aspect-\[4\/3\]" : "aspect-\[16\/9\]"\}/);
+  assert.match(hero, /imageFit="cover"/);
+  assert.match(hero, /showCrest=\{!isKskImage\}/);
+  assert.doesNotMatch(hero, /imageFit=\{isKskImage \? "contain" : "cover"\}/);
+  assert.doesNotMatch(hero, /aspect-square/);
 });

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Release 7.0.2 – All 11 KSK card landscapes</title>
+  <style>
+    :root { --navy:#0a1628; --line:#e5e7eb; --ink:#111827; --muted:#6b7280; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#f3f5f8; color:var(--ink); }
+    header { padding:16px 20px 8px; }
+    h1 { font-size:20px; margin:0 0 6px; font-family: Georgia, "Times New Roman", serif; }
+    p { margin:0; color:var(--muted); font-size:13px; }
+    .grid {
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+      padding:12px 20px 28px;
+    }
+    @media (max-width: 1024px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 640px) { .grid { grid-template-columns:minmax(0,1fr); } }
+    figure {
+      margin:0; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#fff;
+      box-shadow:0 1px 2px rgba(16,20,28,.04);
+    }
+    .frame { padding:5px; background:var(--navy); border-radius:12px 12px 0 0; }
+    .media {
+      position:relative; aspect-ratio:4/3; overflow:hidden; border-radius:9px; background:var(--navy);
+    }
+    .media img { width:100%; height:100%; object-fit:cover; display:block; }
+    figcaption {
+      padding:10px 12px 12px; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted);
+    }
+    figcaption strong { color:var(--ink); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Release 7.0.2 – All 11 KSK public card landscapes</h1>
+    <p>U7–U17 mapped *-card.webp in shared 4:3 frames with object-cover. No crest overlay. Square DB paths unchanged.</p>
+  </header>
+  <section class="grid" data-testid="ksk-all-11-grid">
+    <!-- ages injected by same relative public paths -->
+    <figure data-age="U7"><div class="frame"><div class="media"><img src="../../public/ksk-u7-card.webp" alt="KSK U7" /></div></div><figcaption><strong>U7</strong> · /ksk-u7-card.webp</figcaption></figure>
+    <figure data-age="U8"><div class="frame"><div class="media"><img src="../../public/ksk-u8-card.webp" alt="KSK U8" /></div></div><figcaption><strong>U8</strong> · /ksk-u8-card.webp</figcaption></figure>
+    <figure data-age="U9"><div class="frame"><div class="media"><img src="../../public/ksk-u9-card.webp" alt="KSK U9" /></div></div><figcaption><strong>U9</strong> · /ksk-u9-card.webp</figcaption></figure>
+    <figure data-age="U10"><div class="frame"><div class="media"><img src="../../public/ksk-u10-card.webp" alt="KSK U10" /></div></div><figcaption><strong>U10</strong> · /ksk-u10-card.webp</figcaption></figure>
+    <figure data-age="U11"><div class="frame"><div class="media"><img src="../../public/ksk-u11-card.webp" alt="KSK U11" /></div></div><figcaption><strong>U11</strong> · /ksk-u11-card.webp</figcaption></figure>
+    <figure data-age="U12"><div class="frame"><div class="media"><img src="../../public/ksk-u12-card.webp" alt="KSK U12" /></div></div><figcaption><strong>U12</strong> · /ksk-u12-card.webp</figcaption></figure>
+    <figure data-age="U13"><div class="frame"><div class="media"><img src="../../public/ksk-u13-card.webp" alt="KSK U13" /></div></div><figcaption><strong>U13</strong> · /ksk-u13-card.webp</figcaption></figure>
+    <figure data-age="U14"><div class="frame"><div class="media"><img src="../../public/ksk-u14-card.webp" alt="KSK U14" /></div></div><figcaption><strong>U14</strong> · /ksk-u14-card.webp</figcaption></figure>
+    <figure data-age="U15"><div class="frame"><div class="media"><img src="../../public/ksk-u15-card.webp" alt="KSK U15" /></div></div><figcaption><strong>U15</strong> · /ksk-u15-card.webp</figcaption></figure>
+    <figure data-age="U16"><div class="frame"><div class="media"><img src="../../public/ksk-u16-card.webp" alt="KSK U16" /></div></div><figcaption><strong>U16</strong> · /ksk-u16-card.webp</figcaption></figure>
+    <figure data-age="U17"><div class="frame"><div class="media"><img src="../../public/ksk-u17-card.webp" alt="KSK U17" /></div></div><figcaption><strong>U17</strong> · /ksk-u17-card.webp (Artwork U16/U17)</figcaption></figure>
+  </section>
+</body>
+</html>

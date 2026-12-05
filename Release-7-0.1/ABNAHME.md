@@ -55,12 +55,13 @@ Finaler Commit: `3b2cbeab5c9e9e5ee66c7838571febbd429a4f0f`
 
 `git diff 3843f22..HEAD -- supabase/migrations` → **leer / keine neuen 7.0.1-Migrationen**.
 
-## Vorgeschlagene manuelle Datenkorrekturen (nicht ausführen)
+## Vorgeschlagene manuelle Datenkorrekturen
 
-### Normannia / Identity
+### Normannia / Identity — **DONE in Release 7.0.2 Phase 1**
 
-- App-Fix deckt Anzeige ab, wenn `club_id` korrekt ist.
-- Optional nach Freigabe: denormalisierte `club_name`/`team_name` an `clubs.name` angleichen; weitere Zeilen mit `club_id` gesetzt und `club_name` ≠ `clubs.name` lesend listen.
+- Produktive Korrektur ausgeführt (2026-12-05): `applications.club_name` für App `7aa3be83-…` von `VFL Kirchheim` → `1.FC Normannia Gmünd` (1 Zeile; `club_id`/Logo/Matches unverändert).
+- Details: `Release-7-0.2/DATA-CORRECTION-NORMANNIA.md`.
+- Systematischer RLS-Fix (öffentliche kanonische Namen): `Release-7-0.2/` (Feature-Branch; noch nicht deployed).
 
 ### U14 Spielplan
 

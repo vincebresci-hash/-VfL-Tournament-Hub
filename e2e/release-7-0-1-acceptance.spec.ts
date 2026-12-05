@@ -32,7 +32,10 @@ function imageChoice(page: Page, src: string) {
   return page.locator(`[role="radio"][data-image-src="${src}"]`);
 }
 
-async function assertContainFit(target: ReturnType<Page["locator"]>) {
+async function assertObjectFit(
+  target: ReturnType<Page["locator"]>,
+  fit: "contain" | "cover",
+) {
   await expect
     .poll(async () => {
       return target.evaluate((node) => {
@@ -42,7 +45,15 @@ async function assertContainFit(target: ReturnType<Page["locator"]>) {
         return `${style.objectFit}|${img.naturalWidth}x${img.naturalHeight}|complete=${img.complete}`;
       });
     })
-    .toMatch(/^contain\|\d+x\d+\|complete=true$/);
+    .toMatch(new RegExp(`^${fit}\\|\\d+x\\d+\\|complete=true$`));
+}
+
+async function assertContainFit(target: ReturnType<Page["locator"]>) {
+  await assertObjectFit(target, "contain");
+}
+
+async function assertCoverFit(target: ReturnType<Page["locator"]>) {
+  await assertObjectFit(target, "cover");
 }
 
 test.describe.configure({ mode: "serial" });
@@ -71,8 +82,8 @@ test("Release 7.0.1: all eleven KSK graphics render without crop on public + adm
     await page.setViewportSize({ width: 1280, height: 900 });
   }
 
-  // Create one representative tournament per age so overview cards and detail pages
-  // all show the corrected contain/square rendering after the layout fix.
+  // Create one representative tournament per age. DB/picker keep square /ksk-uN.webp;
+  // public cards, start page, and detail heroes all remap to /ksk-uN-card.webp.
   for (const age of KSK_AGES) {
     const src = `/ksk-u${age}.webp`;
     const slug = `${SLUG_PREFIX}-ksk-u${age}-${viewport}`;
@@ -101,7 +112,9 @@ test("Release 7.0.1: all eleven KSK graphics render without crop on public + adm
     const card = page.getByRole("link", { name: new RegExp(item.name) }).first();
     await expect(card).toBeVisible();
     await card.scrollIntoViewIfNeeded();
-    await assertContainFit(card);
+    await assertCoverFit(card);
+    const cardImg = card.locator("img").first();
+    await expect(cardImg).toHaveAttribute("src", new RegExp(`ksk-u${item.age}-card\\.webp`, "i"));
   }
   await shot(page, `r701-overview-ksk-cards-${viewport}`);
   if (viewport === "desktop") {
@@ -114,8 +127,9 @@ test("Release 7.0.1: all eleven KSK graphics render without crop on public + adm
     await page.goto(`/turniere/${item.slug}`);
     const hero = page.getByAltText(item.name);
     await expect(hero).toBeVisible();
-    await expect(hero).toHaveAttribute("src", new RegExp(`ksk-u${item.age}\\.webp`, "i"));
-    await assertContainFit(hero);
+    await expect(hero).toHaveAttribute("src", new RegExp(`ksk-u${item.age}-card\\.webp`, "i"));
+    await expect(hero).not.toHaveAttribute("src", new RegExp(`ksk-u${item.age}\\.webp$`, "i"));
+    await assertCoverFit(hero);
     if (item.age === 7 || item.age === 14 || item.age === 17) {
       await shot(page, `r701-detail-ksk-u${item.age}-${viewport}`);
     }

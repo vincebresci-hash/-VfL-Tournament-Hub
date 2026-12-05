@@ -81,7 +81,47 @@ export function isKnownTournamentImageSrc(src: string): boolean {
 export function isKskTournamentImageSrc(src: string | null | undefined): boolean {
   if (!src) return false;
   const normalized = src.trim().toLowerCase();
+  // Square originals and card landscape variants share the /ksk- prefix.
   return normalized.startsWith("/ksk-");
+}
+
+/**
+ * Public 4:3 landscape variants keyed by the productive square KSK identity.
+ *
+ * Productive DB / picker values stay on `/ksk-uN.webp` (square). All public
+ * surfaces — start page, tournament cards, and tournament detail heroes —
+ * resolve to `/ksk-uN-card.webp` without rewriting stored paths. Admin picker
+ * thumbnails keep the square originals.
+ *
+ * U17 artwork intentionally carries a "U16/U17" caption; the slot remains U17.
+ */
+export const KSK_CARD_IMAGE_BY_SQUARE_SRC: Readonly<Record<string, string>> = {
+  "/ksk-u7.webp": "/ksk-u7-card.webp",
+  "/ksk-u8.webp": "/ksk-u8-card.webp",
+  "/ksk-u9.webp": "/ksk-u9-card.webp",
+  "/ksk-u10.webp": "/ksk-u10-card.webp",
+  "/ksk-u11.webp": "/ksk-u11-card.webp",
+  "/ksk-u12.webp": "/ksk-u12-card.webp",
+  "/ksk-u13.webp": "/ksk-u13-card.webp",
+  "/ksk-u14.webp": "/ksk-u14-card.webp",
+  "/ksk-u15.webp": "/ksk-u15-card.webp",
+  "/ksk-u16.webp": "/ksk-u16-card.webp",
+  "/ksk-u17.webp": "/ksk-u17-card.webp",
+};
+
+/** Resolve the public media path (cards, start page, detail hero) from a stored tournament image. */
+export function resolveTournamentCardImageSrc(src: string | null | undefined): string | undefined {
+  if (!src) return undefined;
+  const normalized = src.trim();
+  return KSK_CARD_IMAGE_BY_SQUARE_SRC[normalized.toLowerCase()] ?? normalized;
+}
+
+const KSK_CARD_LANDSCAPE_SRCS = new Set(Object.values(KSK_CARD_IMAGE_BY_SQUARE_SRC));
+
+/** True when `src` is one of the dedicated 4:3 KSK card landscape assets. */
+export function isKskCardLandscapeImageSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  return KSK_CARD_LANDSCAPE_SRCS.has(src.trim().toLowerCase());
 }
 
 export type TournamentImageGroup = {
