@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome";
+import { TournamentControlHq } from "@/components/admin/control/TournamentControlHq";
+import {
+  getAdminTournamentById,
+  getAdminTournamentBySlug,
+} from "@/lib/db/admin-queries";
+import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
+import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
+import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
+import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
+import { buildControlHqModel } from "@/lib/control/control-hq-model";
+import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
+import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
+
+type ControlPageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export const dynamic = "force-dynamic";
+
+async function loadTournament(idOrSlug: string) {
+  return (
+    (await getAdminTournamentById(idOrSlug)) ??
+    (await getAdminTournamentBySlug(idOrSlug))
+  );
+}
+
+export async function generateMetadata({
+  params,
+}: ControlPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const tournament = await loadTournament(id);
+  return {
+    title: tournament ? `Steuerung · ${tournament.name}` : "Steuerung",
+  };
+}
+
+export default async function AdminTournamentControlPage({
+  params,
+}: ControlPageProps) {
+  const { id } = await params;
+  const tournament = await loadTournament(id);
+
+  if (!tournament) {
+    notFound();
+  }
+
+  const [stage, lifecycle, leagueConfig, rosterParticipants] = await Promise.all([
+    getAdminTournamentStage(tournament.id),
+    getAdminLifecyclePanelModel(tournament.id),
+    readStoredLeagueScheduleConfig(tournament.id),
+    getTournamentParticipants(tournament.id),
+  ]);
+
+  const teamLabels = teamLabelsFromParticipants(rosterParticipants);
+  const mode = resolveTournamentMode({
+    competitionFormat:
+      leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+    groupCount: stage.groups.length,
+    ageGroup: tournament.ageGroup,
+    playFormat: tournament.playFormat,
+  });
+
+  const model = buildControlHqModel({
+    tournamentId: tournament.id,
+    fields: stage.fields,
+    matches: stage.matches,
+    teamLabels,
+    mode,
+  });
+
+  const realtimeEnabled =
+    tournament.status !== "completed" &&
+    lifecycle.model?.effective !== "completed";
+
+  return (
+    <TournamentAdminChrome
+      tournament={tournament}
+      lifecycle={lifecycle.model}
+      mode={mode}
+      current="control"
+    >
+      {!stage.ready ? (
+        <p className="border border-line bg-white px-5 py-4 text-[14px] text-muted">
+          Die Datenbank ist noch nicht eingerichtet. Bitte die SQL-Migration im
+          Supabase SQL Editor ausführen.
+        </p>
+      ) : (
+        <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} />
+      )}
+    </TournamentAdminChrome>
+  );
+}
