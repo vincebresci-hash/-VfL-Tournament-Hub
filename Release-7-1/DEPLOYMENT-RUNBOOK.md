@@ -21,7 +21,7 @@ Stand: 2026-03-05
 ## Deploy-Reihenfolge (nach Freigabe)
 
 1. Preflight: Backup/Snapshot bestätigt (analog 7.0)
-2. Additive Migrationen in Reihenfolge `2026030512*` anwenden
+2. Additive Migrationen in Reihenfolge `2026120612*` anwenden
 3. RPC Grants verifizieren
 4. Realtime Publication Membership prüfen
 5. App-Deploy Production

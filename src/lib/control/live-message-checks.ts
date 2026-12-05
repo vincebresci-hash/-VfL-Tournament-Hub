@@ -249,7 +249,7 @@ function checkDelayDraft() {
 }
 
 function checkMigration() {
-  const rel = "supabase/migrations/20260305122000_release_7_1_live_messages.sql";
+  const rel = "supabase/migrations/20261206122000_release_7_1_live_messages.sql";
   assert(existsSync(join(root, rel)), "migration file exists");
   const sql = read(rel);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.tournament_live_messages/);

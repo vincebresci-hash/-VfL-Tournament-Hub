@@ -6,10 +6,10 @@ Stand: 2026-03-05 (Phase E Live Messages)
 
 Exakte Dateinamen (Stand Phase E, im Repo vorhanden):
 
-1. `supabase/migrations/20260305120000_release_7_1_match_live_control.sql` — Live-Spalten an `tournament_matches` (`live_*`, `actual_*`, `paused_at`, `pause_total_seconds`, `predicted_kickoff_at`, `row_version`) + `finish_live_match_result`
-2. `supabase/migrations/20260305120500_release_7_1_control_audit.sql` — Audit-Tabelle `tournament_control_audit`
-3. `supabase/migrations/20260305121000_release_7_1_helper_tokens.sql` — `tournament_helper_tokens` + `tournament_helper_sessions` + RPCs (issue/revoke/renew/exchange/resolve/helper_*)
-4. `supabase/migrations/20260305122000_release_7_1_live_messages.sql` — `tournament_live_messages` (+ Constraints, Feld-Trigger, RLS, Realtime-Publication falls vorhanden)
+1. `supabase/migrations/20261206120000_release_7_1_match_live_control.sql` — Live-Spalten an `tournament_matches` (`live_*`, `actual_*`, `paused_at`, `pause_total_seconds`, `predicted_kickoff_at`, `row_version`) + `finish_live_match_result`
+2. `supabase/migrations/20261206120500_release_7_1_control_audit.sql` — Audit-Tabelle `tournament_control_audit`
+3. `supabase/migrations/20261206121000_release_7_1_helper_tokens.sql` — `tournament_helper_tokens` + `tournament_helper_sessions` + RPCs (issue/revoke/renew/exchange/resolve/helper_*)
+4. `supabase/migrations/20261206122000_release_7_1_live_messages.sql` — `tournament_live_messages` (+ Constraints, Feld-Trigger, RLS, Realtime-Publication falls vorhanden)
 
 Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3 → 4).
 

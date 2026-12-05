@@ -39,9 +39,9 @@ function listSourceFiles(dir: string): string[] {
   return out;
 }
 
-const MIGRATION = "supabase/migrations/20260305121000_release_7_1_helper_tokens.sql";
-const LIVE_MIGRATION = "supabase/migrations/20260305120000_release_7_1_match_live_control.sql";
-const AUDIT_MIGRATION = "supabase/migrations/20260305120500_release_7_1_control_audit.sql";
+const MIGRATION = "supabase/migrations/20261206121000_release_7_1_helper_tokens.sql";
+const LIVE_MIGRATION = "supabase/migrations/20261206120000_release_7_1_match_live_control.sql";
+const AUDIT_MIGRATION = "supabase/migrations/20261206120500_release_7_1_control_audit.sql";
 
 export function runHelperTokenContractChecks() {
   // --- token primitives ----------------------------------------------------

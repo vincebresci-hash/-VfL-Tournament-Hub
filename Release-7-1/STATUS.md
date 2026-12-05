@@ -44,9 +44,9 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 
 Migrationen (bereits im Repo, **nur lokal/CI anwenden**):
 
-- `20260305120000_release_7_1_match_live_control.sql`
-- `20260305120500_release_7_1_control_audit.sql`
-- `20260305121000_release_7_1_helper_tokens.sql`
+- `20261206120000_release_7_1_match_live_control.sql`
+- `20261206120500_release_7_1_control_audit.sql`
+- `20261206121000_release_7_1_helper_tokens.sql`
 
 Anwendungsschicht:
 
@@ -110,7 +110,7 @@ Supabase `ogopebvpojuvheimzged` — keine Writes aus diesem Release-Zweig ohne F
 
 ## Phase E – Live Messages (DONE)
 
-Migration (**nur lokal/CI anwenden, nicht auf Prod ohne Freigabe**): `supabase/migrations/20260305122000_release_7_1_live_messages.sql`.
+Migration (**nur lokal/CI anwenden, nicht auf Prod ohne Freigabe**): `supabase/migrations/20261206122000_release_7_1_live_messages.sql`.
 
 - **Tabelle `tournament_live_messages`:** Kategorie `delay|info|emergency|helper|system`, Zielgruppe `public|helpers|fields` (`field_id` Pflicht genau bei `fields`, CHECK + Trigger „Feld gehört zum Turnier“), Status `draft|published|withdrawn` (`withdrawn_at` genau bei `withdrawn`), `pinned`, `publish_at`, `expires_at`, optionale Flags `surface_live` (Standard `true`) und `surface_arena` (Standard `false`, nur Vorbereitung für Arena 7.2 – **keine TV-Oberfläche**).
 - **RLS:** Anon/Besucher lesen nur `audience = public AND status = published AND withdrawn_at IS NULL AND (publish_at IS NULL OR publish_at <= now()) AND (expires_at IS NULL OR expires_at > now())`. Admin-Verwaltung (alle Zielgruppen/Status) nur mit `schedule.manage` ODER `tournaments.manage`. Anon hat nur `SELECT`. Realtime-Publication wird nur ergänzt, wenn sie existiert (RLS gilt auch für Realtime → kein Leak von Helfer-/Feld-Nachrichten).
@@ -123,7 +123,7 @@ Migration (**nur lokal/CI anwenden, nicht auf Prod ohne Freigabe**): `supabase/m
 - **Aktualisierung:** `LiveAutoRefresh` hat die Option `watchMessages` (Postgres-Changes auf `tournament_live_messages`, nur auf der veröffentlichten Live-Seite); die Helferseite lädt serverseitig alle 30 s neu (Helfer-/Feld-Nachrichten erreichen anon-Realtime nie).
 - **Leak-Tests:** `npm run test:release7-1-messages` PASS — Sanitizer, Validierung, Sichtbarkeitsmatrix (Entwurf/zurückgezogen/abgelaufen/geplant/andere Felder/anderes Turnier), öffentliches DTO ohne Scoping-Felder, Migration-RLS-Vertrag (Anon-Policy erwähnt weder `helpers` noch `fields`, keine Anon-Schreibrechte), Quellcode-Verträge (öffentliche Query ohne Helfer/Feld, Live-Seite lädt nie `listForHelper`/`listForAdmin`, kein `dangerouslySetInnerHTML`, Aktionen ohne Auto-Publish/Service-Role). `tsc --noEmit` PASS.
 
-Bekannte Grenzen: Migration vor dem Deploy anwenden (sonst zeigt die Live-Seite schlicht keine Nachrichten, das Panel meldet „Migration ausstehend“; die Realtime-Option fällt bei fehlender Tabelle auf Polling zurück). Die Dateinamen-Reihenfolge der 7.1-Migrationen (`20260305…`) liegt vor `20260819170000_init_tournament_hub.sql`; für frische lokale/CI-Datenbanken muss die Anwendungsreihenfolge bewusst gewählt werden (gilt auch für 7.1A–B). Keine Arena/TV-Anzeige (Phase F/7.2), kein Prod-Apply.
+Bekannte Grenzen: Migration vor dem Deploy anwenden (sonst zeigt die Live-Seite schlicht keine Nachrichten, das Panel meldet „Migration ausstehend“; die Realtime-Option fällt bei fehlender Tabelle auf Polling zurück). Die 7.1-Migrationen liegen chronologisch nach dem aktuellen Schema-Stand (`20261206…` nach `20261205…`). Keine Arena/TV-Anzeige (7.2), kein Prod-Apply.
 
 ## Nächster Schritt
 

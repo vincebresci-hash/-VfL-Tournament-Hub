@@ -14,7 +14,7 @@ Regel: **nur additive** Migrationen. Apply: lokal/CI. Prod: erst nach Freigabe.
 
 ## Migration 1 – Match Live-Control Spalten
 
-Datei (geplant): `supabase/migrations/20260305120000_release_7_1_match_live_control.sql`
+Datei (geplant): `supabase/migrations/20261206120000_release_7_1_match_live_control.sql`
 
 ```sql
 ALTER TABLE public.tournament_matches
@@ -40,7 +40,7 @@ Semantik:
 
 ## Migration 2 – Helper Tokens
 
-Datei (geplant): `supabase/migrations/20260305121000_release_7_1_helper_tokens.sql`
+Datei (geplant): `supabase/migrations/20261206121000_release_7_1_helper_tokens.sql`
 
 ```text
 tournament_helper_tokens
@@ -80,7 +80,7 @@ RPCs (SECURITY DEFINER, `search_path=public`, minimale GRANTs):
 
 ## Migration 3 – Live Messages
 
-Datei (umgesetzt in 7.1E): `supabase/migrations/20260305122000_release_7_1_live_messages.sql`
+Datei (umgesetzt in 7.1E): `supabase/migrations/20261206122000_release_7_1_live_messages.sql`
 
 ```text
 tournament_live_messages
@@ -108,7 +108,7 @@ RLS: Anon SELECT nur `audience=public AND status=published AND withdrawn_at IS N
 
 ## Migration 4 – Audit
 
-Datei (geplant): `supabase/migrations/20260305123000_release_7_1_control_audit.sql`
+Datei (geplant): `supabase/migrations/20261206123000_release_7_1_control_audit.sql`
 
 ```text
 tournament_control_audit

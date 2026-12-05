@@ -29,7 +29,7 @@ Siehe `MASTERPLAN.md` und `ARCHITECTURE.md`. Kern-Reuse:
 | HQ UI | `src/app/admin/turniere/[id]/steuerung/` |
 | Helper UI | `src/app/helper/` |
 | Control lib | `src/lib/control/` |
-| Migrations | `supabase/migrations/20260305*` |
+| Migrations | `supabase/migrations/20261206*` |
 | Tests | `scripts/tests/release-7-1*.mjs`, `src/lib/control/*-checks.ts`, `e2e/release-7-1*.spec.ts` |
 
 ## Was der Nachfolger nicht tun soll

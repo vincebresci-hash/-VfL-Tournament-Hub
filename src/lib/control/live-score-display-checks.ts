@@ -226,7 +226,7 @@ export function runLiveScoreDisplayChecks() {
 
   // helper score RPC must not touch official columns
   const migration = read(
-    "supabase/migrations/20260305121000_release_7_1_helper_tokens.sql",
+    "supabase/migrations/20261206121000_release_7_1_helper_tokens.sql",
   );
   const setScoreBody = migration.slice(
     migration.indexOf("FUNCTION public.helper_set_live_score"),
