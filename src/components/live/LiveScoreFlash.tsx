@@ -49,9 +49,13 @@ export function LiveScoreFlash({
       return;
     }
 
-    setFlash(true);
-    const id = window.setTimeout(() => setFlash(false), FLASH_MS);
-    return () => window.clearTimeout(id);
+    // Defer setState out of the synchronous effect body (react-hooks/set-state-in-effect).
+    const startId = window.setTimeout(() => setFlash(true), 0);
+    const endId = window.setTimeout(() => setFlash(false), FLASH_MS);
+    return () => {
+      window.clearTimeout(startId);
+      window.clearTimeout(endId);
+    };
   }, [enabled, matchId, score]);
 
   return (
