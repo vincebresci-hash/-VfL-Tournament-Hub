@@ -172,7 +172,10 @@ test("Release 7.0.1: Normannia wrong-name fixture is visible as canonical club o
   const liveUrl = new URL(liveUrlText!.trim());
   await page.goto(liveUrl.pathname);
   // Live must only expose displayName — never the denormalized "VfL Kirchheim 3".
-  await expect(page.getByText(/1\.\s*FC Normannia Gmünd/i).first()).toBeVisible({ timeout: 20_000 });
+  // LiveMatchCard renders mobile + desktop name nodes; assert a visible one.
+  await expect(
+    page.getByText(/1\.\s*FC Normannia Gmünd/i).filter({ visible: true }).first(),
+  ).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/VfL Kirchheim 3/i)).toHaveCount(0);
   await expect(page.getByText(/Gruppe A/i)).toHaveCount(0);
   await shot(page, "r701-live-normannia-label");
