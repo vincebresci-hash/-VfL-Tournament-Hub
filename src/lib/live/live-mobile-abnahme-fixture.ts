@@ -73,7 +73,7 @@ function match(
     nextMatchSlot: null,
     loserNextMatchId: null,
     loserNextMatchSlot: null,
-    decidedBy: "regulation",
+    decidedBy: "regular",
     homePenalties: null,
     awayPenalties: null,
     pauseTotalSeconds: 0,
