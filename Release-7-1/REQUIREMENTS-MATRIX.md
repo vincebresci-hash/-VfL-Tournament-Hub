@@ -3,76 +3,34 @@
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
 Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149)  
-Final HEAD: `e81e143` · lokale PG **170/170 PASS** · CI Exact HEAD **PENDING**  
-Prod-Basis: 7.0.5 · Preview ≈ Prod-DB → **keine** mutierenden Preview-Tests · **keine** Prod-Migration
+Final HEAD: `9741464` · CI Exact HEAD **PASS** · lokale PG **170/170 PASS**  
+Prod-Basis: 7.0.5 · Preview ≈ Prod-DB → keine mutierenden Preview-Tests
 
-## Legende
+## Phase A–L + P1–P9
 
-| Status | Bedeutung |
-|--------|-----------|
-| DONE | Fachlich/technisch abgedeckt |
-| PARTIAL | Vorhanden, Restlücke gezielt schließen |
-| MISSING | Neu zu bauen |
-| BLOCKED | Wartet auf Freigabe / Tooling / Owner |
-
----
-
-## Phase A–L + P1–P9 (Preserve)
-
-| ID | Description | Status | Notes |
-|----|-------------|--------|-------|
-| A–F | Control HQ, Helper, Zeit, Konflikte, Messages | DONE | Suites halten |
-| G1–G5 | Result Reset / Admin-Board | DONE | |
-| H1–H5 | Live Qualification | DONE | |
-| I1–I5 | Live-Center Nav/Cards/Progress/Schedule/Messages | DONE | + Pause-Badge / Priorität |
-| J1–J2 | KO + Meine Mannschaft | DONE | Logos/Star/Touch |
-| K1–K4 | UI Polish / Responsive | DONE | |
-| L1–L5 | Abnahme / Sim / Screens | DONE | Offline + **integriert PG-52** |
-| P1–P9 | Owner Acceptance Polish | DONE | |
-
----
+| ID | Status |
+|----|--------|
+| A–L + P1–P9 + SMC1–SMC11 | **DONE** (preserved) |
+| SMC6 Empty-Field | **DONE** (`…125000`) |
+| SMC12 PG-52 | **DONE** (integriert) |
 
 ## Final Polish Phases 1–8
 
-| Phase | Brief | Status | Nachweis |
-|-------|-------|--------|----------|
-| 1 | Meine Mannschaft Logos/Star/Multi/Touch | DONE | `FavoriteTeamsPanel.tsx` |
-| 2 | Live visuelle Priorität + Zustände | DONE | `LivePageView` + `LiveMatchCard` SPIEL PAUSIERT |
-| 3 | Schnellsteuerung kompakt/symmetrisch | DONE | `TournamentQuickControl.tsx` |
-| 4 | Mobile Visual 320–1920 | DONE | Capture 320–1920 + Spot-Check PASS |
-| 5 | PG Runtime + Empty-Field Lock | DONE | Migration `…125000`; Concurrency PASS |
-| 6 | Integrierte PG-52 A/Reset/B | DONE | `release-7-1-pg-52-sim.mjs` PASS |
-| 7 | Playwright E2E isoliert | DONE | bestehende + Schnellsteuerung/Favoriten-Smoke; CI |
-| 8 | Docs + CI + GO/NO-GO | DONE | Docs pinned `e81e143`; CI PENDING |
+| Phase | Status | Nachweis |
+|-------|--------|----------|
+| 1 Meine Mannschaft | DONE | Logos/Star/Touch |
+| 2 Live-Priorität | DONE | Order + SPIEL PAUSIERT |
+| 3 Schnellsteuerung | DONE | Home\|Score\|Away |
+| 4 Visual 320–1920 | DONE | Capture + Spot-Check |
+| 5 PG + Concurrency | DONE | 170/170 |
+| 6 PG-52 A/Reset/B | DONE | `release-7-1-pg-52-sim.mjs` |
+| 7 Playwright | DONE | CI Exact HEAD |
+| 8 Docs + GO | DONE | TECHNISCHER GO |
 
-## Consolidated Smart Match Control
+## Migrations (lokal/CI only)
 
-| ID | Status | Notes |
-|----|--------|-------|
-| SMC1–SMC11 | DONE | unverändert + Polish |
-| SMC6 Empty-Field | DONE | Field-Row-Lock serialisiert Free-Field-Starts |
-| SMC12 PG-52 | DONE | integriert Run A/Reset/B |
-
-## Zentrale Module (keine Duplikate)
-
-| Thema | Quelle |
-|-------|--------|
-| Field Lock | `assert_field_has_no_other_live_match` (+ `tournament_fields FOR UPDATE`) |
-| Next-Startable | `next-startable-match.ts` |
-| Admin/Helper Live | `admin_*` / `helper_*` |
-| HQ / Schnellsteuerung | `control-hq-model.ts` / `TournamentQuickControl` |
-
-## Migrations-Policy
-
-| Migration | Status |
-|-----------|--------|
-| `20261206120000`–`123000` | DONE lokal/CI |
-| `20261206124000` Admin Live + Field Lock v1 | DONE lokal/CI |
-| `20261206125000` Empty-Field Lock Fix | DONE lokal/CI — **nie** Preview/Prod ohne Freigabe |
+`20261206120000` … `20261206125000` — **nie** Preview/Prod ohne Freigabe.
 
 ## Produktionsregeln
 
-- Draft PR #149 bleibt Draft  
-- Kein Merge / Prod-Migration / Prod-Deploy ohne Owner-Freigabe  
-- Keine mutierenden Tests gegen Preview/Prod  
-- Keine 7.2 / 7.3 · Keine Normannia/Club-Identity  
+Draft #149 bleibt Draft · PRODUKTIONS-NO-GO · keine 7.2/7.3 · keine Normannia.
