@@ -2,7 +2,7 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150 (KEEP DRAFT)  
-**Exact HEAD:** pending commit after P0 mobile abnahme evidence  
+**Exact HEAD:** `2b2a137ba37c79ff78521f71efc935e9d1b59ff6`  
 **Verdict:** **P0 MOBILE FIX BESTANDEN – TECHNISCHER GO – BEREIT ZUR VISUELLEN OWNER-ABNAHME**  
 **STOP:** kein Merge · keine Prod-Freigabe · keine Migration
 
