@@ -2,7 +2,7 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
-Final HEAD: `aeae243` · lokale PG **170/170 PASS** · CI Exact HEAD: **PENDING**  
+Final HEAD: `e81e143` · lokale PG **170/170 PASS** · CI Exact HEAD: **PENDING** (nach Push e81e143)  
 PR #149: **bleibt Draft**  
 Preview: https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app  
 Freigabestatus: **TECHNISCHER GO – FINALE OWNER-ABNAHME BEREIT** (nach CI-Grün) — **PRODUKTIONS-NO-GO**
@@ -46,7 +46,7 @@ SMART TOURNAMENT CONTROL A–L + P1–P9 + Final Polish (Favoriten / Live-Priori
 - [x] Live-Priorität + Pause-Badge
 - [x] Favoriten + Schnellsteuerung Polish
 - [x] Draft bleibt Draft; PRODUKTIONS-NO-GO
-- [ ] CI Exact HEAD `aeae243` grün
+- [ ] CI Exact HEAD `e81e143` grün
 - [ ] Owner visuelle Abnahme Preview
 - [ ] Owner Freigabe Merge / Prod-Migration
 

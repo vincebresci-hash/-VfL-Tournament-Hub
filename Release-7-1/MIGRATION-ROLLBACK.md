@@ -1,6 +1,6 @@
 # Release 7.1 – Migration & Rollback
 
-Stand: 2026-12-06 (Final HEAD `aeae243` — Migrationen auf disposable PG17 **170/170** verifiziert, **nicht** auf Prod)
+Stand: 2026-12-06 (Final HEAD `e81e143` — Migrationen auf disposable PG17 **170/170** verifiziert, **nicht** auf Prod)
 
 ## Migrationsliste (additiv)
 

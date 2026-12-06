@@ -3,7 +3,7 @@
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
 Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149)  
-Final HEAD: `aeae243` · lokale PG **170/170 PASS** · CI Exact HEAD **PENDING**  
+Final HEAD: `e81e143` · lokale PG **170/170 PASS** · CI Exact HEAD **PENDING**  
 Prod-Basis: 7.0.5 · Preview ≈ Prod-DB → **keine** mutierenden Preview-Tests · **keine** Prod-Migration
 
 ## Legende
@@ -39,11 +39,11 @@ Prod-Basis: 7.0.5 · Preview ≈ Prod-DB → **keine** mutierenden Preview-Tests
 | 1 | Meine Mannschaft Logos/Star/Multi/Touch | DONE | `FavoriteTeamsPanel.tsx` |
 | 2 | Live visuelle Priorität + Zustände | DONE | `LivePageView` + `LiveMatchCard` SPIEL PAUSIERT |
 | 3 | Schnellsteuerung kompakt/symmetrisch | DONE | `TournamentQuickControl.tsx` |
-| 4 | Mobile Visual 320–1920 | PARTIAL | Contracts PASS; Capture 320/430 **BLOCKED** (Chromium Install); 360–1920 vorhanden |
+| 4 | Mobile Visual 320–1920 | DONE | Capture 320–1920 + Spot-Check PASS |
 | 5 | PG Runtime + Empty-Field Lock | DONE | Migration `…125000`; Concurrency PASS |
 | 6 | Integrierte PG-52 A/Reset/B | DONE | `release-7-1-pg-52-sim.mjs` PASS |
 | 7 | Playwright E2E isoliert | DONE | bestehende + Schnellsteuerung/Favoriten-Smoke; CI |
-| 8 | Docs + CI + GO/NO-GO | DONE | Docs pinned `aeae243`; CI PENDING |
+| 8 | Docs + CI + GO/NO-GO | DONE | Docs pinned `e81e143`; CI PENDING |
 
 ## Consolidated Smart Match Control
 

@@ -1,7 +1,7 @@
 # Release 7.1 – Visual Review (Mobile First)
 
 Stand: 2026-12-06  
-Final HEAD: `aeae243`  
+Final HEAD: `e81e143`  
 Methode: Code-Contracts (Touch ≥44px, Layout) + Screenshot-Harness `Release-7-1/screens/capture-screens.mjs`  
 **Screenshot allein ≠ PASS** — unten visuelle Prüfung.
 

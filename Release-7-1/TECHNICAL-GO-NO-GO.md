@@ -2,16 +2,16 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
-Final HEAD: `aeae243`  
+Final HEAD: `e81e143`  
 Phase: Final Polish & Runtime Validation  
 PR: #149 (bleibt **Draft**)  
-CI Exact HEAD: **PENDING** (nach Push; Pflicht für finales GO) · Preview: https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app
+CI Exact HEAD: **PENDING** (nach Push e81e143) (nach Push; Pflicht für finales GO) · Preview: https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app
 
 ## Verdikt
 
 | Entscheidung | Votum |
 |--------|-------|
-| **Draft PR + Owner Preview** (UI-Smoke, keine mutierenden 7.1-DB-Tests gegen Preview) | **TECHNISCHER GO – FINALE OWNER-ABNAHME BEREIT** (vorbehaltlich CI Exact HEAD `aeae243` grün) |
+| **Draft PR + Owner Preview** (UI-Smoke, keine mutierenden 7.1-DB-Tests gegen Preview) | **TECHNISCHER GO – FINALE OWNER-ABNAHME BEREIT** (vorbehaltlich CI Exact HEAD `e81e143` grün) |
 | **Merge nach `main`** | **NO-GO** ohne Owner-Freigabe |
 | **Produktive Migration** (`ogopebvpojuvheimzged`, inkl. `20261206…` + `…124000` + `…125000`) | **NO-GO** ohne Owner-Freigabe |
 | **Produktions-Deploy** | **PRODUKTIONS-NO-GO** ohne Owner-Freigabe |
