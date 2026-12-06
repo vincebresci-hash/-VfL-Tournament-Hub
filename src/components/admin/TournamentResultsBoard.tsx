@@ -21,6 +21,7 @@ import {
   resetMatchResultAction,
   resetTournamentResultsAction,
 } from "@/lib/db/result-reset-actions";
+import { RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 import { matchSideParticipantId } from "@/lib/schedule/admin";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import {
@@ -242,6 +243,16 @@ export function TournamentResultsBoard({
           {filteredMatches.length} von {matches.length} Spielen
         </p>
       </div>
+
+      {!canResetResults && !tournamentCompleted ? (
+        <div
+          className={`${adminCardShellClass} border-line bg-surface px-4 py-3.5`}
+          role="status"
+          data-result-reset-unavailable="true"
+        >
+          <p className="text-[14px] text-muted">{RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE}</p>
+        </div>
+      ) : null}
 
       {resetAllowed ? (
         <AdminCard title="Ergebnisse zurücksetzen">

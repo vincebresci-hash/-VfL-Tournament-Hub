@@ -32,6 +32,7 @@ import {
   type LiveMessageStatus,
 } from "@/types/live-messages";
 import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
+import { LIVE_MESSAGES_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 
 /**
  * Release 7.1E — live messages on the Steuerung page: full admin CRUD/history.
@@ -385,8 +386,7 @@ export function LiveMessagesPanel({
     >
       {!ready ? (
         <p className="border border-line bg-surface px-4 py-3 text-[14px] text-muted">
-          Live-Mitteilungen sind für dieses Turnier noch nicht verfügbar. Bitte den
-          Owner bzw. die technische Freigabe abwarten — es ist keine Aktion von dir nötig.
+          {LIVE_MESSAGES_MIGRATION_UNAVAILABLE_MESSAGE}
         </p>
       ) : (
         <>

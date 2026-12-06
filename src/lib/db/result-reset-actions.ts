@@ -4,14 +4,36 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireResultsManage } from "@/lib/rbac/action-access";
 import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
-import { toUserFacingDbError } from "@/lib/db/errors";
+import { isMissingRelationError, toUserFacingDbError } from "@/lib/db/errors";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
+import {
+  messageForMissingMigration,
+  RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE,
+} from "@/lib/control/migration-unavailable";
 import {
   planFullTournamentResultReset,
   planSingleMatchResultReset,
   type DependentKnockoutConflict,
 } from "@/lib/control/result-reset";
 import type { AdminTournamentRecord } from "@/types/admin";
+
+/** Nil UUID — probe only; RPC exits with "Match not found" when present. */
+const RESULT_RESET_PROBE_MATCH_ID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * True when result-reset RPCs are present in the connected DB.
+ * Preview/Prod without the 7.1G migration → false (UI disables reset).
+ */
+export async function isResultResetReady(): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reset_match_result_to_unplayed", {
+    p_match_id: RESULT_RESET_PROBE_MATCH_ID,
+    p_expected_row_version: 1,
+    p_clear_knockout_participants: false,
+  });
+  if (!error) return true;
+  return !isMissingRelationError(error);
+}
 
 function revalidateResultViews(tournament: Pick<AdminTournamentRecord, "id" | "slug">) {
   revalidatePath("/admin");
@@ -46,6 +68,9 @@ async function loadTournament(tournamentId: string) {
 }
 
 function rpcErrorMessage(error: { message?: string; code?: string } | null): string {
+  const missing = messageForMissingMigration(error, RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE);
+  if (missing) return missing;
+
   const message = error?.message ?? "";
   if (/Not authorized|42501/i.test(message)) {
     return "Keine Berechtigung für Ergebnis-Korrekturen.";

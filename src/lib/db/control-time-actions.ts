@@ -7,6 +7,10 @@ import { requireScheduleManage } from "@/lib/rbac/action-access";
 import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { toUserFacingDbError } from "@/lib/db/errors";
+import {
+  CONTROL_TIME_MIGRATION_UNAVAILABLE_MESSAGE,
+  messageForMissingMigration,
+} from "@/lib/control/migration-unavailable";
 import { matchRecordToTimeInput } from "@/lib/control/time-predictions";
 import {
   isScheduleShiftMode,
@@ -126,7 +130,7 @@ export async function applyPredictedScheduleShiftsAction(
 
   const stage = await getAdminTournamentStage(tournamentId);
   if (!stage.ready) {
-    return result("error", "Die Datenbank ist noch nicht eingerichtet.", safeMode);
+    return result("error", CONTROL_TIME_MIGRATION_UNAVAILABLE_MESSAGE, safeMode);
   }
 
   const plan = planPredictedScheduleShifts({
@@ -173,7 +177,8 @@ export async function applyPredictedScheduleShiftsAction(
     if (error) {
       return result(
         "error",
-        toUserFacingDbError("Die Vorhersage konnte nicht gespeichert werden.", error),
+        messageForMissingMigration(error, CONTROL_TIME_MIGRATION_UNAVAILABLE_MESSAGE) ??
+          toUserFacingDbError("Die Vorhersage konnte nicht gespeichert werden.", error),
         plan.mode,
         applied,
         plan.skipped.length,

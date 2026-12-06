@@ -8,6 +8,10 @@ import { requireEditableTournament } from "@/lib/db/require-editable-tournament"
 import { getAdminTournamentById } from "@/lib/db/admin-queries";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { toUserFacingDbError } from "@/lib/db/errors";
+import {
+  CONTROL_ASSISTANT_MIGRATION_UNAVAILABLE_MESSAGE,
+  messageForMissingMigration,
+} from "@/lib/control/migration-unavailable";
 import { berlinWallTimeToIso } from "@/lib/schedule/datetime";
 import { matchRecordToConflictInput } from "@/lib/control/conflicts/detect-conflicts";
 import {
@@ -159,7 +163,7 @@ export async function previewAssistantSolutionAction(
   const context = await loadFreshContext(tournamentId);
   if (!context) {
     return {
-      error: "Die Datenbank ist noch nicht eingerichtet.",
+      error: CONTROL_ASSISTANT_MIGRATION_UNAVAILABLE_MESSAGE,
       code: "error",
       ...empty,
     };
@@ -215,7 +219,7 @@ export async function applyAssistantSolutionAction(
   // Revalidate before apply: fresh rows + re-detection + fingerprint check.
   const context = await loadFreshContext(tournamentId);
   if (!context) {
-    return fail("error", "Die Datenbank ist noch nicht eingerichtet.");
+    return fail("error", CONTROL_ASSISTANT_MIGRATION_UNAVAILABLE_MESSAGE);
   }
 
   const plan = planAssistantApply({
@@ -274,7 +278,8 @@ export async function applyAssistantSolutionAction(
       );
       return fail(
         "error",
-        toUserFacingDbError("Die Änderung konnte nicht gespeichert werden.", error),
+        messageForMissingMigration(error, CONTROL_ASSISTANT_MIGRATION_UNAVAILABLE_MESSAGE) ??
+          toUserFacingDbError("Die Änderung konnte nicht gespeichert werden.", error),
         applied,
         plan.action,
       );

@@ -46,6 +46,38 @@ test("release-7.1G reset migration and actions exist (contract only)", () => {
   if (!board.includes("matchSideParticipantId") || !board.includes("resetMatchResultAction")) {
     throw new Error("results board must use participant ids and reset actions");
   }
+  if (!board.includes("RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE") || !board.includes("canResetResults")) {
+    throw new Error("results board must gate reset UI when migration is missing");
+  }
+  if (/Supabase SQL|SQL-Migration im Supabase/i.test(board)) {
+    throw new Error("results board must not show technical DB tooling hints");
+  }
+
+  if (!actions.includes("RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE") || !actions.includes("isResultResetReady")) {
+    throw new Error("result-reset actions must probe readiness and use user-facing migration hint");
+  }
+  if (/Supabase SQL|SQL-Migration im Supabase/i.test(actions)) {
+    throw new Error("result-reset actions must not leak technical DB tooling hints");
+  }
+
+  const page = readFileSync(
+    path.join(repoRoot, "src/app/admin/turniere/[id]/ergebnisse/page.tsx"),
+    "utf8",
+  );
+  if (!page.includes("canResetResults={resultResetReady}") || !page.includes("isResultResetReady")) {
+    throw new Error("ergebnisse page must pass canResetResults from readiness probe");
+  }
+
+  const hints = readFileSync(
+    path.join(repoRoot, "src/lib/control/migration-unavailable.ts"),
+    "utf8",
+  );
+  if (
+    !hints.includes("Die Ergebnisreset-Funktion ist noch nicht freigeschaltet") ||
+    /Supabase SQL|SQL-Migration im Supabase/i.test(hints)
+  ) {
+    throw new Error("central migration-unavailable hints must cover result-reset without technical DB tooling");
+  }
 
   // Runtime BEFORE/AFTER coverage lives in disposable PG + Playwright, not here.
   const pgRuntime = readFileSync(

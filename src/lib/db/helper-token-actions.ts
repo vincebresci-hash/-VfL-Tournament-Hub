@@ -6,6 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAnyPermissionAccess } from "@/lib/rbac/action-access";
 import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
 import { toUserFacingDbError } from "@/lib/db/errors";
+import {
+  HELPER_TOKENS_MIGRATION_UNAVAILABLE_MESSAGE,
+  messageForMissingMigration,
+} from "@/lib/control/migration-unavailable";
 import { getSiteUrl } from "@/lib/site";
 import {
   buildHelperAccessUrl,
@@ -90,6 +94,12 @@ function rpcErrorMessage(
   error: { message?: string; code?: string },
   fallback: string,
 ) {
+  const missing = messageForMissingMigration(
+    error,
+    HELPER_TOKENS_MIGRATION_UNAVAILABLE_MESSAGE,
+  );
+  if (missing) return missing;
+
   const message = error.message ?? "";
   if (error.code === "42501" || message.includes("Not authorized")) {
     return "Keine Berechtigung für diese Aktion.";
@@ -296,9 +306,13 @@ export async function listHelperTokens(
     .order("created_at", { ascending: false });
 
   if (error) {
+    const missing = messageForMissingMigration(
+      error,
+      HELPER_TOKENS_MIGRATION_UNAVAILABLE_MESSAGE,
+    );
     return {
       tokens: [],
-      error: toUserFacingDbError("Helfer-Zugänge konnten nicht geladen werden.", error),
+      error: missing ?? toUserFacingDbError("Helfer-Zugänge konnten nicht geladen werden.", error),
     };
   }
 

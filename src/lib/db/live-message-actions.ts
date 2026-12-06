@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireLiveMessagesManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
+import {
+  LIVE_MESSAGES_MIGRATION_UNAVAILABLE_MESSAGE,
+  messageForMissingMigration,
+} from "@/lib/control/migration-unavailable";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { buildTimePredictionModel, matchRecordToTimeInput } from "@/lib/control/time-predictions";
 import { buildDelayDraftFromPrediction } from "@/lib/control/live-message-draft";
@@ -33,6 +37,16 @@ import {
  *   only ever inserts status=draft. Publishing is an explicit admin action.
  * - Writes use the session client (createClient + RLS); no service role.
  */
+
+function liveMessageDbError(
+  fallback: string,
+  error?: { message?: string; code?: string } | null,
+) {
+  return (
+    messageForMissingMigration(error, LIVE_MESSAGES_MIGRATION_UNAVAILABLE_MESSAGE) ??
+    toUserFacingDbError(fallback, error)
+  );
+}
 
 export type LiveMessageActionResult = {
   error: string | null;
@@ -180,7 +194,7 @@ async function insertDraft(
     .single();
 
   if (error || !data) {
-    return fail(toUserFacingDbError(GENERIC_ERROR, error));
+    return fail(liveMessageDbError(GENERIC_ERROR, error));
   }
 
   revalidateAll(tournamentId);
@@ -247,7 +261,7 @@ export async function updateLiveMessageAction(
     .select("*")
     .maybeSingle();
 
-  if (error) return fail(toUserFacingDbError(GENERIC_ERROR, error));
+  if (error) return fail(liveMessageDbError(GENERIC_ERROR, error));
   if (!data) return fail("Die Nachricht wurde zwischenzeitlich geändert.");
 
   revalidateAll(tournamentId);
@@ -296,7 +310,7 @@ export async function publishLiveMessageAction(
     .select("*")
     .maybeSingle();
 
-  if (error) return fail(toUserFacingDbError(GENERIC_ERROR, error));
+  if (error) return fail(liveMessageDbError(GENERIC_ERROR, error));
   if (!data) return fail("Die Nachricht wurde zwischenzeitlich geändert.");
 
   revalidateAll(tournamentId);
@@ -326,7 +340,7 @@ export async function withdrawLiveMessageAction(
     .select("*")
     .maybeSingle();
 
-  if (error) return fail(toUserFacingDbError(GENERIC_ERROR, error));
+  if (error) return fail(liveMessageDbError(GENERIC_ERROR, error));
   if (!data) return fail("Nur veröffentlichte Nachrichten können zurückgezogen werden.");
 
   revalidateAll(tournamentId);
@@ -351,7 +365,7 @@ export async function setLiveMessagePinnedAction(
     .select("*")
     .maybeSingle();
 
-  if (error) return fail(toUserFacingDbError(GENERIC_ERROR, error));
+  if (error) return fail(liveMessageDbError(GENERIC_ERROR, error));
   if (!data) return fail("Die Nachricht wurde nicht gefunden oder ist zurückgezogen.");
 
   revalidateAll(tournamentId);
@@ -397,7 +411,7 @@ export async function setLiveMessageExpiryAction(
     .select("*")
     .maybeSingle();
 
-  if (error) return fail(toUserFacingDbError(GENERIC_ERROR, error));
+  if (error) return fail(liveMessageDbError(GENERIC_ERROR, error));
   if (!data) return fail("Die Nachricht wurde zwischenzeitlich geändert.");
 
   revalidateAll(tournamentId);
@@ -421,7 +435,7 @@ export async function deleteLiveMessageDraftAction(
     .eq("status", "draft")
     .select("id");
 
-  if (error) return fail(toUserFacingDbError(GENERIC_ERROR, error));
+  if (error) return fail(liveMessageDbError(GENERIC_ERROR, error));
   if (!data || data.length === 0) {
     return fail("Nur Entwürfe können gelöscht werden.");
   }
@@ -449,7 +463,7 @@ export async function draftDelayMessageFromPrediction(
 
   const stage = await getAdminTournamentStage(tournamentId);
   if (!stage.ready) {
-    return { error: "Die Datenbank ist noch nicht eingerichtet.", code: "error" };
+    return { error: LIVE_MESSAGES_MIGRATION_UNAVAILABLE_MESSAGE, code: "error" };
   }
 
   const model = buildTimePredictionModel(stage.matches.map(matchRecordToTimeInput), {

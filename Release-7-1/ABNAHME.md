@@ -167,7 +167,8 @@ Lokaler PG-Lauf (inkl. Result-Reset Runtime): **`TOTAL PASS 153 FAIL 0`** (`npm 
 | Statusfarben | Läuft / Geplant / Pausiert / Beendet / Verspätet |
 | Einklappbare Panels | Zeit / Assistant / Mitteilungen / Helfer |
 | Keine „Release 7.1“-Enduser-Labels | entfernt |
-| Migrations-Hinweis ohne SQL | Owner-/Freigabe-Text |
+| Migrations-Hinweis ohne SQL | Owner-/Freigabe-Text (`migration-unavailable.ts`) |
+| Ergebnisreset ohne Migration | Hinweis „noch nicht freigeschaltet… Systemaktualisierung“; alle Reset-Buttons deaktiviert; Ergebnis bearbeiten bleibt möglich |
 
 ## Technisches GO/NO-GO
 

@@ -7,9 +7,11 @@ import {
   getAdminTournamentBySlug,
 } from "@/lib/db/admin-queries";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
+import { isResultResetReady } from "@/lib/db/result-reset-actions";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
+import { RESULTS_BOARD_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 import { scheduleParticipantId, teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 import { deriveTeamDisplayName } from "@/lib/schedule/team-display-name";
@@ -41,12 +43,14 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
     notFound();
   }
 
-  const [stage, lifecycle, leagueConfig, rosterParticipants] = await Promise.all([
-    getAdminTournamentStage(tournament.id),
-    getAdminLifecyclePanelModel(tournament.id),
-    readStoredLeagueScheduleConfig(tournament.id),
-    getTournamentParticipants(tournament.id),
-  ]);
+  const [stage, lifecycle, leagueConfig, rosterParticipants, resultResetReady] =
+    await Promise.all([
+      getAdminTournamentStage(tournament.id),
+      getAdminLifecyclePanelModel(tournament.id),
+      readStoredLeagueScheduleConfig(tournament.id),
+      getTournamentParticipants(tournament.id),
+      isResultResetReady(),
+    ]);
   // P0/§I: use the SAME roster label source as the schedule/cockpit/public views
   // (team name wins over a fabricated "Verein" club) so names are consistent.
   const teamLabels = teamLabelsFromParticipants(rosterParticipants);
@@ -87,8 +91,7 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
     >
       {!stage.ready ? (
         <p className="border border-line bg-white px-5 py-4 text-[14px] text-muted">
-          Die Ergebnisverwaltung ist für dieses Turnier noch nicht verfügbar. Bitte später erneut
-          versuchen oder die Freigabe der Datenbank-Aktualisierung abwarten.
+          {RESULTS_BOARD_MIGRATION_UNAVAILABLE_MESSAGE}
         </p>
       ) : (
         <TournamentResultsBoard
@@ -102,6 +105,7 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
           tournamentCompleted={
             tournament.status === "completed" || lifecycle.model?.effective === "completed"
           }
+          canResetResults={resultResetReady}
         />
       )}
     </TournamentAdminChrome>

@@ -81,7 +81,18 @@ export function runControlHqContractChecks() {
   assert(!uiSrc.includes("Release 7.1"), "no Release 7.1 end-user label in Control HQ");
   assert(uiSrc.includes("brand-yellow") || uiSrc.includes("brand-blue"), "VfL brand classes");
   assert(modelSrc.includes("controlHqDisplayStatus") || uiSrc.includes("controlHqDisplayStatus"), "display status helper");
-  assert(pageSrc.includes("technische Freigabe") || pageSrc.includes("Owner"), "user-facing migration hint");
+  const hintSrc = read("src/lib/control/migration-unavailable.ts");
+  assert(
+    pageSrc.includes("CONTROL_HQ_MIGRATION_UNAVAILABLE_MESSAGE") ||
+      pageSrc.includes("technische Freigabe") ||
+      pageSrc.includes("Owner"),
+    "user-facing migration hint",
+  );
+  assert(
+    hintSrc.includes("technische Freigabe") &&
+      !/Supabase SQL|SQL-Migration im Supabase/i.test(hintSrc),
+    "central migration hint without technical DB tooling",
+  );
 
   assert(chromeSrc.includes('key: "control"'), "chrome nav control key");
   assert(chromeSrc.includes("/steuerung"), "chrome nav steuerung href");
