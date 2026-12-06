@@ -61,16 +61,27 @@ async function issueHelper(client, tournamentId, fieldId, label) {
   return sessionHash;
 }
 
+/** Circle method: `rounds` perfect pairings for even team count (18→9 pairs/round). */
+function circleRounds(teamCount, rounds) {
+  const rest = Array.from({ length: teamCount - 1 }, (_, i) => i + 1);
+  const result = [];
+  for (let r = 0; r < rounds; r += 1) {
+    const order = [0, ...rest];
+    const pairs = [];
+    for (let i = 0; i < teamCount / 2; i += 1) {
+      pairs.push([order[i], order[teamCount - 1 - i]]);
+    }
+    result.push(pairs);
+    rest.unshift(rest.pop());
+  }
+  return result;
+}
+
 function buildLeaguePairs(teamIds) {
   const pairs = [];
-  const seen = new Set();
-  for (let t = 0; t < teamIds.length; t += 1) {
-    for (let d = 1; d <= 4; d += 1) {
-      const u = (t + d) % teamIds.length;
-      const key = [t, u].sort((a, b) => a - b).join("-");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      pairs.push([teamIds[t], teamIds[u]]);
+  for (const round of circleRounds(teamIds.length, 4)) {
+    for (const [home, away] of round) {
+      pairs.push([teamIds[home], teamIds[away]]);
     }
   }
   return pairs;
@@ -90,11 +101,13 @@ async function seedCl52(client, slug) {
   const { rows: fields } = await client.query(
     `INSERT INTO public.tournament_fields (tournament_id, name, sort_order)
      VALUES ($1, 'Feld 1', 1), ($1, 'Feld 2', 2), ($1, 'Feld 3', 3)
-     RETURNING id
-     ORDER BY sort_order`,
+     RETURNING id, sort_order`,
     [tournamentId],
   );
-  const fieldIds = fields.map((f) => f.id);
+  const fieldIds = fields
+    .slice()
+    .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+    .map((f) => f.id);
 
   const teamIds = [];
   for (let n = 1; n <= 18; n += 1) {
