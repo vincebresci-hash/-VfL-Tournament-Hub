@@ -417,7 +417,7 @@ function checkUiContracts() {
   assert(page.includes("LiveMessagesPanel") && page.includes("listForAdmin"), "Steuerung renders the panel");
 
   const time = read("src/components/admin/control/ControlTimePanel.tsx");
-  assert(time.includes("Draft Verspätungs-Hinweis"), "time panel offers the draft button");
+  assert(time.includes("Verspätungshinweis entwerfen"), "time panel offers the draft button");
   assert(time.includes("draftDelayMessageFromPrediction"), "time panel calls the draft action");
 
   assert(!existsSync(join(root, "src/app/arena")), "Phase F / Arena TV is not part of 7.1E");

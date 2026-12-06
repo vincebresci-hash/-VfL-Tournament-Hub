@@ -456,7 +456,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   className="flex scroll-mt-20 flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
                 >
                   <p className="text-[13px] text-muted">
-                    Hub-Live · Ergebnisse und Tabellen aus dem Tournament Hub
+                    Live-Ergebnisse und Tabellen
                   </p>
                   <LiveAutoRefresh enabled={!tournamentDayFinished} tournamentId={primary.id} watchMessages={Boolean(primary.livePublishedAt)} />
                 </div>
@@ -555,9 +555,13 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
 
                 {nextMatches.length > 0 ? (
                   <section>
-                    <SectionHeading>Nächste Spiele</SectionHeading>
+                    <SectionHeading>
+                      {primaryMoment.kind === "next" ? "Weitere Spiele" : "Nächste Spiele"}
+                    </SectionHeading>
                     <p className="mt-2 text-[13px] text-muted">
-                      {startLabel ? `Weitere Spiele ab ${startLabel}` : "Weitere Spiele"}
+                      {startLabel
+                        ? `Kommende Partien ab ${startLabel}`
+                        : "Nur noch nicht gestartete Spiele"}
                     </p>
                     <div className="mt-4 grid gap-3">
                       {nextMatches.map((match) => (
@@ -901,11 +905,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   </div>
                 </section>
 
-                <section>
-                  <SectionHeading>Kommende Turniere</SectionHeading>
-                  {upcoming.length === 0 ? (
-                    <p className="mt-3 text-[14px] text-muted">Keine weiteren Termine.</p>
-                  ) : (
+                {upcoming.length > 0 ? (
+                  <section>
+                    <SectionHeading>Kommende Turniere</SectionHeading>
                     <div className="mt-3 grid gap-3">
                       {upcoming.map((tournament) => (
                         <SideTournamentCard
@@ -915,16 +917,14 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                         />
                       ))}
                     </div>
-                  )}
-                </section>
+                  </section>
+                ) : null}
               </>
             ) : null}
 
-            <section>
-              <SectionHeading>Vergangene Turniere</SectionHeading>
-              {past.length === 0 ? (
-                <p className="mt-3 text-[14px] text-muted">Noch keine vergangenen Turniere.</p>
-              ) : (
+            {past.length > 0 ? (
+              <section>
+                <SectionHeading>Vergangene Turniere</SectionHeading>
                 <div className="mt-3 grid gap-3">
                   {past.map((tournament) => (
                     <SideTournamentCard
@@ -934,8 +934,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                     />
                   ))}
                 </div>
-              )}
-            </section>
+              </section>
+            ) : null}
           </aside>
         </div>
       </Container>

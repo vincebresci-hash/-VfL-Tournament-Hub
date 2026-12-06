@@ -130,10 +130,17 @@ export function primaryMomentEmptyCopy(input: {
     };
   }
 
+  if (!input.hasLive && input.hasScheduled && input.hasCompleted) {
+    return {
+      title: "Pause zwischen den Spielen",
+      body: "Gerade läuft kein Spiel. Die nächsten Partien und letzten Ergebnisse findest du weiter unten.",
+    };
+  }
+
   if (!input.hasLive && input.hasScheduled) {
     return {
       title: "Turniertag",
-      body: "Aktuell läuft kein Spiel. Als Nächstes findest du die kommenden Partien weiter unten.",
+      body: "Aktuell läuft kein Spiel. Die kommenden Partien findest du weiter unten.",
     };
   }
 

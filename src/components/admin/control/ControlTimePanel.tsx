@@ -386,7 +386,7 @@ export function ControlTimePanel({
             data-time-action="draft-delay-message"
             title="Erstellt nur einen Entwurf – nichts wird automatisch veröffentlicht."
           >
-            Draft Verspätungs-Hinweis
+            Verspätungshinweis entwerfen
           </button>
         </div>
         <p className="text-[12px] text-muted">

@@ -84,15 +84,16 @@ export function runControlHqContractChecks() {
   const hintSrc = read("src/lib/control/migration-unavailable.ts");
   assert(
     pageSrc.includes("CONTROL_HQ_MIGRATION_UNAVAILABLE_MESSAGE") ||
-      pageSrc.includes("technische Freigabe") ||
-      pageSrc.includes("Owner"),
+      pageSrc.includes("MIGRATION_UNAVAILABLE_HINT") ||
+      pageSrc.includes("Systemaktualisierung"),
     "user-facing migration hint",
   );
   assert(
-    hintSrc.includes("technische Freigabe") &&
+    hintSrc.includes("Diese Funktion steht nach der nächsten Systemaktualisierung zur Verfügung.") &&
       !/Supabase SQL|SQL-Migration im Supabase/i.test(hintSrc),
     "central migration hint without technical DB tooling",
   );
+  assert(!uiSrc.includes("Control HQ"), "no technical Control HQ label in end-user UI");
 
   assert(chromeSrc.includes('key: "control"'), "chrome nav control key");
   assert(chromeSrc.includes("/steuerung"), "chrome nav steuerung href");

@@ -1,7 +1,8 @@
 /**
- * Release 7.1 Phase F/G — real dual-session concurrency against disposable PG.
+ * Release 7.1 Phase F/G/P7 — real dual-session concurrency against disposable PG.
  * Covers: concurrent scoring, concurrent finish, concurrent revoke + score,
- * concurrent result-reset mutations (stale row_version).
+ * concurrent result-reset mutations (stale row_version),
+ * full-reset vs helper mutations (5 cases × both orderings).
  */
 import { openClient } from "./cluster.mjs";
 import { createHash, randomBytes } from "node:crypto";
@@ -490,6 +491,241 @@ export async function runRelease71Concurrency(cluster) {
       await a.end();
       await b.end();
       await watch.end();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // E) Full-reset vs concurrent helper mutations — 5 cases × both orderings
+  // Cases: start, set_live_score, pause, resume, finish
+  // Orderings: helper→reset and reset→helper (sequential with fresh sessions)
+  // -------------------------------------------------------------------------
+  {
+    const CASES = [
+      "start",
+      "set_live_score",
+      "pause",
+      "resume",
+      "finish",
+    ];
+    const ORDERINGS = ["helper_then_reset", "reset_then_helper"];
+
+    async function prepareLiveMatch(client, tournamentId, fieldId, matchId, label) {
+      const session = await issueAndExchange(client, tournamentId, fieldId, label);
+      await startLive(client, session.sessionHash, matchId);
+      const { rows } = await client.query(
+        `SELECT row_version, status, live_home_score, live_away_score
+         FROM public.tournament_matches WHERE id = $1`,
+        [matchId],
+      );
+      return { session, version: rows[0].row_version, row: rows[0] };
+    }
+
+    async function runHelperOp(client, sessionHash, matchId, version, op) {
+      if (op === "start") {
+        // Match may already be live — start again should conflict or be idempotent.
+        return settle(
+          client.query(`SELECT public.helper_start_match($1, $2, $3) AS r`, [
+            sessionHash,
+            matchId,
+            version,
+          ]),
+        );
+      }
+      if (op === "set_live_score") {
+        return settle(
+          client.query(
+            `SELECT public.helper_set_live_score($1, $2, $3, 3, 1, NULL, NULL) AS r`,
+            [sessionHash, matchId, version],
+          ),
+        );
+      }
+      if (op === "pause") {
+        return settle(
+          client.query(
+            `SELECT public.helper_pause_resume_match($1, $2, $3, true) AS r`,
+            [sessionHash, matchId, version],
+          ),
+        );
+      }
+      if (op === "resume") {
+        // Ensure paused first with current version.
+        const paused = await settle(
+          client.query(
+            `SELECT public.helper_pause_resume_match($1, $2, $3, true) AS r`,
+            [sessionHash, matchId, version],
+          ),
+        );
+        if (!paused.ok) return paused;
+        const { rows } = await client.query(
+          `SELECT row_version FROM public.tournament_matches WHERE id = $1`,
+          [matchId],
+        );
+        return settle(
+          client.query(
+            `SELECT public.helper_pause_resume_match($1, $2, $3, false) AS r`,
+            [sessionHash, matchId, rows[0].row_version],
+          ),
+        );
+      }
+      // finish
+      return settle(
+        client.query(
+          `SELECT public.helper_finish_match($1, $2, $3, 2, 1, 'regular', NULL, NULL) AS r`,
+          [sessionHash, matchId, version],
+        ),
+      );
+    }
+
+    for (const op of CASES) {
+      for (const ordering of ORDERINGS) {
+        const admin = await connect(cluster);
+        const helper = await connect(cluster);
+        const watch = await connect(cluster);
+        try {
+          const seeded = await (async () => {
+            const c = await connect(cluster);
+            try {
+              return await seedTournament(
+                c,
+                `concurrency-r71-fullreset-${op}-${ordering}-${Date.now()}`,
+              );
+            } finally {
+              await c.end();
+            }
+          })();
+
+          await admin.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [
+            MANAGER,
+          ]);
+
+          let helperResult;
+          let resetResult;
+          let sessionHash;
+          let staleVersion;
+
+          if (op === "start" && ordering === "helper_then_reset") {
+            // Real start on a scheduled match, then full reset clears it.
+            const session = await issueAndExchange(
+              helper,
+              seeded.tournamentId,
+              seeded.fieldA,
+              `FR-${op}-${ordering}`,
+            );
+            sessionHash = session.sessionHash;
+            const { rows } = await helper.query(
+              `SELECT row_version FROM public.tournament_matches WHERE id = $1`,
+              [seeded.matchA],
+            );
+            staleVersion = rows[0].row_version;
+            helperResult = await runHelperOp(
+              helper,
+              sessionHash,
+              seeded.matchA,
+              staleVersion,
+              op,
+            );
+            resetResult = await settle(
+              admin.query(
+                `SELECT public.reset_tournament_results_to_unplayed($1, true) AS r`,
+                [seeded.tournamentId],
+              ),
+            );
+          } else {
+            const prepared = await prepareLiveMatch(
+              helper,
+              seeded.tournamentId,
+              seeded.fieldA,
+              seeded.matchA,
+              `FR-${op}-${ordering}`,
+            );
+            sessionHash = prepared.session.sessionHash;
+            staleVersion = prepared.version;
+
+            if (ordering === "helper_then_reset") {
+              helperResult = await runHelperOp(
+                helper,
+                sessionHash,
+                seeded.matchA,
+                staleVersion,
+                op,
+              );
+              // Full reset after helper — must clear play state regardless of helper outcome.
+              resetResult = await settle(
+                admin.query(
+                  `SELECT public.reset_tournament_results_to_unplayed($1, true) AS r`,
+                  [seeded.tournamentId],
+                ),
+              );
+            } else {
+              // reset_then_helper: reset first, then helper with STALE version must fail.
+              resetResult = await settle(
+                admin.query(
+                  `SELECT public.reset_tournament_results_to_unplayed($1, true) AS r`,
+                  [seeded.tournamentId],
+                ),
+              );
+              helperResult = await runHelperOp(
+                helper,
+                sessionHash,
+                seeded.matchA,
+                staleVersion,
+                op,
+              );
+            }
+          }
+
+          const { rows: after } = await watch.query(
+            `SELECT status, home_score, away_score, live_home_score, live_away_score,
+                    actual_started_at, actual_ended_at, paused_at, row_version
+             FROM public.tournament_matches WHERE id = $1`,
+            [seeded.matchA],
+          );
+          const row = after[0];
+          const cleared =
+            row.status === "scheduled" &&
+            row.home_score == null &&
+            row.away_score == null &&
+            row.live_home_score == null &&
+            row.live_away_score == null &&
+            row.actual_started_at == null &&
+            row.actual_ended_at == null &&
+            row.paused_at == null;
+
+          const resetOk = resetResult.ok === true;
+          let pass = false;
+          if (ordering === "helper_then_reset") {
+            // Helper may succeed or fail (e.g. re-start while live); reset must win cleanly.
+            pass = resetOk && cleared;
+          } else {
+            // After reset, stale helper must not re-dirty the cleared match.
+            const helperRejected = helperResult.ok === false;
+            pass = resetOk && cleared && helperRejected;
+          }
+
+          results.push(
+            await record(
+              watch,
+              `full-reset vs helper ${op} (${ordering})`,
+              pass ? "PASS" : "FAIL",
+              JSON.stringify({
+                ordering,
+                op,
+                helper: helperResult.ok
+                  ? helperResult.value.rows?.[0]?.r
+                  : String(helperResult.error?.message),
+                reset: resetResult.ok
+                  ? resetResult.value.rows?.[0]?.r
+                  : String(resetResult.error?.message),
+                row,
+              }),
+            ),
+          );
+        } finally {
+          await admin.end();
+          await helper.end();
+          await watch.end();
+        }
+      }
     }
   }
 

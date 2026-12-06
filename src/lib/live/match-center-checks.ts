@@ -135,20 +135,37 @@ export function runMatchCenterDesignChecks() {
     hasCompleted: true,
     startTimeLabel: null,
   });
-  assert(lull.body.includes("Aktuell läuft kein Spiel"), "midday lull copy");
+  assert(
+    lull.title.includes("Pause") &&
+      (lull.body.includes("Gerade läuft kein Spiel") ||
+        lull.body.includes("Aktuell läuft kein Spiel")),
+    "midday lull copy",
+  );
 
   const view = readFileSync(join(process.cwd(), "src/components/live/LivePageView.tsx"), "utf8");
   assert(view.includes("LiveMatchCard"), "view uses LiveMatchCard");
   assert(view.includes("selectPrimaryMatchMoment"), "view uses primary moment");
   assert(view.includes("LiveShareActions"), "view has share/QR");
   assert(view.includes("Auf der Anlage"), "venue section");
-  assert(view.includes("Als Nächstes"), "next section");
+  assert(
+    view.includes("Nächste Spiele") || view.includes("Weitere Spiele"),
+    "next section",
+  );
   assert(view.includes("Letzte Ergebnisse"), "results section");
-  assert(view.includes("Gruppen"), "groups section");
+  assert(
+    view.includes("live-table") || view.includes("Ligaphase") || view.includes("Gruppen"),
+    "groups/table section",
+  );
   assert(!view.includes("MeinTurnierplanBadge"), "no duplicate LIVE MTP badge");
   assert(view.includes("LiveAutoRefresh"), "Hub-native auto refresh");
-  assert(view.includes("TournamentKnockoutRounds"), "KO reuses Hub presenter");
-  assert(view.includes("Hub-Live"), "Hub-native source line");
+  assert(
+    view.includes("KnockoutBracketToggle") || view.includes("TournamentKnockoutRounds"),
+    "KO reuses Hub presenter",
+  );
+  assert(
+    view.includes("Live-Ergebnisse und Tabellen") || view.includes("Hub-Live"),
+    "Hub-native source line",
+  );
   assert(!view.includes("Live-Daten via MeinTurnierplan"), "no MTP-as-source claim on /live");
   assert(view.includes("heroCompact"), "compact hero when no live primary");
   assert(view.includes("Letzte Synchronisierung") === false, "sync wording lives in helper");

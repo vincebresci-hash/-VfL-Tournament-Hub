@@ -33,9 +33,12 @@ const PORT = 3000;
 const BASE = `http://localhost:${PORT}`;
 
 const VIEWPORTS = [
-  { name: "desktop", width: 1440, height: 900 },
-  { name: "tablet", width: 820, height: 1180 },
-  { name: "mobile", width: 390, height: 844 },
+  { name: "360", width: 360, height: 800 },
+  { name: "390", width: 390, height: 844 },
+  { name: "768", width: 768, height: 1024 },
+  { name: "1024", width: 1024, height: 768 },
+  { name: "1440", width: 1440, height: 900 },
+  { name: "1920", width: 1920, height: 1080 },
 ];
 
 const HARNESS = `// TEMPORARY Release 7.1F screenshot harness — never commit.
@@ -44,6 +47,9 @@ import { buildCl18MidTournamentSnapshot } from "@/lib/control/release-7-1-cl-sim
 import { TournamentControlHq } from "@/components/admin/control/TournamentControlHq";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
+import { KnockoutBracketToggle } from "@/components/tournaments/KnockoutBracketToggle";
+import { buildLiveKnockoutViews } from "@/lib/live/build-live-knockout-views";
+import { buildLiveQualificationModel } from "@/lib/live/live-qualification";
 import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
 import type { TournamentMatchRecord } from "@/types/schedule";
 
@@ -129,15 +135,83 @@ export default async function Preview({ searchParams }: Props) {
     );
   }
 
-  // view === "live": public live cards (interim on live, official on completed)
-  const live = matches.filter((m) => m.status === "live");
-  const done = matches.filter((m) => m.status === "completed").slice(-2);
-  const next = matches.filter((m) => m.status === "scheduled").slice(0, 2);
   const ref = (id: string | null) => ({
     label: label(id),
     clubName: label(id),
     logoUrl: null,
   });
+
+  if (view === "qual") {
+    const standingsPlayed = Object.keys(snap.teamLabels).map((id, index) => ({
+      participantId: id,
+      played: index < 12 ? 3 : 1,
+      points: Math.max(0, 18 - index),
+      rank: index + 1,
+    }));
+    const model = buildLiveQualificationModel({
+      mode: "champions-league",
+      cutoff: 8,
+      standingsPlayed,
+      phaseComplete: false,
+      knockoutFixed: false,
+    });
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-6" data-r71-preview="qual">
+        <h2 className="font-display text-xl font-bold tracking-wide text-ink uppercase">
+          {model.tableTitle}
+        </h2>
+        {model.legend ? <p className="mt-2 text-[13px] text-muted">{model.legend}</p> : null}
+        <ol className="mt-4 grid gap-1">
+          {standingsPlayed.slice(0, 16).map((row) => (
+            <li
+              key={row.participantId}
+              className={
+                "flex items-center justify-between border border-line bg-white px-3 py-2 text-[14px] " +
+                (row.rank <= model.cutoff ? "bg-emerald-50" : "")
+              }
+            >
+              <span>
+                {row.rank}. {label(row.participantId)}
+              </span>
+              <span className="tabular-nums text-muted">{row.points} P</span>
+            </li>
+          ))}
+        </ol>
+      </main>
+    );
+  }
+
+  if (view === "ko") {
+    const teamMap = new Map(
+      Object.entries(snap.teamLabels).map(([id, teamLabel]) => [
+        id,
+        { id, label: teamLabel, clubName: teamLabel, teamName: teamLabel, logoUrl: null },
+      ]),
+    );
+    const fieldNameById = new Map(snap.fields.map((f) => [f.id, f.name]));
+    const ko = buildLiveKnockoutViews({
+      matches,
+      teamMap,
+      fieldNameById,
+    });
+    return (
+      <main className="mx-auto w-full max-w-5xl px-4 py-6" data-r71-preview="ko">
+        <KnockoutBracketToggle
+          bracketRounds={ko.bracketRounds}
+          listRounds={ko.rounds}
+          placements={ko.placements}
+          numberEntries={[]}
+          heading="K.-o.-Runde"
+          description="Platzhalter und Listenreihenfolge (Platz 3 vor Finale)."
+        />
+      </main>
+    );
+  }
+
+  // view === "live": public live cards (interim on live, official on completed)
+  const live = matches.filter((m) => m.status === "live");
+  const done = matches.filter((m) => m.status === "completed").slice(-2);
+  const next = matches.filter((m) => m.status === "scheduled").slice(0, 2);
   return (
     <main className="mx-auto grid w-full max-w-3xl gap-3 px-4 py-6" data-r71-preview="live">
       <p className="border border-line bg-white px-4 py-3 text-[13px] text-muted">
@@ -159,13 +233,14 @@ export default async function Preview({ searchParams }: Props) {
 
 const SHOTS = [
   // Real app route (no DB needed): helper entry without session.
-  { file: "r71-helper-entry-REAL-ROUTE", url: "/helper", real: true },
-  // Real components + synthetic data (harness route).
-  { file: "r71-control-hq-cl18", url: "/r71-preview?view=hq" },
-  { file: "r71-control-hq-bambini", url: "/r71-preview?view=hq-bambini" },
-  { file: "r71-helper-field-cl18", url: "/r71-preview?view=helper" },
-  { file: "r71-helper-field-bambini", url: "/r71-preview?view=helper-bambini" },
-  { file: "r71-live-cards-interim-vs-official", url: "/r71-preview?view=live" },
+  { file: "r71-admin-helper-entry", url: "/helper", real: true },
+  // Real components + synthetic data (harness route) — mandatory Owner views.
+  { file: "r71-admin-control", url: "/r71-preview?view=hq" },
+  { file: "r71-admin-control-bambini", url: "/r71-preview?view=hq-bambini" },
+  { file: "r71-admin-helper-field", url: "/r71-preview?view=helper" },
+  { file: "r71-public-live", url: "/r71-preview?view=live" },
+  { file: "r71-public-qual", url: "/r71-preview?view=qual" },
+  { file: "r71-public-ko-list", url: "/r71-preview?view=ko" },
 ];
 
 async function waitForServer(timeoutMs) {

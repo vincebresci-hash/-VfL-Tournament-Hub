@@ -251,10 +251,7 @@ export function TournamentControlHq({
       <section className="border border-line bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
-              Control HQ
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold tracking-wide text-navy uppercase">
+            <h2 className="font-display text-2xl font-bold tracking-wide text-navy uppercase">
               Turniersteuerung
             </h2>
             <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">

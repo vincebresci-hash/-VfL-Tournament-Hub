@@ -73,7 +73,7 @@ test("release-7.1G reset migration and actions exist (contract only)", () => {
     "utf8",
   );
   if (
-    !hints.includes("Die Ergebnisreset-Funktion ist noch nicht freigeschaltet") ||
+    !hints.includes("Diese Funktion steht nach der nächsten Systemaktualisierung zur Verfügung.") ||
     /Supabase SQL|SQL-Migration im Supabase/i.test(hints)
   ) {
     throw new Error("central migration-unavailable hints must cover result-reset without technical DB tooling");

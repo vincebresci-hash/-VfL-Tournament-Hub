@@ -509,16 +509,33 @@ function ResultRow({
               ? { text: "Gespeichert", className: "text-muted" }
               : null;
 
+  const matchStatus = matchStatusLabel(match);
+  const statusBadgeClass =
+    match.status === "live"
+      ? "bg-brand-red/10 text-brand-red"
+      : match.status === "completed" || wasPersisted
+        ? "bg-[#1a7f4b]/10 text-[#1a7f4b]"
+        : "bg-surface text-muted";
+
   return (
     <form
       onSubmit={handleSubmit}
-      className={`grid gap-2 ${adminMobileCardClass} lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}
+      className={`grid gap-2 ${adminMobileCardClass} lg:grid-cols-[minmax(7rem,auto)_minmax(0,1fr)_auto] lg:items-center lg:gap-3`}
     >
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase lg:flex-col lg:items-start lg:gap-1">
+        <span>{formatBerlinClock(match.scheduledAt)}</span>
+        <span className="text-line lg:hidden">·</span>
+        <span>{fieldName}</span>
+        <span className="text-line lg:hidden">·</span>
+        <span>{groupName}</span>
+        <span
+          className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase ${statusBadgeClass}`}
+        >
+          {matchStatus}
+        </span>
+      </div>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-          {groupName} · {fieldName} · {formatBerlinClock(match.scheduledAt)} · {matchStatusLabel(match)}
-        </p>
-        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2 text-[14px] text-ink">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[14px] text-ink">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <ParticipantClubLogo
               logoUrl={homeMark?.logoUrl ?? null}
@@ -543,7 +560,7 @@ function ResultRow({
           </p>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
         <TextInput
           inputMode="numeric"
           value={home}
