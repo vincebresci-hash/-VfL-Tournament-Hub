@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   AdminCard,
   adminCardShellClass,
@@ -287,7 +287,7 @@ export function TournamentResultsBoard({
           <div className="grid gap-2">
             {filteredMatches.map((match) => (
               <ResultRow
-                key={match.id}
+                key={`${match.id}:${match.rowVersion ?? 0}:${match.homeScore ?? "n"}:${match.awayScore ?? "n"}:${match.status}`}
                 match={match}
                 fieldName={fieldName(match.fieldId)}
                 groupName={groupName(match.groupId)}
@@ -407,16 +407,6 @@ function ResultRow({
   const [resetPending, setResetPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
-
-  // Full tournament reset refreshes server props without remounting rows —
-  // keep local inputs aligned with persisted scores / row_version.
-  useEffect(() => {
-    setHome(persistedHome);
-    setAway(persistedAway);
-    setSaved({ home: persistedHome, away: persistedAway });
-    setError(null);
-    setJustSaved(false);
-  }, [match.id, match.rowVersion, persistedHome, persistedAway]);
 
   const homeId = matchSideParticipantId(match, "home");
   const awayId = matchSideParticipantId(match, "away");
