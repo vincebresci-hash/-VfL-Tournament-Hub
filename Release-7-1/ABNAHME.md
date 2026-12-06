@@ -2,7 +2,9 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
+Final HEAD: `6279c2a` · CI Exact HEAD: **PASS**  
 PR #149: **bleibt Draft**  
+Preview: https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app  
 Freigabestatus: **TECHNISCHER GO – OWNER-ABNAHME BEREIT** — **PRODUKTIONS-NO-GO**
 
 ## Scope

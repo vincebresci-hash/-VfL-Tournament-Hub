@@ -3,7 +3,7 @@
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
 Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149)  
-HEAD Inventar: `106f89c` + Smart Match Control / Live-Center Gaps  
+Final HEAD: `6279c2a` (Inventar ab `106f89c` + Smart Match Control Gaps) · CI Exact HEAD **PASS**  
 Prod-Basis: 7.0.5 · Preview ≈ Prod-DB → **keine** mutierenden Preview-Tests · **keine** Prod-Migration
 
 ## Legende

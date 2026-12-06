@@ -2,14 +2,16 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
+Final HEAD: `6279c2a`  
 Phase: Final Owner Acceptance — Smart Match Control & Live-Center + Mobile First  
-PR: #149 (bleibt **Draft**)
+PR: #149 (bleibt **Draft**)  
+CI Exact HEAD: **PASS** · Preview: https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app
 
 ## Verdikt
 
 | Entscheidung | Votum |
 |--------|-------|
-| **Draft PR + Owner Preview** (UI-Smoke, keine mutierenden 7.1-DB-Tests gegen Preview) | **TECHNISCHER GO – OWNER-ABNAHME BEREIT** nach CI-Grün Exact HEAD |
+| **Draft PR + Owner Preview** (UI-Smoke, keine mutierenden 7.1-DB-Tests gegen Preview) | **TECHNISCHER GO – OWNER-ABNAHME BEREIT** (CI Exact HEAD `6279c2a` grün) |
 | **Merge nach `main`** | **NO-GO** ohne Owner-Freigabe |
 | **Produktive Migration** (`ogopebvpojuvheimzged`, inkl. `20261206…` + `…124000`) | **NO-GO** ohne Owner-Freigabe |
 | **Produktions-Deploy** | **PRODUKTIONS-NO-GO** ohne Owner-Freigabe |

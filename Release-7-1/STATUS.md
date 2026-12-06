@@ -2,8 +2,11 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
+Final HEAD: `6279c2a`  
 Basis: Prod 7.0.5 · Draft PR [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149)  
-Auftrag: CONSOLIDATED Final Owner Acceptance — Smart Match Control & Live-Center + Mobile First
+Auftrag: CONSOLIDATED Final Owner Acceptance — Smart Match Control & Live-Center + Mobile First  
+CI Exact HEAD: **PASS** (tsc/lint/build, disposable PG17, inbox SQL, E2E ×2, Vercel Preview)  
+Preview: https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app (SSO; Preview ≈ Prod-DB)
 
 ## Ergebnis
 
@@ -20,7 +23,7 @@ Auftrag: CONSOLIDATED Final Owner Acceptance — Smart Match Control & Live-Cent
 | Aktion | Status |
 |--------|--------|
 | Draft PR bleiben | **JA** |
-| Technisches GO Draft/Owner Preview | **TECHNISCHER GO – OWNER-ABNAHME BEREIT** (nach CI-Grün Exact HEAD) |
+| Technisches GO Draft/Owner Preview | **TECHNISCHER GO – OWNER-ABNAHME BEREIT** (CI Exact HEAD `6279c2a` grün) |
 | Merge / Prod-Migration / Prod-Deploy | **PRODUKTIONS-NO-GO** |
 
 ## Pflichtnachweise
