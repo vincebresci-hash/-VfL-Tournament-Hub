@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome";
 import { TournamentResultsBoard } from "@/components/admin/TournamentResultsBoard";
+import { TournamentQuickControl } from "@/components/admin/control/TournamentQuickControl";
 import {
   getAdminTournamentById,
   getAdminTournamentBySlug,
 } from "@/lib/db/admin-queries";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { isResultResetReady } from "@/lib/db/result-reset-actions";
+import { isAdminLiveControlReady } from "@/lib/db/admin-live-actions";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
+import { buildControlHqModel } from "@/lib/control/control-hq-model";
 import { RESULTS_BOARD_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 import { scheduleParticipantId, teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
@@ -43,13 +46,14 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
     notFound();
   }
 
-  const [stage, lifecycle, leagueConfig, rosterParticipants, resultResetReady] =
+  const [stage, lifecycle, leagueConfig, rosterParticipants, resultResetReady, liveControlReady] =
     await Promise.all([
       getAdminTournamentStage(tournament.id),
       getAdminLifecyclePanelModel(tournament.id),
       readStoredLeagueScheduleConfig(tournament.id),
       getTournamentParticipants(tournament.id),
       isResultResetReady(),
+      isAdminLiveControlReady(),
     ]);
   // P0/§I: use the SAME roster label source as the schedule/cockpit/public views
   // (team name wins over a fabricated "Verein" club) so names are consistent.
@@ -81,6 +85,17 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
     ageGroup: tournament.ageGroup,
     playFormat: tournament.playFormat,
   });
+  const tournamentCompleted =
+    tournament.status === "completed" || lifecycle.model?.effective === "completed";
+  const quickControlModel = stage.ready
+    ? buildControlHqModel({
+        tournamentId: tournament.id,
+        fields: stage.fields,
+        matches: stage.matches,
+        teamLabels,
+        mode,
+      })
+    : null;
 
   return (
     <TournamentAdminChrome
@@ -94,19 +109,31 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
           {RESULTS_BOARD_MIGRATION_UNAVAILABLE_MESSAGE}
         </p>
       ) : (
-        <TournamentResultsBoard
-          tournamentId={tournament.id}
-          groups={stage.groups}
-          fields={stage.fields}
-          matches={stage.matches}
-          memberIdsByGroupId={stage.memberIdsByGroupId}
-          teamLabels={teamLabels}
-          teamMarks={teamMarks}
-          tournamentCompleted={
-            tournament.status === "completed" || lifecycle.model?.effective === "completed"
-          }
-          canResetResults={resultResetReady}
-        />
+        <div className="grid gap-5">
+          {quickControlModel ? (
+            <TournamentQuickControl
+              model={quickControlModel}
+              matches={stage.matches}
+              teamMarks={teamMarks}
+              realtimeEnabled={!tournamentCompleted}
+              liveControlReady={liveControlReady}
+              serverNowIso={new Date().toISOString()}
+              tournamentCompleted={tournamentCompleted}
+            />
+          ) : null}
+          <TournamentResultsBoard
+            tournamentId={tournament.id}
+            groups={stage.groups}
+            fields={stage.fields}
+            matches={stage.matches}
+            memberIdsByGroupId={stage.memberIdsByGroupId}
+            teamLabels={teamLabels}
+            teamMarks={teamMarks}
+            tournamentCompleted={tournamentCompleted}
+            canResetResults={resultResetReady}
+            liveControlReady={liveControlReady}
+          />
+        </div>
       )}
     </TournamentAdminChrome>
   );

@@ -1,41 +1,30 @@
 # Release 7.1 – Testmatrix
 
-Stand: 2026-12-06 (Owner Acceptance P1–P9)
+Stand: 2026-12-06 (Final Owner Acceptance — Smart Match Control)
 
 ## Ebenen
 
 | Ebene | Tooling | Status |
 |-------|---------|--------|
-| Contract/Unit | `node --test` + `*-checks.ts` / `test:release7-1-*` | **PASS** |
-| PG/RLS Runtime | disposable PG17 `test:release7-1-pg` | **PASS** lokal **163/163** (153 Baseline + 10 Full-Reset/Helper) |
-| Result-Reset PG Runtime | `supabase/tests/release_7_1_result_reset.sql` | **PASS** |
-| Concurrency | `release-7-1-concurrency.mjs` | **PASS** inkl. Full-Reset vs Helper 5×2 |
-| Playwright DTM | `e2e/release-7-1-control.spec.ts` | **PASS (E2E CI)** |
-| Playwright Result-Reset | `e2e/release-7-1-result-reset.spec.ts` | **PASS (E2E CI)** |
-| Screenshots 360–1920 | `Release-7-1/screens/capture-screens.mjs` | Harness (admin/public/qual/KO) |
-| Offline Sim 52 | `test:release7-1-cl-sim` | **PASS** (offline; kein integrierter PG-52) |
-| Result Reset G Contract | `test:release7-1-result-reset` | **PASS** |
-| Live Quali H | `test:release7-1-qualification` | **PASS** |
+| Contract/Unit | `test:release7-1-*` inkl. `next-startable` | **PASS** |
+| PG/RLS Runtime | `test:release7-1-pg` | **PASS** lokal **163/163** (vorangegangener Lauf) |
+| Admin Live Migration | `20261206124000_*` | contract in HQ-checks; Runtime mit PG nach Apply |
+| Playwright DTM | Control + Result-Reset | **PASS (E2E CI)** auf vorherigem HEAD |
+| Screenshots 320–1920 | `capture-screens.mjs` | 8 Viewports verdrahtet |
+| Offline Sim 52 | `test:release7-1-cl-sim` | **PASS** |
+| Integriert PG-52 | — | **nicht gelaufen** |
 
-## Full-Reset vs Helper (P7)
+## Smart Match Control
 
-| Case | helper_then_reset | reset_then_helper |
-|------|-------------------|-------------------|
-| start | PASS | PASS |
-| set_live_score | PASS | PASS |
-| pause | PASS | PASS |
-| resume | PASS | PASS |
-| finish | PASS | PASS |
-
-## 52-Spiele-Sim
-
-| Lauf | Status | Hinweis |
-|------|--------|---------|
-| Offline Node | **PASS** | Contract-Ebene, kein DB |
-| Integriert PG | **nicht gelaufen** | Kein PASS beansprucht |
+| Case | Nachweis |
+|------|----------|
+| Next-Startable / Field busy / KO-Platzhalter | `test:release7-1-next-startable` |
+| Admin+Helper Field Lock SQL | Migration `assert_field_has_no_other_live_match` |
+| Live-Center Kickoff-Label | `upcomingMatchesFromLabel` in match-center-checks |
+| Schnellsteuerung auf Results | control-hq-checks (static) |
 
 ## Isolierung
 
-- Playwright/Config: nur localhost; Remote-Supabase in CI verweigert  
-- Disposable PG17: nur `127.0.0.1`, Marker `app.disposable_competition_test=on`  
-- **Keine** mutierenden Tests gegen Prod `ogopebvpojuvheimzged` oder Vercel Preview  
+- Playwright: nur localhost  
+- Disposable PG17: `127.0.0.1`  
+- **Keine** mutierenden Tests gegen Prod oder Vercel Preview  

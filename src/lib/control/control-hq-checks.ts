@@ -71,6 +71,21 @@ export function runControlHqContractChecks() {
 
   assert(uiSrc.includes('data-control-hq="true"'), "HQ root marker");
   assert(uiSrc.includes("data-connection-panel"), "connection panel marker");
+
+  const resultsPage = read("src/app/admin/turniere/[id]/ergebnisse/page.tsx");
+  const quickSrc = read("src/components/admin/control/TournamentQuickControl.tsx");
+  assert(resultsPage.includes("TournamentQuickControl"), "results hosts Schnellsteuerung");
+  assert(resultsPage.includes("buildControlHqModel"), "results reuses HQ model");
+  assert(quickSrc.includes('data-tournament-quick-control="true"'), "quick control marker");
+  assert(quickSrc.includes("adminStartMatchAction"), "quick control starts matches");
+  assert(quickSrc.includes("nextStartableMatchForField"), "quick control uses next-startable");
+
+  const adminLiveMig = read(
+    "supabase/migrations/20261206124000_release_7_1_admin_live_control.sql",
+  );
+  assert(adminLiveMig.includes("assert_field_has_no_other_live_match"), "one-active field guard");
+  assert(adminLiveMig.includes("admin_start_match"), "admin start RPC");
+  assert(adminLiveMig.includes("helper_start_match"), "helper start patched for field lock");
   assert(
     uiSrc.includes("md:grid-cols-2") || uiSrc.includes("lg:grid-cols-"),
     "responsive field grid",

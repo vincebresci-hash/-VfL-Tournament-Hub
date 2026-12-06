@@ -8,6 +8,7 @@ import {
   selectOtherLiveMatches,
   selectPrimaryMatchMoment,
   selectRecentResults,
+  upcomingMatchesFromLabel,
 } from "@/lib/live/match-center";
 import { publicTeamLabel } from "@/lib/schedule/names";
 import type { TournamentMatchRecord } from "@/types/schedule";
@@ -112,6 +113,12 @@ export function runMatchCenterDesignChecks() {
   assert(selectNextMatches([live, next, next2], "next-1", 5)[0]?.id === "next-2", "next list skips primary");
   assert(selectRecentResults([done, live], 5)[0]?.id === "done-1", "recent completed");
 
+  // „Kommende Partien ab …“ must use next open match kickoff, not tournament start.
+  const fromLabel = upcomingMatchesFromLabel([next, next2], (iso) =>
+    iso ? iso.slice(11, 16) : null,
+  );
+  assert(fromLabel === "10:40", "upcoming label uses next match clock, not 09:00 tournament start");
+
   assert(formatUpdatedAgo(null) === null, "no fake timestamp");
   assert(
     formatUpdatedAgo(new Date().toISOString())?.includes("Synchronisierung") ||
@@ -145,6 +152,7 @@ export function runMatchCenterDesignChecks() {
   const view = readFileSync(join(process.cwd(), "src/components/live/LivePageView.tsx"), "utf8");
   assert(view.includes("LiveMatchCard"), "view uses LiveMatchCard");
   assert(view.includes("selectPrimaryMatchMoment"), "view uses primary moment");
+  assert(view.includes("upcomingMatchesFromLabel"), "upcoming kickoff from next matches");
   assert(view.includes("LiveShareActions"), "view has share/QR");
   assert(view.includes("Auf der Anlage"), "venue section");
   assert(

@@ -39,6 +39,14 @@ scheduled → live → completed
 live: pause/resume (paused_at gesetzt, Status bleibt live)
 ```
 
+Admin und Helper schreiben dieselben Spalten. Admin-RPCs (`admin_start_match`,
+`admin_pause_resume_match`, `admin_set_live_score`, `finish_live_match_result`)
+und Helper-RPCs teilen die atomare Guard
+`assert_field_has_no_other_live_match` (max. ein live/pausiertes Spiel pro Feld).
+Next-Startable-Auswahl ist reine TypeScript-Logik (`next-startable-match.ts`);
+kein Auto-Start nach Uhrzeit. Schnellsteuerung auf `/ergebnisse` reused
+`buildControlHqModel` — keine zweite Statusverwaltung.
+
 | Ebene | Spalten | Verwendung |
 |-------|---------|------------|
 | Interim | `live_home_score`, `live_away_score`, `live_home_penalties`, `live_away_penalties` | Public Live-Anzeige; **nie** Standings/KO |

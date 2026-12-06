@@ -1,0 +1,431 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
+import { MatchCountdown } from "@/components/control/MatchCountdown";
+import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
+import {
+  adminFinishLiveMatchAction,
+  adminPauseResumeMatchAction,
+  adminSetLiveScoreAction,
+  adminStartMatchAction,
+} from "@/lib/db/admin-live-actions";
+import {
+  controlHqDisplayStatus,
+  type ControlHqFieldBoard,
+  type ControlHqModel,
+} from "@/lib/control/control-hq-model";
+import {
+  nextStartableMatchForField,
+  type StartableMatchInfo,
+} from "@/lib/control/next-startable-match";
+import { progressFromMatchStatuses } from "@/lib/live/tournament-progress";
+import { formatBerlinClock } from "@/lib/schedule/datetime";
+import type { TournamentMatchRecord } from "@/types/schedule";
+
+type TeamMark = { label: string; logoUrl: string | null; clubName: string };
+
+type TournamentQuickControlProps = {
+  model: ControlHqModel;
+  matches: TournamentMatchRecord[];
+  teamMarks: Record<string, TeamMark>;
+  realtimeEnabled: boolean;
+  liveControlReady: boolean;
+  serverNowIso: string;
+  tournamentCompleted?: boolean;
+};
+
+const touchBtn =
+  "inline-flex min-h-11 min-w-11 items-center justify-center border px-3 text-[12px] font-semibold tracking-[0.06em] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+const primaryBtn = `${touchBtn} border-navy bg-navy text-white hover:bg-navy-soft`;
+const quietBtn = `${touchBtn} border-line bg-white text-ink hover:border-navy/30`;
+const yellowBtn = `${touchBtn} border-brand-yellow bg-brand-yellow text-navy hover:brightness-95`;
+
+function fieldGridClass(fieldCount: number) {
+  if (fieldCount <= 1) return "grid grid-cols-1 gap-3";
+  if (fieldCount === 2) return "grid grid-cols-1 gap-3 md:grid-cols-2";
+  if (fieldCount === 3) return "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3";
+  return "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
+}
+
+function sideIds(match: TournamentMatchRecord) {
+  return {
+    home: match.homeApplicationId ?? match.homeExternalTeamId ?? null,
+    away: match.awayApplicationId ?? match.awayExternalTeamId ?? null,
+  };
+}
+
+function QuickFieldCard({
+  board,
+  matches,
+  teamMarks,
+  tournamentId,
+  scoringEnabled,
+  liveControlReady,
+  locked,
+  serverNowIso,
+}: {
+  board: ControlHqFieldBoard;
+  matches: TournamentMatchRecord[];
+  teamMarks: Record<string, TeamMark>;
+  tournamentId: string;
+  scoringEnabled: boolean;
+  liveControlReady: boolean;
+  locked: boolean;
+  serverNowIso: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [liveHome, setLiveHome] = useState<string>("");
+  const [liveAway, setLiveAway] = useState<string>("");
+
+  const active = matches.find(
+    (match) => match.fieldId === board.fieldId && match.status === "live",
+  );
+  const nextInfo: StartableMatchInfo | null = nextStartableMatchForField(
+    matches,
+    board.fieldId,
+  );
+  const focus = active ?? nextInfo?.match ?? null;
+  const ids = focus ? sideIds(focus) : { home: null, away: null };
+  const homeMark = ids.home ? teamMarks[ids.home] : undefined;
+  const awayMark = ids.away ? teamMarks[ids.away] : undefined;
+  const display = active
+    ? controlHqDisplayStatus({
+        status: active.status,
+        pausedAt: active.pausedAt ?? null,
+        delayed: false,
+      })
+    : "planned";
+
+  const rowVersion = focus?.rowVersion ?? 1;
+  const canAct = liveControlReady && !locked && !pending;
+  const homeLabel =
+    homeMark?.label ??
+    board.current?.homeLabel ??
+    board.upcoming[0]?.homeLabel ??
+    "Heim";
+  const awayLabel =
+    awayMark?.label ??
+    board.current?.awayLabel ??
+    board.upcoming[0]?.awayLabel ??
+    "Gast";
+
+  function run(action: () => Promise<{ error: string | null }>) {
+    startTransition(async () => {
+      setError(null);
+      const result = await action();
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  return (
+    <section
+      className="flex min-w-0 flex-col gap-3 border border-line bg-white p-3 sm:p-4"
+      data-quick-control-field={board.fieldId ?? "unassigned"}
+      aria-label={`Schnellsteuerung ${board.fieldName}`}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-2">
+        <div className="min-w-0">
+          <h3 className="truncate font-display text-base font-bold tracking-wide text-navy uppercase">
+            {board.fieldName}
+          </h3>
+          <p className="mt-0.5 text-[12px] text-muted">
+            {board.liveCount > 0
+              ? active?.pausedAt
+                ? "Pausiert"
+                : "Live"
+              : nextInfo?.startable
+                ? "Startbereit"
+                : "Bereit"}
+          </p>
+        </div>
+        {board.liveCount > 0 ? (
+          <span
+            className={`inline-flex h-7 shrink-0 items-center border px-2 text-[11px] font-semibold tracking-[0.1em] uppercase ${
+              display === "paused"
+                ? "border-amber-400 bg-amber-50 text-amber-950"
+                : "border-brand-yellow bg-brand-yellow text-navy"
+            }`}
+          >
+            {display === "paused" ? "Pause" : "LIVE"}
+          </span>
+        ) : null}
+      </header>
+
+      {focus ? (
+        <div className="grid gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <ParticipantClubLogo
+              logoUrl={homeMark?.logoUrl ?? null}
+              clubName={homeMark?.clubName ?? homeLabel}
+              size="sm"
+            />
+            <p className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">
+              {homeLabel}
+              <span className="font-normal text-muted"> vs </span>
+              {awayLabel}
+            </p>
+            <ParticipantClubLogo
+              logoUrl={awayMark?.logoUrl ?? null}
+              clubName={awayMark?.clubName ?? awayLabel}
+              size="sm"
+            />
+          </div>
+          <div className="text-[12px] text-muted">
+            {focus.scheduledAt ? formatBerlinClock(focus.scheduledAt) : "ohne Anstoß"}
+            {active?.actualStartedAt ? (
+              <div className="mt-2">
+                <MatchCountdown
+                  actualStartedAt={active.actualStartedAt}
+                  pausedAt={active.pausedAt ?? null}
+                  pauseTotalSeconds={active.pauseTotalSeconds ?? 0}
+                  durationMinutes={active.durationMinutes}
+                  serverNowIso={serverNowIso}
+                  className="text-[12px]"
+                />
+              </div>
+            ) : null}
+          </div>
+
+          {active && scoringEnabled ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor={`qc-home-${active.id}`}>
+                Zwischenstand Heimtore
+              </label>
+              <input
+                id={`qc-home-${active.id}`}
+                inputMode="numeric"
+                className="h-11 w-14 border border-line bg-white px-2 text-center text-[15px] tabular-nums"
+                defaultValue={String(active.liveHomeScore ?? 0)}
+                onChange={(event) => setLiveHome(event.target.value)}
+                disabled={!canAct}
+                aria-label="Zwischenstand Heimtore"
+              />
+              <span className="text-muted">:</span>
+              <label className="sr-only" htmlFor={`qc-away-${active.id}`}>
+                Zwischenstand Gasttore
+              </label>
+              <input
+                id={`qc-away-${active.id}`}
+                inputMode="numeric"
+                className="h-11 w-14 border border-line bg-white px-2 text-center text-[15px] tabular-nums"
+                defaultValue={String(active.liveAwayScore ?? 0)}
+                onChange={(event) => setLiveAway(event.target.value)}
+                disabled={!canAct}
+                aria-label="Zwischenstand Gasttore"
+              />
+              <button
+                type="button"
+                className={quietBtn}
+                disabled={!canAct}
+                onClick={() =>
+                  run(() =>
+                    adminSetLiveScoreAction(
+                      tournamentId,
+                      active.id,
+                      rowVersion,
+                      Number(liveHome !== "" ? liveHome : (active.liveHomeScore ?? 0)),
+                      Number(liveAway !== "" ? liveAway : (active.liveAwayScore ?? 0)),
+                    ),
+                  )
+                }
+              >
+                Zwischenstand
+              </button>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2">
+            {!active && nextInfo?.startable ? (
+              <button
+                type="button"
+                className={primaryBtn}
+                disabled={!canAct}
+                onClick={() =>
+                  run(() =>
+                    adminStartMatchAction(tournamentId, nextInfo.match.id, nextInfo.match.rowVersion ?? 1),
+                  )
+                }
+              >
+                Spiel starten
+              </button>
+            ) : null}
+            {!active && nextInfo && !nextInfo.startable ? (
+              <p className="text-[12px] text-muted" role="status">
+                {nextInfo.blockMessage}
+              </p>
+            ) : null}
+            {active && !active.pausedAt ? (
+              <button
+                type="button"
+                className={quietBtn}
+                disabled={!canAct}
+                onClick={() =>
+                  run(() => adminPauseResumeMatchAction(tournamentId, active.id, rowVersion, true))
+                }
+              >
+                Pause
+              </button>
+            ) : null}
+            {active?.pausedAt ? (
+              <button
+                type="button"
+                className={yellowBtn}
+                disabled={!canAct}
+                onClick={() =>
+                  run(() => adminPauseResumeMatchAction(tournamentId, active.id, rowVersion, false))
+                }
+              >
+                Fortsetzen
+              </button>
+            ) : null}
+            {active && scoringEnabled ? (
+              <button
+                type="button"
+                className={primaryBtn}
+                disabled={!canAct}
+                onClick={() => {
+                  const home = Number(
+                    liveHome !== "" ? liveHome : (active.liveHomeScore ?? 0),
+                  );
+                  const away = Number(
+                    liveAway !== "" ? liveAway : (active.liveAwayScore ?? 0),
+                  );
+                  run(() =>
+                    adminFinishLiveMatchAction(tournamentId, active.id, rowVersion, home, away),
+                  );
+                }}
+              >
+                Spiel beenden
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <p className="border border-dashed border-line px-3 py-3 text-[13px] text-muted">
+          Kein startbereites Spiel
+        </p>
+      )}
+
+      {error ? (
+        <p className="text-[12px] font-semibold text-[#9a2b2b]" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {!liveControlReady ? (
+        <p className="text-[12px] text-muted" role="status">
+          Live-Steuerung steht nach der nächsten Systemaktualisierung zur Verfügung.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+export function TournamentQuickControl({
+  model,
+  matches,
+  teamMarks,
+  realtimeEnabled,
+  liveControlReady,
+  serverNowIso,
+  tournamentCompleted = false,
+}: TournamentQuickControlProps) {
+  const progress = progressFromMatchStatuses(matches);
+  const paused = matches.filter((match) => match.status === "live" && match.pausedAt).length;
+  const open = matches.filter(
+    (match) =>
+      match.status === "scheduled" ||
+      (match.status === "live" && !match.pausedAt),
+  ).length;
+  const locked = tournamentCompleted;
+
+  return (
+    <section
+      className="grid gap-4 border border-line bg-surface/40 p-3 sm:p-4"
+      data-tournament-quick-control="true"
+      aria-label="Turnier-Schnellsteuerung"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-bold tracking-wide text-navy uppercase">
+            Schnellsteuerung
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Fortschritt und Live-Aktionen pro Feld — dieselbe Statuslogik wie die Turniersteuerung.
+          </p>
+        </div>
+        <div className="min-w-[200px]">
+          <LiveAutoRefresh enabled={realtimeEnabled} tournamentId={model.tournamentId} />
+        </div>
+      </div>
+
+      <div
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+        aria-label="Turnierübersicht"
+      >
+        <Metric label="Gesamt" value={progress.total} />
+        <Metric label="Beendet" value={progress.completed} />
+        <Metric label="Live" value={Math.max(0, progress.live - paused)} emphasize={progress.live > 0} />
+        <Metric label="Pause" value={paused} />
+        <Metric label="Offen" value={model.metrics.scheduled} />
+        <Metric label="Fortschritt" value={`${progress.percent} %`} emphasize />
+      </div>
+
+      <p className="text-[13px] text-ink">
+        Nächster Anstoß:{" "}
+        <span className="font-semibold">{model.nextKickoffClock ?? "—"}</span>
+        <span className="text-muted"> · </span>
+        {model.liveMatchCountLabel}
+        <span className="sr-only"> · offene Kennzahl {open}</span>
+      </p>
+
+      <div className={fieldGridClass(model.fields.length)}>
+        {model.fields.map((board) => (
+          <QuickFieldCard
+            key={board.fieldId ?? `unassigned-${board.fieldName}`}
+            board={board}
+            matches={matches}
+            teamMarks={teamMarks}
+            tournamentId={model.tournamentId}
+            scoringEnabled={model.scoringEnabled}
+            liveControlReady={liveControlReady}
+            locked={locked}
+            serverNowIso={serverNowIso}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  emphasize = false,
+}: {
+  label: string;
+  value: number | string;
+  emphasize?: boolean;
+}) {
+  return (
+    <div
+      className={
+        emphasize
+          ? "border border-brand-yellow bg-[#fff8e0] px-3 py-2"
+          : "border border-line bg-white px-3 py-2"
+      }
+    >
+      <p className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">{label}</p>
+      <p className="mt-0.5 font-display text-xl font-bold tracking-wide text-navy tabular-nums">
+        {value}
+      </p>
+    </div>
+  );
+}

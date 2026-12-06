@@ -21,6 +21,13 @@ import {
   resetMatchResultAction,
   resetTournamentResultsAction,
 } from "@/lib/db/result-reset-actions";
+import {
+  adminFinishLiveMatchAction,
+  adminPauseResumeMatchAction,
+  adminSetLiveScoreAction,
+  adminStartMatchAction,
+} from "@/lib/db/admin-live-actions";
+import { nextStartableMatchForField } from "@/lib/control/next-startable-match";
 import { RESULT_RESET_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 import { matchSideParticipantId } from "@/lib/schedule/admin";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
@@ -51,13 +58,14 @@ type TournamentResultsBoardProps = {
   teamMarks?: Record<string, TeamMark>;
   tournamentCompleted?: boolean;
   canResetResults?: boolean;
+  liveControlReady?: boolean;
 };
 
 type StatusFilter = "all" | "scheduled" | "live" | "completed" | "unplayed";
 type PhaseFilter = "all" | "group" | "knockout";
 
 function matchStatusLabel(match: TournamentMatchRecord): string {
-  if (match.status === "live") return "Live";
+  if (match.status === "live") return match.pausedAt ? "Pausiert" : "Live";
   if (match.status === "completed") return "Beendet";
   if (match.status === "cancelled") return "Abgesagt";
   if (match.homeScore != null || match.awayScore != null) return "Ergebnis";
@@ -90,6 +98,7 @@ export function TournamentResultsBoard({
   teamMarks = {},
   tournamentCompleted = false,
   canResetResults = true,
+  liveControlReady = false,
 }: TournamentResultsBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
@@ -296,10 +305,15 @@ export function TournamentResultsBoard({
           <p className="text-[14px] text-muted">Keine Spiele für diese Filter.</p>
         ) : (
           <div className="grid gap-2">
-            {filteredMatches.map((match) => (
+            {filteredMatches.map((match) => {
+              const startable = nextStartableMatchForField(matches, match.fieldId);
+              const isNextStartable =
+                startable?.startable === true && startable.match.id === match.id;
+              return (
               <ResultRow
-                key={`${match.id}:${match.rowVersion ?? 0}:${match.homeScore ?? "n"}:${match.awayScore ?? "n"}:${match.status}`}
+                key={`${match.id}:${match.rowVersion ?? 0}:${match.homeScore ?? "n"}:${match.awayScore ?? "n"}:${match.status}:${match.pausedAt ?? ""}`}
                 match={match}
+                tournamentId={tournamentId}
                 fieldName={fieldName(match.fieldId)}
                 groupName={groupName(match.groupId)}
                 teamLabels={teamLabels}
@@ -310,6 +324,8 @@ export function TournamentResultsBoard({
                   tournamentCompleted
                 }
                 resetAllowed={resetAllowed && !locked}
+                liveControlReady={liveControlReady && !tournamentCompleted}
+                isNextStartable={isNextStartable}
                 saveResult={async (home, away) => {
                   if (match.phase === "knockout") {
                     return {
@@ -332,7 +348,8 @@ export function TournamentResultsBoard({
                   return result;
                 }}
               />
-            ))}
+              );
+            })}
           </div>
         )}
       </AdminCard>
@@ -388,27 +405,34 @@ function RoundRobinStandingsCard({
 
 function ResultRow({
   match,
+  tournamentId,
   fieldName,
   groupName,
   teamLabels,
   teamMarks,
   locked,
   resetAllowed,
+  liveControlReady,
+  isNextStartable,
   saveResult,
   resetResult,
 }: {
   match: TournamentMatchRecord;
+  tournamentId: string;
   fieldName: string;
   groupName: string;
   teamLabels: Record<string, string>;
   teamMarks: Record<string, TeamMark>;
   locked: boolean;
   resetAllowed: boolean;
+  liveControlReady: boolean;
+  isNextStartable: boolean;
   saveResult: (home: string, away: string) => Promise<{ error: string | null }>;
   resetResult: (
     cascadeConfirmed: boolean,
   ) => Promise<{ error: string | null; code?: string | null; blocked?: unknown[] }>;
 }) {
+  const router = useRouter();
   const persistedHome = match.homeScore == null ? "" : String(match.homeScore);
   const persistedAway = match.awayScore == null ? "" : String(match.awayScore);
   const [home, setHome] = useState(persistedHome);
@@ -416,6 +440,7 @@ function ResultRow({
   const [saved, setSaved] = useState({ home: persistedHome, away: persistedAway });
   const [pending, setPending] = useState(false);
   const [resetPending, setResetPending] = useState(false);
+  const [livePending, setLivePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
 
@@ -512,15 +537,33 @@ function ResultRow({
   const matchStatus = matchStatusLabel(match);
   const statusBadgeClass =
     match.status === "live"
-      ? "bg-brand-red/10 text-brand-red"
+      ? match.pausedAt
+        ? "bg-amber-100 text-amber-950"
+        : "bg-brand-red/10 text-brand-red"
       : match.status === "completed" || wasPersisted
         ? "bg-[#1a7f4b]/10 text-[#1a7f4b]"
         : "bg-surface text-muted";
 
+  const rowVersion = match.rowVersion ?? 1;
+  const liveBusy = livePending || pending || resetPending;
+
+  async function runLive(action: () => Promise<{ error: string | null }>) {
+    setLivePending(true);
+    setError(null);
+    const result = await action();
+    setLivePending(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    router.refresh();
+  }
+
   return (
     <form
       onSubmit={handleSubmit}
-      className={`grid gap-2 ${adminMobileCardClass} lg:grid-cols-[minmax(7rem,auto)_minmax(0,1fr)_auto] lg:items-center lg:gap-3`}
+      className={`grid gap-2 ${adminMobileCardClass} lg:grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)_auto_minmax(0,1fr)_auto] lg:items-center lg:gap-3`}
+      data-result-row="true"
     >
       <div
         data-result-meta="true"
@@ -537,33 +580,17 @@ function ResultRow({
           {matchStatus}
         </span>
       </div>
-      <div className="min-w-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[14px] text-ink">
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <ParticipantClubLogo
-              logoUrl={homeMark?.logoUrl ?? null}
-              clubName={homeMark?.clubName ?? homeName}
-              size="sm"
-            />
-            <span className="truncate font-medium">{homeName}</span>
-          </span>
-          <span className="text-muted">vs</span>
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <ParticipantClubLogo
-              logoUrl={awayMark?.logoUrl ?? null}
-              clubName={awayMark?.clubName ?? awayName}
-              size="sm"
-            />
-            <span className="truncate font-medium">{awayName}</span>
-          </span>
-        </div>
-        {status ? (
-          <p className={`mt-1 text-[12px] ${status.className}`} role={error ? "alert" : "status"}>
-            {status.text}
-          </p>
-        ) : null}
+
+      <div className="flex min-w-0 items-center gap-1.5 text-[14px] text-ink">
+        <ParticipantClubLogo
+          logoUrl={homeMark?.logoUrl ?? null}
+          clubName={homeMark?.clubName ?? homeName}
+          size="sm"
+        />
+        <span className="truncate font-medium">{homeName}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+
+      <div className="flex flex-wrap items-center gap-2">
         <TextInput
           inputMode="numeric"
           value={home}
@@ -571,9 +598,11 @@ function ResultRow({
           aria-label="Heimtore"
           disabled={pending || match.phase === "knockout"}
           readOnly={locked || match.phase === "knockout"}
-          className="w-14 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
+          className="h-11 w-14 min-w-[3.5rem] max-w-[4rem] text-center tabular-nums disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
         />
-        <span className="text-[15px] text-muted">:</span>
+        <span className="text-[15px] font-semibold text-muted" aria-hidden>
+          :
+        </span>
         <TextInput
           inputMode="numeric"
           value={away}
@@ -581,9 +610,101 @@ function ResultRow({
           aria-label="Gasttore"
           disabled={pending || match.phase === "knockout"}
           readOnly={locked || match.phase === "knockout"}
-          className="w-14 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
+          className="h-11 w-14 min-w-[3.5rem] max-w-[4rem] text-center tabular-nums disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
         />
-        {match.phase !== "knockout" ? (
+      </div>
+
+      <div className="flex min-w-0 items-center justify-end gap-1.5 text-[14px] text-ink">
+        <span className="truncate font-medium text-right">{awayName}</span>
+        <ParticipantClubLogo
+          logoUrl={awayMark?.logoUrl ?? null}
+          clubName={awayMark?.clubName ?? awayName}
+          size="sm"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        {liveControlReady && isNextStartable && match.status === "scheduled" ? (
+          <button
+            type="button"
+            className={adminCompactPrimaryButtonClass}
+            disabled={liveBusy}
+            onClick={() =>
+              void runLive(() => adminStartMatchAction(tournamentId, match.id, rowVersion))
+            }
+          >
+            Start
+          </button>
+        ) : null}
+        {liveControlReady && match.status === "live" && !match.pausedAt ? (
+          <button
+            type="button"
+            className={adminSecondaryButtonClass}
+            disabled={liveBusy}
+            onClick={() =>
+              void runLive(() =>
+                adminPauseResumeMatchAction(tournamentId, match.id, rowVersion, true),
+              )
+            }
+          >
+            Pause
+          </button>
+        ) : null}
+        {liveControlReady && match.status === "live" && match.pausedAt ? (
+          <button
+            type="button"
+            className={adminCompactPrimaryButtonClass}
+            disabled={liveBusy}
+            onClick={() =>
+              void runLive(() =>
+                adminPauseResumeMatchAction(tournamentId, match.id, rowVersion, false),
+              )
+            }
+          >
+            Fortsetzen
+          </button>
+        ) : null}
+        {liveControlReady && match.status === "live" ? (
+          <>
+            <button
+              type="button"
+              className={adminSecondaryButtonClass}
+              disabled={liveBusy || home === "" || away === ""}
+              onClick={() =>
+                void runLive(() =>
+                  adminSetLiveScoreAction(
+                    tournamentId,
+                    match.id,
+                    rowVersion,
+                    Number(home || 0),
+                    Number(away || 0),
+                  ),
+                )
+              }
+            >
+              Zwischenstand
+            </button>
+            <button
+              type="button"
+              className={adminCompactPrimaryButtonClass}
+              disabled={liveBusy || home === "" || away === ""}
+              onClick={() =>
+                void runLive(() =>
+                  adminFinishLiveMatchAction(
+                    tournamentId,
+                    match.id,
+                    rowVersion,
+                    Number(home || 0),
+                    Number(away || 0),
+                  ),
+                )
+              }
+            >
+              Beenden
+            </button>
+          </>
+        ) : null}
+        {match.phase !== "knockout" && match.status !== "live" ? (
           <button type="submit" disabled={!canSave} className={adminCompactPrimaryButtonClass}>
             Ergebnis speichern
           </button>
@@ -592,11 +713,16 @@ function ResultRow({
           <button
             type="button"
             className={adminCompactDestructiveButtonClass}
-            disabled={resetPending}
+            disabled={resetPending || liveBusy}
             onClick={() => void handleReset(false)}
           >
             Reset
           </button>
+        ) : null}
+        {status ? (
+          <p className={`w-full text-[12px] ${status.className}`} role={error ? "alert" : "status"}>
+            {status.text}
+          </p>
         ) : null}
       </div>
     </form>

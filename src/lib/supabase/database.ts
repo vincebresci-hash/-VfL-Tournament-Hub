@@ -1470,6 +1470,52 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_start_match: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+        };
+        Returns: Json;
+      };
+      admin_pause_resume_match: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_pause: boolean;
+        };
+        Returns: Json;
+      };
+      admin_set_live_score: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_live_home_score: number;
+          p_live_away_score: number;
+          p_live_home_penalties?: number | null;
+          p_live_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      finish_live_match_result: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_home_score?: number | null;
+          p_away_score?: number | null;
+          p_decided_by?: string;
+          p_home_penalties?: number | null;
+          p_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      assert_field_has_no_other_live_match: {
+        Args: {
+          p_tournament_id: string;
+          p_field_id: string;
+          p_except_match_id: string;
+        };
+        Returns: undefined;
+      };
       reset_match_result_to_unplayed: {
         Args: {
           p_match_id: string;

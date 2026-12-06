@@ -1,77 +1,77 @@
-# Release 7.1 – Requirements Matrix (Owner Acceptance P1–P9)
+# Release 7.1 – Requirements Matrix (Final Owner Acceptance)
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
 Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149)  
-HEAD Inventar: `f39f8f1` + Owner-Acceptance-Polish (dieses Dokument)  
+HEAD Inventar: `106f89c` + Smart Match Control / Live-Center Gaps  
 Prod-Basis: 7.0.5 · Preview ≈ Prod-DB → **keine** mutierenden Preview-Tests · **keine** Prod-Migration
 
-## Legende Status
+## Legende
 
 | Status | Bedeutung |
 |--------|-----------|
-| DONE | Fachlich/technisch abgedeckt, Regression halten |
-| PARTIAL | Vorhanden, Restlücke in dieser Runde schließen |
+| DONE | Fachlich/technisch abgedeckt |
+| PARTIAL | Vorhanden, Restlücke gezielt schließen |
 | MISSING | Neu zu bauen |
-| BLOCKED | Wartet auf Freigabe / Prod-Daten / Owner |
-
-Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral. **Keine Duplikate** zu A–L.
+| BLOCKED | Wartet auf Freigabe / Prod / Owner |
 
 ---
 
-## Phase A–L (Preserve – nicht neu bauen)
+## Phase A–L + P1–P9 (Preserve)
 
-| ID | Description | Phase | Status | Notes |
-|----|-------------|-------|--------|-------|
-| A1–F1 | Control HQ, Helper/Live, Zeit, Konflikte, Messages, Runtime | A–F | DONE | Bestehende Suites halten |
-| G1–G5 | Smart Result Reset / Admin-Board | G | DONE | Ungespielt ≠ 0:0; Cascade; Permissions |
-| H1–H5 | Live Qualification zentral | H | DONE | `live-qualification.ts` |
-| I1–I4 | Live-Center Sticky/Progress/Schedule/Messages | I | DONE | + P5/P6 Polish |
-| J1–J3 | KO Bracket / Liste / My Team | J | DONE | + P4 Label-Fix |
-| K1–K5 | UI Polish / Migration-Hinweis | K | DONE | + P1 zentrale Hint-Copy |
-| L1–L6 | Abnahme / Sim / Docs | L | PARTIAL→DONE in P7–P9 | CI Final HEAD |
-
----
-
-## Owner Acceptance Polish P1–P9 (Inventar vs Brief)
-
-| ID | Brief | Existing | Status vor Polish | Required changes | Status nach Polish | Tests |
-|----|-------|----------|-------------------|------------------|--------------------|-------|
-| P1 | Zentraler Hint „Diese Funktion steht nach der nächsten Systemaktualisierung zur Verfügung.“; kein SQL Editor; Actions vor Click disabled; Ergebnis-Edit bleibt; neutral; kein Row-Spam; keine Fehlklassifikation | `migration-unavailable.ts`, `isResultResetReady`, Board-Gate | PARTIAL (feature-spezifische Copy, SQL bereits entfernt) | Eine zentrale Hint-Konstante; Aliase behalten | DONE | `test:release7-1-result-reset`, `control-hq-checks` |
-| P2 | Kompakte Ergebniszeile Desktop (Zeit/Feld/Phase/Status; Logos; Scores; Save/Reset; Badges); Ungespielt≠0:0; Filter/Dialoge; aria Heimtore/Gasttore/Ergebnis speichern | `TournamentResultsBoard.tsx` | PARTIAL (kompakt, Meta in einer Zeile) | 3-Spalten Desktop-Layout + Status-Badge | DONE | E2E Result-Reset Selectors |
-| P3 | Dynamische Quali CL Top4/8/16; Classic; planned/provisional/official; Interim nie Tabelle; Bambini none | `live-qualification.ts` | DONE | Keine Fachänderung | DONE | `test:release7-1-qualification` |
-| P4 | Keine Doppel-Labels (VF VF 1→VF 1); Platzhalter; Platz 3 vor Finale; Mobile Liste; kein neues KO-Generate | `KnockoutBracket.tsx`, `knockout-bracket-view.ts` | PARTIAL (`VF VF 1` Bug) | Label-Fix in BracketCard | DONE | Quali/KO Unit + Screens |
-| P5 | Kein redundantes „Nächstes Spiel“+„Nächste Spiele“; dynamische Zustände; kein LIVE aus Uhr allein | `LivePageView`, `match-center.ts` | PARTIAL | „Weitere Spiele“ wenn Primary=next; Pause-Copy | DONE | `match-center-checks` |
-| P6 | Sticky Nav; kompakter Plan; My Team Logos; leere Sidebar ausblenden; Sponsoren; keine Technik-Phrasen | Live + Control HQ | PARTIAL (Control HQ / Draft Verspätung / Hub-Live) | Copy + leere Sidebar hide | DONE | live-hub-native + HQ checks |
-| P7 | 153 PG Baseline halten; **ADD** Full-Reset vs Helper (5 Fälle × beide Reihenfolgen); 52-Sim ehrlich dokumentieren | concurrency + CL-Sim offline | PARTIAL (nur single-reset concurrency) | 10 neue Cases in `release-7-1-concurrency.mjs` | DONE (nach PG-Lauf) | `test:release7-1-pg` |
-| P8 | Screenshots 360/390/768/1024/1440/1920 für Admin/Public/Qual/KO | `capture-screens.mjs` (3 VPs) | PARTIAL | 6 Viewports + Qual/KO Harness | DONE (nach Capture) | Harness lokal |
-| P9 | CI auf Exact HEAD; Docs DE; Preview; TECHNISCHER GO / PRODUKTIONS-NO-GO | Docs pinned auf ältere HEADs | PARTIAL | Docs + Push + CI | IN PROGRESS | GHA |
+| ID | Description | Status | Notes |
+|----|-------------|--------|-------|
+| A–F | Control HQ, Helper, Zeit, Konflikte, Messages | DONE | Suites halten |
+| G1–G5 | Result Reset / Admin-Board | DONE | + kompakte Scores 48–64px (`w-14`) |
+| H1–H5 | Live Qualification | DONE | zentral |
+| I1–I5 | Live-Center Nav/Cards/Progress/Schedule/Messages | DONE | + Kickoff-Label-Fix |
+| J1–J2 | KO + Meine Mannschaft | DONE | Label-Fix VF 1 |
+| K1–K4 | UI Polish / Responsive | DONE | + 320/430 Viewports verdrahtet |
+| L1–L5 | Abnahme / Sim / Screens | PARTIAL | Offline 52 PASS; PG-52 nicht gelaufen |
+| P1–P9 | Owner Acceptance Polish | DONE | CI Exact HEAD nach Push |
 
 ---
 
-## Zuordnung / Zentrale Module (keine Duplikate)
+## Consolidated Smart Match Control (Inventar vs Brief)
 
-| Thema | Zentrale Quelle | Consumer |
-|-------|-----------------|----------|
-| Migration-Hinweis | `migration-unavailable.ts` → `MIGRATION_UNAVAILABLE_HINT` | Ergebnisse, Steuerung, Actions |
-| Interim ≠ Official | `live-score-display.ts` | Live cards, Helper, HQ |
-| Result Reset | `result-reset.ts` + Reset-RPCs | Admin Ergebnisse, CL-Sim, PG |
-| Qualifikation | `live-qualification.ts` | Live, Public, Admin Tabelle |
-| Progress | `tournament-progress.ts` | HQ + Live-Center |
-| Bracket View | `knockout-bracket-view.ts` + `build-live-knockout-views.ts` | Public + Live (kein neues Generate) |
-| Live Momente | `match-center.ts` | LivePageView |
+| ID | Brief | Existing | Status vor Gap-Close | Status nach Gap-Close | Tests |
+|----|-------|----------|----------------------|-----------------------|-------|
+| SMC1 | Kompakte Ergebniszeile Scores 48–64px nebeneinander | `TournamentResultsBoard` `w-14` | PARTIAL | DONE | E2E Result-Reset |
+| SMC2 | Schnellsteuerung oberhalb Ergebnisse (Progress + Feldkarten) | nur Control HQ Seite | MISSING | DONE | `control-hq-checks`, UI |
+| SMC3 | Live-Steuerung in Ergebnisse+Schnellsteuerung (Start/Pause/Resume/Interim/Finish) | nur Helper RPCs | MISSING | DONE | admin RPCs + Actions |
+| SMC4 | Eine Status-Wahrheit; kein Auto-Finish durch Uhr | `status` + `paused_at` | DONE | DONE | Helper/Admin |
+| SMC5 | Nächstes startbares Spiel / kein Auto-Start | chronologisch upcoming | PARTIAL | DONE | `next-startable` |
+| SMC6 | Max. 1 aktives Spiel/Feld inkl. Pause; Admin+Helper atomar | fehlte in `helper_start_match` | MISSING | DONE | Migration `…124000` |
+| SMC7 | Live-Center Zustände 5.1–5.8; Kickoff-Label Fix | `match-center` + P5 | PARTIAL | DONE | `upcomingMatchesFromLabel` |
+| SMC8 | Vollständiger Spielplan / Favoriten / Quali / KO / Bambini | A–L + P | DONE | DONE | bestehende Suites |
+| SMC9 | Migration UX zentral | P1 | DONE | DONE | Hint-Konstante |
+| SMC10 | Reset Security + Concurrency | G + P7 | DONE | DONE | PG 163/163 |
+| SMC11 | Mobile First 320–1920 inkl. 320/430, Touch 44px | P8 ohne 320/430 | PARTIAL | DONE | Capture VIEWPORTS |
+| SMC12 | Szenarien 1–50 / 52-Sim / Screens / Regression / Report | L + P7–P9 | PARTIAL | PARTIAL | Offline 52; PG-52 BLOCKED/nicht gelaufen |
+
+## Zentrale Module (keine Duplikate)
+
+| Thema | Quelle | Consumer |
+|-------|--------|----------|
+| HQ-Modell / Progress | `control-hq-model.ts`, `tournament-progress.ts` | Control HQ, Schnellsteuerung, Live |
+| Next-Startable | `next-startable-match.ts` | Schnellsteuerung, Results-Zeilen |
+| Admin Live RPCs | `admin_*` + `assert_field_has_no_other_live_match` | Results, Schnellsteuerung |
+| Helper Live RPCs | `helper_*` (gepatcht) | Helper-Feld |
+| Interim ≠ Official | `live-score-display.ts` | Live, Helper, HQ |
+| Upcoming Kickoff Label | `upcomingMatchesFromLabel` | LivePageView |
+| Migration Hint | `MIGRATION_UNAVAILABLE_HINT` | alle gated Actions |
 
 ## Migrations-Policy
 
-| Migration | Status | Hinweis |
-|-----------|--------|---------|
-| `…120000`–`…123000` | DONE lokal/CI | **nie** Preview/Prod ohne Owner-Freigabe |
+| Migration | Status |
+|-----------|--------|
+| `20261206120000`–`123000` | DONE lokal/CI |
+| `20261206124000` Admin Live + Field Lock | DONE lokal/CI — **nie** Preview/Prod ohne Freigabe |
 
-## Produktions-Sicherheitsregeln (unverändert)
+## Produktionsregeln
 
-- Kein Merge/Deploy/Prod-Migration ohne Owner-Freigabe  
-- Keine mutierenden Tests auf Preview  
-- Keine Prod-Helper-Tokens/Messages/Resets/Schedule/Data-Fixes  
-- Keine neuen Keys/Projekte  
-- 7.2/7.3 nicht starten  
 - Draft PR #149 bleibt Draft  
+- Kein Merge / Prod-Migration / Prod-Deploy ohne Owner-Freigabe  
+- Keine mutierenden Tests gegen Preview/Prod  
+- Keine 7.2 / 7.3  
+- Keine Normannia/Club-Identity  

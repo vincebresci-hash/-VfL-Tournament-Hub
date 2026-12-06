@@ -66,6 +66,12 @@ function mapRpcError(error: { message?: string; code?: string }): HelperActionRe
   if (message.includes("Match is not live")) {
     return fail("invalid", "Das Spiel läuft nicht (mehr).");
   }
+  if (message.includes("Field already has an active match")) {
+    return fail(
+      "invalid",
+      "Auf diesem Feld läuft bereits ein Spiel. Bitte zuerst beenden.",
+    );
+  }
   if (message.includes("cannot be started")) {
     return fail("invalid", "Das Spiel kann nicht gestartet werden.");
   }

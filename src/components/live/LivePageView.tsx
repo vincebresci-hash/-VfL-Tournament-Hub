@@ -19,6 +19,7 @@ import {
   LIVE_TYPO,
   mapsSearchUrl,
   nextMatchForParticipant,
+  upcomingMatchesFromLabel,
   primaryMomentEmptyCopy,
   selectNextMatches,
   selectOtherLiveMatches,
@@ -240,7 +241,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const matchCount = matches.filter((match) => match.status !== "cancelled").length;
   const now = new Date();
   const tournamentDate = primary ? new Date(`${primary.date}T00:00:00`) : null;
-  const startLabel = formatTimeDe(primary?.startTime ?? null);
+  const upcomingFromLabel = upcomingMatchesFromLabel(nextMatches, (iso) =>
+    iso ? formatBerlinClock(iso) : null,
+  );
   const liveDayStatus = (() => {
     if (!primary || !tournamentDate) return "Live";
     if (tournamentDayFinished) return "Beendet";
@@ -559,8 +562,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {primaryMoment.kind === "next" ? "Weitere Spiele" : "Nächste Spiele"}
                     </SectionHeading>
                     <p className="mt-2 text-[13px] text-muted">
-                      {startLabel
-                        ? `Kommende Partien ab ${startLabel}`
+                      {upcomingFromLabel
+                        ? `Kommende Partien ab ${upcomingFromLabel}`
                         : "Nur noch nicht gestartete Spiele"}
                     </p>
                     <div className="mt-4 grid gap-3">
