@@ -2,9 +2,9 @@
 
 ## Verdict
 
-**RELEASE 7.1.1 – TECHNISCHER GO – BEREIT ZUR VISUELLEN OWNER-ABNAHME** *(pending CI green on Exact HEAD after this push — verify below)*
+**RELEASE 7.1.1 – TECHNISCHER GO – BEREIT ZUR VISUELLEN OWNER-ABNAHME**
 
-Kein Merge · keine Prod-Freigabe · Draft PR bleibt Draft · STOP.
+Exact HEAD: `13e277f` · CI **green** · Draft PR #150 · Kein Merge · keine Prod-Freigabe · STOP.
 
 ## Phase matrix
 
@@ -15,9 +15,9 @@ Kein Merge · keine Prod-Freigabe · Draft PR bleibt Draft · STOP.
 | C Live header ~380×125 | **PASS** | Measured **376×119** on compact MainSponsor |
 | D Mobile viewports | **PASS** | 320–1920 + landscape; 0 overflows |
 | E Clock / runtime | **PASS** | Isolated unit/contracts; no mutating Preview |
-| F Regression | **PASS** local build + 7.1-all + PDF matrix; CI after push |
+| F Regression | **PASS** | Local build + 7.1-all + PDF matrix; CI Exact HEAD green |
 | G Docs evidence | **PASS** | This pack + artifacts |
-| H Checklist | **PASS** if CI Exact HEAD green |
+| H Checklist | **PASS** | U15=2, matrix, sponsor measured, CI green |
 
 ## Migrations
 None.
@@ -28,4 +28,4 @@ No merge, no prod deploy/migration/test data, no schedule regen, no sponsor assi
 ## Known limits
 - Branch Preview is Vercel SSO-gated; agent used Prod (read-only) + local fixtures for visual/PDF
 - Active matchday live clock UI not observable today (unit contracts cover logic)
-- Post-push CI must confirm Exact HEAD
+- Preview SSO-gated for agent; Owner can open Preview with SSO

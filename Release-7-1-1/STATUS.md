@@ -3,7 +3,8 @@
 **Ausgang:** Release 7.1 produktiv  
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft PR:** #150 (KEEP DRAFT)  
-**Status:** TECHNISCHER GO pending CI Exact HEAD after Nachbesserungs-commit · **kein** Merge · **keine** Prod-Migration · **STOP** bis visuelle Owner-Abnahme
+**Exact HEAD:** `13e277fdc18c9d7e2b71cd3dd3fb0fbd49d81d49`  
+**Status:** **TECHNISCHER GO** · CI green · Draft PR #150 · **kein** Merge · **keine** Prod-Migration · **STOP** bis visuelle Owner-Abnahme
 
 ## FINAL Nachbesserung
 - PDF orphan-hint page fixed generally (`planPdfPagination`)
