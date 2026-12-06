@@ -263,7 +263,7 @@ for (const scenario of SCENARIOS) {
       const hq = page.locator('[data-control-hq="true"]');
       await expect(hq).toBeVisible();
       await expect(page.getByRole("heading", { name: "Turniersteuerung" })).toBeVisible();
-      await expect(hq.getByText("Control HQ", { exact: true })).toBeVisible();
+      await expect(hq.getByText("Control HQ", { exact: true })).toHaveCount(0);
       await expect(hq.getByText(/Release 7\.1/)).toHaveCount(0);
       await expect(hq.locator("[data-connection-panel]")).toBeVisible();
 
