@@ -102,8 +102,8 @@ test.describe("Release 7.1G Ergebnis-Reset (Desktop)", () => {
 
     const first = rows.first();
     const second = rows.nth(1);
-    const clockBefore = await first.locator("p").first().textContent();
-    expect(clockBefore).toBeTruthy();
+    const clockBefore = (await first.locator("[data-result-clock]").textContent())?.trim() ?? "";
+    expect(clockBefore).toMatch(/^\d{1,2}:\d{2}/);
 
     // ---- Result entry + correction ----
     await first.getByLabel("Heimtore").fill("2");
@@ -144,13 +144,8 @@ test.describe("Release 7.1G Ergebnis-Reset (Desktop)", () => {
     await expect(first.getByLabel("Heimtore")).toHaveValue("", { timeout: 15_000 });
     await expect(first.getByLabel("Gasttore")).toHaveValue("");
     await expect(first.getByRole("button", { name: "Reset", exact: true })).toHaveCount(0);
-    const clockAfterSingle = await first.locator("p").first().textContent();
-    const scheduledClock = String(clockBefore ?? "")
-      .split("·")
-      .map((part) => part.trim())
-      .find((part) => /^\d{1,2}:\d{2}/.test(part));
-    expect(scheduledClock).toBeTruthy();
-    expect(clockAfterSingle ?? "").toContain(scheduledClock!);
+    const clockAfterSingle = (await first.locator("[data-result-clock]").textContent())?.trim() ?? "";
+    expect(clockAfterSingle).toBe(clockBefore);
     await expect(first.getByText(/Ungespielt/)).toBeVisible();
     await shot(page, "after-single-reset");
 

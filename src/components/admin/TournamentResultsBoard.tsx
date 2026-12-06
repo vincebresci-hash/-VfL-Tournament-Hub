@@ -522,8 +522,11 @@ function ResultRow({
       onSubmit={handleSubmit}
       className={`grid gap-2 ${adminMobileCardClass} lg:grid-cols-[minmax(7rem,auto)_minmax(0,1fr)_auto] lg:items-center lg:gap-3`}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase lg:flex-col lg:items-start lg:gap-1">
-        <span>{formatBerlinClock(match.scheduledAt)}</span>
+      <div
+        data-result-meta="true"
+        className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase lg:flex-col lg:items-start lg:gap-1"
+      >
+        <span data-result-clock="true">{formatBerlinClock(match.scheduledAt)}</span>
         <span className="text-line lg:hidden">·</span>
         <span>{fieldName}</span>
         <span className="text-line lg:hidden">·</span>
