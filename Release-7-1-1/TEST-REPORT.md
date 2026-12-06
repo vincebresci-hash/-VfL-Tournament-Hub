@@ -20,7 +20,7 @@
 | `tsc --noEmit` | **PASS** | |
 
 ## CI (Draft PR #150)
-Tracked on Exact HEAD after docs push — tsc/build/CL, PG17, Inbox, e2e, Vercel.
+**PASS** on tip `9f35610`: tsc/build/CL, PG17, Inbox SQL, e2e, Vercel Preview.
 
 ## Flakes
 None disabled.
