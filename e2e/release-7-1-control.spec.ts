@@ -642,6 +642,40 @@ for (const scenario of SCENARIOS) {
 }
 
 // ---------------------------------------------------------------------------
+// desktop-only: Schnellsteuerung + Meine Mannschaft polish smoke
+// ---------------------------------------------------------------------------
+
+test.describe("Release 7.1 Schnellsteuerung + Favoriten", () => {
+  test("Ergebnisse hosts Schnellsteuerung; Live shows Meine Mannschaft logos/star", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop-chromium", "runs once on desktop");
+    await login(page);
+    const slug = `${SLUG_PREFIX}-desktop`;
+    await page.goto(`/admin/turniere/${slug}/ergebnisse`);
+    const quick = page.locator('[data-tournament-quick-control="true"]');
+    await expect(quick).toBeVisible();
+    await expect(quick.getByRole("heading", { name: "Schnellsteuerung" })).toBeVisible();
+    await expect(quick.locator("[data-quick-control-field]").first()).toBeVisible();
+    await shot(page, "polish", "20-schnellsteuerung");
+
+    const id = await loadPublicId(page, slug);
+    await page.goto(`/live/${id}`);
+    const favorites = page.locator('section[aria-labelledby="favorite-teams-heading"]');
+    await expect(favorites).toBeVisible();
+    await expect(favorites.getByRole("heading", { name: "Meine Mannschaft" })).toBeVisible();
+    const firstTeam = favorites.getByRole("button").first();
+    await expect(firstTeam).toBeVisible();
+    const box = await firstTeam.boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.height ?? 0) >= 44).toBeTruthy();
+    await firstTeam.click();
+    await expect(firstTeam).toHaveAttribute("aria-pressed", "true");
+    await shot(page, "polish", "21-meine-mannschaft");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // desktop-only: conflict assistant on a dedicated overlapping-fields tournament
 // ---------------------------------------------------------------------------
 

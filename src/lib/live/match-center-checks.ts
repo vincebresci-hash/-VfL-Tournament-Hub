@@ -180,12 +180,26 @@ export function runMatchCenterDesignChecks() {
   assert(!view.includes("formatUpdatedAgo"), "MTP sync ago not required on Hub /live");
   assert(view.includes("primaryMomentEmptyCopy"), "uses empty copy helper");
 
+  assert(view.includes("FavoriteTeamsPanel"), "Meine Mannschaft panel");
+  assert(view.includes("Spielpause") || view.includes("Spiel pausiert"), "pause day/primary labels");
+
   const card = readFileSync(join(process.cwd(), "src/components/live/LiveMatchCard.tsx"), "utf8");
   assert(card.includes('variant === "live"'), "live variant");
   assert(card.includes('variant === "next"') || card.includes('variant === "completed"'), "variants");
   assert(card.includes("sm:hidden"), "mobile stack preserved");
   assert(card.includes("break-words"), "long names wrap");
   assert(card.includes("min-w-0"), "min-w-0 shrink");
+  assert(card.includes("SPIEL PAUSIERT"), "public pause badge");
+  assert(card.includes("pausedAt"), "pause uses match.pausedAt");
+
+  const favorites = readFileSync(
+    join(process.cwd(), "src/components/live/FavoriteTeamsPanel.tsx"),
+    "utf8",
+  );
+  assert(favorites.includes("ParticipantClubLogo"), "favorites show club logos");
+  assert(favorites.includes("FavoriteStar") || favorites.includes("aria-pressed"), "favorite star/toggle");
+  assert(favorites.includes("min-h-11"), "favorites touch target ≥44px");
+  assert(favorites.includes("vfl-live-favorites:"), "favorites localStorage key preserved");
 
   const share = readFileSync(join(process.cwd(), "src/components/live/LiveShareActions.tsx"), "utf8");
   assert(share.includes("navigator.share"), "web share");

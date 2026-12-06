@@ -81,8 +81,17 @@ BEGIN
     OR to_regprocedure('public.finish_live_match_result(uuid,integer,integer,integer,text,integer,integer)') IS NULL
     OR to_regprocedure('public.reset_match_result_to_unplayed(uuid,integer,boolean)') IS NULL
     OR to_regprocedure('public.reset_tournament_results_to_unplayed(uuid,boolean)') IS NULL
+    OR to_regprocedure('public.admin_start_match(uuid,integer)') IS NULL
+    OR to_regprocedure('public.assert_field_has_no_other_live_match(uuid,uuid,uuid)') IS NULL
   THEN
     v_missing := v_missing || 'rpcs ';
+  END IF;
+
+  -- Empty-field lock must lock tournament_fields (SELECT FOR UPDATE on live rows alone is insufficient).
+  IF position('tournament_fields' in lower(pg_get_functiondef(
+       'public.assert_field_has_no_other_live_match(uuid,uuid,uuid)'::regprocedure
+     ))) = 0 THEN
+    v_missing := v_missing || 'empty_field_lock ';
   END IF;
 
   IF v_missing <> '' THEN

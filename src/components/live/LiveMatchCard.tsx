@@ -53,24 +53,36 @@ export function LiveMatchCard({
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
   const score = hideScore ? "VS" : scoreText(match, variant);
   const logoSize = featured ? "lg" : variant === "live" ? "md" : "sm";
+  const isPaused = variant === "live" && Boolean(match.pausedAt);
 
   return (
     <article
       className={cn(
         "bg-white",
         featured ? "border-2 border-navy p-5 sm:p-7" : "border border-line p-4 sm:p-5",
-        variant === "live" && !featured && "border-l-4 border-l-brand-yellow",
+        variant === "live" && !featured && !isPaused && "border-l-4 border-l-brand-yellow",
+        isPaused && !featured && "border-l-4 border-l-amber-400",
         variant === "completed" && "opacity-95",
       )}
-      aria-label={`${home.label} gegen ${away.label}, Stand ${score}`}
+      aria-label={`${home.label} gegen ${away.label}, Stand ${score}${isPaused ? ", pausiert" : ""}`}
+      data-match-paused={isPaused ? "true" : undefined}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className={cn(LIVE_TYPO.meta, "min-w-0 text-muted")}>
           {variant === "live" ? (
             <span className="inline-flex flex-wrap items-center gap-2">
-              <span className={cn(LIVE_TYPO.badge, "bg-brand-yellow text-navy")}>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-brand-red" aria-hidden />
-                LIVE
+              <span
+                className={cn(
+                  LIVE_TYPO.badge,
+                  isPaused
+                    ? "border border-amber-400 bg-amber-50 text-amber-950"
+                    : "bg-brand-yellow text-navy",
+                )}
+              >
+                {!isPaused ? (
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-brand-red" aria-hidden />
+                ) : null}
+                {isPaused ? "SPIEL PAUSIERT" : "LIVE"}
               </span>
               {metaParts.length > 0 ? (
                 <span className="tracking-[0.04em] text-muted uppercase">{metaParts.join(" · ")}</span>

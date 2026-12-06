@@ -180,6 +180,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const nextMatches = selectNextMatches(matches, primaryMatchId, 5);
   const recentResults = selectRecentResults(matches, 5);
   const hasLiveMatch = matches.some((match) => match.status === "live");
+  const hasPausedMatch = matches.some((match) => match.status === "live" && match.pausedAt);
+  const hasActiveLiveMatch = matches.some((match) => match.status === "live" && !match.pausedAt);
   const hasScheduledMatch = matches.some((match) => match.status === "scheduled");
   const hasCompletedMatch = recentResults.length > 0;
   const tournamentDayFinished = !hasLiveMatch && !hasScheduledMatch && hasCompletedMatch;
@@ -247,7 +249,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const liveDayStatus = (() => {
     if (!primary || !tournamentDate) return "Live";
     if (tournamentDayFinished) return "Beendet";
-    if (hasLiveMatch) return "Turnier läuft";
+    if (hasActiveLiveMatch) return "Turnier läuft";
+    if (hasPausedMatch && !hasActiveLiveMatch) return "Spielpause";
+    if (!hasLiveMatch && hasScheduledMatch && hasCompletedMatch) return "Spielpause";
     if (now.toDateString() !== tournamentDate.toDateString()) {
       return now < tournamentDate ? "Turnier angekündigt" : "Turniertag";
     }
@@ -464,31 +468,20 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   <LiveAutoRefresh enabled={!tournamentDayFinished} tournamentId={primary.id} watchMessages={Boolean(primary.livePublishedAt)} />
                 </div>
 
+                {/* 1 Status/progress */}
                 <LiveTournamentProgress matches={matches} />
 
-                {participants.length > 0 ? (
-                  <div id="live-teams" className="scroll-mt-20">
-                    <FavoriteTeamsPanel
-                      tournamentId={primary.id}
-                      participants={participants}
-                      matches={matches}
-                      groups={groups}
-                      fields={stage?.fields ?? []}
-                      hideScores={hideScores}
-                      qualificationCutoff={
-                        qualificationModel.showMarks ? qualificationModel.cutoff : null
-                      }
-                    />
-                  </div>
-                ) : null}
-
-                {/* PRIMARY MOMENT */}
+                {/* 2 Current match(es) */}
                 <section id="live-now" className="scroll-mt-20" aria-label="Hauptspiel">
                   {primaryMoment.match ? (
                     <>
                       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                         <SectionHeading>
-                          {primaryMoment.kind === "live" ? "Läuft gerade" : "Nächstes Spiel"}
+                          {primaryMoment.kind === "live"
+                            ? primaryMoment.match.pausedAt
+                              ? "Spiel pausiert"
+                              : "Läuft gerade"
+                            : "Nächstes Spiel"}
                         </SectionHeading>
                       </div>
                       <LiveMatchCard
@@ -529,7 +522,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 </section>
 
                 {otherLive.length > 0 ? (
-                  <section>
+                  <section aria-label="Weitere laufende Spiele">
                     <SectionHeading>Läuft jetzt</SectionHeading>
                     <div className="mt-4 grid gap-3">
                       {otherLive.map((match) => (
@@ -556,8 +549,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   </section>
                 ) : null}
 
+                {/* 3 Next match(es) */}
                 {nextMatches.length > 0 ? (
-                  <section>
+                  <section aria-label="Nächste Spiele">
                     <SectionHeading>
                       {primaryMoment.kind === "next" ? "Weitere Spiele" : "Nächste Spiele"}
                     </SectionHeading>
@@ -591,6 +585,24 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   </section>
                 ) : null}
 
+                {/* 4 Meine Mannschaft */}
+                {participants.length > 0 ? (
+                  <div id="live-teams" className="scroll-mt-20">
+                    <FavoriteTeamsPanel
+                      tournamentId={primary.id}
+                      participants={participants}
+                      matches={matches}
+                      groups={groups}
+                      fields={stage?.fields ?? []}
+                      hideScores={hideScores}
+                      qualificationCutoff={
+                        qualificationModel.showMarks ? qualificationModel.cutoff : null
+                      }
+                    />
+                  </div>
+                ) : null}
+
+                {/* 6 Letzte Ergebnisse (5 Weitere Spiele = next section above when primary is next) */}
                 {!hideScores && recentResults.length > 0 ? (
                   <section>
                     <SectionHeading>Letzte Ergebnisse</SectionHeading>

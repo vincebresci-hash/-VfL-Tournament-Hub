@@ -1,11 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import type { LiveGroupSummary, LiveTeamRef } from "@/lib/live/live-standings";
+import { cn } from "@/lib/cn";
 import type { TournamentFieldRecord, TournamentMatchRecord } from "@/types/schedule";
 
 function includesTeam(match: TournamentMatchRecord, teamId: string) {
   return [match.homeApplicationId, match.homeExternalTeamId, match.awayApplicationId, match.awayExternalTeamId].includes(teamId);
+}
+
+function FavoriteStar({ selected }: { selected: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={cn("h-4 w-4 shrink-0", selected ? "text-brand-yellow" : "text-muted")}
+      fill={selected ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.75"
+    >
+      <path
+        strokeLinejoin="round"
+        d="M12 3.5 14.6 9l6 .5-4.6 4 1.4 5.8L12 16.7 6.6 19.3 8 13.5 3.4 9.5l6-.5L12 3.5Z"
+      />
+    </svg>
+  );
 }
 
 export function FavoriteTeamsPanel({
@@ -75,18 +95,51 @@ export function FavoriteTeamsPanel({
   return (
     <section className="rounded-xl border border-line bg-white p-4 sm:p-5" aria-labelledby="favorite-teams-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 id="favorite-teams-heading" className="font-display text-lg font-bold tracking-wide text-ink uppercase">Meine Mannschaft</h2>
           <p className="mt-1 text-[13px] text-muted">Auswahl wird nur auf diesem Gerät gespeichert.</p>
         </div>
-        {selected.size > 0 ? <button type="button" onClick={share} className="h-9 rounded border border-line px-3 text-[11px] font-semibold tracking-wide text-ink uppercase">{copied ? "Link kopiert" : "Team-Link teilen"}</button> : null}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {participants.map((team) => (
-          <button key={team.id} type="button" aria-pressed={selected.has(team.id)} onClick={() => toggle(team.id)} className={selected.has(team.id) ? "rounded-full bg-navy px-3 py-2 text-[12px] font-semibold text-white" : "rounded-full border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-ink"}>
-            {team.label}
+        {selected.size > 0 ? (
+          <button
+            type="button"
+            onClick={share}
+            className="inline-flex min-h-11 items-center rounded border border-line px-3 text-[11px] font-semibold tracking-wide text-ink uppercase"
+          >
+            {copied ? "Link kopiert" : "Team-Link teilen"}
           </button>
-        ))}
+        ) : null}
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+        {participants.map((team) => {
+          const isSelected = selected.has(team.id);
+          return (
+            <button
+              key={team.id}
+              type="button"
+              aria-pressed={isSelected}
+              aria-label={`${team.label}${isSelected ? ", Favorit" : ""}`}
+              onClick={() => toggle(team.id)}
+              className={cn(
+                "flex min-h-11 min-w-0 items-center gap-2 border px-2.5 py-2 text-left transition-colors",
+                isSelected
+                  ? "border-brand-yellow bg-navy text-white"
+                  : "border-line bg-surface text-ink hover:border-navy/30",
+              )}
+            >
+              <ParticipantClubLogo
+                logoUrl={team.logoUrl}
+                clubName={team.clubName || team.label}
+                size="sm"
+                fallback="initial"
+                className="shrink-0"
+              />
+              <span className="min-w-0 flex-1 truncate text-[12px] font-semibold leading-tight sm:text-[13px]">
+                {team.label}
+              </span>
+              <FavoriteStar selected={isSelected} />
+            </button>
+          );
+        })}
       </div>
       {selected.size > 0 ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

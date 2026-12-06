@@ -83,9 +83,18 @@ export function runControlHqContractChecks() {
   const adminLiveMig = read(
     "supabase/migrations/20261206124000_release_7_1_admin_live_control.sql",
   );
+  const fieldLockMig = read(
+    "supabase/migrations/20261206125000_release_7_1_field_lock_empty.sql",
+  );
   assert(adminLiveMig.includes("assert_field_has_no_other_live_match"), "one-active field guard");
   assert(adminLiveMig.includes("admin_start_match"), "admin start RPC");
   assert(adminLiveMig.includes("helper_start_match"), "helper start patched for field lock");
+  assert(
+    fieldLockMig.includes("FROM public.tournament_fields") &&
+      fieldLockMig.includes("FOR UPDATE") &&
+      fieldLockMig.includes("assert_field_has_no_other_live_match"),
+    "empty-field start serializes via tournament_fields row lock",
+  );
   assert(
     uiSrc.includes("md:grid-cols-2") || uiSrc.includes("lg:grid-cols-"),
     "responsive field grid",

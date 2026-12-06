@@ -11,6 +11,7 @@ import { assertIsolation, openClient, startDisposableCluster } from "./cluster.m
 import { prepareDatabase } from "./apply.mjs";
 import { runConcurrency } from "./concurrency.mjs";
 import { runRelease71Concurrency } from "./release-7-1-concurrency.mjs";
+import { runRelease71Pg52Sim } from "./release-7-1-pg-52-sim.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contractFile = path.join(repoRoot, "supabase", "tests", "save_competition_configuration.sql");
@@ -96,12 +97,14 @@ async function snapshot(cluster) {
           JOIN public.tournaments t ON t.id = g.tournament_id
           WHERE t.slug NOT LIKE 'contract-%'
             AND t.slug NOT LIKE 'concurrency-%'
-            AND t.slug NOT LIKE 'completed-lock-%') AS groups,
+            AND t.slug NOT LIKE 'completed-lock-%'
+            AND t.slug NOT LIKE 'pg52-%') AS groups,
         (SELECT count(*)::integer FROM public.tournament_matches m
           JOIN public.tournaments t ON t.id = m.tournament_id
           WHERE t.slug NOT LIKE 'contract-%'
             AND t.slug NOT LIKE 'concurrency-%'
-            AND t.slug NOT LIKE 'completed-lock-%') AS matches
+            AND t.slug NOT LIKE 'completed-lock-%'
+            AND t.slug NOT LIKE 'pg52-%') AS matches
     `);
     return rows[0];
   } finally {
@@ -168,6 +171,17 @@ try {
       ms: 0,
     }];
   }
+  let release71Pg52;
+  try {
+    release71Pg52 = await runRelease71Pg52Sim(cluster);
+  } catch (error) {
+    release71Pg52 = [{
+      name: "Release 7.1 PG-52 sim",
+      status: "FAIL",
+      detail: error instanceof Error ? error.message : String(error),
+      ms: 0,
+    }];
+  }
   const afterCounts = await snapshot(cluster);
   const drift = beforeCounts.groups !== afterCounts.groups || beforeCounts.matches !== afterCounts.matches
     ? [{
@@ -194,6 +208,7 @@ try {
     ...release71ResultReset,
     ...concurrency,
     ...release71Concurrency,
+    ...release71Pg52,
     ...drift,
   ];
   const counts = { PASS: 0, FAIL: 0, BLOCKED: 0, SKIPPED: 0 };

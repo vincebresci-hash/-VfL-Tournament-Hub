@@ -729,5 +729,318 @@ export async function runRelease71Concurrency(cluster) {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // F) Empty-field atomic lock — two concurrent starts on a FREE field
+  //    SELECT FOR UPDATE on live rows alone is insufficient; field row lock
+  //    must serialize so exactly one start wins.
+  // -------------------------------------------------------------------------
+  {
+    const a = await connect(cluster);
+    const b = await connect(cluster);
+    const watch = await connect(cluster);
+    try {
+      const seeded = await (async () => {
+        const c = await connect(cluster);
+        try {
+          await c.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [MANAGER]);
+          const { rows: tRows } = await c.query(
+            `INSERT INTO public.tournaments (slug, name, age_group, date)
+             VALUES ($1, $1, 'U13', DATE '2026-11-21')
+             RETURNING id`,
+            [`concurrency-r71-empty-field-${Date.now()}`],
+          );
+          const tournamentId = tRows[0].id;
+          const { rows: fields } = await c.query(
+            `INSERT INTO public.tournament_fields (tournament_id, name, sort_order)
+             VALUES ($1, 'Feld 1', 1)
+             RETURNING id`,
+            [tournamentId],
+          );
+          const fieldId = fields[0].id;
+          const { rows: apps } = await c.query(
+            `INSERT INTO public.applications
+               (tournament_id, status, contact_email, club_name, team_name, age_group)
+             VALUES
+               ($1, 'accepted', $2, 'CA', 'T1', 'U13'),
+               ($1, 'accepted', $3, 'CB', 'T2', 'U13'),
+               ($1, 'accepted', $4, 'CC', 'T3', 'U13'),
+               ($1, 'accepted', $5, 'CD', 'T4', 'U13')
+             RETURNING id, team_name`,
+            [
+              tournamentId,
+              `empty-1-${Date.now()}@t.test`,
+              `empty-2-${Date.now()}@t.test`,
+              `empty-3-${Date.now()}@t.test`,
+              `empty-4-${Date.now()}@t.test`,
+            ],
+          );
+          const byName = Object.fromEntries(apps.map((row) => [row.team_name, row.id]));
+          // Two different scheduled matches on the SAME empty field.
+          const { rows: matches } = await c.query(
+            `INSERT INTO public.tournament_matches
+               (tournament_id, field_id, home_application_id, away_application_id,
+                phase, status, sort_order, scheduled_at, duration_minutes, row_version)
+             VALUES
+               ($1, $2, $3, $4, 'group', 'scheduled', 1, now() + interval '5 minutes', 12, 1),
+               ($1, $2, $5, $6, 'group', 'scheduled', 2, now() + interval '20 minutes', 12, 1)
+             RETURNING id, sort_order`,
+            [tournamentId, fieldId, byName.T1, byName.T2, byName.T3, byName.T4],
+          );
+          const match1 = matches.find((m) => Number(m.sort_order) === 1).id;
+          const match2 = matches.find((m) => Number(m.sort_order) === 2).id;
+          return { tournamentId, fieldId, match1, match2 };
+        } finally {
+          await c.end();
+        }
+      })();
+
+      const helperA = await issueAndExchange(
+        a,
+        seeded.tournamentId,
+        seeded.fieldId,
+        "EmptyFieldA",
+      );
+      const helperB = await issueAndExchange(
+        b,
+        seeded.tournamentId,
+        seeded.fieldId,
+        "EmptyFieldB",
+      );
+
+      const [r1, r2] = await Promise.all([
+        settle(
+          a.query(`SELECT public.helper_start_match($1, $2, 1) AS r`, [
+            helperA.sessionHash,
+            seeded.match1,
+          ]),
+        ),
+        settle(
+          b.query(`SELECT public.helper_start_match($1, $2, 1) AS r`, [
+            helperB.sessionHash,
+            seeded.match2,
+          ]),
+        ),
+      ]);
+
+      const { rows: liveRows } = await watch.query(
+        `SELECT id, status FROM public.tournament_matches
+         WHERE tournament_id = $1 AND status = 'live'`,
+        [seeded.tournamentId],
+      );
+      const oneLive = liveRows.length === 1;
+      const oneOk = (r1.ok ? 1 : 0) + (r2.ok ? 1 : 0) === 1;
+      const loserMsg = String(
+        (!r1.ok && r1.error?.message) || (!r2.ok && r2.error?.message) || "",
+      );
+      const rejectedBusy = /active match|already has/i.test(loserMsg);
+
+      results.push(
+        await record(
+          watch,
+          "empty-field concurrent helper starts serialize",
+          oneOk && oneLive && rejectedBusy ? "PASS" : "FAIL",
+          JSON.stringify({
+            r1: r1.ok ? r1.value.rows?.[0]?.r : String(r1.error?.message),
+            r2: r2.ok ? r2.value.rows?.[0]?.r : String(r2.error?.message),
+            liveCount: liveRows.length,
+            liveIds: liveRows.map((row) => row.id),
+          }),
+        ),
+      );
+    } finally {
+      await a.end();
+      await b.end();
+      await watch.end();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // G) Admin + helper concurrent start on empty field (different matches)
+  // -------------------------------------------------------------------------
+  {
+    const admin = await connect(cluster);
+    const helper = await connect(cluster);
+    const watch = await connect(cluster);
+    try {
+      const seeded = await (async () => {
+        const c = await connect(cluster);
+        try {
+          await c.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [MANAGER]);
+          const { rows: tRows } = await c.query(
+            `INSERT INTO public.tournaments (slug, name, age_group, date)
+             VALUES ($1, $1, 'U13', DATE '2026-11-21')
+             RETURNING id`,
+            [`concurrency-r71-admin-helper-empty-${Date.now()}`],
+          );
+          const tournamentId = tRows[0].id;
+          const { rows: fields } = await c.query(
+            `INSERT INTO public.tournament_fields (tournament_id, name, sort_order)
+             VALUES ($1, 'Feld 1', 1)
+             RETURNING id`,
+            [tournamentId],
+          );
+          const fieldId = fields[0].id;
+          const { rows: apps } = await c.query(
+            `INSERT INTO public.applications
+               (tournament_id, status, contact_email, club_name, team_name, age_group)
+             VALUES
+               ($1, 'accepted', $2, 'CA', 'T1', 'U13'),
+               ($1, 'accepted', $3, 'CB', 'T2', 'U13'),
+               ($1, 'accepted', $4, 'CC', 'T3', 'U13'),
+               ($1, 'accepted', $5, 'CD', 'T4', 'U13')
+             RETURNING id, team_name`,
+            [
+              tournamentId,
+              `ah-1-${Date.now()}@t.test`,
+              `ah-2-${Date.now()}@t.test`,
+              `ah-3-${Date.now()}@t.test`,
+              `ah-4-${Date.now()}@t.test`,
+            ],
+          );
+          const byName = Object.fromEntries(apps.map((row) => [row.team_name, row.id]));
+          const { rows: matches } = await c.query(
+            `INSERT INTO public.tournament_matches
+               (tournament_id, field_id, home_application_id, away_application_id,
+                phase, status, sort_order, scheduled_at, duration_minutes, row_version)
+             VALUES
+               ($1, $2, $3, $4, 'group', 'scheduled', 1, now() + interval '5 minutes', 12, 1),
+               ($1, $2, $5, $6, 'group', 'scheduled', 2, now() + interval '20 minutes', 12, 1)
+             RETURNING id, sort_order`,
+            [tournamentId, fieldId, byName.T1, byName.T2, byName.T3, byName.T4],
+          );
+          return {
+            tournamentId,
+            fieldId,
+            match1: matches.find((m) => Number(m.sort_order) === 1).id,
+            match2: matches.find((m) => Number(m.sort_order) === 2).id,
+          };
+        } finally {
+          await c.end();
+        }
+      })();
+
+      await admin.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [MANAGER]);
+      const session = await issueAndExchange(
+        helper,
+        seeded.tournamentId,
+        seeded.fieldId,
+        "AdminHelperEmpty",
+      );
+
+      const [rAdmin, rHelper] = await Promise.all([
+        settle(
+          admin.query(`SELECT public.admin_start_match($1, 1) AS r`, [seeded.match1]),
+        ),
+        settle(
+          helper.query(`SELECT public.helper_start_match($1, $2, 1) AS r`, [
+            session.sessionHash,
+            seeded.match2,
+          ]),
+        ),
+      ]);
+
+      const { rows: liveRows } = await watch.query(
+        `SELECT id FROM public.tournament_matches
+         WHERE tournament_id = $1 AND status = 'live'`,
+        [seeded.tournamentId],
+      );
+      const oneLive = liveRows.length === 1;
+      const oneOk = (rAdmin.ok ? 1 : 0) + (rHelper.ok ? 1 : 0) === 1;
+      const loserMsg = String(
+        (!rAdmin.ok && rAdmin.error?.message) ||
+          (!rHelper.ok && rHelper.error?.message) ||
+          "",
+      );
+      const rejectedBusy = /active match|already has/i.test(loserMsg);
+
+      results.push(
+        await record(
+          watch,
+          "empty-field concurrent admin+helper starts serialize",
+          oneOk && oneLive && rejectedBusy ? "PASS" : "FAIL",
+          JSON.stringify({
+            rAdmin: rAdmin.ok
+              ? rAdmin.value.rows?.[0]?.r
+              : String(rAdmin.error?.message),
+            rHelper: rHelper.ok
+              ? rHelper.value.rows?.[0]?.r
+              : String(rHelper.error?.message),
+            liveCount: liveRows.length,
+          }),
+        ),
+      );
+    } finally {
+      await admin.end();
+      await helper.end();
+      await watch.end();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // H) Parallel starts on different fields must both succeed
+  // -------------------------------------------------------------------------
+  {
+    const a = await connect(cluster);
+    const b = await connect(cluster);
+    const watch = await connect(cluster);
+    try {
+      const seeded = await seedTournament(
+        watch,
+        `concurrency-r71-parallel-fields-${Date.now()}`,
+      );
+      const sessionA = await issueAndExchange(
+        a,
+        seeded.tournamentId,
+        seeded.fieldA,
+        "ParallelA",
+      );
+      const sessionB = await issueAndExchange(
+        b,
+        seeded.tournamentId,
+        seeded.fieldB,
+        "ParallelB",
+      );
+
+      const [r1, r2] = await Promise.all([
+        settle(
+          a.query(`SELECT public.helper_start_match($1, $2, 1) AS r`, [
+            sessionA.sessionHash,
+            seeded.matchA,
+          ]),
+        ),
+        settle(
+          b.query(`SELECT public.helper_start_match($1, $2, 1) AS r`, [
+            sessionB.sessionHash,
+            seeded.matchB,
+          ]),
+        ),
+      ]);
+
+      const bothOk = r1.ok && r2.ok;
+      const { rows: liveRows } = await watch.query(
+        `SELECT id FROM public.tournament_matches
+         WHERE tournament_id = $1 AND status = 'live'`,
+        [seeded.tournamentId],
+      );
+
+      results.push(
+        await record(
+          watch,
+          "parallel starts different fields both succeed",
+          bothOk && liveRows.length === 2 ? "PASS" : "FAIL",
+          JSON.stringify({
+            r1: r1.ok ? r1.value.rows?.[0]?.r : String(r1.error?.message),
+            r2: r2.ok ? r2.value.rows?.[0]?.r : String(r2.error?.message),
+            liveCount: liveRows.length,
+          }),
+        ),
+      );
+    } finally {
+      await a.end();
+      await b.end();
+      await watch.end();
+    }
+  }
+
   return results;
 }

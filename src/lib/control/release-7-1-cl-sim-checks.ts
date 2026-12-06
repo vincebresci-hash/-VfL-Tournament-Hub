@@ -1518,6 +1518,14 @@ export function runFinishConcurrencyContractChecks() {
   const helperMigration = read(
     "supabase/migrations/20261206121000_release_7_1_helper_tokens.sql",
   );
+  const fieldLockMigration = read(
+    "supabase/migrations/20261206125000_release_7_1_field_lock_empty.sql",
+  );
+  assert(
+    /FROM public\.tournament_fields[\s\S]*FOR UPDATE/i.test(fieldLockMigration) &&
+      fieldLockMigration.includes("assert_field_has_no_other_live_match"),
+    "empty-field lock serializes via tournament_fields FOR UPDATE",
+  );
 
   const admin = sqlFunctionBody(liveMigration, "finish_live_match_result");
   assertFinishContract(admin, "finish_live_match_result");

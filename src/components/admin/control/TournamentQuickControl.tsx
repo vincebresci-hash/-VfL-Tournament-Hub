@@ -161,27 +161,68 @@ function QuickFieldCard({
 
       {focus ? (
         <div className="grid gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <ParticipantClubLogo
-              logoUrl={homeMark?.logoUrl ?? null}
-              clubName={homeMark?.clubName ?? homeLabel}
-              size="sm"
-            />
-            <p className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">
-              {homeLabel}
-              <span className="font-normal text-muted"> vs </span>
-              {awayLabel}
-            </p>
-            <ParticipantClubLogo
-              logoUrl={awayMark?.logoUrl ?? null}
-              clubName={awayMark?.clubName ?? awayLabel}
-              size="sm"
-            />
+          {/* Symmetric scoreboard: home logo+name | score/VS | away name+logo */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 justify-self-start">
+              <ParticipantClubLogo
+                logoUrl={homeMark?.logoUrl ?? null}
+                clubName={homeMark?.clubName ?? homeLabel}
+                size="sm"
+              />
+              <p className="min-w-0 truncate text-[13px] font-semibold text-ink sm:text-[14px]">
+                {homeLabel}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-center justify-center px-1">
+              {active && scoringEnabled ? (
+                <div className="flex items-center gap-1.5">
+                  <label className="sr-only" htmlFor={`qc-home-${active.id}`}>
+                    Zwischenstand Heimtore
+                  </label>
+                  <input
+                    id={`qc-home-${active.id}`}
+                    inputMode="numeric"
+                    className="h-11 w-12 border border-line bg-white px-1 text-center text-[15px] tabular-nums sm:w-14"
+                    defaultValue={String(active.liveHomeScore ?? 0)}
+                    onChange={(event) => setLiveHome(event.target.value)}
+                    disabled={!canAct}
+                    aria-label="Zwischenstand Heimtore"
+                  />
+                  <span className="text-[13px] font-semibold text-muted">:</span>
+                  <label className="sr-only" htmlFor={`qc-away-${active.id}`}>
+                    Zwischenstand Gasttore
+                  </label>
+                  <input
+                    id={`qc-away-${active.id}`}
+                    inputMode="numeric"
+                    className="h-11 w-12 border border-line bg-white px-1 text-center text-[15px] tabular-nums sm:w-14"
+                    defaultValue={String(active.liveAwayScore ?? 0)}
+                    onChange={(event) => setLiveAway(event.target.value)}
+                    disabled={!canAct}
+                    aria-label="Zwischenstand Gasttore"
+                  />
+                </div>
+              ) : (
+                <span className="font-display text-lg font-bold tracking-wide text-navy uppercase">
+                  VS
+                </span>
+              )}
+            </div>
+            <div className="flex min-w-0 items-center justify-end gap-2 justify-self-end text-right">
+              <p className="min-w-0 truncate text-[13px] font-semibold text-ink sm:text-[14px]">
+                {awayLabel}
+              </p>
+              <ParticipantClubLogo
+                logoUrl={awayMark?.logoUrl ?? null}
+                clubName={awayMark?.clubName ?? awayLabel}
+                size="sm"
+              />
+            </div>
           </div>
           <div className="text-[12px] text-muted">
             {focus.scheduledAt ? formatBerlinClock(focus.scheduledAt) : "ohne Anstoß"}
             {active?.actualStartedAt ? (
-              <div className="mt-2">
+              <div className="mt-1">
                 <MatchCountdown
                   actualStartedAt={active.actualStartedAt}
                   pausedAt={active.pausedAt ?? null}
@@ -196,31 +237,6 @@ function QuickFieldCard({
 
           {active && scoringEnabled ? (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor={`qc-home-${active.id}`}>
-                Zwischenstand Heimtore
-              </label>
-              <input
-                id={`qc-home-${active.id}`}
-                inputMode="numeric"
-                className="h-11 w-14 border border-line bg-white px-2 text-center text-[15px] tabular-nums"
-                defaultValue={String(active.liveHomeScore ?? 0)}
-                onChange={(event) => setLiveHome(event.target.value)}
-                disabled={!canAct}
-                aria-label="Zwischenstand Heimtore"
-              />
-              <span className="text-muted">:</span>
-              <label className="sr-only" htmlFor={`qc-away-${active.id}`}>
-                Zwischenstand Gasttore
-              </label>
-              <input
-                id={`qc-away-${active.id}`}
-                inputMode="numeric"
-                className="h-11 w-14 border border-line bg-white px-2 text-center text-[15px] tabular-nums"
-                defaultValue={String(active.liveAwayScore ?? 0)}
-                onChange={(event) => setLiveAway(event.target.value)}
-                disabled={!canAct}
-                aria-label="Zwischenstand Gasttore"
-              />
               <button
                 type="button"
                 className={quietBtn}
