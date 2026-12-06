@@ -59,7 +59,7 @@ SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, concurrent finish (idempotent), concurrent revoke+score |
 | 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA grün (~8m30s); Screenshots im Artifact |
 | 24 | `test:migration-compat-r6`, `test:inbox-sql` | **PASS (CI)** / SKIPPED lokal | Inbox-SQL GHA grün; Migrationen auch in PG17-Harness |
-| 25 | Vercel Preview / CI Final HEAD | **PASS** (Runtime) / **PENDING** (UI-Polish) | Runtime-Abnahme @ `83774b2`/`809d0fc` grün; UI-Polish-Commit folgt — Draft bleibt Draft |
+| 25 | Vercel Preview / CI Final HEAD | **PASS** | UI-Polish @ `722ddfd` — CL static, PG17, Inbox SQL, e2e inkl. 7.1, Vercel grün; Draft bleibt Draft |
 
 Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 85.
 
@@ -110,8 +110,9 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 
 | Quelle | Inhalt |
 |--------|--------|
-| `Release-7-1/screens/` | bisherige Komponenten-/Helper-Entry-Aufnahmen (Harness + `/helper`) |
-| `e2e/screenshots/release-7-1/` (GHA Artifact) | **echte authentifizierte Routen** — Control HQ inkl. Panels, QR-Admin, Helper Mobile/Tablet/Desktop, Zeit, Assistent, Messages, Public Live |
+| `Release-7-1/screens/r71-control-hq-*.png` | UI-Polish Harness DTM (CL-18 + Bambini) — Fortschritt, Statusfarben, Ligaphase, Feld-Grid |
+| `Release-7-1/screens/e2e-final/` | CI-E2E Ausschnitt Desktop/Tablet/Mobile Control HQ + Panels (authentifiziert, synthetisch) |
+| `e2e/screenshots/release-7-1/` (GHA Artifact) | vollständige Suite inkl. Helper/Live/Negativpfade |
 
 ## Noch gesperrt
 
@@ -125,11 +126,24 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 ## Artefakte
 
 - PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft)
-- CI Runtime HEAD: `83774b2` / Docs `809d0fc` — all green (CL, PG17 inkl. 7.1 Runtime, Inbox SQL, e2e inkl. 7.1-Spec, Vercel)
-- UI-Polish HEAD: folgt nach Push — CI + E2E 7.1 erneut laufen lassen
+- CI Final HEAD: `722ddfd` — all green (CL, PG17 inkl. 7.1 Runtime, Inbox SQL, e2e inkl. 7.1-Spec, Vercel)
+- Preview: `https://vf-l-tournament-lbs3722l0-briefscan-s-projects.vercel.app` (SSO; keine mutierenden 7.1-Tests)
 - PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
 - E2E: `e2e/release-7-1-control.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
 - Verdikt: `Release-7-1/TECHNICAL-GO-NO-GO.md`
+
+## Owner-Abnahme (UI-Polish)
+
+| Punkt | Ergebnis |
+|-------|----------|
+| Match-Card Overflow | behoben (`min-w-0` / Truncate Teams / Meta wrap) |
+| Dynamisches Feld-Layout | 1/2/3+/Mobile geprüft (Harness + E2E) |
+| CL „Ligaphase“ | sichtbar in CL-Harness; klassisch behält „Gruppe“ |
+| Fortschrittsbalken | sichtbar |
+| Statusfarben | Läuft / Geplant / Pausiert / Beendet / Verspätet |
+| Einklappbare Panels | Zeit / Assistant / Mitteilungen / Helfer |
+| Keine „Release 7.1“-Enduser-Labels | entfernt |
+| Migrations-Hinweis ohne SQL | Owner-/Freigabe-Text |
 
 ## Technisches GO/NO-GO
 

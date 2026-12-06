@@ -31,10 +31,11 @@ const DISPLAY_STATUS_LABEL: Record<ControlHqDisplayStatus, string> = {
 };
 
 function fieldGridClass(fieldCount: number) {
-  // Mobile always 1-col; desktop scales with field count.
+  // Mobile always 1-col; tablet/desktop scale with field count.
+  // 3 fields: 2-col from md, full 3-col from xl (avoids match-card squeeze on tablet).
   if (fieldCount <= 1) return "grid grid-cols-1 gap-4";
   if (fieldCount === 2) return "grid grid-cols-1 gap-4 md:grid-cols-2";
-  if (fieldCount === 3) return "grid grid-cols-1 gap-4 md:grid-cols-3";
+  if (fieldCount === 3) return "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3";
   return "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
 }
 
@@ -150,7 +151,7 @@ function MatchLine({
             {match.awayLabel}
           </span>
         </p>
-        <p className="truncate text-[12px] text-muted">
+        <p className="text-[12px] leading-5 text-muted break-words">
           {match.scheduledClock ?? "ohne Anstoß"} · {match.durationMinutes} Min ·{" "}
           {phaseLabel(match.phase, mode)}
           {match.officialScore ? ` · ${match.officialScore}` : ""}
