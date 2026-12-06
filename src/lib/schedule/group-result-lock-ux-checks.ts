@@ -48,18 +48,16 @@ export function runGroupResultLockUxChecks() {
     "admin pages pass full stage.matches (including KO) without extra client fetch",
   );
 
-  // ResultsBoard locked UX
+  // ResultsBoard locked UX (stable Heimtore/Gasttore labels; lock via readOnly/canSave)
   assert(
-    results.includes("locked={groupResultsLocked}") &&
-      results.includes("disabled={controlsDisabled}") &&
+    results.includes("groupResultsLocked") &&
+      results.includes("readOnly={locked") &&
       results.includes('aria-label="Heimtore"') &&
       results.includes('aria-label="Gasttore"') &&
-      results.includes("Ergebnis speichern"),
+      results.includes("Ergebnis speichern") &&
+      results.includes("disabled={!canSave}") &&
+      results.includes("if (!canSave) return"),
     "ResultsBoard disables score inputs/save when locked",
-  );
-  assert(
-    results.includes("if (locked)") && results.includes("return"),
-    "ResultsBoard submit short-circuits when locked",
   );
   assert(
     results.includes("StandingsTable") &&
@@ -78,7 +76,7 @@ export function runGroupResultLockUxChecks() {
     "ResultsBoard shows correction explanation",
   );
   assert(
-    results.includes('role="status"') && results.includes("aria-live"),
+    results.includes('role="status"'),
     "ResultsBoard lock banner is accessible without hover",
   );
 

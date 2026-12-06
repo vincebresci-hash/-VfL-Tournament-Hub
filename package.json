@@ -41,7 +41,20 @@
     "test:release7": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-live-qr.test.mjs",
     "test:release7-design": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-design-polish.test.mjs",
     "test:release7-0-4": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-0-4-admin-usability.test.mjs",
-    "test:release7-0-5": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-0-5-juniorinnen.test.mjs"
+    "test:release7-0-5": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-0-5-juniorinnen.test.mjs",
+    "test:release7-1-hq": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-control-hq.test.mjs",
+    "test:release7-1-live": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-live-scoring.test.mjs",
+    "test:release7-1-helper": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-helper-tokens.test.mjs",
+    "test:release7-1-time": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-time.test.mjs",
+    "test:release7-1-conflicts": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-conflicts.test.mjs",
+    "test:release7-1-messages": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-messages.test.mjs",
+    "test:release7-1-cl-sim": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-cl-sim.test.mjs",
+    "test:release7-1-result-reset": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-result-reset.test.mjs",
+    "test:release7-1-qualification": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-live-qualification.test.mjs",
+    "test:release7-1-next-startable": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-next-startable.test.mjs",
+    "test:release7-1-all": "npm run test:release7-1-hq && npm run test:release7-1-live && npm run test:release7-1-helper && npm run test:release7-1-time && npm run test:release7-1-conflicts && npm run test:release7-1-messages && npm run test:release7-1-cl-sim && npm run test:release7-1-result-reset && npm run test:release7-1-qualification && npm run test:release7-1-next-startable",
+    "test:release7-1-pg": "node scripts/competition-postgres/run.mjs",
+    "test:release7-1-e2e": "playwright test --config e2e/playwright.config.ts release-7-1-control.spec release-7-1-result-reset.spec"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

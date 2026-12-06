@@ -286,6 +286,54 @@ export type TournamentMatchRow = {
   manual_override?: boolean;
   external_active?: boolean;
   last_synced_at?: string | null;
+  /** Release 7.1B live-control columns (optional until migration applied). */
+  live_home_score?: number | null;
+  live_away_score?: number | null;
+  live_home_penalties?: number | null;
+  live_away_penalties?: number | null;
+  actual_started_at?: string | null;
+  actual_ended_at?: string | null;
+  paused_at?: string | null;
+  pause_total_seconds?: number | null;
+  predicted_kickoff_at?: string | null;
+  row_version?: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Release 7.1B — hash-only helper token (never contains plaintext). */
+export type TournamentHelperTokenRow = {
+  id: string;
+  tournament_id: string;
+  field_id: string;
+  label: string;
+  token_hash: string;
+  expires_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Release 7.1E — live message (audience isolation enforced by RLS + server). */
+export type TournamentLiveMessageRow = {
+  id: string;
+  tournament_id: string;
+  category: "delay" | "info" | "emergency" | "helper" | "system";
+  audience: "public" | "helpers" | "fields";
+  field_id: string | null;
+  title: string;
+  body: string;
+  status: "draft" | "published" | "withdrawn";
+  pinned: boolean;
+  publish_at: string | null;
+  expires_at: string | null;
+  withdrawn_at: string | null;
+  surface_live: boolean;
+  surface_arena: boolean;
+  created_by: string | null;
+  updated_by: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -1293,9 +1341,196 @@ export type Database = {
           },
         ]
       >;
+      tournament_helper_tokens: Table<
+        TournamentHelperTokenRow,
+        never,
+        never,
+        [
+          {
+            foreignKeyName: "tournament_helper_tokens_tournament_id_fkey";
+            columns: ["tournament_id"];
+            isOneToOne: false;
+            referencedRelation: "tournaments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tournament_helper_tokens_field_id_fkey";
+            columns: ["field_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_fields";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      tournament_live_messages: Table<
+        TournamentLiveMessageRow,
+        Partial<TournamentLiveMessageRow> &
+          Pick<
+            TournamentLiveMessageRow,
+            "tournament_id" | "category" | "audience" | "title" | "body"
+          >,
+        Partial<TournamentLiveMessageRow>,
+        [
+          {
+            foreignKeyName: "tournament_live_messages_tournament_id_fkey";
+            columns: ["tournament_id"];
+            isOneToOne: false;
+            referencedRelation: "tournaments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tournament_live_messages_field_id_fkey";
+            columns: ["field_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_fields";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
     };
     Views: Record<string, never>;
     Functions: {
+      issue_tournament_helper_token: {
+        Args: {
+          p_tournament_id: string;
+          p_field_id: string;
+          p_label: string;
+          p_token_hash: string;
+          p_expires_at: string;
+        };
+        Returns: Json;
+      };
+      revoke_tournament_helper_token: {
+        Args: { p_token_id: string };
+        Returns: Json;
+      };
+      revoke_all_tournament_helper_tokens: {
+        Args: { p_tournament_id: string };
+        Returns: Json;
+      };
+      renew_tournament_helper_token: {
+        Args: {
+          p_token_id: string;
+          p_new_token_hash: string;
+          p_expires_at: string;
+        };
+        Returns: Json;
+      };
+      exchange_tournament_helper_token: {
+        Args: {
+          p_token_hash: string;
+          p_session_hash: string;
+          p_session_ttl_seconds?: number;
+        };
+        Returns: Json;
+      };
+      resolve_helper_session: {
+        Args: { p_session_hash: string };
+        Returns: Json;
+      };
+      helper_start_match: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+        };
+        Returns: Json;
+      };
+      helper_set_live_score: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_live_home_score: number;
+          p_live_away_score: number;
+          p_live_home_penalties?: number | null;
+          p_live_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      helper_pause_resume_match: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_pause: boolean;
+        };
+        Returns: Json;
+      };
+      helper_finish_match: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_home_score?: number | null;
+          p_away_score?: number | null;
+          p_decided_by?: string;
+          p_home_penalties?: number | null;
+          p_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      admin_start_match: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+        };
+        Returns: Json;
+      };
+      admin_pause_resume_match: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_pause: boolean;
+        };
+        Returns: Json;
+      };
+      admin_set_live_score: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_live_home_score: number;
+          p_live_away_score: number;
+          p_live_home_penalties?: number | null;
+          p_live_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      finish_live_match_result: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_home_score?: number | null;
+          p_away_score?: number | null;
+          p_decided_by?: string;
+          p_home_penalties?: number | null;
+          p_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      assert_field_has_no_other_live_match: {
+        Args: {
+          p_tournament_id: string;
+          p_field_id: string;
+          p_except_match_id: string;
+        };
+        Returns: undefined;
+      };
+      reset_match_result_to_unplayed: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_clear_knockout_participants?: boolean;
+        };
+        Returns: Json;
+      };
+      reset_tournament_results_to_unplayed: {
+        Args: {
+          p_tournament_id: string;
+          p_confirmed: boolean;
+        };
+        Returns: Json;
+      };
       current_club_id: { Args: Record<string, never>; Returns: string | null };
       current_profile_role: { Args: Record<string, never>; Returns: UserRoleRow };
       is_admin: { Args: Record<string, never>; Returns: boolean };

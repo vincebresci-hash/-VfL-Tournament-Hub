@@ -274,11 +274,28 @@ export function buildKnockoutBracketView(
 }
 
 /**
+ * Release 7.1J — preferred LIST round order: Platz 3 before Finale when kick-offs
+ * are equal/missing. Graphical bracket still uses DISPLAY_ROUND_ORDER.
+ */
+const LIST_ROUND_RANK: Partial<Record<KnockoutRound, number>> = {
+  "round-of-16": 10,
+  quarterfinal: 20,
+  semifinal: 30,
+  "third-place": 40,
+  final: 50,
+  "placement-5": 60,
+  "placement-7": 70,
+};
+
+/**
  * CL Release 6.2 P1 — chronological ordering for LIST views (schedule and
  * results). Rounds and the matches inside them are ordered by the stored kick
  * off time (then sort order), so a placement game that is played before the
  * final appears before it and the final is listed last. The graphical bracket
  * keeps its structural display order (final as the climax) instead.
+ *
+ * Release 7.1J: when kick-offs are equal or missing, Platz 3 is listed before
+ * the Finale.
  */
 export function chronologicalBracketRounds(rounds: readonly BracketRound[]): BracketRound[] {
   const minKickoff = (round: BracketRound) =>
@@ -294,5 +311,9 @@ export function chronologicalBracketRounds(rounds: readonly BracketRound[]): Bra
         (a, b) => (a.kickoff ?? "~").localeCompare(b.kickoff ?? "~") || a.sortOrder - b.sortOrder,
       ),
     }))
-    .sort((a, b) => minKickoff(a).localeCompare(minKickoff(b)));
+    .sort((a, b) => {
+      const kick = minKickoff(a).localeCompare(minKickoff(b));
+      if (kick !== 0) return kick;
+      return (LIST_ROUND_RANK[a.round] ?? 99) - (LIST_ROUND_RANK[b.round] ?? 99);
+    });
 }

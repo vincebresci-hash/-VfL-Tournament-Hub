@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LivePageView } from "@/components/live/LivePageView";
+import { LiveMessagesBanner } from "@/components/live/LiveMessagesBanner";
 import { getLivePageDataForTournamentId } from "@/lib/db/live-queries";
+import { listPublicForTournament } from "@/lib/db/live-message-queries";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { withCanonical } from "@/lib/site";
 
@@ -26,11 +28,16 @@ export default async function TournamentLivePage({ params }: Props) {
   const data = await getLivePageDataForTournamentId(publicId);
   if (!data?.primary) notFound();
   const sponsors = await listTournamentSponsorsForSurface(data.primary.id, "live");
+  // Release 7.1E: published PUBLIC messages only (pinned first); never helper/field audiences.
+  const liveMessages = await listPublicForTournament(data.primary.id);
 
   return (
     <div className="min-h-screen bg-surface">
       <SiteHeader variant="solid" />
-      <main id="inhalt"><LivePageView data={data} sponsors={sponsors} /></main>
+      <main id="inhalt">
+        <LiveMessagesBanner messages={liveMessages} />
+        <LivePageView data={data} sponsors={sponsors} />
+      </main>
       <Footer />
     </div>
   );

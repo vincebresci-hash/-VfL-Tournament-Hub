@@ -1,0 +1,294 @@
+"use server";
+
+import "server-only";
+
+import { revalidatePath } from "next/cache";
+import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role";
+import {
+  helperTournamentScoringEnabled,
+  resolveHelperContext,
+  type HelperContext,
+} from "@/lib/db/helper-field-queries";
+import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
+
+/**
+ * Release 7.1B — helper (field volunteer) match mutations.
+ *
+ * Authorization = valid helper session cookie. The cookie secret is hashed and
+ * passed to SECURITY DEFINER RPCs that re-validate session, token, expiry,
+ * tournament lock, field scope and optimistic `row_version`. Service role is
+ * used here (server only); it is never exposed to client components.
+ *
+ * Interim scores go to live_* columns. Official scores are written exclusively
+ * by `helper_finish_match` (status → completed).
+ */
+
+export type HelperActionCode =
+  | "ok"
+  | "unauthorized"
+  | "conflict"
+  | "locked"
+  | "invalid"
+  | "bambini"
+  | "unavailable"
+  | "error";
+
+export type HelperActionResult = {
+  error: string | null;
+  code: HelperActionCode;
+  rowVersion?: number;
+};
+
+const SESSION_ERROR =
+  "Zugang ungültig oder abgelaufen. Bitte den Helfer-QR erneut scannen.";
+const CONFLICT_ERROR =
+  "Das Spiel wurde zwischenzeitlich geändert. Die Ansicht wird aktualisiert – bitte erneut versuchen.";
+
+function fail(code: HelperActionCode, error: string): HelperActionResult {
+  return { error, code };
+}
+
+function mapRpcError(error: { message?: string; code?: string }): HelperActionResult {
+  const message = error.message ?? "";
+  if (error.code === "40001" || message.includes("Row version conflict")) {
+    return fail("conflict", CONFLICT_ERROR);
+  }
+  if (error.code === "42501" || message.includes("scope violation")) {
+    return fail("unauthorized", SESSION_ERROR);
+  }
+  if (
+    error.code === "23514" ||
+    message.includes("Steuerung ist gesperrt") ||
+    message.includes("Tournament locked")
+  ) {
+    return fail("locked", "Das Turnier ist abgeschlossen. Steuerung ist gesperrt.");
+  }
+  if (message.includes("Match is not live")) {
+    return fail("invalid", "Das Spiel läuft nicht (mehr).");
+  }
+  if (message.includes("Field already has an active match")) {
+    return fail(
+      "invalid",
+      "Auf diesem Feld läuft bereits ein Spiel. Bitte zuerst beenden.",
+    );
+  }
+  if (message.includes("cannot be started")) {
+    return fail("invalid", "Das Spiel kann nicht gestartet werden.");
+  }
+  if (message.includes("cannot be finished")) {
+    return fail("invalid", "Das Spiel kann nicht beendet werden.");
+  }
+  if (message.includes("Penalty scores required")) {
+    return fail("invalid", "Bitte das Ergebnis des Elfmeterschießens eintragen.");
+  }
+  if (error.code === "22023") {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+  return fail("error", "Die Aktion konnte nicht gespeichert werden.");
+}
+
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
+function isRowVersion(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
+function isScore(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 99
+  );
+}
+
+async function requireHelper(): Promise<
+  | { ok: true; context: HelperContext; admin: NonNullable<ReturnType<typeof createServiceRoleClientIfConfigured>> }
+  | { ok: false; result: HelperActionResult }
+> {
+  const resolved = await resolveHelperContext();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      result:
+        resolved.reason === "unavailable"
+          ? fail("unavailable", "Der Helfer-Dienst ist derzeit nicht verfügbar.")
+          : fail("unauthorized", SESSION_ERROR),
+    };
+  }
+
+  const admin = createServiceRoleClientIfConfigured();
+  if (!admin) {
+    return {
+      ok: false,
+      result: fail("unavailable", "Der Helfer-Dienst ist derzeit nicht verfügbar."),
+    };
+  }
+
+  return { ok: true, context: resolved.context, admin };
+}
+
+function revalidateHelperSurfaces(context: HelperContext) {
+  revalidatePath(`/helper/feld/${context.fieldId}`);
+  revalidatePath(`/admin/turniere/${context.tournamentId}/steuerung`);
+  revalidatePath("/live");
+}
+
+function rowVersionFrom(data: unknown): number | undefined {
+  const value = (data as { row_version?: unknown } | null)?.row_version;
+  return typeof value === "number" ? value : undefined;
+}
+
+export async function helperStartMatchAction(
+  matchId: string,
+  expectedRowVersion: number,
+): Promise<HelperActionResult> {
+  if (!isUuid(matchId) || !isRowVersion(expectedRowVersion)) {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  const { data, error } = await helper.admin.rpc("helper_start_match", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
+  });
+  if (error) return mapRpcError(error);
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
+export async function helperSetLiveScoreAction(
+  matchId: string,
+  expectedRowVersion: number,
+  liveHomeScore: number,
+  liveAwayScore: number,
+  liveHomePenalties: number | null = null,
+  liveAwayPenalties: number | null = null,
+): Promise<HelperActionResult> {
+  if (
+    !isUuid(matchId) ||
+    !isRowVersion(expectedRowVersion) ||
+    !isScore(liveHomeScore) ||
+    !isScore(liveAwayScore) ||
+    (liveHomePenalties !== null && !isScore(liveHomePenalties)) ||
+    (liveAwayPenalties !== null && !isScore(liveAwayPenalties))
+  ) {
+    return fail("invalid", "Bitte gültige Tore (0–99) eintragen.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  // Bambini / "ohne Wertung": no scoring mutations, authoritative server check.
+  if (!(await helperTournamentScoringEnabled(helper.context.tournamentId))) {
+    return fail("bambini", "Bei diesem Turnier wird kein Ergebnis erfasst.");
+  }
+
+  const { data, error } = await helper.admin.rpc("helper_set_live_score", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
+    p_live_home_score: liveHomeScore,
+    p_live_away_score: liveAwayScore,
+    p_live_home_penalties: liveHomePenalties,
+    p_live_away_penalties: liveAwayPenalties,
+  });
+  if (error) return mapRpcError(error);
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
+export async function helperPauseResumeAction(
+  matchId: string,
+  expectedRowVersion: number,
+  pause: boolean,
+): Promise<HelperActionResult> {
+  if (!isUuid(matchId) || !isRowVersion(expectedRowVersion) || typeof pause !== "boolean") {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  const { data, error } = await helper.admin.rpc("helper_pause_resume_match", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
+    p_pause: pause,
+  });
+  if (error) return mapRpcError(error);
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
+export type HelperFinishOptions = {
+  decidedBy?: "regular" | "penalties";
+  homePenalties?: number | null;
+  awayPenalties?: number | null;
+};
+
+export async function helperFinishMatchAction(
+  matchId: string,
+  expectedRowVersion: number,
+  options: HelperFinishOptions = {},
+): Promise<HelperActionResult> {
+  const decidedBy = options.decidedBy === "penalties" ? "penalties" : "regular";
+  const homePenalties = options.homePenalties ?? null;
+  const awayPenalties = options.awayPenalties ?? null;
+
+  if (
+    !isUuid(matchId) ||
+    !isRowVersion(expectedRowVersion) ||
+    (homePenalties !== null && !isScore(homePenalties)) ||
+    (awayPenalties !== null && !isScore(awayPenalties))
+  ) {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  // Scores are taken from the stored interim values by the RPC (never from the
+  // client), so a stale/forged client cannot inject an official score.
+  const { data, error } = await helper.admin.rpc("helper_finish_match", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
+    p_decided_by: decidedBy,
+    p_home_penalties: homePenalties,
+    p_away_penalties: awayPenalties,
+  });
+  if (error) return mapRpcError(error);
+
+  // Best-effort CL knockout qualifier fill after a finished GROUP/league match.
+  // Never fails the finish. Runs under the request's Supabase context (no admin
+  // session for helpers), so it is a safe no-op if RLS denies; the admin "KO
+  // befüllen" action remains the authoritative retry.
+  try {
+    const { data: match } = await helper.admin
+      .from("tournament_matches")
+      .select("phase")
+      .eq("id", matchId)
+      .eq("tournament_id", helper.context.tournamentId)
+      .maybeSingle();
+    if (match?.phase === "group") {
+      await fillChampionsLeagueKnockoutQualifiers(helper.context.tournamentId);
+    }
+  } catch {
+    // best effort only
+  }
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}

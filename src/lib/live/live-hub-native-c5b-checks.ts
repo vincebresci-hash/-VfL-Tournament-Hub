@@ -77,9 +77,10 @@ export function runLiveHubNativeC5BChecks() {
 
   assert(
     liveView.includes("LiveAutoRefresh") &&
-      liveView.includes("TournamentKnockoutRounds") &&
+      (liveView.includes("TournamentKnockoutRounds") ||
+        liveView.includes("KnockoutBracketToggle")) &&
       liveView.includes("knockoutRounds") &&
-      liveView.includes("Hub-Live") &&
+      (liveView.includes("Live-Ergebnisse und Tabellen") || liveView.includes("Hub-Live")) &&
       !liveView.includes("Live-Daten via MeinTurnierplan") &&
       !liveView.includes("formatUpdatedAgo") &&
       !liveView.includes("meinTurnierplanLastSyncedAt"),

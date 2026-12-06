@@ -1,0 +1,400 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
+import {
+  issueHelperTokenAction,
+  renewHelperTokenAction,
+  revokeAllHelperTokensAction,
+  revokeHelperTokenAction,
+  type HelperTokenIssueResult,
+  type HelperTokenSummary,
+} from "@/lib/db/helper-token-actions";
+import { cn } from "@/lib/cn";
+import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
+
+/**
+ * Release 7.1B — admin panel for field helper access (QR / link).
+ *
+ * The plaintext access link exists only in this component's state right after
+ * issue/renew. It is never persisted, never listed again; renew creates a new
+ * link and revokes the old one.
+ */
+
+type FieldOption = { id: string; name: string };
+
+type HelperTokenPanelProps = {
+  tournamentId: string;
+  fields: FieldOption[];
+  tokens: HelperTokenSummary[];
+  loadError?: string | null;
+  locked?: boolean;
+};
+
+type IssuedAccess = {
+  fieldName: string;
+  label: string;
+  url: string;
+  qrDataUrl: string | null;
+  expiresAt: string;
+};
+
+const EXPIRY_OPTIONS = [
+  { hours: 6, label: "6 Stunden" },
+  { hours: 12, label: "12 Stunden" },
+  { hours: 24, label: "24 Stunden" },
+  { hours: 48, label: "48 Stunden" },
+] as const;
+
+const button =
+  "inline-flex h-11 items-center justify-center border px-4 text-[12px] font-semibold tracking-[0.08em] uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:cursor-not-allowed disabled:opacity-50";
+const primary = `${button} border-navy bg-navy text-white hover:bg-navy-soft`;
+const secondary = `${button} border-line bg-white text-ink hover:border-navy/25`;
+const danger = `${button} border-red-300 bg-white text-red-800 hover:bg-red-50`;
+
+const stateLabel: Record<HelperTokenSummary["state"], string> = {
+  active: "Aktiv",
+  expired: "Abgelaufen",
+  revoked: "Widerrufen",
+};
+
+function formatDateTime(iso: string | null) {
+  if (!iso) return "–";
+  return new Date(iso).toLocaleString("de-DE", {
+    timeZone: "Europe/Berlin",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function printAccess(access: IssuedAccess) {
+  const win = window.open("", "_blank", "width=720,height=900");
+  if (!win) return;
+  win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8">
+<title>Helfer-Zugang ${escapeHtml(access.fieldName)}</title>
+<style>body{font-family:Arial,sans-serif;text-align:center;padding:32px;color:#070b12}
+h1{font-size:28px;margin:0 0 4px}p{font-size:14px;margin:6px 0}img{width:320px;height:320px}
+.url{word-break:break-all;font-size:11px;color:#444;margin-top:12px}</style></head><body>
+<h1>${escapeHtml(access.fieldName)}</h1><p>${escapeHtml(access.label)}</p>
+${access.qrDataUrl ? `<img src="${access.qrDataUrl}" alt="Helfer-QR">` : ""}
+<p>Gültig bis ${escapeHtml(formatDateTime(access.expiresAt))}</p>
+<p class="url">${escapeHtml(access.url)}</p>
+<p>Nur für Helfer an diesem Feld. Nicht weitergeben.</p>
+<script>window.onload=function(){window.print()}</script></body></html>`);
+  win.document.close();
+}
+
+export function HelperTokenPanel({
+  tournamentId,
+  fields,
+  tokens,
+  loadError = null,
+  locked = false,
+}: HelperTokenPanelProps) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [fieldId, setFieldId] = useState(fields[0]?.id ?? "");
+  const [label, setLabel] = useState("");
+  const [hours, setHours] = useState<number>(12);
+  const [error, setError] = useState<string | null>(loadError);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [issued, setIssued] = useState<IssuedAccess | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const fieldName = (id: string) =>
+    fields.find((field) => field.id === id)?.name ?? "Feld";
+
+  async function showIssued(result: HelperTokenIssueResult, fallbackFieldId: string) {
+    if (!result.accessUrl || !result.expiresAt) return;
+    let qrDataUrl: string | null = null;
+    try {
+      qrDataUrl = await QRCode.toDataURL(result.accessUrl, {
+        margin: 2,
+        width: 320,
+        errorCorrectionLevel: "M",
+        color: { dark: "#070b12", light: "#ffffff" },
+      });
+    } catch {
+      qrDataUrl = null;
+    }
+    setCopied(false);
+    setIssued({
+      fieldName: fieldName(result.fieldId ?? fallbackFieldId),
+      label: result.label ?? "",
+      url: result.accessUrl,
+      qrDataUrl,
+      expiresAt: result.expiresAt,
+    });
+  }
+
+  function run(task: () => Promise<void>) {
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      await task();
+      router.refresh();
+    });
+  }
+
+  function issue() {
+    run(async () => {
+      const result = await issueHelperTokenAction(tournamentId, fieldId, label, hours);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setLabel("");
+      setNotice("Helfer-Zugang erstellt. Der Link wird nur jetzt angezeigt.");
+      await showIssued(result, fieldId);
+    });
+  }
+
+  function renew(token: HelperTokenSummary) {
+    run(async () => {
+      const result = await renewHelperTokenAction(tournamentId, token.id, hours);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setNotice("Helfer-Zugang erneuert. Der alte Link ist ungültig.");
+      await showIssued(result, token.fieldId);
+    });
+  }
+
+  function revoke(token: HelperTokenSummary) {
+    run(async () => {
+      const result = await revokeHelperTokenAction(tournamentId, token.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setIssued(null);
+      setNotice(`Zugang „${token.label}“ widerrufen.`);
+    });
+  }
+
+  function disableAll() {
+    if (!window.confirm("Alle Helfer-Zugänge dieses Turniers deaktivieren?")) return;
+    run(async () => {
+      const result = await revokeAllHelperTokensAction(tournamentId);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setIssued(null);
+      setNotice(`${result.revokedTokens ?? 0} Helfer-Zugang/-Zugänge deaktiviert.`);
+    });
+  }
+
+  async function copyUrl() {
+    if (!issued) return;
+    try {
+      await navigator.clipboard.writeText(issued.url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const activeCount = tokens.filter((token) => token.state === "active").length;
+  const canIssue = !locked && fields.length > 0 && !pending;
+
+  return (
+    <ControlCollapsibleFrame
+      title="Helfer-Zugänge pro Feld"
+      titleAs="h3"
+      description="Helfer erfassen den Zwischenstand per QR/Link ohne Konto – nur für ihr Feld. Das offizielle Ergebnis zählt erst mit „Spiel beenden“."
+      ariaLabel="Helferzugänge"
+      sectionProps={{ "data-helper-token-panel": "true" }}
+      headerActions={
+        <button
+          type="button"
+          onClick={disableAll}
+          disabled={pending || activeCount === 0}
+          className={danger}
+        >
+          Alle deaktivieren
+        </button>
+      }
+    >
+      {locked ? (
+        <p className="mt-3 border border-line bg-surface px-3 py-2 text-[13px] font-semibold text-navy">
+          Das Turnier ist abgeschlossen. Steuerung ist gesperrt.
+        </p>
+      ) : null}
+
+      {fields.length === 0 ? (
+        <p className="mt-3 border border-dashed border-line px-3 py-3 text-[13px] text-muted">
+          Es sind noch keine Felder angelegt. Helfer-Zugänge sind pro Feld möglich.
+        </p>
+      ) : (
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+          <label className="grid gap-1 text-[12px] font-semibold text-ink">
+            Feld
+            <select
+              value={fieldId}
+              onChange={(event) => setFieldId(event.target.value)}
+              className="h-11 border border-line bg-white px-3 text-[14px] font-normal"
+            >
+              {fields.map((field) => (
+                <option key={field.id} value={field.id}>
+                  {field.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-[12px] font-semibold text-ink">
+            Bezeichnung
+            <input
+              value={label}
+              maxLength={80}
+              onChange={(event) => setLabel(event.target.value)}
+              placeholder="z. B. Helfer Vormittag"
+              className="h-11 border border-line bg-white px-3 text-[14px] font-normal"
+            />
+          </label>
+          <label className="grid gap-1 text-[12px] font-semibold text-ink">
+            Gültigkeit
+            <select
+              value={hours}
+              onChange={(event) => setHours(Number(event.target.value))}
+              className="h-11 border border-line bg-white px-3 text-[14px] font-normal"
+            >
+              {EXPIRY_OPTIONS.map((option) => (
+                <option key={option.hours} value={option.hours}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={issue}
+            disabled={!canIssue || label.trim().length === 0}
+            className={primary}
+          >
+            Zugang erstellen
+          </button>
+        </div>
+      )}
+
+      {error ? (
+        <p role="alert" className="mt-3 border border-red-300 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" className="mt-3 border border-brand-yellow bg-[#fff8e0] px-3 py-2 text-[13px] font-semibold text-navy">
+          {notice}
+        </p>
+      ) : null}
+
+      {issued ? (
+        <div
+          className="mt-4 grid gap-4 border border-brand-yellow bg-[#fff8e0] p-4 sm:grid-cols-[auto_1fr]"
+          data-helper-issued="true"
+        >
+          {issued.qrDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URL QR
+            <img
+              src={issued.qrDataUrl}
+              alt={`Helfer-QR für ${issued.fieldName}`}
+              width={200}
+              height={200}
+              className="h-[200px] w-[200px] border border-line bg-white"
+            />
+          ) : null}
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold tracking-[0.1em] text-navy uppercase">
+              {issued.fieldName} · {issued.label}
+            </p>
+            <p className="mt-1 text-[13px] text-muted">
+              Gültig bis {formatDateTime(issued.expiresAt)}. Dieser Link wird nur einmal
+              angezeigt.
+            </p>
+            <p className="mt-2 break-all border border-line bg-white px-3 py-2 text-[12px] text-ink">
+              {issued.url}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={copyUrl} className={secondary}>
+                {copied ? "Kopiert" : "Link kopieren"}
+              </button>
+              <button type="button" onClick={() => printAccess(issued)} className={secondary}>
+                Drucken
+              </button>
+              <button type="button" onClick={() => setIssued(null)} className={secondary}>
+                Schließen
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mt-5">
+        <p className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+          Zugänge ({activeCount} aktiv)
+        </p>
+        {tokens.length === 0 ? (
+          <p className="text-[13px] text-muted">Noch keine Helfer-Zugänge erstellt.</p>
+        ) : (
+          <ul className="grid gap-2">
+            {tokens.map((token) => (
+              <li
+                key={token.id}
+                className={cn(
+                  "flex flex-col gap-2 border px-3 py-3 sm:flex-row sm:items-center sm:justify-between",
+                  token.state === "active" ? "border-line bg-white" : "border-line bg-surface text-muted",
+                )}
+                data-helper-token-state={token.state}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] font-semibold text-ink">
+                    {fieldName(token.fieldId)} · {token.label}
+                  </p>
+                  <p className="text-[12px] text-muted">
+                    {stateLabel[token.state]} · gültig bis {formatDateTime(token.expiresAt)} ·
+                    zuletzt genutzt {formatDateTime(token.lastUsedAt)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {token.state !== "revoked" ? (
+                    <button
+                      type="button"
+                      disabled={pending || locked}
+                      onClick={() => renew(token)}
+                      className={secondary}
+                    >
+                      Erneuern
+                    </button>
+                  ) : null}
+                  {token.state === "active" ? (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => revoke(token)}
+                      className={danger}
+                    >
+                      Widerrufen
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </ControlCollapsibleFrame>
+  );
+}

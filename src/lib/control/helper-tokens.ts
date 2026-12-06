@@ -1,0 +1,82 @@
+/**
+ * Release 7.1B — helper token primitives (server-safe, no secrets).
+ *
+ * Reuses the cancellation/secure-access crypto: 256-bit base64url plaintext,
+ * SHA-256 hex hash. Only the hash is ever persisted; the plaintext is shown to
+ * the admin exactly once (QR / link) and exchanged for a session cookie.
+ *
+ * Do not import this module from client components (node:crypto).
+ */
+
+import {
+  generateSecureAccessToken,
+  hashSecureAccessToken,
+  isValidSecureAccessTokenFormat,
+} from "@/lib/cancellations/tokens";
+
+export const HELPER_SESSION_COOKIE = "vfl_helper_session";
+
+export const HELPER_ACCESS_PATH = "/helper";
+
+export const HELPER_DEFAULT_EXPIRY_HOURS = 12;
+export const HELPER_MIN_EXPIRY_HOURS = 1;
+export const HELPER_MAX_EXPIRY_HOURS = 72;
+
+/** Session lifetime requested from exchange RPC (seconds); RPC clamps 300..86400. */
+export const HELPER_SESSION_TTL_SECONDS = 12 * 60 * 60;
+
+export const HELPER_LABEL_MAX_LENGTH = 80;
+
+export function generateHelperToken() {
+  return generateSecureAccessToken();
+}
+
+export function hashHelperToken(token: string) {
+  return hashSecureAccessToken(token.trim());
+}
+
+export function isValidHelperTokenFormat(token: unknown): token is string {
+  return typeof token === "string" && isValidSecureAccessTokenFormat(token);
+}
+
+/** Clamp requested hours into the allowed window; invalid → default (12h). */
+export function normalizeHelperExpiryHours(value: unknown): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed)) {
+    return HELPER_DEFAULT_EXPIRY_HOURS;
+  }
+  const whole = Math.floor(parsed);
+  return Math.min(
+    HELPER_MAX_EXPIRY_HOURS,
+    Math.max(HELPER_MIN_EXPIRY_HOURS, whole),
+  );
+}
+
+export function helperExpiryDate(hours: unknown, now: Date = new Date()): Date {
+  const normalized = normalizeHelperExpiryHours(hours);
+  return new Date(now.getTime() + normalized * 60 * 60 * 1000);
+}
+
+export function normalizeHelperLabel(label: unknown): string | null {
+  if (typeof label !== "string") {
+    return null;
+  }
+  const trimmed = label.trim().replace(/\s+/g, " ");
+  if (!trimmed || trimmed.length > HELPER_LABEL_MAX_LENGTH) {
+    return null;
+  }
+  return trimmed;
+}
+
+/**
+ * Access URL embedded in QR / print link: `<origin>/helper?token=<plaintext>`.
+ * The helper page strips `token` from the address bar right after exchange.
+ */
+export function buildHelperAccessUrl(origin: string, plaintextToken: string) {
+  const base = origin.trim().replace(/\/+$/, "");
+  return `${base}${HELPER_ACCESS_PATH}?token=${encodeURIComponent(plaintextToken)}`;
+}
+
+export function helperFieldPath(fieldId: string) {
+  return `/helper/feld/${fieldId}`;
+}

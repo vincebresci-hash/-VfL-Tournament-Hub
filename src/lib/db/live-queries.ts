@@ -3,6 +3,7 @@ import {
   getPublicTournamentStage,
   type PublicTournamentStage,
 } from "@/lib/db/schedule-queries";
+import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import {
   showsMeinTurnierplanLiveTab,
 } from "@/lib/mein-turnierplan";
@@ -29,6 +30,8 @@ import type {
   KnockoutPlacementView,
   KnockoutRoundView,
 } from "@/components/tournaments/TournamentKnockoutRounds";
+import type { BracketRound } from "@/lib/schedule/knockout-bracket-view";
+import type { CompetitionFormat } from "@/lib/schedule/competition-config";
 import type { PublicTournament } from "@/types/tournament";
 import type { TournamentMatchRecord } from "@/types/schedule";
 
@@ -36,6 +39,12 @@ import type { TournamentMatchRecord } from "@/types/schedule";
 // so they can be unit tested; re-exported here for existing importers.
 export { buildGroupSummaries, resolveLiveTeam, rosterTeamMap };
 export type { LiveGroupSummary, LiveStandingRow, LiveTeamRef };
+
+export type LiveLeagueMeta = {
+  competitionFormat: CompetitionFormat | null;
+  knockoutCutoff: 4 | 8 | 16 | null;
+  leagueMatchesPerTeam: number | null;
+};
 
 export type LivePageData = {
   selection: LiveTournamentSelection;
@@ -49,11 +58,13 @@ export type LivePageData = {
   recentResults: TournamentMatchRecord[];
   groups: LiveGroupSummary[];
   knockoutRounds: KnockoutRoundView[];
+  knockoutBracketRounds: BracketRound[];
   knockoutPlacements: KnockoutPlacementView[];
   participants: LiveTeamRef[];
   capacity: ReturnType<typeof getDisplayCapacity>;
   /** Optional external presentation link only – /live itself is Hub-native. */
   showLiveSpielplanCta: boolean;
+  league: LiveLeagueMeta;
 };
 
 function emptyLivePageData(
@@ -74,10 +85,32 @@ function emptyLivePageData(
     recentResults: [],
     groups: [],
     knockoutRounds: [],
+    knockoutBracketRounds: [],
     knockoutPlacements: [],
     participants: [],
     capacity: null,
     showLiveSpielplanCta: false,
+    league: {
+      competitionFormat: null,
+      knockoutCutoff: null,
+      leagueMatchesPerTeam: null,
+    },
+  };
+}
+
+async function loadLeagueMeta(tournamentId: string): Promise<LiveLeagueMeta> {
+  const config = await readStoredLeagueScheduleConfig(tournamentId);
+  if (config.status !== "ok") {
+    return {
+      competitionFormat: null,
+      knockoutCutoff: null,
+      leagueMatchesPerTeam: null,
+    };
+  }
+  return {
+    competitionFormat: config.competitionFormat,
+    knockoutCutoff: config.knockoutCutoff,
+    leagueMatchesPerTeam: config.leagueMatchesPerTeam,
   };
 }
 
@@ -107,7 +140,10 @@ export async function getLivePageData(now = new Date()): Promise<LivePageData> {
     return emptyLivePageData(selection, todayAlso, upcoming, past);
   }
 
-  const stage = await getPublicTournamentStage(primary.slug, primary.id);
+  const [stage, league] = await Promise.all([
+    getPublicTournamentStage(primary.slug, primary.id),
+    loadLeagueMeta(primary.id),
+  ]);
 
   const teamMap = rosterTeamMap(stage.roster);
   const fieldNameById = new Map(stage.fields.map((field) => [field.id, field.name]));
@@ -141,10 +177,12 @@ export async function getLivePageData(now = new Date()): Promise<LivePageData> {
       .slice(0, 5),
     groups: buildGroupSummaries(stage, teamMap),
     knockoutRounds: knockout.rounds,
+    knockoutBracketRounds: knockout.bracketRounds,
     knockoutPlacements: knockout.placements,
     participants,
     capacity: getDisplayCapacity(primary),
     showLiveSpielplanCta: showsMeinTurnierplanLiveTab(primary),
+    league,
   };
 }
 
@@ -155,7 +193,10 @@ export async function getLivePageDataForTournamentId(
   const primary = await getPublishedLiveTournamentById(tournamentId);
   if (!primary) return null;
 
-  const stage = await getPublicTournamentStage(primary.slug, primary.id);
+  const [stage, league] = await Promise.all([
+    getPublicTournamentStage(primary.slug, primary.id),
+    loadLeagueMeta(primary.id),
+  ]);
   const teamMap = rosterTeamMap(stage.roster);
   const fieldNameById = new Map(stage.fields.map((field) => [field.id, field.name]));
   const knockout = buildLiveKnockoutViews({ matches: stage.matches, teamMap, fieldNameById });
@@ -192,10 +233,12 @@ export async function getLivePageDataForTournamentId(
       .slice(0, 5),
     groups: buildGroupSummaries(stage, teamMap),
     knockoutRounds: knockout.rounds,
+    knockoutBracketRounds: knockout.bracketRounds,
     knockoutPlacements: knockout.placements,
     participants,
     capacity: getDisplayCapacity(primary),
     showLiveSpielplanCta: showsMeinTurnierplanLiveTab(primary),
+    league,
   };
 }
 

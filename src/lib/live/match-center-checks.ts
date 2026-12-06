@@ -8,6 +8,7 @@ import {
   selectOtherLiveMatches,
   selectPrimaryMatchMoment,
   selectRecentResults,
+  upcomingMatchesFromLabel,
 } from "@/lib/live/match-center";
 import { publicTeamLabel } from "@/lib/schedule/names";
 import type { TournamentMatchRecord } from "@/types/schedule";
@@ -112,6 +113,12 @@ export function runMatchCenterDesignChecks() {
   assert(selectNextMatches([live, next, next2], "next-1", 5)[0]?.id === "next-2", "next list skips primary");
   assert(selectRecentResults([done, live], 5)[0]?.id === "done-1", "recent completed");
 
+  // „Kommende Partien ab …“ must use next open match kickoff, not tournament start.
+  const fromLabel = upcomingMatchesFromLabel([next, next2], (iso) =>
+    iso ? iso.slice(11, 16) : null,
+  );
+  assert(fromLabel === "10:40", "upcoming label uses next match clock, not 09:00 tournament start");
+
   assert(formatUpdatedAgo(null) === null, "no fake timestamp");
   assert(
     formatUpdatedAgo(new Date().toISOString())?.includes("Synchronisierung") ||
@@ -135,25 +142,46 @@ export function runMatchCenterDesignChecks() {
     hasCompleted: true,
     startTimeLabel: null,
   });
-  assert(lull.body.includes("Aktuell läuft kein Spiel"), "midday lull copy");
+  assert(
+    lull.title.includes("Pause") &&
+      (lull.body.includes("Gerade läuft kein Spiel") ||
+        lull.body.includes("Aktuell läuft kein Spiel")),
+    "midday lull copy",
+  );
 
   const view = readFileSync(join(process.cwd(), "src/components/live/LivePageView.tsx"), "utf8");
   assert(view.includes("LiveMatchCard"), "view uses LiveMatchCard");
   assert(view.includes("selectPrimaryMatchMoment"), "view uses primary moment");
+  assert(view.includes("upcomingMatchesFromLabel"), "upcoming kickoff from next matches");
   assert(view.includes("LiveShareActions"), "view has share/QR");
   assert(view.includes("Auf der Anlage"), "venue section");
-  assert(view.includes("Als Nächstes"), "next section");
+  assert(
+    view.includes("Nächste Spiele") || view.includes("Weitere Spiele"),
+    "next section",
+  );
   assert(view.includes("Letzte Ergebnisse"), "results section");
-  assert(view.includes("Gruppen"), "groups section");
+  assert(
+    view.includes("live-table") || view.includes("Ligaphase") || view.includes("Gruppen"),
+    "groups/table section",
+  );
   assert(!view.includes("MeinTurnierplanBadge"), "no duplicate LIVE MTP badge");
   assert(view.includes("LiveAutoRefresh"), "Hub-native auto refresh");
-  assert(view.includes("TournamentKnockoutRounds"), "KO reuses Hub presenter");
-  assert(view.includes("Hub-Live"), "Hub-native source line");
+  assert(
+    view.includes("KnockoutBracketToggle") || view.includes("TournamentKnockoutRounds"),
+    "KO reuses Hub presenter",
+  );
+  assert(
+    view.includes("Live-Ergebnisse und Tabellen") || view.includes("Hub-Live"),
+    "Hub-native source line",
+  );
   assert(!view.includes("Live-Daten via MeinTurnierplan"), "no MTP-as-source claim on /live");
   assert(view.includes("heroCompact"), "compact hero when no live primary");
   assert(view.includes("Letzte Synchronisierung") === false, "sync wording lives in helper");
   assert(!view.includes("formatUpdatedAgo"), "MTP sync ago not required on Hub /live");
   assert(view.includes("primaryMomentEmptyCopy"), "uses empty copy helper");
+
+  assert(view.includes("FavoriteTeamsPanel"), "Meine Mannschaft panel");
+  assert(view.includes("Spielpause") || view.includes("Spiel pausiert"), "pause day/primary labels");
 
   const card = readFileSync(join(process.cwd(), "src/components/live/LiveMatchCard.tsx"), "utf8");
   assert(card.includes('variant === "live"'), "live variant");
@@ -161,6 +189,17 @@ export function runMatchCenterDesignChecks() {
   assert(card.includes("sm:hidden"), "mobile stack preserved");
   assert(card.includes("break-words"), "long names wrap");
   assert(card.includes("min-w-0"), "min-w-0 shrink");
+  assert(card.includes("SPIEL PAUSIERT"), "public pause badge");
+  assert(card.includes("pausedAt"), "pause uses match.pausedAt");
+
+  const favorites = readFileSync(
+    join(process.cwd(), "src/components/live/FavoriteTeamsPanel.tsx"),
+    "utf8",
+  );
+  assert(favorites.includes("ParticipantClubLogo"), "favorites show club logos");
+  assert(favorites.includes("FavoriteStar") || favorites.includes("aria-pressed"), "favorite star/toggle");
+  assert(favorites.includes("min-h-11"), "favorites touch target ≥44px");
+  assert(favorites.includes("vfl-live-favorites:"), "favorites localStorage key preserved");
 
   const share = readFileSync(join(process.cwd(), "src/components/live/LiveShareActions.tsx"), "utf8");
   assert(share.includes("navigator.share"), "web share");

@@ -82,6 +82,11 @@ export function requireScheduleManage() {
   return requirePermissionAccess("schedule.manage");
 }
 
+/** Release 7.1E: live messages need tournaments.manage OR schedule.manage. */
+export function requireLiveMessagesManage() {
+  return requireAnyPermissionAccess(["tournaments.manage", "schedule.manage"]);
+}
+
 export function requireResultsManage() {
   return requirePermissionAccess("results.manage");
 }
