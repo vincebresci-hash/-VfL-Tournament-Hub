@@ -537,7 +537,7 @@ function ResultRow({
           inputMode="numeric"
           value={home}
           onChange={(event) => setHome(event.target.value)}
-          aria-label={`Tore ${homeName}`}
+          aria-label="Heimtore"
           disabled={pending || match.phase === "knockout"}
           readOnly={locked || match.phase === "knockout"}
           className="w-14 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
@@ -547,14 +547,14 @@ function ResultRow({
           inputMode="numeric"
           value={away}
           onChange={(event) => setAway(event.target.value)}
-          aria-label={`Tore ${awayName}`}
+          aria-label="Gasttore"
           disabled={pending || match.phase === "knockout"}
           readOnly={locked || match.phase === "knockout"}
           className="w-14 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
         />
         {match.phase !== "knockout" ? (
           <button type="submit" disabled={!canSave} className={adminCompactPrimaryButtonClass}>
-            Speichern
+            Ergebnis speichern
           </button>
         ) : null}
         {canReset ? (
