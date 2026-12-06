@@ -190,8 +190,10 @@ test.describe("Release 7.1G Ergebnis-Reset (Desktop)", () => {
     });
     await page.getByRole("button", { name: "Alle Ergebnisse zurücksetzen" }).click();
     await expect(page.getByText(/Zurückgesetzt:/i)).toBeVisible({ timeout: 20_000 });
-    await expect(second.getByLabel("Heimtore")).toHaveValue("", { timeout: 15_000 });
-    await expect(second.getByLabel("Gasttore")).toHaveValue("");
+    // Re-query rows after refresh so stale locator state cannot mask the sync.
+    const rowsAfterFull = resultRows(page);
+    await expect(rowsAfterFull.nth(1).getByLabel("Heimtore")).toHaveValue("", { timeout: 15_000 });
+    await expect(rowsAfterFull.nth(1).getByLabel("Gasttore")).toHaveValue("");
     await expect(page.getByRole("button", { name: "Reset", exact: true })).toHaveCount(0);
     await shot(page, "after-full-reset");
 
