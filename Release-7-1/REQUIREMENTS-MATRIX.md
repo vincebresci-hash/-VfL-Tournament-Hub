@@ -38,11 +38,11 @@ Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral.
 
 | ID | Description | Phase | Existing impl | Status | Files | Required changes | Tests |
 |----|-------------|-------|---------------|--------|-------|------------------|-------|
-| G1 | Admin Ergebnisverwaltung: edit/reset, kompakt, Logos/Namen, Suche/Filter, Status; kein falsches „Heim“ | G | TournamentResultsBoard + saveMatchResultAction | PARTIAL | `TournamentResultsBoard.tsx`, `ergebnisse/page.tsx`, `admin.ts` | UI erweitern: Filter/Suche/Status; `matchSideParticipantId` statt Heim/Gast-Fallback; Logos wenn vorhanden; Reset-Aktionen; KO-Zeilen optional in derselben Board-Logik | Node + E2E Ergebnis-UI |
-| G2 | Einzel-Reset → ungespielt (nicht 0:0); Paarung/Zeit/Feld bleiben; Tabellen/KO-Deps neu | G | `resetKnockoutResult` nur in Propagation | MISSING | neu: `result-reset.ts`, `result-reset-actions.ts`, Migration Reset-RPC | Atomarer Reset: Scores/Live/Penalties/actual_*/Pause null, status=scheduled; row_version++; Tabellen via Refresh; KO-Deps via G4 | PG + Unit + E2E |
-| G3 | Full-Result-Reset Re-Sim; IDs/Plan/Seeds/Struktur/Sponsoren/Bilder/Live-URL bleiben; **kein** Schedule-Regen | G | — | MISSING | dieselbe Reset-Schicht | Bulk-Clear aller Match-Ergebnisse + Live-Felder; KO-Slots auf Seeds/Platzhalter zurück; keine Match-Deletes/Inserts | 52er Re-Sim Baseline-Vergleich (L) |
-| G4 | Abhängige KO: unstarted updaten; started/finished blocken + optional bestätigter Cascade-Reset | G | `propagateKnockoutTeams` | PARTIAL | `knockout.ts` + Reset-Actions | Conflict-Report + `cascadeConfirmed`; gestartete Deps nur mit Confirm | Unit Cascade |
-| G5 | Permissions: nur Admin (`results.manage`); Helper nie; Confirm; completed/archive Lock; atomic/versioned/audited; stale Client nach Reset kein Rewrite | G | requireResultsManage, completed-trigger, audit-Tabelle, row_version | PARTIAL | Migration + Actions | RPCs SECURITY DEFINER mit results.manage; Confirm-Flags; Audit `result.reset*`; version guard | PG RLS/Authz |
+| G1 | Admin Ergebnisverwaltung: edit/reset, kompakt, Logos/Namen, Suche/Filter, Status; kein falsches „Heim“ | G | TournamentResultsBoard | DONE | `TournamentResultsBoard.tsx`, `ergebnisse/page.tsx` | — | `test:release7-1-result-reset` |
+| G2 | Einzel-Reset → ungespielt (nicht 0:0); Paarung/Zeit/Feld bleiben; Tabellen/KO-Deps neu | G | result-reset + RPC | DONE | `result-reset.ts`, `result-reset-actions.ts`, Migration `…123000` | — | Unit + PG RPC |
+| G3 | Full-Result-Reset Re-Sim; IDs/Plan/Seeds/Struktur bleiben; **kein** Schedule-Regen | G | reset_tournament_results_to_unplayed | DONE | Migration + Actions + CL-Sim | — | CL-Sim Baseline |
+| G4 | Abhängige KO: Cascade-Confirm | G | planSingleMatchResultReset | DONE | `result-reset.ts` | — | Unit + CL-Sim |
+| G5 | Permissions Admin-only, Confirm, Locks, Audit, Version | G | results.manage + RPC | DONE | Migration + Actions | — | PG Authz |
 
 ---
 
@@ -50,11 +50,11 @@ Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral.
 
 | ID | Description | Phase | Existing impl | Status | Files | Required changes | Tests |
 |----|-------------|-------|---------------|--------|-------|------------------|-------|
-| H1 | CL: dynamisch aus KO-Config Top4/8/16; grün + Divider; kein Top3-Hardcode; kein „Gruppe A“; Label „Gesamttabelle – Ligaphase“ | H | champions-league-public.ts | PARTIAL | `champions-league-public.ts`, LivePageView, Standings | Zentral nutzen; Live `rank<=3` entfernen; Label vereinheitlichen | CL Top4/8/16 |
-| H2 | Classic Gruppen: dynamisch Top1–4 + beste Dritte falls Logik existiert; gleiche Visuals | H | qualifyTopTwo (Top2) | PARTIAL | `knockout.ts`, neu zentrales Quali-Modul | Quali-Marken aus bestehender Preview/Config; keine parallele Quali-UI | Classic Quali |
-| H3 | States: planned vor Start; provisional während Phase; official nach KO-fix; Interim nie offizielle Tabelle | H | CL none/provisional/final | PARTIAL | zentrales Modul + Live/Standings | „planned“-Labeling; Interim-Scores nie in Standings (bereits B2) | Unit States |
-| H4 | Bambini: keine Ergebnisse/Tabellen/KO/Quali | H | isBambiniWithoutScoring | DONE | Navigation/Live/HQ | Regression | Bambini E2E |
-| H5 | U9 Owner-Testdaten: nur read-only Check; **kein** Auto-Prod-Fix | H | — | DONE (Policy) | Docs | Nur dokumentieren falls Abweichung | — |
+| H1 | CL: dynamisch Top4/8/16; grün + Divider; Label Gesamttabelle – Ligaphase | H | live-qualification + LivePageView | DONE | `live-qualification.ts`, LivePageView | — | `test:release7-1-qualification` |
+| H2 | Classic Gruppen: dynamisch Top-N (bestehende Top2-Logik) | H | live-qualification classic | DONE | `live-qualification.ts` | Beste-Dritte: nicht vorhanden → nicht erfunden | Unit |
+| H3 | planned / provisional / official; Interim nie Tabelle | H | live-qualification phases | DONE | `live-qualification.ts` + B2 | — | Unit |
+| H4 | Bambini: keine Ergebnisse/Tabellen/KO/Quali | H | isBambiniWithoutScoring | DONE | Navigation/Live/HQ | — | Bambini Sim |
+| H5 | U9 Owner-Testdaten: nur read-only; kein Auto-Prod-Fix | H | Policy | DONE | Docs | — | — |
 
 ---
 
@@ -62,10 +62,10 @@ Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral.
 
 | ID | Description | Phase | Existing impl | Status | Files | Required changes | Tests |
 |----|-------------|-------|---------------|--------|-------|------------------|-------|
-| I1 | Sticky Nav Overview/Live/Schedule/Table/KO/Teams (irrelevante ausblenden) | I | LivePageView Abschnitte | MISSING | `LivePageView.tsx` | Sticky Section-Nav, formatabhängig | E2E Nav |
-| I2 | Live-Cards multi-field + shared Progress-Bar | I | LiveMatchCard; HQ Progress | PARTIAL | LivePageView, control-hq-model Progress | Öffentliche Multi-Feld-Karten + geteilte Progress-Berechnung | Unit + Screenshot |
-| I3 | Public Schedule Filter | I | — | MISSING | LivePageView | Filter Team/Feld/Phase | E2E |
-| I4 | Public Messages only (reuse E) | I | LiveMessagesBanner | DONE | live-message-visibility | Keine Änderung außer Einbindung | messages |
+| I1 | Sticky Nav Overview/Live/Schedule/Table/KO/Teams | I | LiveStickyNav | DONE | `LiveStickyNav.tsx`, LivePageView | — | Code |
+| I2 | Live-Cards multi-field + shared Progress-Bar | I | LiveTournamentProgress | DONE | `tournament-progress.ts`, LiveTournamentProgress | — | Code |
+| I3 | Public Schedule Filter | I | LiveSchedulePanel | DONE | `LiveSchedulePanel.tsx` | — | Code |
+| I4 | Public Messages only (reuse E) | I | LiveMessagesBanner | DONE | live-message-visibility | — | messages |
 
 ---
 
@@ -73,9 +73,9 @@ Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral.
 
 | ID | Description | Phase | Existing impl | Status | Files | Required changes | Tests |
 |----|-------------|-------|---------------|--------|-------|------------------|-------|
-| J1 | Grafischer Bracket aus realen Refs (kein neues KO-Generate) | J | KnockoutBracket*, Public Stage | PARTIAL | Live: nur Liste | Live: Bracket-Toggle wie Public | Bracket View |
-| J2 | Mobile Liste; Platz 3 vor Finale in Liste | J | Schedule-Wave ok; Display final vor third | PARTIAL | `knockout-bracket-view.ts`, Live rounds | Listenreihenfolge third→final | Unit Order |
-| J3 | My Team Favoriten-Übersicht (Bambini-safe) | J | FavoriteTeamsPanel | PARTIAL | FavoriteTeamsPanel.tsx | Quali/Pkt/Tore/Deep-Links; ohne Scores bei Bambini | Unit/E2E |
+| J1 | Grafischer Bracket aus realen Refs | J | KnockoutBracketToggle on Live | DONE | build-live-knockout-views, LivePageView | — | Code |
+| J2 | Mobile Liste; Platz 3 vor Finale | J | chronologicalBracketRounds | DONE | knockout-bracket-view.ts | — | Quali-Test Order |
+| J3 | My Team Favoriten (Bambini-safe) | J | FavoriteTeamsPanel | DONE | FavoriteTeamsPanel.tsx | — | Code |
 
 ---
 
@@ -83,11 +83,11 @@ Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral.
 
 | ID | Description | Phase | Existing impl | Status | Files | Required changes | Tests |
 |----|-------------|-------|---------------|--------|-------|------------------|-------|
-| K1 | HQ Field-Grid/Overflow/Progress/Colors/Collapsible; keine „Release 7.1“-Labels; Migration-Hinweis ohne SQL | K | polish `722ddfd` | DONE (HQ) | control/* | Live/Startseite Rest; ergebnisse SQL-Hinweis entfernen | UI checks |
-| K2 | Public Live Polish + Homepage | K | LivePageView, Homepage | PARTIAL | live/*, home | Responsive + Copy | Screens 360–1920 |
-| K3 | Responsive 360/390/768/1024/1440/1920 | K | HQ Screens vorhanden | PARTIAL | Screens | Live-Center + Results Screens | Playwright Viewports |
-| K4 | Ergebnisverwaltung **nur** über Phase G | K | — | DONE (Policy) | — | Keine parallele Results-UI | — |
-| K5 | Firmenturnier auf U16/U17 – UI-Mapping prüfen; Prod-Daten nur Vorschlag | K | tournaments.ts mapping | PARTIAL | `tournaments.ts`, Docs | UI-Fix falls falsch; Prod-Korrekturvorschlag ohne Auto-Fix | Design polish |
+| K1 | HQ Polish + Migration-Hinweis ohne SQL | K | polish + ergebnisse Hint | DONE | control/*, ergebnisse/page | — | UI |
+| K2 | Public Live Polish | K | LivePageView | DONE | live/* | Homepage unverändert (bestehend) | Code |
+| K3 | Responsive Breakpoints | K | Sticky/Filter/Cards | PARTIAL | Live + HQ | CI Screens nach Push | Viewports |
+| K4 | Ergebnisverwaltung nur Phase G | K | Policy | DONE | — | — | — |
+| K5 | Firmenturnier U16/U17 | K | UI-Mapping korrekt | DONE | tournaments.ts + PROD-DATA doc | Prod nur Vorschlag | Doc |
 
 ---
 
@@ -95,12 +95,13 @@ Jede Anforderung hat **genau eine** Phase. Gemeinsame Logik nur zentral.
 
 | ID | Description | Phase | Existing impl | Status | Files | Required changes | Tests |
 |----|-------------|-------|---------------|--------|-------|------------------|-------|
-| L1 | Real PG + Playwright G–K | L | A–F PG/E2E | MISSING | tests + docs | Neue Suites | CI |
-| L2 | CL Top4/8/16 + Classic Quali | L | CL public tests | PARTIAL | — | Erweitern | Node |
-| L3 | Live-Center Abnahme | L | — | MISSING | E2E/Screens | Sticky/Filter/Progress | E2E |
-| L4 | **52-Sim → complete → reopen → full reset → Baseline → erneut spielen** | L | CL-Sim 52 ohne Reset | MISSING | cl-sim + reset | Full Reset Gate | PG/Node |
-| L5 | Classic + Bambini + Screens + 7.1/7.0.5 Regression; CI grün | L | vorhanden | PARTIAL | Docs STATUS/ABNAHME/… | Aktualisieren; GO nur wenn Pflichttests PASS; PRODUKTIONS-NO-GO | CI |
-| L6 | Docs DE: Matrix, ABNAHME, SECURITY, TEST-MATRIX, TECHNICAL-GO-NO-GO, MIGRATION-ROLLBACK, STATUS | L | A–F Docs | PARTIAL | `Release-7-1/*` | G–L ergänzen | — |
+| L1 | Real PG + Playwright G–K | L | A–F + Reset-RPC in PG-Test | PARTIAL | release_7_1_helper_control.sql | CI nach Push | CI |
+| L2 | CL Top4/8/16 + Classic Quali | L | qualification tests | DONE | release-7-1-live-qualification | — | Node PASS |
+| L3 | Live-Center Abnahme | L | Sticky/Filter/Progress | PARTIAL | Live components | E2E Screens CI | E2E |
+| L4 | **52-Sim → full reset → Baseline → erneut spielen** | L | cl-sim extended | DONE | release-7-1-cl-sim-checks | reopen bleibt bestehende Action | Node PASS |
+| L5 | Classic + Bambini + Regression; CI grün | L | vorhanden | PARTIAL | Docs | PRODUKTIONS-NO-GO | CI |
+| L6 | Docs DE aktualisiert | L | Release-7-1/* | DONE | Matrix/STATUS/ABNAHME/… | — | — |
+| — | `…123000` result reset | G | Migration | DONE | migrations | lokal/CI only | — |
 
 ---
 

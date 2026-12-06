@@ -43,7 +43,7 @@ END;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 0) Four 7.1 migrations applied (tables + RPCs present)
+-- 0) Five 7.1 migrations applied (tables + RPCs present, incl. result reset)
 -- ---------------------------------------------------------------------------
 DO $$
 DECLARE
@@ -79,6 +79,8 @@ BEGIN
     OR to_regprocedure('public.exchange_tournament_helper_token(text,text,integer)') IS NULL
     OR to_regprocedure('public.helper_finish_match(text,uuid,integer,integer,integer,text,integer,integer)') IS NULL
     OR to_regprocedure('public.finish_live_match_result(uuid,integer,integer,integer,text,integer,integer)') IS NULL
+    OR to_regprocedure('public.reset_match_result_to_unplayed(uuid,integer,boolean)') IS NULL
+    OR to_regprocedure('public.reset_tournament_results_to_unplayed(uuid,boolean)') IS NULL
   THEN
     v_missing := v_missing || 'rpcs ';
   END IF;

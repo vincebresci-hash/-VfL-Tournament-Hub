@@ -12,6 +12,7 @@ Status: **Implementiert + Runtime-Gates (isoliert) PASS** — Prod-Apply weiter 
 - Audience-Isolation für Live-Messages (**PG Runtime PASS**)
 - Audit ohne Tokens/PII (Contract + Audit-Inserts in RPCs)
 - Rate-Limit + CSRF auf Helper-Exchange (Contract / App)
+- **G5 Result-Reset:** nur `results.manage`; Helper ohne Reset-RPC; Confirm; Completed-Lock; `row_version`; Audit `result.reset.*`
 
 ## Bedrohungsmodell (Kurz)
 
@@ -26,6 +27,7 @@ Status: **Implementiert + Runtime-Gates (isoliert) PASS** — Prod-Apply weiter 
 | Completed Tournament Edit | Trigger + `assert_tournament_editable_for_control` | **PG Runtime** |
 | Reopen reaktiviert revoked | `revoked_at` bleibt; Exchange abgelehnt | **PG Runtime** |
 | Preview = Prod-DB | Keine mutierenden 7.1-Tests / kein Schema-Apply auf Preview | Abnahme-Policy |
+| Helper/Stale Client schreibt nach Reset | Reset nur Admin-RPC + row_version CAS | Contract + Migration |
 
 ## Token-Vertrag
 

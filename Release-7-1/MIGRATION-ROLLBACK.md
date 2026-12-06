@@ -10,15 +10,16 @@ Exakte Dateinamen (Stand Phase E, im Repo vorhanden):
 2. `supabase/migrations/20261206120500_release_7_1_control_audit.sql` — Audit-Tabelle `tournament_control_audit`
 3. `supabase/migrations/20261206121000_release_7_1_helper_tokens.sql` — `tournament_helper_tokens` + `tournament_helper_sessions` + RPCs (issue/revoke/renew/exchange/resolve/helper_*)
 4. `supabase/migrations/20261206122000_release_7_1_live_messages.sql` — `tournament_live_messages` (+ Constraints, Feld-Trigger, RLS, Realtime-Publication falls vorhanden)
+5. `supabase/migrations/20261206123000_release_7_1_result_reset.sql` — `reset_match_result_to_unplayed`, `reset_tournament_results_to_unplayed` (Admin `results.manage`, Audit)
 
-Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3 → 4).
+Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3 → 4 → 5).
 
 ## Apply Policy
 
 | Target | Allowed |
 |--------|---------|
 | Local Docker / local Postgres | Yes |
-| CI ephemeral DB (disposable PG17 / local Supabase) | Yes — **Phase F: alle vier 7.1-Migrationen real angewendet (PASS)** |
+| CI ephemeral DB (disposable PG17 / local Supabase) | Yes — **Phase F/L: 7.1-Migrationen inkl. Result-Reset (5) lokal/CI** |
 | Vercel Preview (≈ Prod-Supabase) | **No** — keine mutierenden Apply-Tests |
 | Prod `ogopebvpojuvheimzged` | **No until Freigabe** |
 

@@ -11,7 +11,9 @@ Stand: 2026-12-06
 | Concurrency | `scripts/competition-postgres/release-7-1-concurrency.mjs` | **PASS** |
 | Playwright DTM | `e2e/release-7-1-control.spec.ts` + local Supabase in GHA | **verdrahtet** (GHA) |
 | Real Browser Screenshots | E2E Artifacts `e2e/screenshots/release-7-1/` + `Release-7-1/screens/` | Harness lokal; Routen via E2E |
-| Offline Sim | `test:release7-1-cl-sim` — 52 Spiele / 3 Helfer / klassisch / Bambini | **PASS** |
+| Offline Sim | `test:release7-1-cl-sim` — 52 Spiele / 3 Helfer / Full-Reset-Baseline / klassisch / Bambini | **PASS** |
+| Result Reset G | `test:release7-1-result-reset` + PG RPCs | **PASS** (Unit); PG nach Apply |
+| Live Quali H | `test:release7-1-qualification` | **PASS** |
 | Regression | `test:cl-*`, `test:release7*`, Nav, KO, Schedule | **PASS** |
 
 ## Unterscheidung Contract vs. Runtime

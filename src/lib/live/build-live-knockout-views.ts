@@ -1,4 +1,8 @@
-import { buildKnockoutBracketView } from "@/lib/schedule/knockout-bracket-view";
+import {
+  buildKnockoutBracketView,
+  chronologicalBracketRounds,
+  type BracketRound,
+} from "@/lib/schedule/knockout-bracket-view";
 import { bracketViewToRoundViews } from "@/lib/live/knockout-round-views";
 import type {
   KnockoutPlacementView,
@@ -12,6 +16,9 @@ import type { TournamentMatchRecord } from "@/types/schedule";
  * knockout bracket core (§I) — the same calculation the public page and the PDF
  * use. Empty slots now show seed/feeder placeholders (Platz n / Sieger VF n) and
  * every round, including the round of 16, is rendered.
+ *
+ * Release 7.1J: also exposes graphical `bracketRounds` (no new KO generation).
+ * List rounds use chronological order with Platz 3 before Finale.
  */
 export function buildLiveKnockoutViews(input: {
   matches: TournamentMatchRecord[];
@@ -19,6 +26,7 @@ export function buildLiveKnockoutViews(input: {
   fieldNameById: Map<string, string>;
 }): {
   rounds: KnockoutRoundView[];
+  bracketRounds: BracketRound[];
   placements: KnockoutPlacementView[];
 } {
   const view = buildKnockoutBracketView({
@@ -31,10 +39,19 @@ export function buildLiveKnockoutViews(input: {
     },
     fieldName: (fieldId) => input.fieldNameById.get(fieldId) ?? null,
   });
-  return bracketViewToRoundViews(view, (id) => {
+  const listView = {
+    ...view,
+    rounds: chronologicalBracketRounds(view.rounds),
+  };
+  const adapted = bracketViewToRoundViews(listView, (id) => {
     const team = input.teamMap.get(id);
     return team
       ? { label: team.label, logoUrl: team.logoUrl, clubName: team.clubName }
       : null;
   });
+  return {
+    rounds: adapted.rounds,
+    bracketRounds: view.rounds,
+    placements: adapted.placements,
+  };
 }

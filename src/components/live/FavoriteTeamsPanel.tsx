@@ -15,6 +15,7 @@ export function FavoriteTeamsPanel({
   groups,
   fields,
   hideScores,
+  qualificationCutoff = null,
 }: {
   tournamentId: string;
   participants: LiveTeamRef[];
@@ -22,6 +23,8 @@ export function FavoriteTeamsPanel({
   groups: LiveGroupSummary[];
   fields: TournamentFieldRecord[];
   hideScores: boolean;
+  /** When set, show Quali-Hinweis for ranks within the cutoff (Bambini: null). */
+  qualificationCutoff?: number | null;
 }) {
   const storageKey = `vfl-live-favorites:${tournamentId}`;
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -104,7 +107,28 @@ export function FavoriteTeamsPanel({
             {Array.from(selected).map((id) => {
               const standing = groups.flatMap((group) => group.standings).find((row) => row.team.id === id);
               const inKnockout = matches.some((match) => match.phase === "knockout" && includesTeam(match, id));
-              return <p key={id} className="mt-2 text-[13px] text-ink"><strong>{teamById.get(id)?.label ?? "Team"}</strong>{standing ? ` · Platz ${standing.rank}` : ""}{inKnockout ? " · K.-o.-Runde erreicht" : ""}</p>;
+              const quali =
+                !hideScores &&
+                qualificationCutoff != null &&
+                standing != null &&
+                standing.rank >= 1 &&
+                standing.rank <= qualificationCutoff;
+              return (
+                <p key={id} className="mt-2 text-[13px] text-ink">
+                  <strong>{teamById.get(id)?.label ?? "Team"}</strong>
+                  {standing && !hideScores
+                    ? ` · Platz ${standing.rank} · ${standing.points} Pkt · ${standing.goalsFor}:${standing.goalsAgainst}`
+                    : standing
+                      ? ` · Platz ${standing.rank}`
+                      : ""}
+                  {quali ? " · Qualifikationsplatz" : ""}
+                  {inKnockout ? " · K.-o.-Runde erreicht" : ""}
+                  {" · "}
+                  <a href="#live-schedule" className="font-semibold text-brand-blue underline-offset-2 hover:underline">
+                    Spielplan
+                  </a>
+                </p>
+              );
             })}
           </div>
           {!hideScores && recent.length > 0 ? (

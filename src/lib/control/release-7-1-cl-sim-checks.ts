@@ -44,6 +44,12 @@ import {
   selectHelperMessages,
   selectPublicMessages,
 } from "@/lib/control/live-message-visibility";
+import {
+  isMatchUnplayedForReset,
+  planFullTournamentResultReset,
+  planSingleMatchResultReset,
+  unplayedResultFingerprint,
+} from "@/lib/control/result-reset";
 import { computeGroupStandings } from "@/lib/schedule/standings";
 import {
   isBambiniWithoutScoring,
@@ -1086,6 +1092,101 @@ function simulateConcurrentHelpers(input: {
   assert.equal(hqEnd.metrics.scheduled, 16);
   assert.equal(hqEnd.metrics.live, 0);
   assert.equal(hqEnd.metrics.total, 52);
+
+  // G3/L4 — full result reset → unplayed baseline fingerprint, then play again.
+  const unplayedBaseline = unplayedResultFingerprint(
+    fixture.matches.map((match) => ({
+      ...match,
+      status: "scheduled" as const,
+      homeScore: null,
+      awayScore: null,
+      liveHomeScore: null,
+      liveAwayScore: null,
+      actualStartedAt: null,
+      actualEndedAt: null,
+      pausedAt: null,
+    })),
+  );
+  const fullPlan = planFullTournamentResultReset(finalState);
+  assert.ok(fullPlan.matchIds.length >= 36, "full reset covers completed league matches");
+  assert.equal(fullPlan.clearKnockoutParticipantIds.length, 16);
+
+  const afterReset = finalState.map((match) => {
+    const clearKo = fullPlan.clearKnockoutParticipantIds.includes(match.id);
+    return {
+      ...match,
+      status: "scheduled" as const,
+      homeScore: null,
+      awayScore: null,
+      homePenalties: null,
+      awayPenalties: null,
+      liveHomeScore: null,
+      liveAwayScore: null,
+      actualStartedAt: null,
+      actualEndedAt: null,
+      pausedAt: null,
+      pauseTotalSeconds: 0,
+      homeApplicationId: clearKo ? null : match.homeApplicationId,
+      awayApplicationId: clearKo ? null : match.awayApplicationId,
+      homeExternalTeamId: clearKo ? null : match.homeExternalTeamId,
+      awayExternalTeamId: clearKo ? null : match.awayExternalTeamId,
+    };
+  });
+  assert.ok(afterReset.every(isMatchUnplayedForReset), "after full reset every match is unplayed");
+  assert.equal(
+    unplayedResultFingerprint(afterReset),
+    unplayedBaseline,
+    "full reset matches unplayed baseline fingerprint (IDs/schedule/seeds preserved)",
+  );
+
+  // Cascade contract on an explicit feeder → completed dependent (fixture KO
+  // placeholders may not yet wire nextMatchId until fill/propagation).
+  const feeder = afterReset.find((m) => m.phase === "knockout" && m.round === "semifinal")!;
+  const dependentId = afterReset.find((m) => m.phase === "knockout" && m.round === "final")!.id;
+  const withDep = afterReset.map((m) => {
+    if (m.id === feeder.id) {
+      return {
+        ...m,
+        status: "completed" as const,
+        homeScore: 1,
+        awayScore: 0,
+        homeApplicationId: "t1",
+        awayApplicationId: "t2",
+        nextMatchId: dependentId,
+      };
+    }
+    if (m.id === dependentId) {
+      return {
+        ...m,
+        status: "completed" as const,
+        homeScore: 2,
+        awayScore: 1,
+        homeApplicationId: "t1",
+        awayApplicationId: "t3",
+      };
+    }
+    return m;
+  });
+  const depPlan = planSingleMatchResultReset({ matchId: feeder.id, matches: withDep });
+  assert.equal(depPlan.ok, false);
+  if (!depPlan.ok) assert.equal(depPlan.code, "dependent_started");
+  const depCascade = planSingleMatchResultReset({
+    matchId: feeder.id,
+    matches: withDep,
+    cascadeConfirmed: true,
+  });
+  assert.equal(depCascade.ok, true);
+
+  // Re-sim one league slot after reset (helpers can play through again).
+  const replay = applyProgress(fixture, {
+    completedBeforeSlot: 1,
+    liveSlot: 1,
+  });
+  assert.equal(
+    replay.filter((m) => m.status === "completed").length,
+    3,
+    "after reset baseline, helpers can complete the first slot again",
+  );
 }
 
 // ---------------------------------------------------------------------------

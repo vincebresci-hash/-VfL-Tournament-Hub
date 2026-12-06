@@ -2,16 +2,16 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
-Phase: F (Abnahme, Runtime-Gaps geschlossen)
+Phase: G–L (Smart Result / Live Quali / Live-Center / KO / Polish / Abnahme)
 
 ## Verdikt
 
 | Aktion | Votum |
 |--------|-------|
-| **Draft PR + Owner Preview** (UI-Smoke, keine mutierenden 7.1-DB-Tests gegen Preview) | **GO (technisch)** |
+| **Draft PR + Owner Preview** (UI-Smoke, keine mutierenden 7.1-DB-Tests gegen Preview) | **GO (technisch)** nach CI-Grün Final HEAD |
 | **Merge nach `main`** | **NO-GO** ohne ausdrückliche Owner-Freigabe |
-| **Produktive Migration** (`ogopebvpojuvheimzged`, 4× `20261206…`) | **NO-GO** ohne ausdrückliche Owner-Freigabe |
-| **Produktions-Deploy** | **NO-GO** ohne ausdrückliche Owner-Freigabe |
+| **Produktive Migration** (`ogopebvpojuvheimzged`, 5× `20261206…` inkl. Result-Reset) | **NO-GO** ohne ausdrückliche Owner-Freigabe |
+| **Produktions-Deploy** | **PRODUKTIONS-NO-GO** ohne ausdrückliche Owner-Freigabe |
 
 ## Begründung GO (Draft / Owner Preview)
 
@@ -37,4 +37,4 @@ Phase: F (Abnahme, Runtime-Gaps geschlossen)
 
 ## Empfohlener Text
 
-> **Technisches Votum Release 7.1 (Phase F + UI-Polish): GO für Draft/Owner Preview. NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** Isolierte PG17-Runtime- und Concurrency-Gates sind grün (130/130 lokal; CI PG17 PASS). Playwright-E2E 7.1 auf UI-Polish-HEAD `722ddfd` grün; Labels/Layout/Panels ohne Fachlogik-Änderung. Preview gilt als Prod-DB-verdächtig — keine mutierenden 7.1-Tests dort.
+> **Technisches Votum Release 7.1 (A–L): GO für Draft/Owner Preview nach CI-Grün. PRODUKTIONS-NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** G–K Fachlogik + Unit/CL-Sim-Reset-Baseline PASS; neue Result-Reset-Migration nur lokal/CI. Preview ≈ Prod-DB — keine mutierenden 7.1-Tests dort.

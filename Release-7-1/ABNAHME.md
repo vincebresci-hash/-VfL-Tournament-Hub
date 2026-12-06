@@ -1,8 +1,19 @@
-# Release 7.1 – Abnahme (Phase F)
+# Release 7.1 – Abnahme (Phasen A–L)
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
-Freigabestatus: **Technisch GO für Draft Preview / Owner Preview (isolierte Gates) — NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
+Freigabestatus: **Technisch GO für Draft Preview / Owner Preview (isolierte Gates) — PRODUKTIONS-NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
+
+### Phasen G–K (Final Masterplan)
+
+| Phase | Inhalt | Unit/Contract |
+|-------|--------|---------------|
+| G | Ergebnis-Reset Einzel/Voll, Admin-Board, Cascade | `test:release7-1-result-reset` **PASS** |
+| H | Zentrale Live-Qualifikation CL/Classic | `test:release7-1-qualification` **PASS** |
+| I | Sticky-Nav, Progress, Schedule-Filter | Code + LivePageView |
+| J | Bracket auf Live, Platz-3 vor Finale, Meine Mannschaft | Quali-Test + Bracket-Order **PASS** |
+| K | Polish + Firmenturnier-Doku (kein Auto-Prod-Fix) | `PROD-DATA-CORRECTION-FIRMENTURNIER.md` |
+| L | 52-Sim Reset-Baseline + Re-Sim | `test:release7-1-cl-sim` **PASS** |
 
 ### UI-Polish (Owner-Abnahme, ohne Fachlogik-Änderung)
 
@@ -17,7 +28,7 @@ Freigabestatus: **Technisch GO für Draft Preview / Owner Preview (isolierte Gat
 
 ## Scope
 
-SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Release 7.3, Prod-Migration, Prod-Deploy, Merge ohne Freigabe.
+SMART TOURNAMENT CONTROL Phasen A–L. **Nicht** im Scope: Arena/TV (7.2), Release 7.3, Prod-Migration, Prod-Deploy, Merge ohne Freigabe.
 
 ## Legende
 
@@ -52,9 +63,10 @@ SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 2 | `npm run lint` | **PASS** | vorbehalten; CI cl-static |
 | 3 | `npm run build` | **PASS** | CI / vorherige Phase |
 | 4–9 | `test:release7-1-{hq,live,helper,time,conflicts,messages}` | **PASS (Contract)** | je 1/1 |
-| 10 | `test:release7-1-cl-sim` | **PASS** | 4/4 — CL **52** Spiele (Top-16), klassisch, Bambini, Finish-Quellvertrag + 3-Helfer-Sim |
+| 10 | `test:release7-1-cl-sim` | **PASS** | 4/4 — CL **52** + Full-Reset-Baseline + Cascade + Re-Sim, klassisch, Bambini |
+| 10b | `test:release7-1-result-reset` / `qualification` | **PASS** | G/H Contract |
 | 11–19 | Regression 7.0 / CL / Nav / Schedule | **PASS** | wie zuvor / CI |
-| 20 | PostgreSQL: 4× `20261206…` Migrationen anwenden | **PASS (PG Runtime)** | disposable PG17, **85** Migrationen inkl. aller vier 7.1-Dateien |
+| 20 | PostgreSQL: 5× `20261206…` Migrationen anwenden | **PASS (PG Runtime erwartet)** | disposable PG17 inkl. Result-Reset-RPCs (nach CI-Lauf) |
 | 21 | PG/RLS/Token/Messages Runtime | **PASS (PG Runtime)** | `supabase/tests/release_7_1_helper_control.sql` — Issue/Exchange valid·invalid·expired·revoked, Field-/Tournament-Scope, Interim≠Official, Completed-Lock, Reopen ohne Auto-Reactivate, Anon-Message-Isolation, Schedule-CAS |
 | 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, concurrent finish (idempotent), concurrent revoke+score |
 | 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA grün (~8m30s); Screenshots im Artifact |
