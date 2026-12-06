@@ -1,26 +1,26 @@
 # Release 7.1.1 – TEST-REPORT
 
-## P0 Mobile + clock (this follow-up)
-
+## PDF-Owner-Gate
 | Suite | Result | Notes |
 |---|---|---|
-| `test:live-mobile-711` | **PASS** | Real `/live/[publicId]` fixture; Chromium 12 viewports; **0 overflows** |
-| `test:live-clock-711` / tick | **PASS** | Tick + pause freeze + multi-field; use `localhost` |
-| WebKit live matrix | **BLOCKED** | Playwright WebKit binary missing |
-| `test:release7-1-1` | **PASS** | Incl. side-by-side grid contract |
-| `test:release7-1-time` | **PASS** | |
-| `test:release7-1-live` | **PASS** | |
+| Owner Admin-Reexport U15 | **PASS** | Exakt 2 Seiten; `artifacts/owner-u15-admin-export-2pages-PASS.pdf` |
+| `test:pdf-layout` | **PASS** | Planner + print contracts |
+| `test:pdf-matrix-711` | **PASS** (prior + retained) | U15 = 2; pagination unchanged |
+| `test:pdf-u15-fidelity-711` | **PASS** (prior) | Admin-fidelity Chromium print |
+
+## Mobile + clock
+| Suite | Result | Notes |
+|---|---|---|
+| `test:live-mobile-711` | **PASS** | Real `/live/[publicId]`; Chromium 12 viewports; **0 overflows** |
+| `test:live-clock-711` / tick | **PASS** | Tick + pause freeze; `live-clock-tick-report.json` |
+| WebKit live matrix | **BLOCKED** | Playwright WebKit binary missing / install pending |
+| `test:release7-1-1` | **PASS** | |
+| `test:release7-1-time` | **PASS** (prior) | |
+| `test:release7-1-live` | **PASS** (prior) | |
 | `tsc --noEmit` | **PASS** | |
-| eslint (touched TS/TSX) | **PASS** | |
-| `test:pdf-matrix-711` | **NOT RE-RUN** | PDF code untouched in mobile follow-up; prior U15=2 PASS retained |
-| Playwright e2e / Inbox / PG | **CI** | Draft PR #150 |
 
-## Overflow root cause (one-liner)
-Dual mobile/desktop `LiveMatchCard` layouts plus missing `min-w-0` on the live main column forced content wider than the viewport; former `html{overflow-x:hidden}` clipped VS/cards instead of fixing layout.
-
-## Clock evidence
-- `artifacts/screens/live-clock-tick-report.json` — running ticked, pause frozen
-- `artifacts/screens/live-clock-report.json` — multi-field states, last-minute warn, no auto-finish
+## CI (Draft PR #150)
+Tracked on Exact HEAD after docs push — tsc/build/CL, PG17, Inbox, e2e, Vercel.
 
 ## Flakes
 None disabled.

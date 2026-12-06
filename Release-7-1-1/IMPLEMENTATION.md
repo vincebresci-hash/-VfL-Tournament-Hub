@@ -1,17 +1,16 @@
 # Release 7.1.1 – IMPLEMENTATION
 
 ## HEAD
-See `STATUS.md` / Draft PR #150 tip after push.
+Draft PR #150 · `feat/release-7-1-1-live-mobile-pdf-polish` (Exact HEAD nach Docs-Commit)
 
-## P0 Mobile fix
-**Files:** `LiveMatchCard.tsx`, `LivePageView.tsx`, `LiveMatchClock.tsx`, `TournamentSponsorSection.tsx`, `globals.css`, live abnahme fixture + capture scripts.
+## PDF
+- Owner-Gate **PASS** (U15 Admin-Export exakt 2 A4-Seiten).
+- Paginierung **beibehalten**: `planPdfPagination.packPrimaryPage` + Partner-Grid.
+- Keine Spielplan-/Ergebnis-/Sponsor-Datenänderungen.
 
-**Change:** Replace dual mobile stack / desktop grid with one responsive `grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]` card; constrain widths with `min-w-0` / `max-w-full`; clock under score; denser padding; remove `html{overflow-x:hidden}` clip; live header sponsor column fixed ~380px.
-
-**Abnahme harness:** `LIVE_ABNAHME_FIXTURE=1` serves reserved publicId on real `/live/[publicId]` (no prod data). Capture via `npm run test:live-mobile-711` using **localhost** (Next 16 blocks client hydration on bare `127.0.0.1`).
-
-## PDF (preserved)
-`packPrimaryPage` / partner grid already on branch; agent U15 = 2 pages. Mobile follow-up did not re-touch PDF render code.
+## Mobile / Clock
+- `LiveMatchCard` side-by-side grid; Chromium overflow 0.
+- Public Restspielzeit via shared countdown; tick + pause freeze nachgewiesen.
 
 ## Grenzen
-Kein Merge, kein Prod, Owner Preview visual next.
+Kein Merge, kein Prod ohne ausdrückliche Freigabe.
