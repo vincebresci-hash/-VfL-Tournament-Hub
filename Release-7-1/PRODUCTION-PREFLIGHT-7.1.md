@@ -23,7 +23,8 @@ Kein Restore · keine Migration · kein Merge · kein Deploy · keine produktive
 - Prod/`main` = Release **7.0.5** (`dd9305e` tip; Feature-Merge `d3ecfaa` / Deploy `8315750248`).
 - Alle CI-Gates SUCCESS auf Exact HEAD; Vercel Preview mapped auf `ccd143a`.
 - **7** pending Release-7.1-Migrationen (remote leer); Schema-Probes bestätigen: 7.1-Objekte **fehlen** auf Prod (erwartet).
-- Pro-Backups: **8** physische COMPLETED; neuestes `2477030099` @ `2026-12-06T04:01:29.284Z`; **PITR=false**; Coverage-Gap ~14 h; logischer Dump **BLOCKED** (Docker Daemon).
+- Pro-Backups: **8** physische COMPLETED; neuestes `2477030099` @ `2026-12-06T04:01:29.284Z`; **PITR=false**.
+- Logischer Dump (nativ `pg_dump` 17.11, ohne Docker): **PASS** für App-Schema `public` (+ weitere Nicht-Plattform-Schemas); siehe Phase 4 Nachtrag 2026-12-06 ~19:20 CET.
 - Untracked `Release-7-0.3/prod-*` Dumps: **nicht** committed.
 
 ---
@@ -230,10 +231,21 @@ Befehl (korrekt): `npx supabase backups list --remote=ogopebvpojuvheimzged`
 
 | Item | Status |
 |------|--------|
-| Versuch | `npx supabase db dump --linked` → Ziel außerhalb Repo `%LOCALAPPDATA%\VFL-release-7-1-preflight\` |
-| Ergebnis | **BLOCKED** — `DockerRunError` (Docker Desktop Daemon nicht erreichbar) |
-| Leere Datei | entfernt (0-byte Artefakt nicht behalten) |
-| Checksums | n/a (kein Dump) |
+| Erster Versuch (Preflight) | `supabase db dump` → **BLOCKED** (Docker Desktop Daemon) — nicht erneut versucht |
+| Abschließende Prüfung 2026-12-06 ~19:20 CET | natives Windows **`pg_dump` 17.11** (ohne Docker) |
+| Verbindung | bestehende Supabase-CLI Login-Rolle (`db dump --dry-run` → ephemeral `cli_login_postgres…`) + `pg_dump --role=postgres` |
+| Scope | Custom-Format; Plattform-Schemas ausgeschlossen (`auth`, `storage`, `realtime`, … — CLI-Login ohne Full-Cluster-Rechte ohne `--role`/Exclude) |
+| Lesbarkeit | `pg_restore -l` **PASS** · **704** TOC-Einträge · **42** `TABLE DATA` (u. a. `tournaments`, `applications`, `tournament_matches`, `partners`, `secure_access_tokens`, Gruppen/Felder) |
+
+| Artefakt (außerhalb Git) | Wert |
+|--------------------------|------|
+| Pfad | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-logical-20261206-192029.dump` |
+| Größe | **1 132 663** Bytes (~1,08 MiB) |
+| mtime | **2026-12-06T19:20:38.9753439+01:00** |
+| SHA-256 | `DE81056175E7BB935706517CFD0D398F3ADD01F66DF51904315D9AC585864DEF` |
+| Meta | `…\release-7-1-logical-20261206-192029.meta.txt` (gleiche Ordner) |
+
+**Nicht** im Dump: `auth` / Storage-Objektdateien / Realtime-Partitionen (Plattform). Storage-Objekte weiterhin über lokale Manifeste 2026-12-04 + Pro-Physical-Backups abgedeckt.
 
 ### Storage (lokal, außerhalb Repo)
 
@@ -257,10 +269,11 @@ partner-logos: Bucket vorhanden, 0 Objekte; nicht separat gesichert.
 
 ### Backup-Verdikt
 
-- Pro physische Backups: **PASS** (nachgewiesen).
+- Pro physische Backups: **PASS** (nachgewiesen; latest `2477030099` @ 2026-12-06T04:01:29Z).
+- Nativer logischer Dump (`public` + Non-Platform): **PASS** (SHA-256 oben; außerhalb Repo).
 - PITR: **nicht verfügbar** (dokumentiert).
-- Coverage-Gap ~14 h + fehlender logischer Dump: **Restrisiko / Limitation** — **kein** stiller Voll-PASS für „point-in-time dump proof“.
-- Abfederung: 8 COMPLETED Pro-Backups + Storage-Manifeste; vor Apply nach Freigabe: Backup-Zeitstempel erneut verifizieren.
+- Restrisiko: kein Full-Cluster-Dump inkl. `auth`/`storage`-Binaries per CLI-Login; Storage-Gap seit 2026-12-04 Manifesten; physisches Backup-Gap bis ~19:20 CET durch logischen Dump für App-Daten weitgehend geschlossen.
+- Vor Apply nach Freigabe: Pro-Backup-Zeitstempel erneut verifizieren.
 
 ---
 
@@ -356,8 +369,9 @@ Hard DROP der 7.1-Objekte: nur mit Freigabe + Backup; Soft-Rollback bevorzugt (`
 | Prod inventory baseline | **PASS** | read-only counts |
 | Pro physical backups | **PASS** | 8 COMPLETED; latest `2477030099` |
 | PITR | **BLOCKED/N/A** | `pitr_enabled=false` |
-| Logical dump | **BLOCKED** | Docker Daemon |
-| Coverage gap ~14 h | **LIMITATION** | dokumentiert; vor Apply re-check |
+| Logical dump (Docker) | **BLOCKED** | Docker Daemon — nicht erneut versucht |
+| Logical dump (native pg_dump) | **PASS** | 1 132 663 B · SHA-256 `DE810561…864DEF` · TOC 704 |
+| Coverage gap / PITR | **LIMITATION** | PITR aus; Storage-Manifeste vom 2026-12-04 |
 | Storage local manifests | **PASS** | Counts match; SHA-256 verified |
 | Vercel prod + HTTP smoke | **PASS** | Rollback IDs dokumentiert |
 | Vercel env re-list CLI | **BLOCKED** | CLI Login; Presence via 7.0.5 Deploy abgeleitet |
@@ -384,8 +398,8 @@ Draft PR #149 bleibt Draft. Keine Migration, kein Merge, kein Deploy in diesem L
 | Approved Abnahme HEAD | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
 | Exact tip (Docs) | nach diesem Commit — Docs-only über `ccd143a` |
 | Pending migrations | `20261206120000` … `20261206125000` (7 Dateien, siehe Phase 2) |
-| Backup | 8 Pro COMPLETED; latest `2477030099` @ 2026-12-06T04:01:29Z; PITR off; dump BLOCKED; gap ~14 h |
+| Backup | 8 Pro COMPLETED; latest `2477030099`; PITR off; native logical dump PASS `release-7-1-logical-20261206-192029.dump` |
 | Prod main HEAD | `dd9305e` (docs) / Feature `d3ecfaa` |
 | Rollback deploy ID | **`8315750248`** (@ `d3ecfaa`) · tip deploy `8315783418` (@ `dd9305e`) |
 | Preview URL @ commit | https://vf-l-tournament-h8kwg7sfd-briefscan-s-projects.vercel.app ↔ `ccd143a` |
-| Blockers for Freigabe-Ausführung | keine Preflight-NO-GO-Blocker; Residual: PITR aus, Dump BLOCKED, Backup-Gap, Vercel-Env/Logs CLI BLOCKED |
+| Blockers for Freigabe-Ausführung | keine Preflight-NO-GO-Blocker; Residual: PITR aus, kein Full-Cluster-Dump (auth/storage binaries), Vercel-Env/Logs CLI BLOCKED |
