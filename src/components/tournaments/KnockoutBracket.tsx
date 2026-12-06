@@ -64,7 +64,7 @@ function BracketCard({
     <article className={cn("vflko-match", match.round === "final" && "vflko-final")}>
       <p className="vflko-meta">
         <span className="vflko-num">
-          {number ? `#${number}` : short} {short} {match.indexInRound}
+          {number ? `#${number} · ${short} ${match.indexInRound}` : `${short} ${match.indexInRound}`}
         </span>
         <span>
           {match.fieldName ?? "Feld"} · {formatBerlinClock(match.kickoff)}

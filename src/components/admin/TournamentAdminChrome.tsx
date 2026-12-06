@@ -19,7 +19,8 @@ type NavKey =
   | "groups"
   | "schedule"
   | "results"
-  | "knockout";
+  | "knockout"
+  | "control";
 
 type TournamentAdminChromeProps = {
   tournament: AdminTournamentRecord;
@@ -77,6 +78,7 @@ export function TournamentAdminChrome({
     { key: "schedule", label: "Spielplan", href: `${base}/spielplan` },
   ];
   const executionItems: NavItem[] = [
+    { key: "control", label: "Steuerung", href: `${base}/steuerung` },
     ...(showResults
       ? [{ key: "results" as NavKey, label: "Ergebnisse", href: `${base}/ergebnisse` }]
       : []),

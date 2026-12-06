@@ -73,6 +73,19 @@ export function selectNextMatches(
     .slice(0, limit);
 }
 
+/**
+ * Label for "Kommende Partien ab …" — always the next open match kickoff,
+ * never the tournament wall-clock start (which can be earlier than the next fixture).
+ */
+export function upcomingMatchesFromLabel(
+  nextMatches: readonly TournamentMatchRecord[],
+  formatClock: (iso: string | null | undefined) => string | null,
+): string | null {
+  const first = nextMatches[0];
+  if (!first?.scheduledAt) return null;
+  return formatClock(first.scheduledAt);
+}
+
 export function selectRecentResults(matches: TournamentMatchRecord[], limit = 5) {
   return matches
     .filter((match) => match.status === "completed")
@@ -130,10 +143,17 @@ export function primaryMomentEmptyCopy(input: {
     };
   }
 
+  if (!input.hasLive && input.hasScheduled && input.hasCompleted) {
+    return {
+      title: "Pause zwischen den Spielen",
+      body: "Gerade läuft kein Spiel. Die nächsten Partien und letzten Ergebnisse findest du weiter unten.",
+    };
+  }
+
   if (!input.hasLive && input.hasScheduled) {
     return {
       title: "Turniertag",
-      body: "Aktuell läuft kein Spiel. Als Nächstes findest du die kommenden Partien weiter unten.",
+      body: "Aktuell läuft kein Spiel. Die kommenden Partien findest du weiter unten.",
     };
   }
 

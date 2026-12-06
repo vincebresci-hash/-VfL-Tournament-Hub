@@ -22,6 +22,18 @@ on:
       - "src/components/admin/ChampionsLeagueScheduleFields.tsx"
       - "src/components/admin/*SchedulePdf*"
       - "src/components/tournaments/**"
+      # Release 7.1 Smart Tournament Control
+      - "src/lib/control/**"
+      - "src/lib/db/control-**"
+      - "src/lib/db/helper-**"
+      - "src/lib/db/live-message-**"
+      - "src/components/admin/control/**"
+      - "src/components/helper/**"
+      - "src/components/control/**"
+      - "src/app/helper/**"
+      - "src/app/api/helper/**"
+      - "src/app/admin/turniere/**/steuerung/**"
+      - "e2e/release-7-1-control.spec.ts"
       - "e2e/release6-pdf.spec.ts"
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -34,6 +46,7 @@ on:
     branches:
       - feature/champions-league-mode
       - feat/release-7-0-smart-live-qr-sponsors
+      - feat/release-7-1-smart-tournament-control
 
 concurrency:
   group: cl-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -151,6 +164,29 @@ jobs:
 
       - name: Release 7.0.5 Juniorinnen Sommercup image library
         run: npm run test:release7-0-5
+
+      # Release 7.1 Smart Tournament Control (pure / offline suites; DB contracts
+      # run in cl-postgres via test:competition-postgres).
+      - name: Release 7.1 Control HQ model tests
+        run: npm run test:release7-1-hq
+
+      - name: Release 7.1 live scoring (interim vs official) tests
+        run: npm run test:release7-1-live
+
+      - name: Release 7.1 helper token / session tests
+        run: npm run test:release7-1-helper
+
+      - name: Release 7.1 time management tests
+        run: npm run test:release7-1-time
+
+      - name: Release 7.1 conflict assistant tests
+        run: npm run test:release7-1-conflicts
+
+      - name: Release 7.1 live messages tests
+        run: npm run test:release7-1-messages
+
+      - name: Release 7.1 CL 18-team / 3-field simulation
+        run: npm run test:release7-1-cl-sim
 
       # CL Release 6.2 shared-core suites (navigation, bracket view, cockpit,
       # knockout-started 4-state, game numbers, round-robin table, KO timetable).

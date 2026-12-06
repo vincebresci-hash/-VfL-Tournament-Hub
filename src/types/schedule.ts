@@ -99,6 +99,22 @@ export type TournamentMatchRecord = {
   externalSource?: string | null;
   externalId?: string | null;
   manualOverride?: boolean;
+  /**
+   * Release 7.1B — interim live fields. Optional so legacy fixtures/readers
+   * keep compiling. Interim scores are display-only: standings, bracket
+   * advancement and exports use homeScore/awayScore of completed matches.
+   */
+  liveHomeScore?: number | null;
+  liveAwayScore?: number | null;
+  liveHomePenalties?: number | null;
+  liveAwayPenalties?: number | null;
+  actualStartedAt?: string | null;
+  actualEndedAt?: string | null;
+  pausedAt?: string | null;
+  pauseTotalSeconds?: number;
+  predictedKickoffAt?: string | null;
+  /** Optimistic-concurrency token for live control mutations (default 1). */
+  rowVersion?: number;
 };
 
 export type TournamentScheduleSettings = {

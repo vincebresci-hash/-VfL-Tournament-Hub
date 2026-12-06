@@ -134,6 +134,17 @@ function mapMatch(row: TournamentMatchRow): TournamentMatchRecord {
     externalSource: row.external_source ?? null,
     externalId: row.external_id ?? null,
     manualOverride: Boolean(row.manual_override),
+    // Release 7.1B — interim live fields; legacy rows (pre-migration) fall back.
+    liveHomeScore: row.live_home_score ?? null,
+    liveAwayScore: row.live_away_score ?? null,
+    liveHomePenalties: row.live_home_penalties ?? null,
+    liveAwayPenalties: row.live_away_penalties ?? null,
+    actualStartedAt: row.actual_started_at ?? null,
+    actualEndedAt: row.actual_ended_at ?? null,
+    pausedAt: row.paused_at ?? null,
+    pauseTotalSeconds: row.pause_total_seconds ?? 0,
+    predictedKickoffAt: row.predicted_kickoff_at ?? null,
+    rowVersion: row.row_version ?? 1,
   };
 }
 
