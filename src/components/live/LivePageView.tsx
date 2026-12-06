@@ -481,10 +481,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                     Live-Ergebnisse und Tabellen
                   </p>
                   <LiveAutoRefresh
-                    enabled={
-                      !tournamentDayFinished &&
-                      primary.id !== LIVE_MOBILE_ABNAHME_PUBLIC_ID
-                    }
+                    enabled={!tournamentDayFinished}
                     tournamentId={
                       primary.id === LIVE_MOBILE_ABNAHME_PUBLIC_ID ? null : primary.id
                     }
