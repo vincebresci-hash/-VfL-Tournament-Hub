@@ -91,6 +91,12 @@ export function runRelease711Checks() {
   assert.ok(clockUi.includes("setInterval"), "local tick");
   assert.ok(card.includes("LiveMatchClock"), "cards mount public clock");
   assert.ok(card.includes("LiveScoreFlash"), "score flash wired");
+  assert.ok(
+    card.includes("grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"),
+    "cards use compact side-by-side grid",
+  );
+  assert.ok(card.includes("w-full min-w-0 max-w-full"), "cards constrain width");
+  assert.ok(!card.includes("sm:hidden"), "no dual mobile/desktop card layouts");
   assert.ok(liveView.includes("serverNowIso"), "live page supplies server now");
   assert.ok(liveView.includes("buildTimePredictionModel"), "live reuses forecast engine");
   assert.ok(
@@ -109,10 +115,13 @@ export function runRelease711Checks() {
   assert.ok(sponsors.includes('data-sponsor-target={compact ? "380x125"'), "live header target marked");
   assert.ok(sponsors.includes("p-1") && sponsors.includes("leading-none"), "compact card minimizes padding");
   assert.ok(pdf.includes("width={82}"), "PDF club logo +40–50%");
-  assert.ok(pdf.includes('width: "185px"') && pdf.includes('height: "62px"'), "PDF partners +50–70%");
+  assert.ok(pdf.includes("pdf-partners-row") && pdf.includes("partnerColumns"), "PDF partners use even width grid");
+  assert.ok(pdf.includes('height: partnerCount <= 4 ? "58px"') || pdf.includes('height: 58px'), "PDF partners enlarged (~58px)");
   assert.ok(pdf.includes('width: "245px"') && pdf.includes('height: "94px"'), "PDF main sponsor +40–50%");
   assert.ok(pdf.includes("width: 26px"), "PDF score boxes enlarged");
   assert.ok(pdf.includes("planPdfPagination"), "PDF uses shared pagination planner");
+  assert.ok(pdf.includes("pdf-pack-primary-page"), "primary-page pack class prevents orphan standings");
+  assert.ok(pdf.includes("packPrimaryPage"), "pagination plan exposes packPrimaryPage");
   assert.ok(pdf.includes("pdf-qualification-hint"), "qualification hint has keep-together class");
   assert.ok(pdf.includes("attachHintToKnockout"), "hint attaches to KO when page-break would orphan it");
   assert.ok(pdf.includes("pdf-force-knockout-page"), "forced KO page class retained");

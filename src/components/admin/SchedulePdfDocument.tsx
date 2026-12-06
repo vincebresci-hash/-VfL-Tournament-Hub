@@ -396,14 +396,37 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
   const forceKnockoutPage = props.preferKnockoutOnNewPage ?? pagination.forceKnockoutPage;
   const attachHintToKnockout =
     pagination.attachQualificationHintToKnockout && forceKnockoutPage;
+  const packPrimaryPage = pagination.packPrimaryPage;
   const showClHint = props.layout.startsWith("cl") && props.showStandings && props.standings.length > 0;
+  const partnerCount = props.sponsors?.partners.length ?? 0;
+  const partnerColumns = partnerCount > 0 ? Math.min(partnerCount, 4) : 0;
   const partnerBlock =
-    props.sponsors?.partners.length ? (
-      <div className="pdf-partners-block" style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "8px" }}>
+    partnerCount > 0 ? (
+      <div className="pdf-partners-block" style={{ marginTop: "10px", borderTop: `1px solid ${BORDER}`, paddingTop: "8px" }}>
         <p style={{ margin: "0 0 6px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px" }}>
-          {props.sponsors.partners.map((partner) => (
-            <div key={partner.id} className="pdf-partner-logo" style={{ width: "185px", height: "62px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div
+          className="pdf-partners-row"
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${partnerColumns}, minmax(0, 1fr))`,
+            gap: partnerCount <= 4 ? "12px" : "10px 12px",
+            alignItems: "center",
+            justifyItems: "center",
+          }}
+        >
+          {props.sponsors!.partners.map((partner) => (
+            <div
+              key={partner.id}
+              className="pdf-partner-logo"
+              style={{
+                width: "100%",
+                maxWidth: partnerCount <= 2 ? "220px" : "100%",
+                height: partnerCount <= 4 ? "58px" : "48px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               {partner.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={partner.logoUrl} alt={`${partner.name} Logo`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
@@ -424,11 +447,13 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         props.singleColumnMatches.length > 60 ? "pdf-long-league" : "",
         forceKnockoutPage ? "pdf-force-knockout-page" : "",
         pagination.keepStandingsTogether ? "pdf-keep-standings" : "",
+        packPrimaryPage ? "pdf-pack-primary-page" : "",
         attachHintToKnockout ? "pdf-hint-with-knockout" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       data-pdf-expected-pages={`${pagination.expectedMinPages}-${pagination.expectedMaxPages}`}
+      data-pdf-pack-primary={packPrimaryPage ? "1" : "0"}
       style={{ background: "white", color: "#13223d", fontFamily: "'Segoe UI', Arial, sans-serif" }}
     >
       <style>{`
@@ -464,12 +489,34 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-long-league .pdf-knockout-section { break-before: page; page-break-before: always; }
           .pdf-force-knockout-page .pdf-knockout-section { break-before: page; page-break-before: always; }
           .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
+          /* Primary-page pack: fit league + full Gesamttabelle under forced KO split
+             even when participantCount > 10 (U15) so keep-together cannot orphan the table. */
+          .pdf-pack-primary-page .pdf-document-header { gap: 7px !important; padding-bottom: 4px !important; }
+          .pdf-pack-primary-page .pdf-document-header .pdf-club-logo { width: 54px !important; height: 54px !important; }
+          .pdf-pack-primary-page .pdf-main-sponsor { width: 220px !important; }
+          .pdf-pack-primary-page .pdf-main-sponsor img { height: 78px !important; }
+          .pdf-pack-primary-page .pdf-document-title { font-size: 16px !important; }
+          .pdf-pack-primary-page .pdf-description { margin-top: 4px !important; font-size: 8.5px !important; line-height: 1.25 !important; }
+          .pdf-pack-primary-page .pdf-content-section { margin-top: 4px !important; }
+          .pdf-pack-primary-page .pdf-section-heading,
+          .pdf-pack-primary-page .pdf-section-heading h2 { margin-bottom: 3px !important; font-size: 11px !important; }
+          .pdf-pack-primary-page .pdf-participant-list { font-size: 8px !important; line-height: 1.08 !important; }
+          .pdf-pack-primary-page th { padding-top: 2px !important; padding-bottom: 2px !important; font-size: 7.6px !important; }
+          .pdf-pack-primary-page td { padding-top: 1px !important; padding-bottom: 1px !important; font-size: 7.7px !important; line-height: 1.05 !important; }
+          .pdf-pack-primary-page .pdf-result-fields > span { width: 18px !important; height: 13px !important; }
+          .pdf-pack-primary-page .pdf-result-fields-compact > span { width: 12px !important; height: 10px !important; }
+          .pdf-pack-primary-page .pdf-standings-section { margin-top: 4px !important; break-before: avoid; page-break-before: avoid; }
+          .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
           .pdf-layout-cl-single td { padding-top: 1.8px !important; padding-bottom: 1.8px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-single td { padding-top: 1px !important; padding-bottom: 1px !important; }
           .pdf-small-tournament th { padding-top: 2px !important; padding-bottom: 2px !important; }
           .pdf-small-tournament td { padding-top: 1.2px !important; padding-bottom: 1.2px !important; font-size: 7.9px !important; line-height: 1.08 !important; }
           .pdf-small-tournament .pdf-content-section { margin-top: 5px !important; }
           .pdf-small-tournament .pdf-result-fields > span { width: 15px !important; height: 11px !important; }
           .pdf-small-tournament .pdf-result-fields-compact > span { width: 11px !important; height: 9px !important; }
+          .pdf-root .pdf-partners-row { width: 100%; }
+          .pdf-root .pdf-partner-logo { width: 100% !important; height: 58px !important; }
+          .pdf-root .pdf-partner-logo img { max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
           .pdf-root:not(.pdf-small-tournament):not(.pdf-long-league) .pdf-knockout-schedule th { padding-top: 2px !important; padding-bottom: 2px !important; }
           .pdf-root:not(.pdf-small-tournament):not(.pdf-long-league) .pdf-knockout-schedule td { padding-top: 1px !important; padding-bottom: 1px !important; font-size: 7.8px !important; line-height: 1.05 !important; }
           .pdf-root:not(.pdf-small-tournament):not(.pdf-long-league) .pdf-knockout-schedule .pdf-result-fields > span { width: 14px !important; height: 10px !important; }
@@ -597,7 +644,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       ) : null}
 
       {/* Schedule */}
-      <section className="pdf-content-section" style={{ marginTop: "13px" }}>
+      <section className="pdf-content-section pdf-schedule-section" style={{ marginTop: "13px" }}>
         <div className="pdf-section-heading"><SectionHeading>{props.scheduleTitle}</SectionHeading></div>
         {props.timelineRows && props.timelineRows.length > 0 ? (
           <TimelineTable

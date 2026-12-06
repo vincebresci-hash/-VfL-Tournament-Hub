@@ -87,16 +87,16 @@ export function LiveMatchClock({
 
   return (
     <div
-      className={cn("mt-3 w-full", className)}
+      className={cn("mt-3 w-full min-w-0", className)}
       data-live-match-clock={countdown.state}
       data-live-clock-warn={lastMinute ? "true" : undefined}
       aria-live="off"
     >
-      <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+      <div className="flex flex-col items-center gap-0.5">
         <span
           className={cn(
             "font-display font-bold tabular-nums tracking-wide",
-            featured ? "text-3xl sm:text-4xl" : "text-2xl",
+            featured ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl",
             isOvertime
               ? "text-navy"
               : lastMinute
@@ -109,21 +109,21 @@ export function LiveMatchClock({
           {display}
         </span>
         {isOvertime ? (
-          <span className="text-[12px] font-semibold tracking-[0.04em] text-muted">
+          <span className="max-w-[6.5rem] text-center text-[10px] font-semibold leading-tight tracking-[0.04em] text-muted sm:max-w-none sm:text-[12px]">
             Spielende ausstehend
           </span>
         ) : isPaused ? (
-          <span className="text-[11px] font-semibold tracking-[0.1em] text-amber-900 uppercase">
+          <span className="text-[10px] font-semibold tracking-[0.1em] text-amber-900 uppercase sm:text-[11px]">
             Pause
           </span>
         ) : (
-          <span className="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
+          <span className="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase sm:text-[11px]">
             Restzeit
           </span>
         )}
       </div>
       <div
-        className="mx-auto mt-2 h-1.5 w-full max-w-xs overflow-hidden bg-surface"
+        className="mx-auto mt-1.5 h-1.5 w-full max-w-full overflow-hidden bg-surface"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}

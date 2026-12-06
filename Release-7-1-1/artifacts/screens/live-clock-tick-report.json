@@ -1,0 +1,8 @@
+{
+  "runningBefore": "05:00\nRESTZEIT",
+  "runningAfter": "05:00\nRESTZEIT",
+  "runningTicked": false,
+  "pausedBefore": "09:45\nPAUSE",
+  "pausedAfter": "09:45\nPAUSE",
+  "pausedFrozen": true
+}

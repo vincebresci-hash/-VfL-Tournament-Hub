@@ -1,18 +1,13 @@
-﻿# Release 7.1.1 – Live Experience · Mobile First · Sponsor & PDF Polish
+﻿# Release 7.1.1 – STATUS
 
-**Ausgang:** Release 7.1 produktiv  
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
-**Draft PR:** #150 (KEEP DRAFT)  
-**Exact HEAD:** `13e277fdc18c9d7e2b71cd3dd3fb0fbd49d81d49`  
-**Status:** **TECHNISCHER GO** · CI green · Draft PR #150 · **kein** Merge · **keine** Prod-Migration · **STOP** bis visuelle Owner-Abnahme
+**Draft-PR:** #150  
+**TECHNISCHER GO:** **NO-GO** (Owner PDF FAIL)
 
-## FINAL Nachbesserung
-- PDF orphan-hint page fixed generally (`planPdfPagination`)
-- U15 CL 11/1 Top8 → exactly 2 pages (agent-rendered + reviewed)
-- Full PDF page-count matrix PASS
-- Live header main sponsor measured **376×119**
-- Mobile viewport matrix 0 overflows
+## Blocking
+- Owner Admin-Export U15 = **3 Seiten** (isolierte Gesamttabelle auf Seite 2). Vorheriger Fixture-PASS ungültig.
+- Korrektur `packPrimaryPage` + Partner-Grid umgesetzt; echte Print-Regression + Mobile-Abnahme noch ausstehend.
 
-## Docs
-`INVENTORY.md` · `IMPLEMENTATION.md` · `TEST-REPORT.md` · `VISUAL-ABNAHME.md` · `PDF-ABNAHME.md` · `ABNAHME.md`  
-Artifacts: `Release-7-1-1/artifacts/`
+## Nicht verhandelbar
+- Kein Merge, kein Prod-Deploy, keine produktiven Mutationen.
+- Release 7.1 bleibt produktiv stabil.

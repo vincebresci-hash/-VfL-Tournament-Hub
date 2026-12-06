@@ -49,6 +49,7 @@ import type { TournamentMatchRecord } from "@/types/schedule";
 import type { TournamentSponsors } from "@/types/partner";
 import { MainSponsor, PartnerStrip } from "@/components/sponsors/TournamentSponsorSection";
 import { FavoriteTeamsPanel } from "@/components/live/FavoriteTeamsPanel";
+import { LIVE_MOBILE_ABNAHME_PUBLIC_ID } from "@/lib/live/live-abnahme-ids";
 import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
 import { buildTimePredictionModel } from "@/lib/control/time-predictions";
 
@@ -336,7 +337,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
           <Container
             className={cn(heroCompact ? "py-4 sm:py-5 lg:py-6" : "py-6 sm:py-8 lg:py-10")}
           >
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-8">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start lg:gap-8">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {tournamentDayFinished ? (
@@ -409,7 +410,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 lg:items-end lg:pt-1">
+              <div className="flex min-w-0 flex-col gap-3 lg:items-stretch lg:pt-1">
                 {sponsors.mainSponsor ? <MainSponsor sponsor={sponsors.mainSponsor} compact /> : null}
                 {sponsors.partners.length > 0 ? <PartnerStrip partners={sponsors.partners} /> : null}
                 <div className="flex flex-wrap gap-2 sm:gap-3 lg:justify-end">
@@ -453,8 +454,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
       {primary ? <LiveStickyNav sections={stickySections} /> : null}
 
       <Container className="py-8 sm:py-10 lg:py-12">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12">
-          <div className="grid gap-10">
+        <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12">
+          <div className="grid min-w-0 gap-10">
             {todayAlso.length > 0 ? (
               <section>
                 <SectionHeading>Heute außerdem</SectionHeading>
@@ -479,7 +480,16 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   <p className="text-[13px] text-muted">
                     Live-Ergebnisse und Tabellen
                   </p>
-                  <LiveAutoRefresh enabled={!tournamentDayFinished} tournamentId={primary.id} watchMessages={Boolean(primary.livePublishedAt)} />
+                  <LiveAutoRefresh
+                    enabled={
+                      !tournamentDayFinished &&
+                      primary.id !== LIVE_MOBILE_ABNAHME_PUBLIC_ID
+                    }
+                    tournamentId={
+                      primary.id === LIVE_MOBILE_ABNAHME_PUBLIC_ID ? null : primary.id
+                    }
+                    watchMessages={Boolean(primary.livePublishedAt)}
+                  />
                 </div>
 
                 {/* 1 Status/progress */}
@@ -721,14 +731,14 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                                     <td className="py-2.5 pr-2 tabular-nums font-semibold text-ink">
                                       {row.rank}
                                     </td>
-                                    <td className="py-2.5 pr-2">
-                                      <span className="inline-flex min-w-0 items-center gap-2">
+                                    <td className="max-w-0 min-w-0 py-2.5 pr-2">
+                                      <span className="flex min-w-0 items-center gap-2">
                                         <ParticipantClubLogo
                                           logoUrl={row.team.logoUrl}
                                           clubName={row.team.clubName}
                                           size="sm"
                                         />
-                                        <span className="line-clamp-1 font-medium text-ink">
+                                        <span className="min-w-0 truncate font-medium text-ink">
                                           {row.team.label}
                                         </span>
                                       </span>

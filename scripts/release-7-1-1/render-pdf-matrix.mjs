@@ -188,15 +188,26 @@ function printCss(orientation, plan) {
     .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
     .pdf-related-block, .pdf-qualification-hint, .pdf-standings-with-hint { break-inside: avoid; page-break-inside: avoid; }
     .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; font-size: 9.5px; color: #5a6a85; margin: 6px 0 0; }
-    .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 14px; border-top: 1px solid ${BORDER}; padding-top: 8px; }
+    .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 10px; border-top: 1px solid ${BORDER}; padding-top: 8px; }
+    .pdf-partners-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; width: 100%; }
+    .pdf-partner-logo { width: 100%; height: 58px; border: 1px solid ${BORDER}; display:flex; align-items:center; justify-content:center; font-size: 10px; font-weight: 700; color: ${NAVY}; }
     .pdf-density-compact .pdf-content-section { margin-top: 5px; }
     .pdf-density-compact td { padding-top: 1.6px; padding-bottom: 1.6px; }
+    .pdf-pack-primary-page .pdf-document-header { gap: 7px; padding-bottom: 4px; }
+    .pdf-pack-primary-page .pdf-club-logo { width: 54px; height: 54px; }
+    .pdf-pack-primary-page .pdf-main-sponsor { width: 220px; }
+    .pdf-pack-primary-page .pdf-main-sponsor .logo { height: 78px; }
+    .pdf-pack-primary-page .pdf-content-section { margin-top: 4px; }
+    .pdf-pack-primary-page th { padding-top: 2px; padding-bottom: 2px; font-size: 7.6px; }
+    .pdf-pack-primary-page td { padding-top: 1px; padding-bottom: 1px; font-size: 7.7px; line-height: 1.05; }
+    .pdf-pack-primary-page .pdf-result-box { width: 18px; height: 13px; }
+    .pdf-pack-primary-page .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
+    .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
     .pdf-document-header { display: flex; align-items: center; gap: 9px; border-bottom: 3px solid ${YELLOW}; padding-bottom: 6px; }
     .pdf-club-logo { width: 62px; height: 62px; background: ${BLUE_ROW}; border: 1px solid ${BORDER}; display:flex; align-items:center; justify-content:center; font-size: 10px; font-weight: 800; color: ${NAVY}; }
     .pdf-main-sponsor { width: 245px; text-align: center; flex: none; }
     .pdf-main-sponsor .logo { height: 94px; border: 1px dashed ${BORDER}; display:flex; align-items:center; justify-content:center; font-weight: 700; color: ${NAVY}; }
     .pdf-live-qr { width: 64px; height: 64px; border: 2px solid ${NAVY}; display:flex; align-items:center; justify-content:center; font-size: 9px; font-weight: 800; }
-    .pdf-partner-logo { width: 185px; height: 62px; border: 1px solid ${BORDER}; display:inline-flex; align-items:center; justify-content:center; margin-right: 12px; font-size: 10px; font-weight: 700; color: ${NAVY}; }
     .pdf-bracket { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
     .pdf-bracket-match { border: 1px solid ${BORDER}; border-left: 4px solid ${YELLOW}; padding: 4px 6px; break-inside: avoid; }
     table { width: 100%; border-collapse: collapse; }
@@ -218,12 +229,15 @@ function renderCase(entry) {
   });
   const forceKo = plan.forceKnockoutPage;
   const attachHint = plan.attachQualificationHintToKnockout && forceKo;
+  const packPrimary = plan.packPrimaryPage;
   const classes = [
     "pdf-root",
     `pdf-layout-${entry.layout}`,
     plan.densityClass,
+    entry.participants.length <= 10 ? "pdf-small-tournament" : "",
     forceKo ? "pdf-force-knockout-page" : "",
     plan.keepStandingsTogether ? "pdf-keep-standings" : "",
+    packPrimary ? "pdf-pack-primary-page" : "",
     attachHint ? "pdf-hint-with-knockout" : "",
   ]
     .filter(Boolean)
@@ -242,13 +256,14 @@ function renderCase(entry) {
       const cells = Array.from({ length: fieldCount }, (_, field) => {
         const match = entry.league[slot * fieldCount + field];
         if (!match) return "<td>—</td>";
-        return `<td><span style="color:${BLUE};font-weight:700">#${match.nr}</span> ${match.home} – ${match.away} <span style="display:inline-block;width:16px;height:13px;border:1.5px solid ${BLUE};vertical-align:middle"></span></td>`;
+        return `<td><span style="color:${BLUE};font-weight:700">#${match.nr}</span> ${match.home} – ${match.away} <span class="pdf-result-box" style="display:inline-block;width:16px;height:13px;border:1.5px solid ${BLUE};vertical-align:middle"></span></td>`;
       }).join("");
       const time = entry.league[slot * fieldCount]?.time ?? "—";
       return `<tr style="background:${slot % 2 ? BLUE_ROW : "white"}"><td><strong>${time}</strong></td>${cells}</tr>`;
     }).join("");
     leagueTable = `<table><thead><tr><th>Anstoß</th>${fieldHeaders}</tr></thead><tbody>${rows}</tbody></table>`;
   } else {
+    // Match admin SchedulePdfDocument result boxes (26×18) — pack CSS shrinks them.
     leagueTable = `
     <table>
       <thead><tr><th>Nr.</th><th>Anstoß</th><th>Feld</th><th>Team 1</th><th>Team 2</th><th>Ergebnis</th></tr></thead>
@@ -256,7 +271,7 @@ function renderCase(entry) {
         ${entry.league
           .map(
             (m, i) =>
-              `<tr style="background:${i % 2 ? BLUE_ROW : "white"}"><td>${m.nr}</td><td>${m.time}</td><td>${m.field}</td><td><strong>${m.home}</strong></td><td><strong>${m.away}</strong></td><td><span style="display:inline-block;width:26px;height:18px;border:1.75px solid ${BLUE}"></span> : <span style="display:inline-block;width:26px;height:18px;border:1.75px solid ${BLUE}"></span></td></tr>`,
+              `<tr style="background:${i % 2 ? BLUE_ROW : "white"}"><td>${m.nr}</td><td>${m.time}</td><td>${m.field}</td><td><strong>${m.home}</strong></td><td><strong>${m.away}</strong></td><td><span class="pdf-result-box" style="display:inline-block;width:26px;height:18px;border:1.75px solid ${BLUE};border-radius:2px"></span> <b>:</b> <span class="pdf-result-box" style="display:inline-block;width:26px;height:18px;border:1.75px solid ${BLUE};border-radius:2px"></span></td></tr>`,
           )
           .join("")}
       </tbody>
@@ -314,7 +329,12 @@ function renderCase(entry) {
   const partners =
     entry.layout !== "bambini"
       ? `<div class="pdf-partners-block"><p style="margin:0 0 6px;color:#66758d;font-size:7px;font-weight:700;text-transform:uppercase">Partner</p>
-          <span class="pdf-partner-logo">Partner A</span><span class="pdf-partner-logo">Partner B</span><span class="pdf-partner-logo">Partner C</span><span class="pdf-partner-logo">Partner D</span>
+          <div class="pdf-partners-row">
+            <div class="pdf-partner-logo">Soccer-Teck</div>
+            <div class="pdf-partner-logo">BeRa</div>
+            <div class="pdf-partner-logo">JAKO</div>
+            <div class="pdf-partner-logo">Intersport Räpple</div>
+          </div>
         </div>`
       : "";
 
@@ -354,7 +374,7 @@ function renderCase(entry) {
             ${entry.participants.map((p) => `<li>${p}</li>`).join("")}
           </ol>
         </section>
-        <section class="pdf-content-section" style="margin-top:13px">
+        <section class="pdf-content-section pdf-schedule-section" style="margin-top:13px">
           <h2>${entry.layout.startsWith("cl") ? "Ligaphase – Spielplan" : "Spielplan"}</h2>
           ${leagueTable}
         </section>
@@ -444,6 +464,35 @@ function assertNoHintOnlyPage(pageTexts, caseId) {
   }
 }
 
+/**
+ * Owner U15 failure mode: on a forced 2-page CL-single sheet the Gesamttabelle
+ * must never occupy a nearly-empty middle page alone. Multi-field CL can still
+ * spill standings across intermediate pages within the matrix max.
+ */
+function assertNoStandingsOnlyPage(pageTexts, caseId, { enforce }) {
+  if (!enforce) return;
+  for (let i = 0; i < pageTexts.length; i++) {
+    const text = pageTexts[i] ?? "";
+    const hasStandingsHeading =
+      text.includes("Gesamttabelle") ||
+      (text.includes("Pkt") && text.includes("Diff") && text.includes("Mannschaft"));
+    if (!hasStandingsHeading) continue;
+    const hasSiblingContent =
+      text.includes("Teilnehmer") ||
+      text.includes("Präsentiert") ||
+      text.includes("Feld 1") ||
+      text.includes("Endrunden") ||
+      text.includes("Viertelfinale") ||
+      text.includes("Halbfinale") ||
+      text.includes("Partner") ||
+      text.includes("Qualifikations");
+    assert.ok(
+      hasSiblingContent,
+      `${caseId}: page ${i + 1} must not be standings-only (Owner U15 failure)`,
+    );
+  }
+}
+
 async function main() {
   await mkdir(OUT_PDF, { recursive: true });
   await mkdir(OUT_PAGES, { recursive: true });
@@ -477,8 +526,20 @@ async function main() {
     );
     if (entry.critical) {
       assert.equal(pages, 2, "U15 must be exactly 2 pages");
+      assert.equal(built.plan.packPrimaryPage, true, "U15 must pack primary page");
+      const page1 = pageTexts[0] ?? "";
+      const page2 = pageTexts[1] ?? "";
+      assert.ok(page1.includes("Gesamttabelle") || page1.includes("Pkt"), "U15 page 1 must include standings");
+      assert.ok(
+        page2.includes("Endrunden") || page2.includes("Viertelfinale") || page2.includes("Finale"),
+        "U15 page 2 must include knockout",
+      );
+      assert.ok(page2.includes("Partner") || page2.includes("Soccer-Teck"), "U15 page 2 must include partners");
     }
     assertNoHintOnlyPage(pageTexts, entry.id);
+    assertNoStandingsOnlyPage(pageTexts, entry.id, {
+      enforce: entry.layout === "cl-single" && entry.expectPages.max === 2,
+    });
 
     // Empty-page probe: no page with fewer than ~40 visible characters of content
     for (let i = 0; i < pageTexts.length; i++) {

@@ -82,6 +82,7 @@ test("U15 CL 11/1 Top8 pagination plan is exactly two pages without orphan hint"
   });
   assert.equal(plan.forceKnockoutPage, true);
   assert.equal(plan.attachQualificationHintToKnockout, true);
+  assert.equal(plan.packPrimaryPage, true, "11-team CL must pack league+standings on page 1");
   assert.equal(plan.expectedMinPages, 2);
   assert.equal(plan.expectedMaxPages, 2);
   assert.equal(plan.densityClass, "pdf-density-compact");
@@ -124,6 +125,10 @@ test("print stylesheet renders exactly one page counter with total pages", () =>
   assert.match(documentSource, /\.pdf-small-tournament \.pdf-knockout-section \{ break-before: page/);
   assert.match(documentSource, /\.pdf-long-league \.pdf-knockout-section \{ break-before: page/);
   assert.match(documentSource, /\.pdf-keep-standings \.pdf-standings-table \{ break-inside: avoid/);
+  assert.match(documentSource, /pdf-pack-primary-page/);
+  assert.match(documentSource, /packPrimaryPage/);
+  assert.match(documentSource, /pdf-partners-row/);
+  assert.match(documentSource, /gridTemplateColumns: `repeat\(\$\{partnerColumns\}/);
   assert.match(documentSource, /pdf-timeline-result/);
   assert.match(documentSource, /standingsFinalized/);
   assert.match(documentSource, /\.pdf-small-tournament \.pdf-knockout-schedule, \.pdf-bracket-block \{ break-inside: avoid/);

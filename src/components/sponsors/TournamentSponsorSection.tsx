@@ -39,8 +39,11 @@ export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartn
     <div
       className={cn(
         "rounded-lg border border-white/15 bg-white text-navy shadow-sm",
-        // Live header target ~380×125 (width 340–380, height 110–130). Wide card, minimal padding.
-        compact ? "w-full max-w-[380px] p-1" : "w-full max-w-[480px] p-2.5",
+        // Live header target ~380×125 (width 340–380, height 110–130).
+        // Explicit lg width avoids auto-column shrink beside the title on desktop.
+        compact
+          ? "w-full max-w-[380px] p-1 sm:min-w-[min(100%,340px)] lg:w-[380px] lg:min-w-[380px]"
+          : "w-full max-w-[480px] p-2.5",
       )}
       data-sponsor-role="main"
       data-sponsor-target={compact ? "380x125" : "section"}

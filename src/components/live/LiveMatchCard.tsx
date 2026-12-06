@@ -25,6 +25,7 @@ export type LiveMatchCardProps = {
  * R7.1B: live variant shows the interim score (display only); completed shows
  * the official score. Interim is never written to or promoted to official.
  * R7.1.1: live cards reuse computeMatchCountdown via LiveMatchClock.
+ * R7.1.1 P0: one compact side-by-side grid at all widths (home | score | away).
  */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
   return displayScoreForLiveCard(match, variant);
@@ -69,7 +70,7 @@ export function LiveMatchCard({
 }: LiveMatchCardProps) {
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
   const score = hideScore ? "VS" : scoreText(match, variant);
-  const logoSize = featured ? "lg" : variant === "live" ? "md" : "sm";
+  const logoSize = featured ? "md" : variant === "live" ? "md" : "sm";
   const isPaused = variant === "live" && Boolean(match.pausedAt);
   const { planned, predicted, showPredicted } = kickoffMeta(match);
   const showClock =
@@ -84,8 +85,8 @@ export function LiveMatchCard({
       score={score}
       enabled={variant === "live" && !hideScore}
       className={cn(
-        "inline-block font-display font-bold tabular-nums text-ink",
-        featured ? "text-4xl sm:text-5xl lg:text-6xl" : "text-2xl sm:text-3xl",
+        "inline-block max-w-full font-display font-bold tabular-nums text-ink",
+        featured ? "text-3xl sm:text-4xl lg:text-5xl" : "text-xl sm:text-2xl",
         variant === "live" && "text-navy",
       )}
     >
@@ -93,20 +94,26 @@ export function LiveMatchCard({
     </LiveScoreFlash>
   );
 
+  const nameClass = cn(
+    "min-w-0 max-w-full break-words font-medium leading-snug text-ink",
+    featured ? "text-[13px] sm:text-[15px]" : "text-[12px] sm:text-[14px]",
+  );
+
   return (
     <article
       className={cn(
-        "bg-white",
-        featured ? "border-2 border-navy p-5 sm:p-7" : "border border-line p-4 sm:p-5",
+        "w-full min-w-0 max-w-full bg-white",
+        featured ? "border-2 border-navy p-3 sm:p-5 lg:p-7" : "border border-line p-3 sm:p-4",
         variant === "live" && !featured && !isPaused && "border-l-4 border-l-brand-yellow",
         isPaused && !featured && "border-l-4 border-l-amber-400",
         variant === "completed" && "opacity-95",
       )}
       aria-label={`${home.label} gegen ${away.label}, Stand ${score}${isPaused ? ", pausiert" : ""}`}
       data-match-paused={isPaused ? "true" : undefined}
+      data-live-match-card={featured ? "featured" : variant}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className={cn(LIVE_TYPO.meta, "min-w-0 text-muted")}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className={cn(LIVE_TYPO.meta, "min-w-0 flex-1 text-muted")}>
           {variant === "live" ? (
             <span className="inline-flex flex-wrap items-center gap-2">
               <span
@@ -143,109 +150,63 @@ export function LiveMatchCard({
           )}
         </div>
         {variant === "completed" ? (
-          <span className={cn(LIVE_TYPO.badge, "bg-surface text-muted")}>Beendet</span>
+          <span className={cn(LIVE_TYPO.badge, "shrink-0 bg-surface text-muted")}>Beendet</span>
         ) : null}
       </div>
 
-      {/* Mobile stack – PROD-001 safe */}
-      <div className="mt-4 flex flex-col gap-3 sm:hidden">
-        <div className="flex min-w-0 items-center gap-3">
+      {/*
+        Single responsive grid for all widths — Owner P0:
+        [Heimlogo]  VS/score  [Gastlogo]
+        Heimname              Gastname
+        Clock sits under the score in the center column when live.
+      */}
+      <div
+        className={cn(
+          "mt-3 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start",
+          featured ? "gap-2 sm:mt-4 sm:gap-4" : "gap-1.5 sm:gap-3",
+        )}
+      >
+        <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
           <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
           <span
             className={cn(
-              "min-w-0 flex-1 break-words font-medium text-ink",
-              featured ? "text-base" : "text-[14px]",
+              nameClass,
               !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
+              featured && "sm:text-base",
             )}
           >
             {home.label}
           </span>
         </div>
-        <div className="text-center">{scoreNode}</div>
-        <div className="flex min-w-0 items-center gap-3">
+
+        <div className="flex min-w-0 shrink-0 flex-col items-center justify-center px-1 pt-0.5 text-center">
+          {scoreNode}
+          {showClock && serverNowIso ? (
+            <LiveMatchClock
+              actualStartedAt={match.actualStartedAt}
+              durationMinutes={match.durationMinutes}
+              pauseTotalSeconds={match.pauseTotalSeconds}
+              pausedAt={match.pausedAt}
+              serverNowIso={serverNowIso}
+              featured={featured}
+              className="mt-1.5 w-full max-w-[7.5rem] sm:max-w-[9rem]"
+            />
+          ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
           <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
           <span
             className={cn(
-              "min-w-0 flex-1 break-words font-medium text-ink",
-              featured ? "text-base" : "text-[14px]",
+              nameClass,
               !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
+              featured && "sm:text-base",
             )}
           >
             {away.label}
           </span>
         </div>
-        {featured && planned && variant !== "live" ? (
-          <p className={cn(LIVE_TYPO.meta, "text-center")}>
-            {showPredicted ? `Geplant ${planned} · Prognose ${predicted}` : planned}
-          </p>
-        ) : null}
       </div>
-
-      {/* Compact desktop row – logos stronger, score prioritized, meta stays quiet */}
-      {!featured ? (
-        <div className="mt-4 hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 sm:grid">
-          <div className="flex min-w-0 items-center gap-3 justify-self-start">
-            <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size="md" />
-            <span
-              className={cn(
-                "min-w-0 truncate text-[15px] font-medium text-ink",
-                !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
-              )}
-            >
-              {home.label}
-            </span>
-          </div>
-          <div className="min-w-[4.5rem] text-center">{scoreNode}</div>
-          <div className="flex min-w-0 items-center gap-3 justify-self-end text-right">
-            <span
-              className={cn(
-                "min-w-0 truncate text-[15px] font-medium text-ink",
-                !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
-              )}
-            >
-              {away.label}
-            </span>
-            <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size="md" />
-          </div>
-        </div>
-      ) : (
-        <div className="mt-6 hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 sm:grid">
-          <div className="flex min-w-0 flex-col items-center gap-3 text-center">
-            <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
-            <span
-              className={cn(
-                "min-w-0 break-words text-lg font-semibold text-ink",
-                !hideScore && variant === "completed" && homeWon(match) && "font-bold",
-              )}
-            >
-              {home.label}
-            </span>
-          </div>
-          <div className="px-2 text-center">{scoreNode}</div>
-          <div className="flex min-w-0 flex-col items-center gap-3 text-center">
-            <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
-            <span
-              className={cn(
-                "min-w-0 break-words text-lg font-semibold text-ink",
-                !hideScore && variant === "completed" && awayWon(match) && "font-bold",
-              )}
-            >
-              {away.label}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {showClock && serverNowIso ? (
-        <LiveMatchClock
-          actualStartedAt={match.actualStartedAt}
-          durationMinutes={match.durationMinutes}
-          pauseTotalSeconds={match.pauseTotalSeconds}
-          pausedAt={match.pausedAt}
-          serverNowIso={serverNowIso}
-          featured={featured}
-        />
-      ) : null}
     </article>
   );
 }

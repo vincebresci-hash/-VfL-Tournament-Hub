@@ -128,6 +128,12 @@ export type PdfPaginationPlan = {
   /** When true, CL qualification hint travels with the KO block (never alone). */
   attachQualificationHintToKnockout: boolean;
   densityClass: "pdf-density-roomy" | "pdf-density-normal" | "pdf-density-compact";
+  /**
+   * When true, pack header + participants + league schedule + standings onto the
+   * primary page tightly enough that `keepStandingsTogether` cannot orphan the
+   * Gesamttabelle onto its own nearly-empty sheet (Owner U15 failure mode).
+   */
+  packPrimaryPage: boolean;
   keepStandingsTogether: boolean;
   /** Expected page-count band for matrix regression (inclusive max). */
   expectedMaxPages: number;
@@ -182,6 +188,18 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
     densityClass = "pdf-density-compact";
   }
 
+  // Owner U15 (11 teams / 22 league / Top 8): participants.length > 10 skipped the
+  // older "pdf-small-tournament" density gate, so league rows stayed tall, the
+  // keep-together standings table no longer fit under the schedule, and Chromium
+  // pushed Gesamttabelle alone onto page 2 (page 3 = KO). Pack whenever we force
+  // a KO page on a single-field CL sheet in the 2-page matrix band.
+  const packPrimaryPage =
+    forceKnockoutPage &&
+    input.layout === "cl-single" &&
+    input.hasStandings &&
+    input.leagueMatchCount >= 14 &&
+    input.leagueMatchCount <= 36;
+
   // Matrix bands (Release 7.1.1 mandatory page-count targets).
   let expectedMinPages = 1;
   let expectedMaxPages = 1;
@@ -223,6 +241,7 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
     forceKnockoutPage,
     attachQualificationHintToKnockout,
     densityClass,
+    packPrimaryPage,
     keepStandingsTogether:
       input.layout === "cl-single" || input.participantCount <= 10 || input.layout === "bambini",
     expectedMinPages,

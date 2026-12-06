@@ -6,6 +6,10 @@ import { LivePageView } from "@/components/live/LivePageView";
 import { LiveMessagesBanner } from "@/components/live/LiveMessagesBanner";
 import { getLivePageDataForTournamentId } from "@/lib/db/live-queries";
 import { listPublicForTournament } from "@/lib/db/live-message-queries";
+import {
+  buildLiveMobileAbnahmeFixture,
+  isLiveMobileAbnahmeFixture,
+} from "@/lib/live/live-mobile-abnahme-fixture";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { withCanonical } from "@/lib/site";
 
@@ -15,6 +19,12 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { publicId } = await params;
+  if (isLiveMobileAbnahmeFixture(publicId)) {
+    return withCanonical(`/live/${publicId}`, {
+      title: "U15 mobile Abnahme live",
+      description: "Release 7.1.1 P0 mobile live fixture",
+    });
+  }
   const data = await getLivePageDataForTournamentId(publicId);
   if (!data?.primary) return { title: "Live-Turnier" };
   return withCanonical(`/live/${publicId}`, {
@@ -25,6 +35,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TournamentLivePage({ params }: Props) {
   const { publicId } = await params;
+
+  if (isLiveMobileAbnahmeFixture(publicId)) {
+    const { data, sponsors } = buildLiveMobileAbnahmeFixture();
+    return (
+      <div className="min-h-screen bg-surface">
+        <SiteHeader variant="solid" />
+        <main id="inhalt">
+          <LivePageView data={data} sponsors={sponsors} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   const data = await getLivePageDataForTournamentId(publicId);
   if (!data?.primary) notFound();
   const sponsors = await listTournamentSponsorsForSurface(data.primary.id, "live");

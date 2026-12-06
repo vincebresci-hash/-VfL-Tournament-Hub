@@ -1,0 +1,30 @@
+{
+  "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
+  "first": "05:00\nRESTZEIT",
+  "second": "05:00\nRESTZEIT",
+  "states": [
+    {
+      "state": "running",
+      "warn": null,
+      "text": "05:00Restzeit"
+    },
+    {
+      "state": "paused",
+      "warn": null,
+      "text": "09:45Pause"
+    },
+    {
+      "state": "running",
+      "warn": null,
+      "text": "05:00Restzeit"
+    },
+    {
+      "state": "paused",
+      "warn": null,
+      "text": "09:45Pause"
+    }
+  ],
+  "tickingOrFrozenOk": true,
+  "pausedPresent": true,
+  "noAutoFinishAtZero": true
+}
