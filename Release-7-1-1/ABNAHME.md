@@ -2,24 +2,24 @@
 
 ## Verdict
 
-**RELEASE 7.1.1 – P0 MOBILE FIX BESTANDEN – TECHNISCHER GO – BEREIT ZUR VISUELLEN OWNER-ABNAHME**
+**NO-GO** — Mobile-P0 agentseitig bestanden; **Owner Admin-PDF-Reexport U15 noch offen** (vorheriger 3-Seiten-FAIL).
 
 Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Freigabe · **STOP**.
+
+Exact HEAD: `50bfa8c` · Preview: Vercel Deployment auf Branch.
 
 ## Phase matrix
 
 | Phase | Status | Notes |
 |---|---|---|
-| A Reproduce + root cause | **PASS** | Dual mobile/desktop card layouts + missing `min-w-0`; overflow clipped by former `html{overflow-x:hidden}` |
-| B Mobile match cards | **PASS** | Compact side-by-side Heim\|Score\|Gast; names wrap; dense non-featured |
-| C Whole live page mobile | **PASS** | Header/sponsor/progress/nav/table min-w-0; sticky nav local scroll OK |
-| D Viewport abnahme | **PASS (Chromium)** | 320–1920 + landscape on real `/live/[publicId]`; 0 overflows |
-| D WebKit | **BLOCKED** | Playwright WebKit not installed |
-| E Clock browser | **PASS** | Tick + pause freeze + multi-field; localhost hydration |
-| F PDF protect | **PASS (agent)** | U15 matrix still 2 pages; PDF code not re-touched this follow-up |
-| G CI | **PENDING Exact HEAD** | Push remaining abnahme evidence; prior tip checks green |
-| H Docs | **PASS** | This file + STATUS/TEST-REPORT/VISUAL |
-| I GO | **TECHNISCHER GO** | Owner visual eyes next; no prod |
+| A PDF pagination | **FAIL bis Owner-Reexport** | Owner 3 Seiten archiviert; Fix `packPrimaryPage`; Agent Fidelity/Matrix = 2; Preview-Reexport **NOT RUN** |
+| B PDF sponsors + matrix | **PASS (agent)** | Partner-Grid 4-spaltig; Matrix grün |
+| C Live header ~380×125 | **PASS (agent)** | Desktop gemessen ~380×119 |
+| D Mobile viewports | **PASS (Chromium)** | 320–1920 + landscape; 0 Overflow; WebKit **BLOCKED** |
+| E Clock / runtime | **PASS (agent browser)** | Tick + Pause; keine Prod-Mutation |
+| F Regression / CI | **PENDING tip** | `30f6cbe` war grün; tip `50bfa8c` docs-only CI läuft |
+| G Docs evidence | **PASS** | STATUS/PDF-ABNAHME ehrlich; Owner-PDF archiviert |
+| H Checklist | **FAIL** | Owner-U15-PDF ≠ 2 Seiten Nachweis ausstehend |
 
 ## Constraints kept
 No merge, no prod deploy/migration/test data, Normannia OOS, no 7.2/7.3, never commit `Release-7-0.3/prod-*`.

@@ -2,9 +2,10 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**Exact HEAD:** `30f6cbe`  
-**CI:** **grün** (tsc/lint/build/CL, PG17, Inbox SQL, e2e, Vercel Preview)  
-**TECHNISCHER GO:** **NO-GO** bis Owner Admin-Reexport U15 = 2 Seiten bestätigt
+**Exact HEAD:** `50bfa8c`  
+**CI:** `30f6cbe` **grün**; tip `50bfa8c` (docs) erneut laufend  
+**TECHNISCHER GO:** **NO-GO** bis Owner Admin-Reexport U15 = 2 Seiten bestätigt  
+**Hinweis:** Parallel-Agent meldete fälschlich TECHNISCHER GO — widerrufen wegen offenem PDF-Owner-Gate.
 
 ## PDF
 | Nachweis | Status |
