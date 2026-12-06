@@ -11,7 +11,8 @@ const { chromium, webkit } = require("@playwright/test");
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "Release-7-1-1", "artifacts", "screens");
-const BASE = process.env.LIVE_ABNAHME_BASE_URL ?? "http://127.0.0.1:3000";
+// Prefer localhost over 127.0.0.1 — Next.js 16 may block client hydration on the IP host.
+const BASE = process.env.LIVE_ABNAHME_BASE_URL ?? "http://localhost:3000";
 const PUBLIC_ID = "71171171-7117-4111-8111-711711711711";
 const LIVE_URL = `${BASE}/live/${PUBLIC_ID}`;
 

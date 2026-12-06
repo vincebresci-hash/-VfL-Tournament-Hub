@@ -1,40 +1,39 @@
 # Release 7.1.1 – VISUAL-ABNAHME
 
-## Status: AGENT VISUAL DONE (Owner final eyes optional)
+## Status: AGENT VISUAL DONE for P0 mobile — Owner final eyes on Preview
 
-Phase H forbids deferring visual/PDF acceptance to Owner. Agent captured **and visually reviewed** artifacts below.
+## Owner ground truth (BEFORE)
+- `artifacts/screens/owner-before-*` / Cursor assets `ChatGPT-Bild_6._Dez._2026__23_44_28*` / `23_44_35*`
+- NÄCHSTES SPIEL: card clipped, VS cut off
+- WEITERE SPIELE: teams left-stacked, VS far right, huge gap
 
-## Live header main sponsor (Phase C)
+## AFTER (feature code, real `/live/[publicId]`)
 | Item | Value |
 |---|---|
-| Component | `MainSponsor` (`TournamentSponsorSection.tsx`) via `LivePageView` `compact` |
-| Desktop measured | **376 × 119** (target ~380×125; width 340–380, height 110–130) |
-| Mobile 390 | 324 × 117 (responsive wide card within viewport) |
-| Tablet 768 | 380 × 119 |
-| Screenshots | `artifacts/screens/sponsor-desktop.png`, `sponsor-mobile-390.png`, `sponsor-tablet-768.png` |
-| Fixture | `artifacts/fixtures/live-header-sponsor.html` |
+| Route | `/live/71171171-7117-4111-8111-711711711711` with `LIVE_ABNAHME_FIXTURE=1` |
+| Layout | Heim logo/name \| Score/VS (+ clock) \| Gast logo/name |
+| Chromium overflow | **0** (320–1920 + landscape) |
+| Screenshots | `live-detail-chromium-*.png`, `live-cards-after-390.png` |
+| Report | `live-mobile-overflow-report.json` |
 
-## Viewport matrix (Prod read-only + fixture)
-Viewports: 320 / 360 / 375 / 390 / 414 / 430 / 768 / 1024 / 1440 / 1920 + landscape 390/768  
-Surfaces: `/`, `/live`, `/turniere`  
-Report: `artifacts/screens/viewport-report.json`  
-Horizontal overflow: **0**  
-Sample reviewed: `index-320.png` (no clip/overflow), live index desktop, U15 tournament live tab (prod baseline).
-
-### Live states
-| State | Status |
+## Sponsor on REAL live page (not only HTML fixture)
+| Viewport | Main sponsor |
 |---|---|
-| No active matchday | Observed on `/live` („Aktuell findet kein Turnier statt.“) |
-| U15 public center (read-only) | Schedule/next/KO visible; no mutating tests |
-| Clock / pause / overtime / score flash | Unit contracts PASS (`test:release7-1-1`); live matchday not active → runtime UI **NOT RUN** on prod matchday |
-| Bambini public no scores | Unit/CL-sim PASS |
+| 1440 | **380 × 119** |
+| 390 | 358 × 117 in viewport |
+| 320 | 288 × 117 in viewport |
 
-## Preview SSO
-Branch Preview URL is Vercel SSO-protected → public visual matrix used Prod for read-only surfaces + local fixture for 7.1.1 sponsor DOM. After push, Owner may open Preview with SSO for final eyes; agent acceptance does **not** depend on Owner screenshots.
+## Clock UI
+Reviewed on 390: running Restzeit ticks; paused field frozen; progress bar inside card.
+
+## WebKit
+**BLOCKED** — not installed; do not treat Chromium PASS as WebKit PASS.
 
 ## Checklist
-- [x] Viewports 320–1920 + landscape captured
+- [x] Real `/live/[publicId]` tested (not only index/fixture HTML)
+- [x] Viewports 320–1920 + landscape (Chromium)
 - [x] No horizontal page scroll (measured)
-- [x] Main sponsor ~380×125 measured (not CSS-class-only)
-- [x] PDF pages rendered + reviewed (see PDF-ABNAHME)
-- [ ] Live ticking clock on active matchday — **NOT RUN** (no live matchday now; unit contracts cover logic)
+- [x] Before/after vs Owner screenshots
+- [x] Main sponsor measured on real live page
+- [ ] WebKit matrix — **BLOCKED**
+- [ ] Owner Preview SSO eyes — pending

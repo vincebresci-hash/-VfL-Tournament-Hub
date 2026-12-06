@@ -1,3 +1,5 @@
+"use client";
+
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import { LiveMatchClock } from "@/components/live/LiveMatchClock";
 import { LiveScoreFlash } from "@/components/live/LiveScoreFlash";
