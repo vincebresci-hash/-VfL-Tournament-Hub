@@ -1,340 +1,391 @@
 # Release 7.1 – Production Preflight
 
-Stand: 2026-12-06, ~18:30 +01:00 · **read-only**; kein Restore, keine Migration, kein Merge, kein Deploy  
-Owner Abnahme (Feature): **BESTANDEN / PASS** (Auftraggeber)  
-Preflight ≠ Produktionsfreigabe.
+Stand: 2026-12-06, ~18:30 +01:00 · **READ-ONLY**  
+Owner Abnahme: **BESTANDEN / PASS**  
+Kein Restore · keine Migration · kein Merge · kein Deploy · keine produktiven Mutationen
 
 ## Entscheidung
 
 | Entscheidung | Votum |
-|---|---|
+|--------------|-------|
 | **Produktions-Preflight** | **GO – BEREIT ZUR AUSDRÜCKLICHEN PRODUKTIONSFREIGABE** |
-| Merge Draft PR #149 | **NO-GO** ohne ausdrückliche Owner-Produktionsfreigabe |
-| Prod-Migration `2026120612*` | **NO-GO** ohne Freigabe |
-| Prod-Deploy / Promote | **NO-GO** ohne Freigabe |
+| Merge Draft PR #149 | **NO-GO** ohne Owner-Produktionsfreigabe |
+| Prod-Migrationen (`2026120612*`) | **NO-GO** ohne Owner-Produktionsfreigabe |
+| Prod-Deploy | **NO-GO** ohne Owner-Produktionsfreigabe |
 
-**PRODUKTIONS-PREFLIGHT GO – BEREIT ZUR AUSDRÜCKLICHEN PRODUKTIONSFREIGABE**
+**Preflight GO ≠ Produktionsfreigabe.** STOP — wartet auf ausdrückliche Owner-Produktionsfreigabe.
 
-### Restrisiken (dokumentiert, kein Silent-PASS)
+### Kurzfazit
 
-- Manueller logischer `supabase db dump`: **BLOCKED** (Docker Desktop Daemon lokal nicht erreichbar) — abgefedert durch **8 COMPLETED** physische Pro-Backups (WAL-G).
-- Vercel-CLI Env-/Runtime-Log-Scan: **BLOCKED** (kein interaktives Vercel-Login in dieser Session) — abgefedert durch erfolgreiche Prod-HTTP-Smoke und bekannte 7.0.5-Deploy-Historie.
-- Lokales Storage-Backup: Stand **2026-12-04** (Counts unverändert avatars 5 / club-logos 195 / inbox 9); Partner-Logos-Bucket leer (0 Objekte).
+- Approved Abnahme feature HEAD: `ccd143a9537e2734e32d774c85ccb5130493a03b` (CI-grün, Owner Abnahme BESTANDEN).
+- Exact tip nach Preflight-Docs: Docs-only Commits **nach** Abnahme-HEAD (kein Feature-Code-Drift) — siehe Phase 1.
+- Draft PR [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) bleibt Draft · MERGEABLE · CLEAN.
+- Prod/`main` = Release **7.0.5** (`dd9305e` tip; Feature-Merge `d3ecfaa` / Deploy `8315750248`).
+- Alle CI-Gates SUCCESS auf Exact HEAD; Vercel Preview mapped auf `ccd143a`.
+- **7** pending Release-7.1-Migrationen (remote leer); Schema-Probes bestätigen: 7.1-Objekte **fehlen** auf Prod (erwartet).
+- Pro-Backups: **8** physische COMPLETED; neuestes `2477030099` @ `2026-12-06T04:01:29.284Z`; **PITR=false**; Coverage-Gap ~14 h; logischer Dump **BLOCKED** (Docker Daemon).
+- Untracked `Release-7-0.3/prod-*` Dumps: **nicht** committed.
 
 ---
 
 ## Phase 1 – Release-Stand
 
+### Git / PR
+
 | Item | Wert |
-|---|---|
+|------|------|
 | Work root | `…\VFL-Tournament-Hub\-vfl-tournament-hub` |
 | Branch | `feat/release-7-1-smart-tournament-control` |
-| **Exact HEAD (tip)** | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
-| Approved Abnahme HEAD | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
-| HEAD-Drift tip vs Abnahme | **keine** (identisch) |
-| Docs nach Abnahme-Code | Tip selbst ist docs-only Pin (`docs(release-7.1): TECHNISCHER GO…`); Code-Pin darunter `e81e143` |
-| PR | [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) **OPEN / Draft / MERGEABLE / CLEAN** |
-| `origin/main` HEAD | `dd9305e72317bf8be74420d3b86152fe12247d5d` (Release **7.0.5** Abschlussbericht) |
-| Feature merge-base vs main | `dd9305e` — **kein** unerwarteter Main-Drift in die Feature-Branch |
-| Merge-Konflikte | keine (`mergeStateStatus: CLEAN`) |
-| Untracked (nicht committen) | `Release-7-0.3/prod-*` Dumps/SQL — **ausgeschlossen** |
+| Approved Abnahme HEAD (Feature/CI) | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
+| Exact tip (nach Preflight-Docs) | siehe Return Snapshot / `git rev-parse HEAD` nach Docs-Commit |
+| Tip vs Abnahme | **Docs-only Drift** nach `ccd143a`: `92024e1` (erster Preflight-Draft) + dieser Report-Commit; **kein** Feature-Code nach Abnahme |
+| `origin/main` HEAD | `dd9305e72317bf8be74420d3b86152fe12247d5d` (docs Abschlussbericht 7.0.5) |
+| Feature-Merge auf main | `d3ecfaab8d14ab19bd66ec7a5ee88d6a2f87e929` (PR #148) |
+| Merge-base feature↔main | `dd9305e` |
+| Commits `main..HEAD` | 7.1-Serie (kein unerwarteter Main-Drift zurück) |
+| Commits `HEAD..main` | **leer** |
+| PR #149 | OPEN · **Draft** · **MERGEABLE** · mergeStateStatus **CLEAN** |
+| Konflikte | keine |
 
-### CI Exact HEAD `ccd143a` — alle SUCCESS
+### CI Exact HEAD (`ccd143a`) — alle SUCCESS
 
-| Gate | Run / Nachweis |
-|---|---|
-| Typecheck / lint / build / Node CL | [47655722746](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655722746) · [47655718423](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655718423) |
-| Disposable PG17 | beide CL-Runs SUCCESS · Artefakt: `PASS 170 FAIL 0` / `executableTests:170` |
-| Inbox SQL | [47655722652](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655722652) |
-| Playwright E2E ×2 | [47655722598](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655722598) · [47655718333](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655718333) |
-| Vercel Preview | SUCCESS · Deployment `8326710891` |
+| Gate | Run | Ergebnis |
+|------|-----|----------|
+| Type check / lint / build / Node CL (push) | [47655718423](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655718423) | SUCCESS |
+| Type check / lint / build / Node CL (PR) | [47655722746](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655722746) | SUCCESS |
+| Disposable PostgreSQL 17 (push) | Job in 47655718423 | SUCCESS · **PASS 170 FAIL 0** |
+| Disposable PostgreSQL 17 (PR) | Job in 47655722746 | SUCCESS · **PASS 170 FAIL 0** |
+| Inbox SQL | [47655722652](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655722652) | SUCCESS |
+| Playwright E2E (push) | [47655718333](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655718333) | SUCCESS |
+| Playwright E2E (PR) | [47655722598](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47655722598) | SUCCESS |
+| Vercel Preview | Deployment `8326710891` / status SUCCESS | SUCCESS |
 
-### Vercel Preview → getesteter Commit
+Artifact-Beweis (CI-Log PG17 @ Exact HEAD):
 
-| Feld | Wert |
-|---|---|
-| Commit | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
+```text
+TOTAL 35386ms  PASS 170 FAIL 0 BLOCKED 0 SKIPPED 0
+empty-field concurrent helper starts serialize — PASS
+empty-field concurrent admin+helper starts serialize — PASS
+parallel starts different fields both succeed — PASS
+seed CL 18/3/52 structure — PASS {league:36, ko:16, total:52}
+Run A play 52 with 3 helpers — PASS
+full reset preserves structure clears play state — PASS (reset_count:52, schedulePreserved)
+Run B replay different scores no regen — PASS
+full-reset vs helper mutations (set/pause/resume/finish) — PASS
+```
+
+### Vercel Preview ↔ Commit
+
+| Item | Wert |
+|------|------|
 | GitHub Deployment ID | `8326710891` |
+| SHA | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
 | Preview URL (Exact HEAD) | https://vf-l-tournament-h8kwg7sfd-briefscan-s-projects.vercel.app |
-| Ältere Docs-URL (vor Tip-Pin) | https://vf-l-tournament-m6ydinz60-briefscan-s-projects.vercel.app |
-| Vercel Inspect | https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/2bWSkiXXyhftnDrosJWfbG51frbi |
+| Ältere Docs-URL (nicht Exact-HEAD) | `…-m6ydinz60-…` (historisch in STATUS/ABNAHME; durch neuen Deploy ersetzt) |
 | Preview ≈ Prod-DB | **ja** → keine mutierenden 7.1-Tests / kein Schema-Apply auf Preview |
 
-### Abnahme-Artefakte (nicht neu implementiert)
+### Abnahme-Artefakte (nicht re-implementiert)
 
 | Nachweis | Quelle | Status |
-|---|---|---|
-| PG **170/170** | CI Exact HEAD `COMPETITION_POSTGRES_RESULT … PASS:170` | **PASS** |
-| Empty-field Lock + concurrent starts | CI: `empty-field concurrent helper/admin+helper` + parallel fields | **PASS** |
-| Integrated PG-52 Run A / Full Reset / Run B | CI: seed 18/3/52, Run A, full reset, Run B | **PASS** |
-| Reset vs helper mutations | CI: `full-reset vs helper *` Matrizen | **PASS** |
-| RLS / permissions / helpers | `Release-7-1/SECURITY.md` + PG Runtime | **PASS** |
-| Playwright E2E (beide) | CI E2E×2 SUCCESS | **PASS** |
-| Visual 320–1920 | `Release-7-1/VISUAL-REVIEW.md` + `screens/r71-*-{320…1920}.png` | **PASS** |
+|----------|--------|--------|
+| PG 170/170 | CI Exact HEAD + `Release-7-1/TEST-MATRIX.md` / ABNAHME / STATUS | **PASS** |
+| Integrated PG-52 A / Full-Reset BEFORE·AFTER / Sim B | CI-Log + Docs | **PASS** |
+| Empty-field lock + concurrent starts | CI-Log (`…125000`) | **PASS** |
+| Reset vs helper mutations | CI-Log (full-reset vs helper_*) | **PASS** |
+| RLS / permissions / helpers | `Release-7-1/SECURITY.md` + PG Runtime | **PASS** (isoliert) |
+| Playwright E2E ×2 | CI push + PR runs SUCCESS | **PASS** |
+| Visual 320–1920 | `Release-7-1/VISUAL-REVIEW.md` + 7 Screens × 8 Viewports | **PASS** |
+| Owner Abnahme | Auftrag: **BESTANDEN / PASS** | **PASS** |
 
 ---
 
 ## Phase 2 – Prod-DB-Migrationen (READ-ONLY)
 
-### Projektidentität
+### Projekt-Identität
 
-| Feld | Wert |
-|---|---|
-| Project ref | `ogopebvpojuvheimzged` |
+| Item | Wert |
+|------|------|
+| Ref | `ogopebvpojuvheimzged` |
 | Name | vincebresci-hash's Project |
 | Org | `mnwkumpbwtsssymfbhbd` |
 | Status | `ACTIVE_HEALTHY` |
 | Region | `eu-central-1` |
 | Postgres | 17.x (`17.6.1.155`) |
-| Link | **linked** (bestehende CLI-Login-Rolle; keine neuen Keys) |
+| Linked | **true** (bestehende CLI-Login-Rolle; keine neuen Keys) |
 
-### Remote-Migrationshistorie
+Befehl: `npx supabase migration list --linked` / `--project-ref ogopebvpojuvheimzged` (read-only list).
 
-- Letzte **remote angewendete** Version: **`20261205123000`** (`club_application_canonical_name` / 7.0.x-Stand)
-- Lokal vorhanden, remote **leer** (pending) — exakte Reihenfolge:
+### Remote-Historie
 
-1. `20261206120000_release_7_1_match_live_control.sql` — additive Live-Spalten + `finish_live_match_result`
-2. `20261206120500_release_7_1_control_audit.sql` — `tournament_control_audit`
-3. `20261206121000_release_7_1_helper_tokens.sql` — Helper-Token/Sessions + RPCs
-4. `20261206122000_release_7_1_live_messages.sql` — Messages + RLS + optional Realtime-Publication
-5. `20261206123000_release_7_1_result_reset.sql` — Admin Reset-RPCs (unplayed, nicht 0:0)
-6. `20261206124000_release_7_1_admin_live_control.sql` — Admin Live-RPCs + Feld-Assert v1
-7. `20261206125000_release_7_1_field_lock_empty.sql` — Empty-Field-Lock (`tournament_fields FOR UPDATE`)
+- Letzte **remote angewendete** Version: **`20261205123000`** (`club_application_canonical_name` — Stand 7.0.5-Serie).
+- Kein Versionskonflikt; lokale und remote Historie bis `20261205123000` aligned.
+- Schema-Probes (read-only):
+  - `tournament_matches.live_home_score` → **0** (Spalte fehlt)
+  - `tournament_helper_tokens` / `tournament_live_messages` / `tournament_control_audit` → **missing**
 
-**Abhängigkeiten:** streng sequentiell 1→7 (Spalten vor Helper/Admin-RPCs; Assert vor Lock-Verschärfung). Keine Version-Konflikte gegen remote Tail `…123000`. Keine fehlenden 7.0.x-Prereqs (remote bis `20261205123000` vollständig).
+### Pending Release 7.1 — exakte Reihenfolge / Dependencies
 
-### Schema-Drift-Probe (read-only)
+Alle remote **leer** (unangewendet). Apply-Reihenfolge = Dateiname:
 
-| Probe | Ergebnis |
-|---|---|
-| `tournament_matches.live_home_score` | **fehlt** (0) |
-| `tournament_helper_tokens` | **missing** |
-| `tournament_live_messages` | **missing** |
-| `tournament_control_audit` | **missing** |
+1. `20261206120000_release_7_1_match_live_control.sql` — additive Live-Spalten + `finish_live_match_result`  
+   → Basis für Interim/Finish/`row_version`
+2. `20261206120500_release_7_1_control_audit.sql` — `tournament_control_audit`  
+   → Audit-Sink für spätere RPCs
+3. `20261206121000_release_7_1_helper_tokens.sql` — Helper-Token/Sessions + Helper-RPCs  
+   → hängt an Live-Spalten + editable-assert
+4. `20261206122000_release_7_1_live_messages.sql` — Messages + RLS + optional Realtime-Publication  
+   → unabhängig von Helper-Writes; Field-FK
+5. `20261206123000_release_7_1_result_reset.sql` — Reset-RPCs (`results.manage`)  
+   → braucht `row_version` / Live-Spalten
+6. `20261206124000_release_7_1_admin_live_control.sql` — Admin Live-RPCs + `assert_field_has_no_other_live_match` (v1)
+7. `20261206125000_release_7_1_field_lock_empty.sql` — Empty-Field-Lock (`tournament_fields FOR UPDATE`)  
+   → ersetzt/härtet Assert aus (6)
 
-→ 7.1-Schema **nicht** auf Prod; konsistent mit pending list.
+Keine fehlenden Prereqs gegenüber remote `20261205123000`. Kein Schema-Drift außerhalb der erwarteten 7.1-Lücke.
 
-### Risk-Review (statisch)
+### Risk-Review (statisch; **kein Apply**)
 
-| Migration | Destruktiv? | Locks / Daten | Bewertung |
-|---|---|---|---|
-| `…120000` | nein (ADD COLUMN IF NOT EXISTS, CHECKs, Index, CREATE OR REPLACE RPC) | kurze Catalog-Locks; Default `row_version=1` / `pause_total_seconds=0` | **niedrig** |
-| `…120500` | nein (neue Audit-Tabelle) | keine Bestand-Mutation | **niedrig** |
-| `…121000` | nein (neue Tabellen + SECURITY DEFINER RPCs) | RLS enabled; Anon kein Token-Write; Hash-only | **niedrig–mittel** (Rechtepfad) |
-| `…122000` | nein (neue Tabelle; DROP TRIGGER IF EXISTS nur auf neuer Tabelle) | Realtime ADD TABLE falls Publication existiert | **niedrig** |
-| `…123000` | nein beim Apply (RPCs ändern Daten erst bei Aufruf) | Admin `results.manage` + `row_version`; completed-lock | **mittel** (operative Macht nach Deploy) |
-| `…124000` | nein beim Apply | FOR UPDATE auf Matches; AuthZ | **niedrig–mittel** |
-| `…125000` | nein (CREATE OR REPLACE Assert) | `FOR UPDATE` auf `tournament_fields` | **niedrig** (Lock-Verhalten bei Concurrent Starts) |
+| Migration | Destruktiv? | Locks | Datenverlust | Bewertung |
+|-----------|-------------|-------|--------------|-----------|
+| `…120000` | Nein — `ADD COLUMN IF NOT EXISTS`, CHECKs, Index, CREATE OR REPLACE finish-RPC | kurz DDL | nein (NULL defaults) | **niedrig** |
+| `…120500` | Nein — neue Audit-Tabelle | kurz DDL | nein | **niedrig** |
+| `…121000` | Nein — neue Tabellen + SECURITY DEFINER RPCs; `search_path=public`; minimale GRANTs; Anon ohne Token-Write | DDL + Funktionsersatz | nein (keine Bestands-UPDATE) | **niedrig–mittel** (AuthZ-Fläche neu) |
+| `…122000` | Nein — neue Tabelle; DROP/CREATE Trigger nur auf neuer Tabelle; RLS; Realtime ADD TABLE falls Publication existiert | kurz | nein | **niedrig** |
+| `…123000` | RPC kann bei Aufruf Scores nullen — **Apply selbst** ändert keine Match-Daten | Funktions-CREATE | Apply: nein; Runtime: bewusst, nur `results.manage` | **niedrig** beim Apply |
+| `…124000` | Nein — Admin-RPCs + Assert; REVOKE/GRANT | Funktions-CREATE; Runtime `FOR UPDATE` | nein beim Apply | **niedrig–mittel** |
+| `…125000` | Nein — Assert mit `tournament_fields FOR UPDATE` | Runtime-Lock pro Feld | nein beim Apply | **niedrig** (Concurrency-Schutz) |
 
-**RLS / SECURITY DEFINER / search_path:** RPCs setzen `search_path = public` (Messages-Trigger: `public, pg_temp`); `REVOKE ALL … FROM PUBLIC` + minimale `GRANT EXECUTE`. Helper-Mutationen primär `service_role` (Server Actions); Admin live/reset an `authenticated` + RBAC. Realtime: nur `tournament_live_messages`; RLS filtert anon auf public+published.
+**SECURITY DEFINER / search_path / RLS / Realtime / Triggers:** durchgängig `SET search_path = public` (Messages: `public, pg_temp`); Helper-Tabellen RLS enabled, Anon kein Token-Zugriff; Messages Anon nur public+published Select; Realtime membership conditional; keine DROP TABLE auf Bestandsdaten.
 
-**Keine** `TRUNCATE`/`DELETE FROM` Bestandstabellen im Apply-Pfad. Reset-RPCs können nach Deploy Official-Scores löschen — nur mit Freigabe + Owner-Betrieb, nicht Teil dieses Preflights.
+### Backward Compatibility (Prod 7.0.5 App ↔ 7.1 Schema)
 
-### Rückwärtskompatibilität 7.0.5
+- 7.1-Migrationen sind **additiv** (neue Spalten NULL/Default, neue Tabellen/RPCs).
+- 7.0.5-App ruft 7.1-RPCs nicht auf; bestehende Official-Score-/Plan-Pfade unverändert.
+- App auf Feature-Branch enthält `migration-unavailable` Soft-Fail für fehlende 7.1-Relation/RPC (Preview heute).
+- **Empfohlene Reihenfolge nach Freigabe:** Migrationen **vor** Merge/Prod-Deploy der 7.1-App (sonst HQ/Helper/Reset soft-disabled bis Schema da ist).  
+  Alternativ Deploy-then-migrate: 7.0.5 bleibt lauffähig nach Migrate-before-deploy; 7.1-UI ohne Schema zeigt Owner-Hinweis.
 
-- Migrationen **additiv**; bestehende 7.0.5-Queries nutzen Official-Spalten unverändert.
-- App 7.0.5 kennt 7.1-RPCs nicht → nach DB-Migration und **vor** App-Deploy: Prod bleibt funktional (neue Spalten NULL/unused).
-- Feature-App enthält `MIGRATION_UNAVAILABLE_HINT` für fehlende Relation/RPC (Preview heute) → **migrate-then-deploy** empfohlen; deploy-then-migrate würde 7.1-UI mit Hint zeigen, bis Apply fertig.
-- **Dry-run Apply:** **NOT RUN** (kein garantiert zero-change Apply-Simulator ohne Docker/Shadow); Alternative = statische Review + disposable PG17 88 Migrationsfiles / 170 Tests.
+### Dry-run
 
-**Kein Migration Apply in diesem Preflight.**
+**NOT RUN.** `supabase db dump` / Docker-basierte Simulation würde lokal Docker verlangen; kein garantiert zero-change Prod-Dry-Run-Tool ohne Risiko. Statische Review + disposable PG17 (88 Migrationsdateien applied in CI) als Nachweis.
+
+**NO migration apply.**
 
 ---
 
-## Phase 3 – Prod-Inventory (READ-ONLY, 2026-12-06)
+## Phase 3 – Prod-Inventory (READ-ONLY)
 
-Methode: `npx supabase db query --remote --read-only` gegen linked `ogopebvpojuvheimzged`.  
+Zeitpunkt: 2026-12-06 · `npx supabase db query --remote --read-only` · Projekt `ogopebvpojuvheimzged`  
 U9-Testergebnisse: **unberührt**. Normannia: **out of scope**.
 
 | Objekt | COUNT / Status |
-|---|---:|
-| Turniere gesamt | **31** |
-| status active / full / completed | 13 / 13 / 5 |
-| lifecycle setup / group_stage / completed | 14 / 12 / 5 |
-| Applications gesamt | **289** |
-| applications accepted / waiting-list / under-review / rejected / cancelled / new | 206 / 46 / 11 / 18 / 5 / 3 |
-| applications mit `club_id` | 1 |
+|--------|----------------|
+| Turniere total | **31** |
+| Turniere status | active 13 · full 13 · completed 5 |
+| Lifecycle | setup 14 · group_stage 12 · completed 5 |
+| Live published (`live_published_at` NOT NULL) | **4** |
+| Applications total | **289** |
+| Applications status | accepted 206 · waiting-list 46 · rejected 18 · under-review 11 · cancelled 5 · new 3 |
+| Applications mit `club_id` | 1 |
 | Clubs | 6 |
-| Teams (`public.teams`) | 0 |
+| Teams (`teams`) | 0 |
 | External teams (`tournament_external_teams`) | **98** |
 | Groups | 30 |
 | Fields | 28 |
-| Matches gesamt | **336** |
-| Matches scheduled / completed | 260 / 76 |
-| Matches phase group / knockout | 282 / 54 |
-| Matches mit `home_score` (stored results) | 76 |
-| KO mit offenem Application-Slot | 53 |
+| Matches total | **336** |
+| Matches status | scheduled **260** · completed **76** |
+| Matches phase | group 282 · knockout 54 |
+| Stored results (`home_score` NOT NULL) | **76** (= completed) |
+| KO open slots (null application) | 53 |
 | Partners | 6 |
-| Tournament↔Partner Zuordnungen | 106 |
-| Live published (`live_published_at` NOT NULL) | **4** |
+| Tournament partners | 106 |
 | `secure_access_tokens` (**COUNT only**) | **227** |
-| Storage avatars / club-logos / inbox-attachments / partner-logos | 5 / 195 / 9 / **0** |
+| Storage buckets | avatars (public) · club-logos (public) · inbox-attachments (private) · partner-logos (public) |
+| Storage objects | avatars **5** · club-logos **195** · inbox-attachments **9** · partner-logos **0** |
 
-Baseline für späteren Vergleich nach Freigabe/Deploy: Matches **336**, Tokens **227**, Applications **289**, Turniere **31**.
+Baseline-Hinweis: Matches 336 vs. historischem R7.0-Preflight 249 — erwartete Drift durch spätere 7.0.x-Plan-/Prod-Arbeit; verbindliche Ist-Zahlen = Tabelle oben.
 
 ---
 
 ## Phase 4 – Backup & Recoverability
 
-### Automatische Supabase-Pro-Backups (CLI `backups list`)
+### Automatische Pro-Backups (CLI)
 
-| Feld | Wert |
-|---|---|
-| WAL-G physical | **enabled** (`walg_enabled: true`) |
-| PITR | **disabled** (`pitr_enabled: false`) |
-| Anzahl gelistet | **8** physische Backups |
-| Status | alle **COMPLETED** |
-| Neuester Punkt | **2026-12-06T04:01:29.284Z** (id `2477030099`) |
-| Coverage-Gap bis Preflight (~17:30Z) | ~13,5 h seit letztem automatischen Snapshot |
-| Restore | **nicht** ausgeführt |
+Befehl (korrekt): `npx supabase backups list --remote=ogopebvpojuvheimzged`  
+(`--linked` → UnrecognizedOption — nicht verwenden.)
 
-### Logischer Dump
+| Item | Wert |
+|------|------|
+| Region | `eu-central-1` |
+| `walg_enabled` | **true** |
+| `pitr_enabled` | **false** |
+| Physische Backups | **8** · alle `COMPLETED` · `is_physical_backup=true` |
+| Neuestes | id **`2477030099`** @ **`2026-12-06T04:01:29.284Z`** |
+| Historie | täglich rückwärts bis `2026-11-29T04:01:46.970Z` |
+| Coverage-Gap | ~**14 h** (Backup 04:01 UTC → Preflight ~17:30 UTC / ~18:30 CET) |
+| Restore-Test | **nicht** ausgeführt |
+| Neues Projekt | **nein** |
 
-- Versuch: `npx supabase db dump --linked` → **DockerRunError** (Docker Desktop Engine nicht erreichbar).
-- Leere Artefakt-Datei entfernt; **kein** Dump im Repo.
-- Status: **BLOCKED** — Limitation dokumentiert; Abfederung = physische Pro-Backups.
+### Logischer DB-Dump
 
-### Storage
+| Item | Status |
+|------|--------|
+| Versuch | `npx supabase db dump --linked` → Ziel außerhalb Repo `%LOCALAPPDATA%\VFL-release-7-1-preflight\` |
+| Ergebnis | **BLOCKED** — `DockerRunError` (Docker Desktop Daemon nicht erreichbar) |
+| Leere Datei | entfernt (0-byte Artefakt nicht behalten) |
+| Checksums | n/a (kein Dump) |
 
-| Bucket | Prod objects | Lokales Backup `…\VFL-release-7-backup\storage-2026-12-04` |
-|---|---:|---|
-| avatars | 5 | vorhanden + Manifest |
-| club-logos | 195 | vorhanden + Manifest |
-| inbox-attachments (private) | 9 | vorhanden + Manifest |
-| partner-logos | 0 | nicht separat nötig |
+### Storage (lokal, außerhalb Repo)
 
-Freshness Storage-Lokalbackup: **2 Tage alt**; Objekt-Counts matchen Prod heute.
+Pfad: `%LOCALAPPDATA%\VFL-release-7-backup\storage-2026-12-04` (Stand 2026-12-04; Object-Counts stimmen mit Prod SQL überein: 5 / 195 / 9).
 
-### Verboten / nicht getan
+| Bucket | Manifest SHA-256 |
+|--------|------------------|
+| avatars | `b33b1ff98784d31bbe1d0fb337bfe07f6827d1afa72d0c682de6f4de62adf9cd` |
+| club-logos | `c765ccaf9569cb5962ac9987e7de1d8400e205c0dbca3f25b3d6332db383dacf` |
+| inbox-attachments | `c917ae4b1b14d5fa90590fe5ea9e7b48b100ac2f5d012be0af14e56257eff632` |
 
-Kein Restore, kein neues Supabase-Projekt, keine Backups/Secrets ins Repo oder CI.
+partner-logos: Bucket vorhanden, 0 Objekte; nicht separat gesichert.
+
+### Ältere Supplemental-Backups (nicht committen)
+
+| Pfad | Bewertung |
+|------|-----------|
+| `…\VFL-Tournament-Hub\cl61-prod-backup-20261130` | datiert 2026-11-30; enthält nur leeres `schema.sql` (0 B) — **nicht** als aktueller Recover-Beweis nutzbar |
+| `%LOCALAPPDATA%\VFL-release-7-backup\db\*.sql` | R7.0-era Probe/Counts — supplemental |
+| `C:\Users\vince\vfl-kirchheim-backups` | älter (Nov 2026) — supplemental |
+
+### Backup-Verdikt
+
+- Pro physische Backups: **PASS** (nachgewiesen).
+- PITR: **nicht verfügbar** (dokumentiert).
+- Coverage-Gap ~14 h + fehlender logischer Dump: **Restrisiko / Limitation** — **kein** stiller Voll-PASS für „point-in-time dump proof“.
+- Abfederung: 8 COMPLETED Pro-Backups + Storage-Manifeste; vor Apply nach Freigabe: Backup-Zeitstempel erneut verifizieren.
 
 ---
 
 ## Phase 5 – Vercel & Prod-Env
 
-| Feld | Wert |
-|---|---|
-| Prod Domain | https://vf-l-tournament-hub.vercel.app |
-| Prod Release | **7.0.5** |
-| Feature-Merge SHA (App-Code) | `d3ecfaab8d14ab19bd66ec7a5ee88d6a2f87e929` |
-| Main tip (Docs Abschluss) | `dd9305e72317bf8be74420d3b86152fe12247d5d` |
-| Rollback / 7.0.5 Deploy ID | **`8315750248`** @ `d3ecfaa` (success) |
-| Docs-tip Production Deploy | `8315783418` @ `dd9305e` (success; docs-only nach Merge) |
-| Git ↔ Vercel | GitHub Integration aktiv (Preview+Production Deployments) |
-| Merge → Auto Production Deploy | **ja** (evidenz: PR #148 Merge → Production Deployment) |
+| Item | Wert |
+|------|------|
+| Prod-Domain | https://vf-l-tournament-hub.vercel.app |
+| Prod Git SHA (main tip deploy) | `dd9305e` · GitHub Production Deployment **`8315783418`** · success |
+| Rollback / 7.0.5 Feature-Deploy | Merge `d3ecfaa` · Deployment **`8315750248`** · success (dokumentiert in `Release-7-0.5/PRODUCTION-RELEASE-7.0.5.md`) |
+| Git integration | GitHub repo `vincebresci-hash/-VfL-Tournament-Hub` · Vercel Project `vf-l-tournament-hub` (briefscan-s-projects) |
+| Merge → Production | **ja** — Merge auf `main` triggert Production-Deploy (evidenz 7.0.5) |
+| Vercel CLI | Login-Flow blockiert (Device OAuth) — nicht für Env-Werte genutzt |
+| Env-Vars | **keine Werte gedruckt**; keine Env-Änderungen. Presence: aus erfolgreichem Prod-Deploy 7.0.5 + laufender Domain abgeleitet (NEXT_PUBLIC_SUPABASE_*, Service-Role server-only, Site URL). **Nicht** per Vercel-CLI re-listing verifiziert in diesem Lauf. |
 
 ### HTTP Smoke (read-only)
 
 | Route | HTTP |
-|---|---|
+|-------|------|
 | `/` | 200 |
 | `/turniere` | 200 |
 | `/admin` | 200 |
 | `/admin/login` | 200 |
 | `/fuer-vereine` | 200 |
 
-### Env-Vars
-
-- Werte: **nicht** ausgegeben.
-- Live-Vercel-Env-Presence-Scan via CLI: **BLOCKED** (Device-Login-Flow; Session nicht angemeldet).
-- Funktionale Evidenz: Prod 7.0.5 live + HTTP 200 ⇒ erforderliche Runtime-Env vorhanden.
-- Erwartete Schlüsselklassen (ohne Werte): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, service/role server secrets, Site URL — analog 7.0.x; **keine Env-Änderungen** in diesem Preflight.
-
-### Runtime Logs
-
-- Vercel Runtime Logs: **BLOCKED** ohne CLI-Login.
-- Öffentliche Oberfläche liefert erwarteten Content (Brand/Home) ohne sichtbaren Hard-Error.
-
-**Kein Deploy, keine Env-Mutation.**
+Runtime-Logs: Vercel-CLI nicht authentifiziert → **keine** Log-Scan-Session; öffentliche Homepage liefert erwarteten Content ohne sichtbaren Fatal-Error. Kein Deploy.
 
 ---
 
 ## Phase 6 – Security / Integrity (Evidence-based, isoliert)
 
-Nur disposable PG17 / Contract / Playwright — **keine** mutierenden Tests gegen Prod oder Preview≈Prod.
+Nur Disposable-PG17 + Contract/E2E — **keine** mutierenden Tests gegen Prod oder Preview≈Prod.
 
-| Szenario | Evidenz | Status |
-|---|---|---|
-| Ein active/paused Match pro Feld | PG empty-field + assert | **PASS** |
-| Parallele Felder | PG `parallel starts different fields both succeed` | **PASS** |
-| Atomic start / empty-field lock | Migration `…125000` + PG concurrency | **PASS** |
-| Stale helper nach Reset | PG `full-reset vs helper *` | **PASS** |
-| Interim ≠ Official | SECURITY.md + PG interim/finish | **PASS** |
-| Single / Full Reset | PG + E2E result-reset | **PASS** |
-| KO / Qualification | PG + Unit/Contract | **PASS** |
-| Closed / archived Schutz | PG completed-lock / editable assert | **PASS** |
-| Reopen reaktiviert revoked nicht | SECURITY.md + PG | **PASS** |
-| Field-helper Perms / Token expiry-revoke | Helper-Token PG/Contracts | **PASS** |
-| Internal messages nicht public | Messages RLS + PG | **PASS** |
-| Bambini no scoring | Visual/Contracts (hideScores) | **PASS** |
+| Szenario | Evidence | Status |
+|----------|----------|--------|
+| One active/paused per field | PG empty-field + assert lock | PASS |
+| Parallel fields | PG parallel starts different fields | PASS |
+| Atomic start / empty-field lock | `…125000` + concurrency tests | PASS |
+| Stale helper after reset | full-reset vs helper_* matrix | PASS |
+| Interim ≠ official | SECURITY.md + finish RPC design + PG | PASS |
+| Single / full reset | result-reset RPCs + PG-52 full reset | PASS |
+| KO / qualification | PG + unit qualification tests (CI) | PASS |
+| Closed / archived protection | completed-lock + assert editable | PASS |
+| Reopen ≠ un-revoke | SECURITY.md PG Runtime | PASS |
+| Field helper perms | Helper session field scope PG | PASS |
+| Token expiry / revoke | Helper token contracts + PG | PASS |
+| Internal messages not public | RLS + audience isolation PG | PASS |
+| Bambini no scoring | VISUAL/TEST matrix + existing hideScores | PASS |
 
 ---
 
-## Phase 7 – Production- & Rollback-Plan (**PREPARE ONLY — nicht ausgeführt**)
+## Phase 7 – Production- & Rollback-Plan (**PREPARE ONLY — nicht ausführen**)
 
-Empfohlene Reihenfolge **nach** ausdrücklicher Owner-Produktionsfreigabe (Backward-Compat bestätigt → migrate then deploy):
+### Intended Order (nach ausdrücklicher Freigabe; Backward-Compat bestätigt)
 
-1. Exact HEAD + Inventory erneut verifizieren  
-2. Backup-Punkt bestätigen (idealerweise neuer physischer Snapshot / Gap akzeptieren)  
-3. Pending Migrationen **1→7** in Reihenfolge apply  
-4. Schema/Perms/Integrity-Probes (live-Spalten, Helper-Tabellen, RPC grants)  
-5. Draft #149 → Ready → Merge nach `main` (Repo-Konvention)  
-6. Production-Deploy monitoren (Auto-Deploy erwartet)  
-7. Smoke HQ / Helper-Exchange / Live / Messages-Filter  
-8. Inventory vs Baseline vergleichen  
-9. Release schließen / Docs pin
+1. HEAD + Inventory erneut verifizieren (Exact Tip, Draft→Ready nur nach Freigabe)
+2. Backup bestätigen (`backups list --remote=ogopebvpojuvheimzged`; Coverage-Gap prüfen)
+3. Migrationen **1→7** in Dateireihenfolge apply (nur Freigabe)
+4. Schema/Perms/Integrity verifizieren (Probes, RPC grants, Realtime membership)
+5. Merge PR #149 (Draft aufheben nur nach Freigabe)
+6. Production-Deploy monitoren
+7. Smoke (HQ soft-available, Helper exchange, Live interim, public message filter)
+8. Baseline-Counts vergleichen (keine unerwarteten Match/Result-Deltas)
+9. Release schließen / Docs
 
 ### Rollback-Skizzen
 
 | Failure | App | DB |
-|---|---|---|
-| Migration failure mid-apply | unverändert auf 7.0.5 lassen | Apply stoppen; Support/Forward-Fix; **kein** naives Voll-Restore ohne Datenverlust-Analyse |
-| Migrate OK, Deploy fail | Redeploy **`d3ecfaa` / `8315750248`** | Additive 7.1-Schema belassen (harmlos für 7.0.5) |
-| Deploy OK, Runtime fail | Soft-disable 7.1-Routen / Rollback App auf 7.0.5 | Schema belassen; Helper disable-all falls Tokens ausgegeben |
-| Fail nach Live-Prod-Aktionen | App-Hotfix bevorzugt | Soft-Rollback; Hard-Drop nur mit Freigabe — **Warnung:** Restore alter Backup **verliert** neuere Prod-Daten (Applications/Results/Storage seit Snapshot) |
+|---------|-----|-----|
+| Migration failure mid-apply | App bleibt auf 7.0.5 | Nicht halb-migriert lassen; Forward-fix oder gezielter Soft-Rollback laut `MIGRATION-ROLLBACK.md`; **kein** naives Full-Restore ohne Datenverlust-Analyse |
+| Migrate OK, Deploy fail | Redeploy `d3ecfaa` / `8315750248` oder `dd9305e` / `8315783418` | Additive Schema belassen (harmlos für 7.0.5) |
+| Deploy OK, Runtime fail | Soft-disable 7.1 UI / vorherigen App-Commit | Schema belassen; Helper revoke-all falls Tokens ausgegeben |
+| Fail after live Prod actions | Hotfix-PR; App-Rollback | **Warnung:** Restore alter physischer Backups verliert neuere Prod-Daten (Scores, Bewerbungen, Inbox) seit Backup-Zeitpunkt — nur mit Owner-Freigabe + Gap-Analyse |
 
-App- vs DB-Rollback **trennen**. PITR ist **aus** → zeitpunktgenaue DB-Rücknahme eingeschränkt auf physische Backup-Punkte.
-
----
-
-## Phase 8 – PASS/FAIL/BLOCKED-Matrix
-
-| Check | Status |
-|---|---|
-| Exact HEAD = Abnahme `ccd143a` | **PASS** |
-| Draft #149 bleibt Draft / MERGEABLE | **PASS** |
-| Main = 7.0.5 / kein Konflikt-Drift | **PASS** |
-| CI Exact HEAD alle Gates | **PASS** |
-| Preview mapped to `ccd143a` | **PASS** |
-| PG 170/170 + PG-52 A/Reset/B + empty-field | **PASS** |
-| E2E ×2 + Visual 320–1920 | **PASS** |
-| Pending 7 Migrationen inventarisiert / Risk-Review | **PASS** |
-| Prod Inventory Baseline | **PASS** |
-| Physische Pro-Backups COMPLETED | **PASS** |
-| Logischer DB-Dump lokal | **BLOCKED** (Docker) |
-| Storage lokal frisch Dump heute | **BLOCKED** / Counts match + Backup 2026-12-04 vorhanden |
-| Vercel Env-Werte/Presence via CLI | **BLOCKED** (Login); HTTP Smoke **PASS** |
-| Runtime-Log-Scan | **BLOCKED** (Login) |
-| Migration Apply / Merge / Deploy | **NOT RUN** (korrekt) |
+Hard DROP der 7.1-Objekte: nur mit Freigabe + Backup; Soft-Rollback bevorzugt (`MIGRATION-ROLLBACK.md`).
 
 ---
 
-## Nicht ausgeführt
+## Phase 8 – PASS/FAIL/BLOCKED Matrix
 
-- Kein Merge von PR #149 (bleibt **Draft**)
-- Keine Prod-Migration / `db push`
-- Kein Prod-Deploy / Env-Change
-- Kein Restore / kein neues Projekt
-- Keine Result-/Schedule-/Participant-Änderungen
-- Keine Normannia-/U9-Teständerungen
-- Kein Release 7.2/7.3
-- Keine `Release-7-0.3/prod-*` Dumps committed
+| Check | Status | Notes |
+|-------|--------|-------|
+| Abnahme HEAD `ccd143a` + CI | **PASS** | Feature-Stand freigegeben |
+| Tip Docs-only nach Abnahme | **PASS** | dokumentiert; kein Code-Drift |
+| Draft #149 bleibt Draft | **PASS** | MERGEABLE/CLEAN |
+| main = 7.0.5 / kein Konflikt | **PASS** | `dd9305e` / `d3ecfaa` |
+| CI gates Exact HEAD | **PASS** | tsc/build, PG17 170/170, Inbox, E2E×2, Vercel |
+| Preview mapped to commit | **PASS** | `8326710891` → `…h8kwg7sfd…` @ `ccd143a` |
+| Artefakt-Nachweise (PG52, Lock, Visual, E2E, Security) | **PASS** | Docs + CI |
+| Pending migrations listed / risk-reviewed | **PASS** | 7 files; additive |
+| Schema drift / missing prereq | **PASS** | nur erwartete 7.1-Lücke |
+| Backward compat 7.0.5 | **PASS** | migrate-then-deploy empfohlen |
+| Prod inventory baseline | **PASS** | read-only counts |
+| Pro physical backups | **PASS** | 8 COMPLETED; latest `2477030099` |
+| PITR | **BLOCKED/N/A** | `pitr_enabled=false` |
+| Logical dump | **BLOCKED** | Docker Daemon |
+| Coverage gap ~14 h | **LIMITATION** | dokumentiert; vor Apply re-check |
+| Storage local manifests | **PASS** | Counts match; SHA-256 verified |
+| Vercel prod + HTTP smoke | **PASS** | Rollback IDs dokumentiert |
+| Vercel env re-list CLI | **BLOCKED** | CLI Login; Presence via 7.0.5 Deploy abgeleitet |
+| Runtime log deep scan | **BLOCKED** | kein Vercel-Login |
+| Mutating prod/preview tests | **NOT RUN** | verboten |
+| Migration apply / merge / deploy | **NOT RUN** | verboten bis Freigabe |
+| Untracked prod dumps committed | **PASS** | bewusst ausgeschlossen |
 
 ---
 
-## Finalstatus
+## Final Status
 
-**PRODUKTIONS-PREFLIGHT GO – BEREIT ZUR AUSDRÜCKLICHEN PRODUKTIONSFREIGABE**
+# PRODUKTIONS-PREFLIGHT GO – BEREIT ZUR AUSDRÜCKLICHEN PRODUKTIONSFREIGABE
 
-Gestoppt — warte auf **Owner Produktionsfreigabe** vor Merge, Migration und Deploy.
+Preflight GO ≠ Produktionsfreigabe.  
+**STOP — awaiting Owner Produktionsfreigabe.**  
+Draft PR #149 bleibt Draft. Keine Migration, kein Merge, kein Deploy in diesem Lauf.
+
+### Return Snapshot
+
+| Feld | Wert |
+|------|------|
+| Status | **GO** (Freigabe ausstehend) |
+| Approved Abnahme HEAD | `ccd143a9537e2734e32d774c85ccb5130493a03b` |
+| Exact tip (Docs) | nach diesem Commit — Docs-only über `ccd143a` |
+| Pending migrations | `20261206120000` … `20261206125000` (7 Dateien, siehe Phase 2) |
+| Backup | 8 Pro COMPLETED; latest `2477030099` @ 2026-12-06T04:01:29Z; PITR off; dump BLOCKED; gap ~14 h |
+| Prod main HEAD | `dd9305e` (docs) / Feature `d3ecfaa` |
+| Rollback deploy ID | **`8315750248`** (@ `d3ecfaa`) · tip deploy `8315783418` (@ `dd9305e`) |
+| Preview URL @ commit | https://vf-l-tournament-h8kwg7sfd-briefscan-s-projects.vercel.app ↔ `ccd143a` |
+| Blockers for Freigabe-Ausführung | keine Preflight-NO-GO-Blocker; Residual: PITR aus, Dump BLOCKED, Backup-Gap, Vercel-Env/Logs CLI BLOCKED |
