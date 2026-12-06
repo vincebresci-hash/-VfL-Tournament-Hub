@@ -1,18 +1,20 @@
 # Release 7.1 – Migration & Rollback
 
-Stand: 2026-12-06 (Phase F Runtime — Migrationen auf disposable PG17 verifiziert, **nicht** auf Prod)
+Stand: 2026-12-06 (Final HEAD `aeae243` — Migrationen auf disposable PG17 **170/170** verifiziert, **nicht** auf Prod)
 
 ## Migrationsliste (additiv)
 
-Exakte Dateinamen (Stand Phase E, im Repo vorhanden):
+Exakte Dateinamen (im Repo vorhanden):
 
 1. `supabase/migrations/20261206120000_release_7_1_match_live_control.sql` — Live-Spalten an `tournament_matches` (`live_*`, `actual_*`, `paused_at`, `pause_total_seconds`, `predicted_kickoff_at`, `row_version`) + `finish_live_match_result`
 2. `supabase/migrations/20261206120500_release_7_1_control_audit.sql` — Audit-Tabelle `tournament_control_audit`
 3. `supabase/migrations/20261206121000_release_7_1_helper_tokens.sql` — `tournament_helper_tokens` + `tournament_helper_sessions` + RPCs (issue/revoke/renew/exchange/resolve/helper_*)
 4. `supabase/migrations/20261206122000_release_7_1_live_messages.sql` — `tournament_live_messages` (+ Constraints, Feld-Trigger, RLS, Realtime-Publication falls vorhanden)
 5. `supabase/migrations/20261206123000_release_7_1_result_reset.sql` — `reset_match_result_to_unplayed`, `reset_tournament_results_to_unplayed` (Admin `results.manage`, Audit)
+6. `supabase/migrations/20261206124000_release_7_1_admin_live_control.sql` — `admin_*` Live-RPCs + `assert_field_has_no_other_live_match` (v1)
+7. `supabase/migrations/20261206125000_release_7_1_field_lock_empty.sql` — Empty-Field-Lock: `tournament_fields FOR UPDATE` in `assert_field_has_no_other_live_match`
 
-Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 2 → 3 → 4 → 5).
+Reihenfolge der Anwendung = Dateinamen-Reihenfolge (1 → 7).
 
 ## Apply Policy
 
