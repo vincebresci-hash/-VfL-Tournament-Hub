@@ -74,7 +74,7 @@ SMART TOURNAMENT CONTROL Phasen A–L. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA; Screenshots im Artifact |
 | 23b | Playwright Ergebnis-Reset | **PASS (E2E CI)** | `e2e/release-7-1-result-reset.spec.ts` — Korrektur, Einzel-Reset, Voll-Reset, Confirm accept/dismiss |
 | 24 | `test:migration-compat-r6`, `test:inbox-sql` | **PASS (CI)** / SKIPPED lokal | Inbox-SQL GHA; Migrationen auch in PG17-Harness |
-| 25 | Vercel Preview / CI Final HEAD | **OFFEN → nach Push** | Draft bleibt Draft; CI-Links nach Grün auf Final HEAD dieses Pushs |
+| 25 | Vercel Preview / CI Final HEAD | **PASS** | Final HEAD `929573e` — all green; Draft bleibt Draft |
 
 Lokaler PG-Lauf (inkl. Result-Reset Runtime): **`TOTAL PASS 153 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 86.
 
@@ -114,7 +114,7 @@ Lokaler PG-Lauf (inkl. Result-Reset Runtime): **`TOTAL PASS 153 FAIL 0`** (`npm 
 - [x] **PASS** CL 18-Team 3-Feld Sim offline **52 Spiele** + 3 Helfer bis Official + klassisch + Bambini
 - [x] **PASS** Migration + Rollback Docs (`MIGRATION-ROLLBACK.md`)
 - [x] Preview: SSO; **keine** mutierenden Tests gegen Preview/Prod
-- [ ] **OFFEN → nach Push** CI all-green auf Final HEAD dieses Commits (Draft bleibt Draft)
+- [x] **PASS** CI all-green auf Final HEAD `929573e` (Draft bleibt Draft)
 
 ## CL 18-Team / 3-Feld-Simulation (Pflicht)
 
@@ -146,7 +146,11 @@ Lokaler PG-Lauf (inkl. Result-Reset Runtime): **`TOTAL PASS 153 FAIL 0`** (`npm 
 
 - PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft — bleibt Draft)
 - Baseline Tip vor Gap-Close: `8bb81f0`
-- CI Final HEAD: nach Push dieses Commits (CL, PG17 inkl. Result-Reset Runtime, Inbox SQL, e2e 7.0+7.1+Reset, Vercel)
+- CI Final HEAD: `929573e` — all green (CL, PG17 inkl. Result-Reset Runtime, Inbox SQL, e2e 7.0+7.1+Reset, Vercel)
+  - E2E: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47638693872 · https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47638690367
+  - CL/PG17: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47638693857 · https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47638690091
+  - Inbox SQL: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47638693856
+  - Vercel: https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/G3gQB7UKFwpTgJCViSHxxEZ42Ht3
 - Preview: SSO; **keine** mutierenden 7.1-Tests gegen Preview/Prod
 - PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `supabase/tests/release_7_1_result_reset.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
 - E2E: `e2e/release-7-1-control.spec.ts`, `e2e/release-7-1-result-reset.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
