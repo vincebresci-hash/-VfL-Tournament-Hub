@@ -1470,6 +1470,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      reset_match_result_to_unplayed: {
+        Args: {
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_clear_knockout_participants?: boolean;
+        };
+        Returns: Json;
+      };
+      reset_tournament_results_to_unplayed: {
+        Args: {
+          p_tournament_id: string;
+          p_confirmed: boolean;
+        };
+        Returns: Json;
+      };
       current_club_id: { Args: Record<string, never>; Returns: string | null };
       current_profile_role: { Args: Record<string, never>; Returns: UserRoleRow };
       is_admin: { Args: Record<string, never>; Returns: boolean };

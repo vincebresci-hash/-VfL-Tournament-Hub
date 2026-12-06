@@ -10,8 +10,9 @@ import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
-import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
+import { scheduleParticipantId, teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
+import { deriveTeamDisplayName } from "@/lib/schedule/team-display-name";
 
 type ResultsPageProps = {
   params: Promise<{ id: string }>;
@@ -49,6 +50,27 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
   // P0/§I: use the SAME roster label source as the schedule/cockpit/public views
   // (team name wins over a fabricated "Verein" club) so names are consistent.
   const teamLabels = teamLabelsFromParticipants(rosterParticipants);
+  const teamMarks = Object.fromEntries(
+    rosterParticipants.flatMap((participant) => {
+      const id = scheduleParticipantId(participant);
+      if (!id) return [];
+      return [
+        [
+          id,
+          {
+            label:
+              teamLabels[id] ??
+              deriveTeamDisplayName({
+                clubName: participant.clubName,
+                teamName: participant.teamName,
+              }),
+            logoUrl: participant.logoUrl,
+            clubName: participant.clubName,
+          },
+        ],
+      ];
+    }),
+  );
   const mode = resolveTournamentMode({
     competitionFormat: leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
     groupCount: stage.groups.length,
@@ -65,8 +87,8 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
     >
       {!stage.ready ? (
         <p className="border border-line bg-white px-5 py-4 text-[14px] text-muted">
-          Die Datenbank ist noch nicht eingerichtet. Bitte die SQL-Migration im Supabase SQL
-          Editor ausführen.
+          Die Ergebnisverwaltung ist für dieses Turnier noch nicht verfügbar. Bitte später erneut
+          versuchen oder die Freigabe der Datenbank-Aktualisierung abwarten.
         </p>
       ) : (
         <TournamentResultsBoard
@@ -76,6 +98,7 @@ export default async function AdminTournamentResultsPage({ params }: ResultsPage
           matches={stage.matches}
           memberIdsByGroupId={stage.memberIdsByGroupId}
           teamLabels={teamLabels}
+          teamMarks={teamMarks}
           tournamentCompleted={
             tournament.status === "completed" || lifecycle.model?.effective === "completed"
           }
