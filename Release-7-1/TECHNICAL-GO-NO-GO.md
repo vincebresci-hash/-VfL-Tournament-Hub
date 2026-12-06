@@ -26,15 +26,19 @@ Phase: G–L (Smart Result / Live Quali / Live-Center / KO / Polish / Abnahme)
 1. Keine Owner-Freigabe für Merge / Prod-Migration / Prod-Deploy.
 2. 7.1-Schema liegt **nicht** auf `ogopebvpojuvheimzged` (bewusst).
 3. Vercel Preview teilt voraussichtlich Prod-Supabase → kein Schema-Apply und keine mutierenden 7.1-Tests dort.
-4. ~~Finaler CI-Grün-Status~~ → **erledigt auf `83774b2`** (Draft bleibt Draft).
+4. ~~Finaler CI-Grün-Status~~ → **erledigt auf `262d305`** (Draft bleibt Draft; G–L + E2E-Selektor-Hotfix).
 
 ## Bedingungen für spätere Freigabeempfehlung
 
-1. ~~Draft PR #149 CI grün~~ → **PASS** auf `83774b2` (CL static, PG17 inkl. 7.1, E2E inkl. 7.1-Spec, Inbox SQL, Vercel).
+1. ~~Draft PR #149 CI grün~~ → **PASS** auf `262d305` (CL static, PG17 inkl. 7.1, E2E inkl. 7.0/7.1, Inbox SQL, Vercel).
+   - E2E: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635143028 · https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635147069
+   - CL/PG17: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635143078 · https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635147077
+   - Inbox SQL: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635147068
+   - Vercel Preview: https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/9CXWRFk1tZ8UWksnTAsBBF5gunYj
 2. Owner Preview (SSO) nur lesend / ohne 7.1-Mutation, sofern Preview=Prod-DB.
 3. Schriftliche Owner-Freigabe: Merge → separat Prod-Migration → separat Prod-Deploy.
 4. Rollback bereit laut `MIGRATION-ROLLBACK.md`.
 
 ## Empfohlener Text
 
-> **Technisches Votum Release 7.1 (A–L): GO für Draft/Owner Preview nach CI-Grün. PRODUKTIONS-NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** G–K Fachlogik + Unit/CL-Sim-Reset-Baseline PASS; neue Result-Reset-Migration nur lokal/CI. Preview ≈ Prod-DB — keine mutierenden 7.1-Tests dort.
+> **Technisches Votum Release 7.1 (A–L): TECHNISCHER GO für Draft/Owner Preview nach CI-Grün auf `262d305`. PRODUKTIONS-NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** G–L Fachlogik + Unit/CL-Sim-Reset-Baseline PASS; Result-Reset-Migration nur lokal/CI. Preview ≈ Prod-DB — keine mutierenden 7.1-Tests dort.
