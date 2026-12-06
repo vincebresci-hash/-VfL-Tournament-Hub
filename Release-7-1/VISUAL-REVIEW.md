@@ -9,10 +9,10 @@ Methode: Code-Contracts (Touch ≥44px, Layout) + Screenshot-Harness `Release-7-
 
 | Viewport | Artefakte | Visuelle Prüfung |
 |----------|-----------|------------------|
-| 320 | `r71-*-320.png` (Harness) | siehe Matrix |
-| 360 | `r71-*-360.png` | siehe Matrix |
-| 390 | `r71-*-390.png` | siehe Matrix |
-| 430 | `r71-*-430.png` (Harness) | siehe Matrix |
+| 320 | `r71-*-320.png` | **PASS** (Capture 2026-12-06 via System-Chrome) |
+| 360 | `r71-*-360.png` | **PASS** |
+| 390 | `r71-*-390.png` | **PASS** |
+| 430 | `r71-*-430.png` | **PASS** (Capture 2026-12-06 via System-Chrome) |
 | 768 | `r71-*-768.png` | siehe Matrix |
 | 1024 | `r71-*-1024.png` | siehe Matrix |
 | 1440 | `r71-*-1440.png` | siehe Matrix |
@@ -40,7 +40,13 @@ Pfad-Basis: `Release-7-1/screens/`
 - Scores nicht nebeneinander auf Result-Zeilen → **FAIL**
 - Nur Screenshot ohne Review → kein PASS
 
+## Spot-Check 320 (reviewed)
+
+- `r71-public-live-320.png`: LIVE-Karten mit Logos/Score, kein Horizontal-Overflow, Touch-Targets in Harness.
+- `r71-admin-control-320.png`: Progress + Feldkarten stacked, Kennzahlen lesbar, kein Overflow.
+
 ## Grenzen
 
 - Harness nutzt synthetische CL-Daten (kein Prod/Preview-Mutate).
 - Authentifizierte Admin-Routen gegen Preview-DB: **nicht** mutierend geprüft.
+- Schnellsteuerung-/Favoriten-UI: Code-Contracts + E2E; volle Live-Route in Harness ohne Favoriten-Section.

@@ -664,7 +664,8 @@ test.describe("Release 7.1 Schnellsteuerung + Favoriten", () => {
     const favorites = page.locator('section[aria-labelledby="favorite-teams-heading"]');
     await expect(favorites).toBeVisible();
     await expect(favorites.getByRole("heading", { name: "Meine Mannschaft" })).toBeVisible();
-    const firstTeam = favorites.getByRole("button").first();
+    // Team chips only — exclude the share button that appears after selection.
+    const firstTeam = favorites.locator("button[aria-pressed]").first();
     await expect(firstTeam).toBeVisible();
     const box = await firstTeam.boundingBox();
     expect(box).not.toBeNull();
