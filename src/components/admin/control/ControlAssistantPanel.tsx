@@ -16,6 +16,7 @@ import {
   type SolutionProposal,
 } from "@/lib/control/conflicts/types";
 import { cn } from "@/lib/cn";
+import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
 
 /**
  * Release 7.1D — rule-based Smart Assistant (no paid AI).
@@ -137,25 +138,12 @@ export function ControlAssistantPanel({
   }));
 
   return (
-    <section
-      className="grid gap-4 border border-line bg-white p-4 sm:p-5"
-      data-control-assistant="true"
-      aria-label="Smart Assistant"
+    <ControlCollapsibleFrame
+      title="Konflikte & Vorschläge"
+      description="Regelbasierte Prüfung ohne KI. Vorschläge ändern nie Paarungen, Ergebnisse oder laufende/beendete Spiele und werden erst nach deiner Bestätigung angewendet."
+      ariaLabel="Smart Assistant"
+      sectionProps={{ "data-control-assistant": "true" }}
     >
-      <header>
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
-          Release 7.1 · Smart Assistant
-        </p>
-        <h2 className="mt-1 font-display text-2xl font-bold tracking-wide text-navy uppercase">
-          Konflikte &amp; Vorschläge
-        </h2>
-        <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">
-          Regelbasierte Prüfung ohne KI. Vorschläge ändern nie Paarungen,
-          Ergebnisse oder laufende/beendete Spiele und werden erst nach deiner
-          Bestätigung angewendet.
-        </p>
-      </header>
-
       {locked ? (
         <p className="text-[13px] font-semibold text-navy">
           Das Turnier ist abgeschlossen. Änderungen sind gesperrt.
@@ -321,6 +309,6 @@ export function ControlAssistantPanel({
             </div>
           ))
       )}
-    </section>
+    </ControlCollapsibleFrame>
   );
 }

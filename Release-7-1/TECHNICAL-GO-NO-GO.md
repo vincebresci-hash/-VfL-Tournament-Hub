@@ -37,4 +37,4 @@ Phase: F (Abnahme, Runtime-Gaps geschlossen)
 
 ## Empfohlener Text
 
-> **Technisches Votum Release 7.1 (Phase F): GO für Draft/Owner Preview. NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** Isolierte PG17-Runtime- und Concurrency-Gates sind grün (130/130 lokal; CI PG17 PASS). Playwright-E2E 7.1 auf Final HEAD `83774b2` grün. Preview gilt als Prod-DB-verdächtig — keine mutierenden 7.1-Tests dort.
+> **Technisches Votum Release 7.1 (Phase F + UI-Polish): GO für Draft/Owner Preview. NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Owner-Freigabe.** Isolierte PG17-Runtime- und Concurrency-Gates sind grün (130/130 lokal; CI PG17 PASS). Playwright-E2E 7.1 auf Runtime-HEAD `83774b2` grün; UI-Polish (Labels/Layout/Panels) ohne Fachlogik-Änderung. Preview gilt als Prod-DB-verdächtig — keine mutierenden 7.1-Tests dort.

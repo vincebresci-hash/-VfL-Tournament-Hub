@@ -19,6 +19,7 @@ import {
 } from "@/lib/control/time-predictions";
 import type { ScheduleShiftMode } from "@/lib/control/time-shift-apply";
 import { cn } from "@/lib/cn";
+import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
 
 /**
  * Release 7.1C — planned vs predicted vs actual time management.
@@ -179,25 +180,12 @@ export function ControlTimePanel({
   const delayed = summary.tournamentDelayMinutes !== 0;
 
   return (
-    <section
-      className="grid gap-4 border border-line bg-white p-4 sm:p-5"
-      data-control-time="true"
-      aria-label="Zeitmanagement"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
-            Release 7.1 · Zeitmanagement
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold tracking-wide text-navy uppercase">
-            Geplant · Prognose · Tatsächlich
-          </h2>
-          <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">
-            Der geplante Spielplan bleibt unverändert. Prognosen entstehen aus den
-            tatsächlichen Anstoßzeiten; laufende und beendete Spiele werden nie
-            verschoben.
-          </p>
-        </div>
+    <ControlCollapsibleFrame
+      title="Geplant · Prognose · Tatsächlich"
+      description="Der geplante Spielplan bleibt unverändert. Prognosen entstehen aus den tatsächlichen Anstoßzeiten; laufende und beendete Spiele werden nie verschoben."
+      ariaLabel="Zeitmanagement"
+      sectionProps={{ "data-control-time": "true" }}
+      headerActions={
         <button
           type="button"
           onClick={recompute}
@@ -207,8 +195,8 @@ export function ControlTimePanel({
         >
           Vorhersagen aktualisieren
         </button>
-      </header>
-
+      }
+    >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard
           label="Geplantes Ende"
@@ -453,6 +441,6 @@ export function ControlTimePanel({
           </div>
         </div>
       ) : null}
-    </section>
+    </ControlCollapsibleFrame>
   );
 }

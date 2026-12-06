@@ -32,7 +32,56 @@ export type ControlHqMatchRow = {
   durationMinutes: number;
   officialScore: string | null;
   sortOrder: number;
+  /** Live pause marker for Control HQ status chips (UI only). */
+  pausedAt: string | null;
+  /** True when predicted/actual kickoff is ≥1 min after planned kickoff. */
+  delayed: boolean;
 };
+
+/** Presentation status for match chips — derived, not a DB status. */
+export type ControlHqDisplayStatus =
+  | "running"
+  | "planned"
+  | "paused"
+  | "finished"
+  | "delayed"
+  | "cancelled";
+
+export function controlHqDisplayStatus(
+  match: Pick<ControlHqMatchRow, "status" | "pausedAt" | "delayed">,
+): ControlHqDisplayStatus {
+  if (match.status === "cancelled") return "cancelled";
+  if (match.status === "completed") return "finished";
+  if (match.status === "live") {
+    return match.pausedAt ? "paused" : "running";
+  }
+  if (match.delayed) return "delayed";
+  return "planned";
+}
+
+function isDelayedMatch(match: TournamentMatchRecord): boolean {
+  if (match.status === "cancelled" || match.status === "completed") {
+    return false;
+  }
+  const plannedMs = match.scheduledAt ? Date.parse(match.scheduledAt) : NaN;
+  if (!Number.isFinite(plannedMs)) return false;
+
+  const predictedMs = match.predictedKickoffAt
+    ? Date.parse(match.predictedKickoffAt)
+    : NaN;
+  if (Number.isFinite(predictedMs) && predictedMs - plannedMs >= 60_000) {
+    return true;
+  }
+
+  if (match.status === "live" && match.actualStartedAt) {
+    const actualMs = Date.parse(match.actualStartedAt);
+    if (Number.isFinite(actualMs) && actualMs - plannedMs >= 60_000) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export type ControlHqFieldBoard = {
   fieldId: string | null;
@@ -115,6 +164,8 @@ function toMatchRow(
     durationMinutes: match.durationMinutes,
     officialScore: officialScoreLabel(match),
     sortOrder: match.sortOrder,
+    pausedAt: match.pausedAt ?? null,
+    delayed: isDelayedMatch(match),
   };
 }
 

@@ -31,6 +31,7 @@ import {
   type LiveMessageRecord,
   type LiveMessageStatus,
 } from "@/types/live-messages";
+import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
 
 /**
  * Release 7.1E — live messages on the Steuerung page: full admin CRUD/history.
@@ -376,27 +377,16 @@ export function LiveMessagesPanel({
   }
 
   return (
-    <section
-      className="grid gap-4 border border-line bg-white p-4 sm:p-5"
-      data-live-messages-panel="true"
-      aria-label="Live-Nachrichten"
+    <ControlCollapsibleFrame
+      title="Hinweise & Meldungen"
+      description="Nachrichten starten immer als Entwurf. „Öffentlich“ erscheint auf der Live-Seite; „Alle Helfer“ und „Nur ein Feld“ sind nie öffentlich sichtbar."
+      ariaLabel="Live-Mitteilungen"
+      sectionProps={{ "data-live-messages-panel": "true" }}
     >
-      <header>
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
-          Release 7.1 · Live-Nachrichten
-        </p>
-        <h2 className="mt-1 font-display text-2xl font-bold tracking-wide text-navy uppercase">
-          Hinweise &amp; Meldungen
-        </h2>
-        <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">
-          Nachrichten starten immer als Entwurf. „Öffentlich“ erscheint auf der Live-Seite;
-          „Alle Helfer“ und „Nur ein Feld“ sind nie öffentlich sichtbar.
-        </p>
-      </header>
-
       {!ready ? (
         <p className="border border-line bg-surface px-4 py-3 text-[14px] text-muted">
-          Die Live-Nachrichten sind noch nicht eingerichtet (Migration ausstehend).
+          Live-Mitteilungen sind für dieses Turnier noch nicht verfügbar. Bitte den
+          Owner bzw. die technische Freigabe abwarten — es ist keine Aktion von dir nötig.
         </p>
       ) : (
         <>
@@ -618,6 +608,6 @@ export function LiveMessagesPanel({
           </div>
         </div>
       ) : null}
-    </section>
+    </ControlCollapsibleFrame>
   );
 }

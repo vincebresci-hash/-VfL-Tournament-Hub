@@ -75,7 +75,13 @@ export function runControlHqContractChecks() {
     uiSrc.includes("md:grid-cols-2") || uiSrc.includes("lg:grid-cols-"),
     "responsive field grid",
   );
+  assert(uiSrc.includes("fieldGridClass") || uiSrc.includes("data-field-count"), "dynamic field layout");
+  assert(uiSrc.includes("data-control-progress") || uiSrc.includes("Turnierfortschritt"), "progress bar");
+  assert(uiSrc.includes("Ligaphase"), "CL Ligaphase label");
+  assert(!uiSrc.includes("Release 7.1"), "no Release 7.1 end-user label in Control HQ");
   assert(uiSrc.includes("brand-yellow") || uiSrc.includes("brand-blue"), "VfL brand classes");
+  assert(modelSrc.includes("controlHqDisplayStatus") || uiSrc.includes("controlHqDisplayStatus"), "display status helper");
+  assert(pageSrc.includes("technische Freigabe") || pageSrc.includes("Owner"), "user-facing migration hint");
 
   assert(chromeSrc.includes('key: "control"'), "chrome nav control key");
   assert(chromeSrc.includes("/steuerung"), "chrome nav steuerung href");
@@ -160,6 +166,33 @@ export function runControlHqContractChecks() {
   assert.equal(model.fields[0]?.upcoming[0]?.id, "m-next");
   assert.equal(model.fields[1]?.recentCompleted[0]?.officialScore, "2:1");
   assert.ok(model.fields.some((f) => f.fieldId == null));
+  assert.equal(model.fields[0]?.current?.pausedAt, null);
+  assert.equal(model.fields[0]?.current?.delayed, false);
+
+  const delayedInput: BuildControlHqModelInput = {
+    ...input,
+    matches: [
+      sampleMatch({
+        id: "m-delayed",
+        fieldId: "f1",
+        status: "scheduled",
+        scheduledAt: "2026-06-01T08:00:00.000Z",
+        predictedKickoffAt: "2026-06-01T08:12:00.000Z",
+      }),
+      sampleMatch({
+        id: "m-paused",
+        fieldId: "f1",
+        status: "live",
+        scheduledAt: "2026-06-01T07:00:00.000Z",
+        actualStartedAt: "2026-06-01T07:00:00.000Z",
+        pausedAt: "2026-06-01T07:05:00.000Z",
+        sortOrder: 2,
+      }),
+    ],
+  };
+  const delayedModel = buildControlHqModel(delayedInput);
+  assert.equal(delayedModel.fields[0]?.upcoming[0]?.delayed, true);
+  assert.ok(delayedModel.fields[0]?.current?.pausedAt);
 
   const bambini = buildControlHqModel({
     ...input,

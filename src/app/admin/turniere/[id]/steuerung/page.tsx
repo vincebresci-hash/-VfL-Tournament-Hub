@@ -138,8 +138,8 @@ export default async function AdminTournamentControlPage({
     >
       {!stage.ready ? (
         <p className="border border-line bg-white px-5 py-4 text-[14px] text-muted">
-          Die Datenbank ist noch nicht eingerichtet. Bitte die SQL-Migration im
-          Supabase SQL Editor ausführen.
+          Die Turniersteuerung ist für dieses Turnier noch nicht verfügbar. Bitte den
+          Owner bzw. die technische Freigabe abwarten — es ist keine Aktion von dir nötig.
         </p>
       ) : (
         <div className="grid gap-5">

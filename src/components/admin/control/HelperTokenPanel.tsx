@@ -12,6 +12,7 @@ import {
   type HelperTokenSummary,
 } from "@/lib/db/helper-token-actions";
 import { cn } from "@/lib/cn";
+import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
 
 /**
  * Release 7.1B — admin panel for field helper access (QR / link).
@@ -211,24 +212,13 @@ export function HelperTokenPanel({
   const canIssue = !locked && fields.length > 0 && !pending;
 
   return (
-    <section
-      className="border border-line bg-white p-4 sm:p-5"
-      data-helper-token-panel="true"
-      aria-label="Helfer-Zugänge"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
-            Release 7.1 · Helfer
-          </p>
-          <h3 className="mt-1 font-display text-xl font-bold tracking-wide text-navy uppercase">
-            Helfer-Zugänge pro Feld
-          </h3>
-          <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">
-            Helfer erfassen den Zwischenstand per QR/Link ohne Konto – nur für ihr Feld.
-            Das offizielle Ergebnis zählt erst mit „Spiel beenden“.
-          </p>
-        </div>
+    <ControlCollapsibleFrame
+      title="Helfer-Zugänge pro Feld"
+      titleAs="h3"
+      description="Helfer erfassen den Zwischenstand per QR/Link ohne Konto – nur für ihr Feld. Das offizielle Ergebnis zählt erst mit „Spiel beenden“."
+      ariaLabel="Helferzugänge"
+      sectionProps={{ "data-helper-token-panel": "true" }}
+      headerActions={
         <button
           type="button"
           onClick={disableAll}
@@ -237,8 +227,8 @@ export function HelperTokenPanel({
         >
           Alle deaktivieren
         </button>
-      </div>
-
+      }
+    >
       {locked ? (
         <p className="mt-3 border border-line bg-surface px-3 py-2 text-[13px] font-semibold text-navy">
           Das Turnier ist abgeschlossen. Steuerung ist gesperrt.
@@ -405,6 +395,6 @@ export function HelperTokenPanel({
           </ul>
         )}
       </div>
-    </section>
+    </ControlCollapsibleFrame>
   );
 }

@@ -13,9 +13,10 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 - **Phase E implementiert** — Live-Nachrichten mit Zielgruppen-Isolation (öffentlich / Helfer / ein Feld), Entwurf-first, kein Auto-Publish
 - **Phase F Runtime-Abnahme** — PG17 Runtime + Concurrency PASS (130/130), CL-Sim **52** Spiele / 3 Helfer, E2E-Suite in GHA verdrahtet; Preview=Prod-verdächtig → keine mutierenden Preview-Tests
 - **Technisches Votum:** GO für Draft Preview / Owner Preview · **NO-GO** für Merge / Prod-Migration / Prod-Deploy ohne Freigabe (`TECHNICAL-GO-NO-GO.md`)
+- **UI-Polish (Owner-Abnahme):** Match-Card-Overflow, dynamisches Feld-Grid, CL „Ligaphase“, Fortschrittsbalken, Statusfarben, einklappbare Panels, ohne „Release 7.1“-Enduser-Labels, klare Migrations-Hinweise ohne SQL-Aufforderung
 - **Kein Merge / kein Prod-Deploy / keine Prod-Migration** (Freigabe ausstehend)
 - Draft PR: [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) (`isDraft=true`)
-- CI Final HEAD: **PASS** @ `83774b2` (CL, PG17, Inbox SQL, e2e inkl. 7.1, Vercel)
+- CI Final HEAD: **PENDING** auf UI-Polish-HEAD (vorher **PASS** @ `809d0fc` / Runtime `83774b2`)
 - Vercel Preview: SSO; Ready — **keine** mutierenden 7.1-Tests (Preview ≈ Prod-Supabase)
 
 ## Phasenfortschritt
@@ -31,6 +32,7 @@ Basis: `origin/main` = `dd9305e` (nach Prod 7.0.5 Merge `d3ecfaa`, Deploy `83157
 | 7.1E Live Messages | **DONE** | `cbeac66` | Audience-Isolation (public/helpers/fields), Entwurf-first, Verspätungs-Entwurf, Leak-Tests |
 | 7.1F Abnahme + Gates | **DONE (Runtime-Gaps geschlossen)** | (dieser Commit) | PG Runtime+Concurrency PASS; E2E CI verdrahtet; Draft #149 |
 | Draft PR + GO/NO-GO | **DRAFT PR + CI PASS** | `4316c6a` | [#149](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149) · Owner Preview Ready · siehe `TECHNICAL-GO-NO-GO.md` |
+| UI-Polish Owner-Abnahme | **IN REVIEW** | (dieser Commit) | Nur UI/Labels/Hinweise; Fachlogik unverändert; Draft bleibt Draft |
 
 ## Phase A – Abnahme kurz
 

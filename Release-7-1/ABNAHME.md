@@ -4,6 +4,17 @@ Stand: 2026-12-06
 Branch: `feat/release-7-1-smart-tournament-control`  
 Freigabestatus: **Technisch GO für Draft Preview / Owner Preview (isolierte Gates) — NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
 
+### UI-Polish (Owner-Abnahme, ohne Fachlogik-Änderung)
+
+- Match-Cards: Overflow in Feldcontainern behoben (`min-w-0` / Truncate)
+- Dynamisches Feld-Layout: 1=voll, 2=2-spaltig, 3=3-spaltig, mehr=responsive; Mobile immer 1-spaltig
+- Champions League: „Ligaphase“ statt „Gruppe“; klassische Gruppen unverändert
+- Visueller Turnierfortschrittsbalken
+- Statusfarben: Läuft / Geplant / Pausiert / Beendet / Verspätet
+- Einklappbare Panels: Zeitmanagement, Smart Assistant, Live-Mitteilungen, Helferzugänge
+- Keine technischen „Release 7.1“-Labels in der Enduser-UI
+- Fehlende Migrationen: klarer Hinweis an Admins **ohne** manuelle SQL-Aufforderung
+
 ## Scope
 
 SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Release 7.3, Prod-Migration, Prod-Deploy, Merge ohne Freigabe.
@@ -48,7 +59,7 @@ SMART TOURNAMENT CONTROL Phasen A–F. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, concurrent finish (idempotent), concurrent revoke+score |
 | 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA grün (~8m30s); Screenshots im Artifact |
 | 24 | `test:migration-compat-r6`, `test:inbox-sql` | **PASS (CI)** / SKIPPED lokal | Inbox-SQL GHA grün; Migrationen auch in PG17-Harness |
-| 25 | Vercel Preview / CI Final HEAD | **PASS** | Draft PR #149 @ `83774b2` — alle Checks grün (CL static, PG17, Inbox SQL, e2e, Vercel); Draft bleibt Draft |
+| 25 | Vercel Preview / CI Final HEAD | **PASS** (Runtime) / **PENDING** (UI-Polish) | Runtime-Abnahme @ `83774b2`/`809d0fc` grün; UI-Polish-Commit folgt — Draft bleibt Draft |
 
 Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 85.
 
@@ -114,12 +125,13 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 ## Artefakte
 
 - PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft)
-- CI Final HEAD: `83774b2` — all green (CL, PG17 inkl. 7.1 Runtime, Inbox SQL, e2e inkl. 7.1-Spec, Vercel)
+- CI Runtime HEAD: `83774b2` / Docs `809d0fc` — all green (CL, PG17 inkl. 7.1 Runtime, Inbox SQL, e2e inkl. 7.1-Spec, Vercel)
+- UI-Polish HEAD: folgt nach Push — CI + E2E 7.1 erneut laufen lassen
 - PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
 - E2E: `e2e/release-7-1-control.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
 - Verdikt: `Release-7-1/TECHNICAL-GO-NO-GO.md`
 
 ## Technisches GO/NO-GO
 
-**GO** für Draft Preview / Owner Preview auf Basis isolierter Runtime-Gates (PG17 lokal grün; E2E in CI verdrahtet).  
+**GO** für Draft Preview / Owner Preview (UI-Smoke, keine mutierenden 7.1-DB-Tests).  
 **NO-GO** für Merge, Prod-Migration, Prod-Deploy ohne ausdrückliche Owner-Freigabe. Details: `TECHNICAL-GO-NO-GO.md`.
