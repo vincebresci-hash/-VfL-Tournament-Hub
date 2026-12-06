@@ -30,6 +30,7 @@ export function LiveSchedulePanel({
   participants,
   fields,
   hideScores,
+  serverNowIso,
 }: {
   matches: TournamentMatchRecord[];
   teamMap: Map<string, LiveTeamRef>;
@@ -38,6 +39,7 @@ export function LiveSchedulePanel({
   participants: LiveTeamRef[];
   fields: Array<{ id: string; name: string }>;
   hideScores: boolean;
+  serverNowIso: string;
 }) {
   const [teamFilter, setTeamFilter] = useState("all");
   const [fieldFilter, setFieldFilter] = useState("all");
@@ -63,7 +65,7 @@ export function LiveSchedulePanel({
   }, [matches, phaseFilter, fieldFilter, teamFilter]);
 
   return (
-    <section id="live-schedule" className="scroll-mt-20">
+    <section id="live-schedule" className="scroll-mt-24 sm:scroll-mt-20">
       <h2 className={LIVE_TYPO.section}>Spielplan</h2>
       <div className="mt-4 grid gap-2 sm:grid-cols-3">
         <label className="grid gap-1">
@@ -71,7 +73,7 @@ export function LiveSchedulePanel({
           <select
             value={teamFilter}
             onChange={(event) => setTeamFilter(event.target.value)}
-            className="h-10 rounded-md border border-line bg-white px-3 text-[13px] text-ink"
+            className="min-h-11 rounded-md border border-line bg-white px-3 text-[13px] text-ink"
           >
             <option value="all">Alle Teams</option>
             {participants.map((team) => (
@@ -86,7 +88,7 @@ export function LiveSchedulePanel({
           <select
             value={fieldFilter}
             onChange={(event) => setFieldFilter(event.target.value)}
-            className="h-10 rounded-md border border-line bg-white px-3 text-[13px] text-ink"
+            className="min-h-11 rounded-md border border-line bg-white px-3 text-[13px] text-ink"
           >
             <option value="all">Alle Felder</option>
             <option value="none">Ohne Feld</option>
@@ -104,7 +106,7 @@ export function LiveSchedulePanel({
             onChange={(event) =>
               setPhaseFilter(event.target.value as "all" | "group" | "knockout")
             }
-            className="h-10 rounded-md border border-line bg-white px-3 text-[13px] text-ink"
+            className="min-h-11 rounded-md border border-line bg-white px-3 text-[13px] text-ink"
           >
             <option value="all">Alle Phasen</option>
             <option value="group">Gruppe / Liga</option>
@@ -146,6 +148,7 @@ export function LiveSchedulePanel({
               fieldLabel={fieldLabel(match, fieldNameById)}
               groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
               hideScore={hideScores}
+              serverNowIso={serverNowIso}
             />
           ))
         )}

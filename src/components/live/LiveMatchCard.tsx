@@ -1,4 +1,6 @@
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
+import { LiveMatchClock } from "@/components/live/LiveMatchClock";
+import { LiveScoreFlash } from "@/components/live/LiveScoreFlash";
 import type { LiveTeamRef } from "@/lib/db/live-queries";
 import { displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { LIVE_TYPO, type MatchCardVariant } from "@/lib/live/match-center";
@@ -15,11 +17,14 @@ export type LiveMatchCardProps = {
   groupOrRoundLabel: string | null;
   featured?: boolean;
   hideScore?: boolean;
+  /** Server now for public countdown skew correction (live variant only). */
+  serverNowIso?: string;
 };
 
 /**
  * R7.1B: live variant shows the interim score (display only); completed shows
  * the official score. Interim is never written to or promoted to official.
+ * R7.1.1: live cards reuse computeMatchCountdown via LiveMatchClock.
  */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
   return displayScoreForLiveCard(match, variant);
@@ -39,6 +44,18 @@ function awayWon(match: TournamentMatchRecord) {
   return match.awayScore > match.homeScore;
 }
 
+function kickoffMeta(match: TournamentMatchRecord) {
+  const planned = formatBerlinClock(match.scheduledAt);
+  const predicted = formatBerlinClock(match.predictedKickoffAt);
+  const showPredicted =
+    Boolean(predicted) &&
+    Boolean(planned) &&
+    match.predictedKickoffAt != null &&
+    match.scheduledAt != null &&
+    match.predictedKickoffAt !== match.scheduledAt;
+  return { planned, predicted, showPredicted };
+}
+
 export function LiveMatchCard({
   match,
   home,
@@ -48,12 +65,33 @@ export function LiveMatchCard({
   groupOrRoundLabel,
   featured = false,
   hideScore = false,
+  serverNowIso,
 }: LiveMatchCardProps) {
-  const clock = formatBerlinClock(match.scheduledAt);
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
   const score = hideScore ? "VS" : scoreText(match, variant);
   const logoSize = featured ? "lg" : variant === "live" ? "md" : "sm";
   const isPaused = variant === "live" && Boolean(match.pausedAt);
+  const { planned, predicted, showPredicted } = kickoffMeta(match);
+  const showClock =
+    variant === "live" &&
+    match.status === "live" &&
+    Boolean(match.actualStartedAt) &&
+    Boolean(serverNowIso);
+
+  const scoreNode = (
+    <LiveScoreFlash
+      matchId={match.id}
+      score={score}
+      enabled={variant === "live" && !hideScore}
+      className={cn(
+        "inline-block font-display font-bold tabular-nums text-ink",
+        featured ? "text-4xl sm:text-5xl lg:text-6xl" : "text-2xl sm:text-3xl",
+        variant === "live" && "text-navy",
+      )}
+    >
+      {score}
+    </LiveScoreFlash>
+  );
 
   return (
     <article
@@ -82,7 +120,7 @@ export function LiveMatchCard({
                 {!isPaused ? (
                   <span className="h-2 w-2 animate-pulse rounded-full bg-brand-red" aria-hidden />
                 ) : null}
-                {isPaused ? "SPIEL PAUSIERT" : "LIVE"}
+                {isPaused ? "PAUSE" : "LIVE"}
               </span>
               {metaParts.length > 0 ? (
                 <span className="tracking-[0.04em] text-muted uppercase">{metaParts.join(" · ")}</span>
@@ -90,7 +128,16 @@ export function LiveMatchCard({
             </span>
           ) : (
             <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-              {clock ? <span className="tabular-nums text-ink/80">{clock}</span> : null}
+              {planned ? (
+                <span className="tabular-nums text-ink/80">
+                  {showPredicted ? `Geplant ${planned}` : planned}
+                </span>
+              ) : null}
+              {showPredicted && predicted ? (
+                <span className="tabular-nums font-semibold text-navy">
+                  Prognose {predicted}
+                </span>
+              ) : null}
               {metaParts.length > 0 ? <span>{metaParts.join(" · ")}</span> : null}
             </span>
           )}
@@ -114,15 +161,7 @@ export function LiveMatchCard({
             {home.label}
           </span>
         </div>
-        <div
-          className={cn(
-            "text-center font-display font-bold tabular-nums text-ink",
-            featured ? "text-4xl" : "text-2xl",
-            variant === "live" && "text-navy",
-          )}
-        >
-          {score}
-        </div>
+        <div className="text-center">{scoreNode}</div>
         <div className="flex min-w-0 items-center gap-3">
           <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
           <span
@@ -135,7 +174,11 @@ export function LiveMatchCard({
             {away.label}
           </span>
         </div>
-        {featured && clock ? <p className={cn(LIVE_TYPO.meta, "text-center")}>{clock}</p> : null}
+        {featured && planned && variant !== "live" ? (
+          <p className={cn(LIVE_TYPO.meta, "text-center")}>
+            {showPredicted ? `Geplant ${planned} · Prognose ${predicted}` : planned}
+          </p>
+        ) : null}
       </div>
 
       {/* Compact desktop row – logos stronger, score prioritized, meta stays quiet */}
@@ -152,14 +195,7 @@ export function LiveMatchCard({
               {home.label}
             </span>
           </div>
-          <span
-            className={cn(
-              "min-w-[4.5rem] text-center font-display text-3xl font-bold tabular-nums text-ink",
-              variant === "live" && "text-navy",
-            )}
-          >
-            {score}
-          </span>
+          <div className="min-w-[4.5rem] text-center">{scoreNode}</div>
           <div className="flex min-w-0 items-center gap-3 justify-self-end text-right">
             <span
               className={cn(
@@ -185,9 +221,7 @@ export function LiveMatchCard({
               {home.label}
             </span>
           </div>
-          <div className="px-2 font-display text-5xl font-bold tabular-nums text-navy lg:text-6xl">
-            {score}
-          </div>
+          <div className="px-2 text-center">{scoreNode}</div>
           <div className="flex min-w-0 flex-col items-center gap-3 text-center">
             <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
             <span
@@ -201,6 +235,17 @@ export function LiveMatchCard({
           </div>
         </div>
       )}
+
+      {showClock && serverNowIso ? (
+        <LiveMatchClock
+          actualStartedAt={match.actualStartedAt}
+          durationMinutes={match.durationMinutes}
+          pauseTotalSeconds={match.pauseTotalSeconds}
+          pausedAt={match.pausedAt}
+          serverNowIso={serverNowIso}
+          featured={featured}
+        />
+      ) : null}
     </article>
   );
 }

@@ -379,7 +379,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-root th { padding: 3px 5px !important; font-size: 8px !important; }
           .pdf-root td { padding: 2.4px 5px !important; font-size: 8.4px !important; line-height: 1.18 !important; }
           .pdf-root .pdf-document-header { gap: 9px !important; padding-bottom: 6px !important; }
-          .pdf-root .pdf-document-header .pdf-club-logo { width: 42px !important; height: 42px !important; }
+          .pdf-root .pdf-document-header .pdf-club-logo { width: 62px !important; height: 62px !important; }
           .pdf-root .pdf-live-qr svg { display: block; width: 64px !important; height: 64px !important; }
           .pdf-root .pdf-document-title { font-size: 18px !important; }
           .pdf-root .pdf-description { margin-top: 6px !important; font-size: 9px !important; line-height: 1.3 !important; }
@@ -426,10 +426,10 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         .pdf-bracket-team { border-top: 1px solid #e5ebf4; padding: 3px 38px 3px 0; color: ${NAVY}; font-size: 9px; font-weight: 600; overflow-wrap: anywhere; }
         .pdf-bracket-result { position: absolute; right: 7px; top: 5px; color: ${BLUE}; font-size: 9px; }
         .pdf-result-fields { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-        .pdf-result-fields > span { display: inline-block; width: 20px; height: 15px; border: 1.5px solid ${BLUE}; border-radius: 2px; background: white; }
-        .pdf-result-fields > b { color: ${NAVY}; font-size: 10px; }
-        .pdf-result-fields-compact > span { width: 13px; height: 11px; }
-        .pdf-result-fields-compact > b { font-size: 8px; }
+        .pdf-result-fields > span { display: inline-block; width: 26px; height: 18px; border: 1.75px solid ${BLUE}; border-radius: 2px; background: white; }
+        .pdf-result-fields > b { color: ${NAVY}; font-size: 11px; }
+        .pdf-result-fields-compact > span { width: 16px; height: 13px; }
+        .pdf-result-fields-compact > b { font-size: 9px; }
         .pdf-timeline-match { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 5px; }
         .pdf-timeline-fixture { min-width: 0; overflow-wrap: anywhere; }
         .pdf-timeline-result { flex: none; color: ${NAVY}; white-space: nowrap; }
@@ -451,7 +451,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       {/* Header */}
       <div className="pdf-document-header" style={{ display: "flex", alignItems: "center", gap: "14px", borderBottom: `3px solid ${YELLOW}`, paddingBottom: "10px" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="pdf-club-logo" src="/vfl-logo-transparent.png" alt="VfL Kirchheim/Teck" width={56} height={56} style={{ objectFit: "contain" }} />
+        <img className="pdf-club-logo" src="/vfl-logo-transparent.png" alt="VfL Kirchheim/Teck" width={82} height={82} style={{ objectFit: "contain" }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <h1 className="pdf-document-title" style={{ color: NAVY, fontSize: "22px", fontWeight: 800, margin: 0 }}>{props.tournamentName}</h1>
@@ -472,12 +472,12 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         </div>
 
         {props.sponsors?.mainSponsor ? (
-          <div style={{ width: "126px", flex: "none", textAlign: "center" }}>
+          <div style={{ width: "168px", flex: "none", textAlign: "center" }}>
             <p style={{ margin: "0 0 3px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Präsentiert von</p>
             {props.sponsors.mainSponsor.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={props.sponsors.mainSponsor.logoUrl} alt={`${props.sponsors.mainSponsor.name} Logo`} style={{ width: "100%", height: "42px", objectFit: "contain" }} />
-            ) : <strong style={{ color: NAVY, fontSize: "10px" }}>{props.sponsors.mainSponsor.name}</strong>}
+              <img src={props.sponsors.mainSponsor.logoUrl} alt={`${props.sponsors.mainSponsor.name} Logo`} style={{ width: "100%", height: "64px", objectFit: "contain" }} />
+            ) : <strong style={{ color: NAVY, fontSize: "11px" }}>{props.sponsors.mainSponsor.name}</strong>}
           </div>
         ) : null}
         {props.qrSvg && props.liveUrl ? (
@@ -584,15 +584,15 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       ) : null}
 
       {props.sponsors?.partners.length ? (
-        <div style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px" }}>
-          <p style={{ margin: "0 0 5px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
+        <div style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "8px" }}>
+          <p style={{ margin: "0 0 6px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
             {props.sponsors.partners.map((partner) => (
-              <div key={partner.id} style={{ width: "74px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div key={partner.id} style={{ width: "118px", height: "38px", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {partner.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={partner.logoUrl} alt={`${partner.name} Logo`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-                ) : <span style={{ color: NAVY, fontSize: "7px", fontWeight: 700 }}>{partner.name}</span>}
+                ) : <span style={{ color: NAVY, fontSize: "8px", fontWeight: 700 }}>{partner.name}</span>}
               </div>
             ))}
           </div>

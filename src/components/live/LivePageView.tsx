@@ -50,6 +50,7 @@ import type { TournamentSponsors } from "@/types/partner";
 import { MainSponsor, PartnerStrip } from "@/components/sponsors/TournamentSponsorSection";
 import { FavoriteTeamsPanel } from "@/components/live/FavoriteTeamsPanel";
 import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
+import { buildTimePredictionModel } from "@/lib/control/time-predictions";
 
 type LivePageViewProps = {
   data: LivePageData;
@@ -184,6 +185,19 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const hasActiveLiveMatch = matches.some((match) => match.status === "live" && !match.pausedAt);
   const hasScheduledMatch = matches.some((match) => match.status === "scheduled");
   const hasCompletedMatch = recentResults.length > 0;
+  const serverNowIso = new Date().toISOString();
+  const timeModel =
+    matches.length > 0
+      ? buildTimePredictionModel(matches, { now: serverNowIso })
+      : null;
+  const displayMatch = (match: TournamentMatchRecord): TournamentMatchRecord => {
+    const prediction = timeModel?.matches.find((row) => row.matchId === match.id);
+    if (!prediction || prediction.delayMinutes <= 0 || !prediction.predictedKickoff) {
+      return match;
+    }
+    // Display-only overlay; never writes predicted_kickoff_at.
+    return { ...match, predictedKickoffAt: prediction.predictedKickoff };
+  };
   const tournamentDayFinished = !hasLiveMatch && !hasScheduledMatch && hasCompletedMatch;
   const hasLivePrimary = primaryMoment.kind === "live";
   const heroCompact = !hasLivePrimary;
@@ -469,10 +483,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 </div>
 
                 {/* 1 Status/progress */}
-                <LiveTournamentProgress matches={matches} />
+                <LiveTournamentProgress
+                  matches={matches}
+                  plannedEndIso={timeModel?.summary.plannedTournamentEnd ?? null}
+                  predictedEndIso={timeModel?.summary.predictedTournamentEnd ?? null}
+                  delayMinutes={timeModel?.summary.tournamentDelayMinutes ?? 0}
+                />
 
                 {/* 2 Current match(es) */}
-                <section id="live-now" className="scroll-mt-20" aria-label="Hauptspiel">
+                <section id="live-now" className="scroll-mt-24 sm:scroll-mt-20" aria-label="Hauptspiel">
                   {primaryMoment.match ? (
                     <>
                       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -485,7 +504,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                         </SectionHeading>
                       </div>
                       <LiveMatchCard
-                        match={primaryMoment.match}
+                        match={displayMatch(primaryMoment.match)}
                         home={resolveLiveTeam(
                           teamMap,
                           primaryMoment.match.homeApplicationId,
@@ -504,6 +523,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                         )}
                         featured
                         hideScore={hideScores}
+                        serverNowIso={serverNowIso}
                       />
                     </>
                   ) : (
@@ -528,7 +548,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {otherLive.map((match) => (
                         <LiveMatchCard
                           key={match.id}
-                          match={match}
+                          match={displayMatch(match)}
                           home={resolveLiveTeam(
                             teamMap,
                             match.homeApplicationId,
@@ -543,6 +563,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
                           hideScore={hideScores}
+                          serverNowIso={serverNowIso}
                         />
                       ))}
                     </div>
@@ -564,7 +585,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {nextMatches.map((match) => (
                         <LiveMatchCard
                           key={match.id}
-                          match={match}
+                          match={displayMatch(match)}
                           home={resolveLiveTeam(
                             teamMap,
                             match.homeApplicationId,
@@ -579,6 +600,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
                           hideScore={hideScores}
+                          serverNowIso={serverNowIso}
                         />
                       ))}
                     </div>
@@ -633,13 +655,14 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
 
                 {matches.length > 0 ? (
                   <LiveSchedulePanel
-                    matches={matches}
+                    matches={matches.map(displayMatch)}
                     teamMap={teamMap}
                     fieldNameById={fieldNameById}
                     groupNameById={groupNameById}
                     participants={participants}
                     fields={stage?.fields ?? []}
                     hideScores={hideScores}
+                    serverNowIso={serverNowIso}
                   />
                 ) : null}
 

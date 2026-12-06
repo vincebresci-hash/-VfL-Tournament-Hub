@@ -1,0 +1,126 @@
+/**
+ * Release 7.1.1 contract checks — public clock reuse, progress categories,
+ * sponsor/PDF polish source contracts. Pure + filesystem reads only.
+ */
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  computeMatchCountdown,
+  formatCountdown,
+} from "@/lib/control/match-countdown";
+import { progressFromMatchStatuses } from "@/lib/live/tournament-progress";
+
+function read(path: string) {
+  return readFileSync(join(process.cwd(), path), "utf8");
+}
+
+export function runRelease711Checks() {
+  const T0 = Date.parse("2026-06-01T10:00:00.000Z");
+  const at = (mins: number) => new Date(T0 + mins * 60_000).toISOString();
+
+  // --- Countdown still authoritative; public overtime display differs in UI.
+  const running = computeMatchCountdown(
+    { actualStartedAt: at(0), durationMinutes: 10, pauseTotalSeconds: 0, pausedAt: null },
+    T0 + 3 * 60_000,
+  );
+  assert.equal(running.state, "running");
+  assert.equal(running.remainingSeconds, 7 * 60);
+  assert.equal(formatCountdown(running), "07:00");
+
+  const paused = computeMatchCountdown(
+    {
+      actualStartedAt: at(0),
+      durationMinutes: 10,
+      pauseTotalSeconds: 0,
+      pausedAt: at(3),
+    },
+    T0 + 5 * 60_000,
+  );
+  assert.equal(paused.state, "paused");
+  assert.equal(paused.remainingSeconds, 7 * 60);
+
+  const overtime = computeMatchCountdown(
+    { actualStartedAt: at(0), durationMinutes: 10, pauseTotalSeconds: 0, pausedAt: null },
+    T0 + 12 * 60_000,
+  );
+  assert.equal(overtime.state, "overtime");
+  assert.equal(overtime.remainingSeconds, 0);
+  assert.equal(formatCountdown(overtime), "+02:00");
+
+  // --- Progress categories sum to total.
+  const progress = progressFromMatchStatuses([
+    { status: "completed" },
+    { status: "completed" },
+    { status: "live", pausedAt: null },
+    { status: "live", pausedAt: at(1) },
+    { status: "scheduled" },
+    { status: "scheduled" },
+    { status: "cancelled" },
+  ]);
+  assert.equal(progress.total, 6);
+  assert.equal(progress.completed, 2);
+  assert.equal(progress.live, 1);
+  assert.equal(progress.paused, 1);
+  assert.equal(progress.pending, 2);
+  assert.equal(
+    progress.completed + progress.live + progress.paused + progress.pending,
+    progress.total,
+  );
+  assert.equal(progress.percent, 33);
+
+  // --- Source contracts: reuse, no second clock, public overtime copy.
+  const clockUi = read("src/components/live/LiveMatchClock.tsx");
+  const card = read("src/components/live/LiveMatchCard.tsx");
+  const liveView = read("src/components/live/LivePageView.tsx");
+  const progressUi = read("src/components/live/LiveTournamentProgress.tsx");
+  const sponsors = read("src/components/sponsors/TournamentSponsorSection.tsx");
+  const pdf = read("src/components/admin/SchedulePdfDocument.tsx");
+  const sticky = read("src/components/live/LiveStickyNav.tsx");
+  const flash = read("src/components/live/LiveScoreFlash.tsx");
+
+  assert.ok(clockUi.includes("computeMatchCountdown"), "public clock reuses countdown helper");
+  assert.ok(clockUi.includes("serverClockOffsetMs"), "public clock corrects skew");
+  assert.ok(clockUi.includes("Spielende ausstehend"), "public overtime copy");
+  assert.ok(clockUi.includes("00:00"), "public overtime shows 00:00");
+  assert.ok(
+    !/autoFinish|status:\s*"completed"|\.update\(|rpc\(/i.test(clockUi),
+    "clock has no finish/write wiring",
+  );
+  assert.ok(clockUi.includes("setInterval"), "local tick");
+  assert.ok(card.includes("LiveMatchClock"), "cards mount public clock");
+  assert.ok(card.includes("LiveScoreFlash"), "score flash wired");
+  assert.ok(liveView.includes("serverNowIso"), "live page supplies server now");
+  assert.ok(liveView.includes("buildTimePredictionModel"), "live reuses forecast engine");
+  assert.ok(
+    !liveView.includes("predicted_kickoff_at:") && !liveView.includes(".update("),
+    "live page does not mutate kickoffs",
+  );
+  assert.ok(progressUi.includes("progress.paused"), "progress shows paused");
+  assert.ok(progressUi.includes("progress.pending"), "progress shows pending");
+  assert.ok(progressUi.includes("bg-emerald-600"), "segmented completed");
+  assert.ok(progressUi.includes("bg-brand-yellow"), "segmented live");
+  assert.ok(progressUi.includes("bg-amber-400"), "segmented paused");
+  assert.ok(sponsors.includes("Präsentiert von"), "generic presenter label");
+  assert.ok(!/KSK|Kreissparkasse/i.test(sponsors), "no hard-coded KSK");
+  assert.ok(sponsors.includes("h-[4.5rem]") || sponsors.includes("h-24"), "main sponsor enlarged");
+  assert.ok(pdf.includes("width={82}"), "PDF club logo +40–50%");
+  assert.ok(pdf.includes('width: "118px"'), "PDF partners enlarged");
+  assert.ok(pdf.includes("width: 26px"), "PDF score boxes enlarged");
+  assert.ok(sticky.includes("min-h-11"), "sticky nav 44px touch");
+  assert.ok(sticky.includes("safe-area-inset-top"), "sticky safe area");
+  assert.ok(flash.includes("prefers-reduced-motion"), "score flash respects reduced motion");
+  assert.ok(flash.includes("800"), "flash duration in 600–1000ms");
+
+  // KO schedule integrity: Final vs third-place order documented in PDF draft helper.
+  const draftPdf = read("src/lib/schedule/draft-schedule-pdf.ts");
+  assert.ok(draftPdf.includes('"final"'), "draft PDF has final");
+  assert.ok(draftPdf.includes("third-place"), "draft PDF has P3");
+  // Chronological list: final typically before third in generation order — document only.
+  const finalIdx = draftPdf.indexOf('bracketRow("final"');
+  const thirdIdx = draftPdf.indexOf('bracketRow("third"');
+  assert.ok(finalIdx > 0 && thirdIdx > finalIdx, "draft generation emits Final before P3");
+
+  return "ok";
+}

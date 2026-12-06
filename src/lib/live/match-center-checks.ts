@@ -189,8 +189,15 @@ export function runMatchCenterDesignChecks() {
   assert(card.includes("sm:hidden"), "mobile stack preserved");
   assert(card.includes("break-words"), "long names wrap");
   assert(card.includes("min-w-0"), "min-w-0 shrink");
-  assert(card.includes("SPIEL PAUSIERT"), "public pause badge");
+  assert(
+    card.includes("PAUSE") || card.includes("SPIEL PAUSIERT"),
+    "public pause badge",
+  );
   assert(card.includes("pausedAt"), "pause uses match.pausedAt");
+  assert(card.includes("LiveMatchClock"), "public live cards mount shared clock");
+  assert(card.includes("computeMatchCountdown") === false, "card does not fork countdown math");
+  assert(card.includes("serverNowIso"), "public cards receive server now for skew");
+  assert(card.includes("predictedKickoffAt"), "next cards can show predicted kickoff");
 
   const favorites = readFileSync(
     join(process.cwd(), "src/components/live/FavoriteTeamsPanel.tsx"),

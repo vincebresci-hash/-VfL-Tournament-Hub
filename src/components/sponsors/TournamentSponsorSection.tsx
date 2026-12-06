@@ -9,7 +9,7 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
       alt={`${sponsor.name} Logo`}
       fill
       className="object-contain"
-      sizes="(max-width: 640px) 140px, 220px"
+      sizes="(max-width: 640px) 160px, 260px"
       unoptimized
     />
   ) : (
@@ -36,9 +36,20 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
 
 export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartner; compact?: boolean }) {
   return (
-    <div className={cn("rounded-lg border border-white/15 bg-white p-2.5 text-navy shadow-sm", compact ? "max-w-[280px]" : "w-full max-w-[420px]")}>
-      <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Präsentiert von</p>
-      <SponsorLink sponsor={sponsor} className={compact ? "h-14 w-full px-2 py-1" : "h-16 w-full px-2.5 py-1.5 sm:h-20"} />
+    <div
+      className={cn(
+        "rounded-lg border border-white/15 bg-white p-2.5 text-navy shadow-sm",
+        compact ? "max-w-[320px]" : "w-full max-w-[480px]",
+      )}
+      data-sponsor-role="main"
+    >
+      <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+        Präsentiert von
+      </p>
+      <SponsorLink
+        sponsor={sponsor}
+        className={compact ? "h-[4.5rem] w-full px-2 py-1 sm:h-20" : "h-24 w-full px-2.5 py-1.5 sm:h-28"}
+      />
     </div>
   );
 }
@@ -46,12 +57,12 @@ export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartn
 export function PartnerStrip({ partners }: { partners: PublicPartner[] }) {
   if (partners.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Weitere Partner">
+    <div className="flex flex-wrap items-center gap-2" aria-label="Weitere Partner" data-sponsor-role="partners">
       {partners.map((partner) => (
         <SponsorLink
           key={partner.id}
           sponsor={partner}
-          className="h-11 w-[112px] rounded-md border border-line px-1.5 py-1 sm:h-12 sm:w-[136px]"
+          className="h-11 w-[100px] rounded-md border border-line px-1.5 py-1 sm:h-12 sm:w-[120px]"
         />
       ))}
     </div>
@@ -67,7 +78,10 @@ export function TournamentSponsorSection({
 }) {
   if (!sponsors.mainSponsor && sponsors.partners.length === 0) return null;
   return (
-    <section className={cn("rounded-lg p-3 sm:p-3.5", tone === "dark" ? "bg-white/5" : "border border-line bg-white")} aria-label="Turniersponsoren">
+    <section
+      className={cn("rounded-lg p-3 sm:p-3.5", tone === "dark" ? "bg-white/5" : "border border-line bg-white")}
+      aria-label="Turniersponsoren"
+    >
       {sponsors.mainSponsor ? <MainSponsor sponsor={sponsors.mainSponsor} /> : null}
       {sponsors.partners.length > 0 ? (
         <div className={sponsors.mainSponsor ? "mt-3 border-t border-line pt-3" : ""}>

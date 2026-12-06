@@ -187,6 +187,8 @@ jobs:
 
       - name: Release 7.1 CL 18-team / 3-field simulation
         run: npm run test:release7-1-cl-sim
+      - name: Release 7.1.1 live polish unit tests
+        run: npm run test:release7-1-1
 
       # CL Release 6.2 shared-core suites (navigation, bracket view, cockpit,
       # knockout-started 4-state, game numbers, round-robin table, KO timetable).
