@@ -1,0 +1,406 @@
+{
+  "sponsor": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "card": {
+      "w": 376,
+      "h": 119
+    },
+    "logo": {
+      "w": 366,
+      "h": 98
+    },
+    "target": "380x125",
+    "passWidth": true,
+    "passHeight": true
+  },
+  "pages": [
+    {
+      "id": "sponsor-desktop",
+      "measure": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "card": {
+          "w": 376,
+          "h": 119
+        },
+        "logo": {
+          "w": 366,
+          "h": 98
+        },
+        "target": "380x125",
+        "passWidth": true,
+        "passHeight": true
+      }
+    },
+    {
+      "id": "sponsor-mobile-390",
+      "measure": {
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "card": {
+          "w": 324,
+          "h": 117
+        },
+        "logo": {
+          "w": 314,
+          "h": 96
+        },
+        "target": "380x125",
+        "passWidth": false,
+        "passHeight": true
+      }
+    },
+    {
+      "id": "sponsor-tablet-768",
+      "measure": {
+        "viewport": {
+          "w": 768,
+          "h": 1024
+        },
+        "card": {
+          "w": 380,
+          "h": 119
+        },
+        "logo": {
+          "w": 370,
+          "h": 98
+        },
+        "target": "380x125",
+        "passWidth": true,
+        "passHeight": true
+      }
+    },
+    {
+      "id": "index-320",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-360",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-375",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-390",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-414",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 414,
+        "clientWidth": 414,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-430",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 430,
+        "clientWidth": 430,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-768",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-1024",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-1440",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-1920",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 1920,
+        "clientWidth": 1920,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-landscape-390",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 844,
+        "clientWidth": 844,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "index-landscape-768",
+      "url": "https://vf-l-tournament-hub.vercel.app/",
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-320",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-360",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-375",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-390",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-414",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 414,
+        "clientWidth": 414,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-430",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 430,
+        "clientWidth": 430,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-768",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-1024",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-1440",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-1920",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 1920,
+        "clientWidth": 1920,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-landscape-390",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 844,
+        "clientWidth": 844,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "live-index-landscape-768",
+      "url": "https://vf-l-tournament-hub.vercel.app/live",
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-320",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-360",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-375",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-390",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-414",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 414,
+        "clientWidth": 414,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-430",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 430,
+        "clientWidth": 430,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-768",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-1024",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-1440",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-1920",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 1920,
+        "clientWidth": 1920,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-landscape-390",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 844,
+        "clientWidth": 844,
+        "hasHorizontalOverflow": false
+      }
+    },
+    {
+      "id": "turniere-landscape-768",
+      "url": "https://vf-l-tournament-hub.vercel.app/turniere",
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasHorizontalOverflow": false
+      }
+    }
+  ],
+  "overflows": []
+}

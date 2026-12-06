@@ -9,7 +9,7 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
       alt={`${sponsor.name} Logo`}
       fill
       className="object-contain"
-      sizes="(max-width: 640px) 160px, 260px"
+      sizes="(max-width: 640px) 220px, 380px"
       unoptimized
     />
   ) : (
@@ -38,17 +38,28 @@ export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartn
   return (
     <div
       className={cn(
-        "rounded-lg border border-white/15 bg-white p-2.5 text-navy shadow-sm",
-        compact ? "max-w-[320px]" : "w-full max-w-[480px]",
+        "rounded-lg border border-white/15 bg-white text-navy shadow-sm",
+        // Live header target ~380×125 (width 340–380, height 110–130). Wide card, minimal padding.
+        compact ? "w-full max-w-[380px] p-1" : "w-full max-w-[480px] p-2.5",
       )}
       data-sponsor-role="main"
+      data-sponsor-target={compact ? "380x125" : "section"}
     >
-      <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+      <p
+        className={cn(
+          "font-semibold tracking-[0.14em] text-muted uppercase",
+          compact ? "mb-0.5 text-[9px] leading-none" : "mb-1.5 text-[10px]",
+        )}
+      >
         Präsentiert von
       </p>
       <SponsorLink
         sponsor={sponsor}
-        className={compact ? "h-[4.5rem] w-full px-2 py-1 sm:h-20" : "h-24 w-full px-2.5 py-1.5 sm:h-28"}
+        className={
+          compact
+            ? "h-[6rem] w-full px-0.5 py-0 sm:h-[6.15rem]"
+            : "h-24 w-full px-2.5 py-1.5 sm:h-28"
+        }
       />
     </div>
   );

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>7.1.1 Live Header Main Sponsor Fixture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { margin: 0; background: #0b2a5e; font-family: Segoe UI, Arial, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen p-4 text-white">
+  <header class="mx-auto max-w-6xl rounded-xl border border-white/10 bg-[#0b3a7a] p-4 sm:p-6" data-testid="live-header">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div>
+        <p class="text-xs tracking-[0.14em] text-white/70 uppercase">Live</p>
+        <h1 class="text-2xl font-bold">U15 KSK Next Generation Cup</h1>
+        <p class="mt-1 text-sm text-white/80">11 Teams · 1 Feld · Champions League</p>
+      </div>
+      <div class="flex flex-col gap-3 lg:items-end" data-testid="live-header-sponsors">
+        <!-- Mirrors MainSponsor compact from TournamentSponsorSection.tsx -->
+        <div
+          class="w-full max-w-[380px] rounded-lg border border-white/15 bg-white p-1 text-navy shadow-sm"
+          data-sponsor-role="main"
+          data-sponsor-target="380x125"
+          id="main-sponsor-card"
+        >
+          <p class="mb-0.5 text-[9px] leading-none font-semibold tracking-[0.14em] text-slate-500 uppercase">Präsentiert von</p>
+          <div class="relative flex h-[6rem] w-full items-center justify-center overflow-hidden bg-white px-0.5 py-0 sm:h-[6.15rem]" id="main-sponsor-logo">
+            <div class="flex h-full w-full items-center justify-center bg-gradient-to-r from-sky-100 to-amber-50 text-sm font-bold tracking-wide text-[#0b2a5e] uppercase">
+              Hauptsponsor Logo
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2" aria-label="Weitere Partner" data-sponsor-role="partners">
+          <div class="flex h-11 w-[100px] items-center justify-center rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-[#0b2a5e] sm:h-12 sm:w-[120px]">Partner A</div>
+          <div class="flex h-11 w-[100px] items-center justify-center rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-[#0b2a5e] sm:h-12 sm:w-[120px]">Partner B</div>
+          <div class="flex h-11 w-[100px] items-center justify-center rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-[#0b2a5e] sm:h-12 sm:w-[120px]">Partner C</div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <pre id="measure" class="mx-auto mt-4 max-w-6xl rounded bg-black/30 p-3 text-xs text-white"></pre>
+  <script>
+    function measure() {
+      const card = document.getElementById("main-sponsor-card");
+      const logo = document.getElementById("main-sponsor-logo");
+      const cr = card.getBoundingClientRect();
+      const lr = logo.getBoundingClientRect();
+      const report = {
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+        card: { w: Math.round(cr.width), h: Math.round(cr.height) },
+        logo: { w: Math.round(lr.width), h: Math.round(lr.height) },
+        target: "380x125",
+        passWidth: cr.width >= 340 && cr.width <= 380,
+        passHeight: cr.height >= 110 && cr.height <= 130,
+      };
+      document.getElementById("measure").textContent = JSON.stringify(report, null, 2);
+      window.__SPONSOR_MEASURE__ = report;
+    }
+    measure();
+    window.addEventListener("resize", measure);
+  </script>
+</body>
+</html>

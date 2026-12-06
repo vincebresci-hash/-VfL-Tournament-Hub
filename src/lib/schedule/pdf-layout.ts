@@ -115,3 +115,117 @@ export function assignGameNumbers<T extends PdfTimelineMatch>(
   ordered.forEach((match, index) => numbers.set(match.key, index + 1));
   return numbers;
 }
+
+/**
+ * Release 7.1.1 — height/content-based PDF pagination plan.
+ *
+ * Print engines only see CSS breaks; this planner decides *which* keep-together
+ * and page-break classes to apply so related blocks never leave nearly-empty
+ * pages (e.g. a qualification hint stranded alone between league table and KO).
+ */
+export type PdfPaginationPlan = {
+  forceKnockoutPage: boolean;
+  /** When true, CL qualification hint travels with the KO block (never alone). */
+  attachQualificationHintToKnockout: boolean;
+  densityClass: "pdf-density-roomy" | "pdf-density-normal" | "pdf-density-compact";
+  keepStandingsTogether: boolean;
+  /** Expected page-count band for matrix regression (inclusive max). */
+  expectedMaxPages: number;
+  expectedMinPages: number;
+};
+
+export type PdfPaginationInput = {
+  layout: PdfLayout;
+  participantCount: number;
+  leagueMatchCount: number;
+  knockoutMatchCount: number;
+  fieldCount: number;
+  hasStandings: boolean;
+};
+
+export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan {
+  const hasKo = input.knockoutMatchCount > 0;
+  const isCl = input.layout === "cl-single" || input.layout === "cl-multi";
+
+  // A4 portrait ~ league+table fills one page once ~14–40 single-column matches
+  // are present (U15 11/1/Top8 = 22 league). Force KO onto the next page so the
+  // table can finish cleanly — but only when KO content exists.
+  const mediumSingleColumnFillsPage =
+    input.layout === "cl-single" &&
+    input.leagueMatchCount >= 14 &&
+    input.leagueMatchCount <= 45;
+  const longLeague = input.leagueMatchCount > 60;
+  const multiFieldNeedsSplit =
+    input.layout === "cl-multi" && input.leagueMatchCount >= 20 && hasKo;
+  // Classic landscape packs denser; only force a KO page when the group phase is
+  // large enough that the table+schedule already fill ~one sheet.
+  const classicNeedsSplit =
+    input.layout === "groups" && input.leagueMatchCount >= 16 && hasKo;
+
+  const forceKnockoutPage =
+    hasKo &&
+    (mediumSingleColumnFillsPage || longLeague || multiFieldNeedsSplit || classicNeedsSplit);
+
+  // Critical anti-orphan rule: if KO starts a fresh page, the CL qualification
+  // hint must not remain as a trailing standings orphan — attach it to KO.
+  const attachQualificationHintToKnockout =
+    isCl && hasKo && forceKnockoutPage && input.hasStandings;
+
+  let densityClass: PdfPaginationPlan["densityClass"] = "pdf-density-normal";
+  if (input.layout === "bambini" || (!hasKo && input.leagueMatchCount <= 14)) {
+    densityClass = "pdf-density-roomy";
+  } else if (
+    (input.layout === "cl-single" && input.leagueMatchCount >= 18 && input.leagueMatchCount <= 36) ||
+    longLeague ||
+    (input.layout === "cl-multi" && input.leagueMatchCount >= 40)
+  ) {
+    densityClass = "pdf-density-compact";
+  }
+
+  // Matrix bands (Release 7.1.1 mandatory page-count targets).
+  let expectedMinPages = 1;
+  let expectedMaxPages = 1;
+  if (input.layout === "bambini") {
+    expectedMinPages = 1;
+    expectedMaxPages = 1;
+  } else if (input.layout === "groups") {
+    expectedMinPages = hasKo ? 2 : 1;
+    expectedMaxPages = hasKo ? 2 : 1;
+  } else if (input.layout === "cl-single") {
+    if (input.leagueMatchCount <= 24 && input.knockoutMatchCount <= 8) {
+      expectedMinPages = 2;
+      expectedMaxPages = 2;
+    } else if (input.leagueMatchCount <= 40) {
+      expectedMinPages = 2;
+      expectedMaxPages = 3;
+    } else {
+      expectedMinPages = 2;
+      expectedMaxPages = 4;
+    }
+  } else {
+    // cl-multi — matrix: 16/2 Top8 ≤3; 18/3×5 Top16 ≤3; 18/3×8 Top16 ≤4
+    if (input.leagueMatchCount <= 50) {
+      expectedMinPages = 2;
+      expectedMaxPages = 3;
+    } else if (input.leagueMatchCount <= 64 && input.knockoutMatchCount <= 8) {
+      expectedMinPages = 3;
+      expectedMaxPages = 3;
+    } else if (input.leagueMatchCount <= 72) {
+      expectedMinPages = 3;
+      expectedMaxPages = input.knockoutMatchCount >= 15 ? 4 : 3;
+    } else {
+      expectedMinPages = 3;
+      expectedMaxPages = 4;
+    }
+  }
+
+  return {
+    forceKnockoutPage,
+    attachQualificationHintToKnockout,
+    densityClass,
+    keepStandingsTogether:
+      input.layout === "cl-single" || input.participantCount <= 10 || input.layout === "bambini",
+    expectedMinPages,
+    expectedMaxPages,
+  };
+}

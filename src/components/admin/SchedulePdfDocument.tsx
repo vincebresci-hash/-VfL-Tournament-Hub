@@ -1,5 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { PdfLayout, PdfTimelineRow } from "@/lib/schedule/pdf-layout";
+import {
+  planPdfPagination,
+  type PdfLayout,
+  type PdfTimelineRow,
+} from "@/lib/schedule/pdf-layout";
 import type { KnockoutRound } from "@/types/schedule";
 import type { TournamentSponsors } from "@/types/partner";
 
@@ -63,8 +67,28 @@ export type SchedulePdfDocumentProps = {
   sponsors?: TournamentSponsors;
   qrSvg?: string | null;
   liveUrl?: string | null;
+  /** Optional override; when omitted the shared planPdfPagination decides. */
   preferKnockoutOnNewPage?: boolean;
 };
+
+function ChampionsLeagueQualificationHint({
+  standings,
+  standingsFinalized,
+}: {
+  standings: Array<{ title: string; rows: PdfStandingRow[] }>;
+  standingsFinalized: boolean;
+}) {
+  const text = !standings.some((table) => table.rows.some((row) => row.qualified))
+    ? "Noch keine Spiele absolviert – die Qualifikationsplätze stehen erst nach Abschluss der Ligaphase fest."
+    : standingsFinalized
+      ? "Die gelb markierten Plätze sind nach Abschluss der Ligaphase für die K.-o.-Runde qualifiziert."
+      : "Gelb markierter Qualifikationsbereich (vorläufig): Die Mannschaften stehen erst nach vollständigem Abschluss der Ligaphase fest.";
+  return (
+    <p className="pdf-qualification-hint" style={{ fontSize: "9.5px", color: "#5a6a85", margin: "6px 0 0" }}>
+      {text}
+    </p>
+  );
+}
 
 const th: CSSProperties = {
   background: BLUE,
@@ -203,8 +227,12 @@ function TimelineTable({
 }
 
 function StandingsTable({ rows }: { rows: PdfStandingRow[] }) {
+  const standingsTd: CSSProperties = {
+    ...td,
+    borderBottom: `1px solid #9eb0cc`,
+  };
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+    <table style={{ width: "100%", borderCollapse: "collapse", border: `1px solid ${BORDER}` }}>
       <thead>
         <tr>
           <th style={{ ...th, width: "6%" }}>Pl.</th>
@@ -229,15 +257,15 @@ function StandingsTable({ rows }: { rows: PdfStandingRow[] }) {
                 : {}),
             }}
           >
-            <td style={{ ...td, fontWeight: 700, color: row.qualified ? NAVY : undefined }}>{row.rank}</td>
-            <td style={{ ...td, fontWeight: 600 }}>{row.teamName}</td>
-            <td style={td}>{row.played}</td>
-            <td style={td}>{row.won}</td>
-            <td style={td}>{row.drawn}</td>
-            <td style={td}>{row.lost}</td>
-            <td style={td}>{row.goals}</td>
-            <td style={td}>{row.goalDiff}</td>
-            <td style={{ ...td, fontWeight: 700 }}>{row.points}</td>
+            <td style={{ ...standingsTd, fontWeight: 700, color: row.qualified ? NAVY : undefined }}>{row.rank}</td>
+            <td style={{ ...standingsTd, fontWeight: 600 }}>{row.teamName}</td>
+            <td style={standingsTd}>{row.played}</td>
+            <td style={standingsTd}>{row.won}</td>
+            <td style={standingsTd}>{row.drawn}</td>
+            <td style={standingsTd}>{row.lost}</td>
+            <td style={standingsTd}>{row.goals}</td>
+            <td style={standingsTd}>{row.goalDiff}</td>
+            <td style={{ ...standingsTd, fontWeight: 700 }}>{row.points}</td>
           </tr>
         ))}
       </tbody>
@@ -357,9 +385,50 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       ? "portrait"
       : "landscape";
 
+  const pagination = planPdfPagination({
+    layout: props.layout,
+    participantCount: props.participants.length,
+    leagueMatchCount: props.singleColumnMatches.length,
+    knockoutMatchCount: props.knockout.length,
+    fieldCount: props.fieldNames.length,
+    hasStandings: props.showStandings && props.standings.length > 0,
+  });
+  const forceKnockoutPage = props.preferKnockoutOnNewPage ?? pagination.forceKnockoutPage;
+  const attachHintToKnockout =
+    pagination.attachQualificationHintToKnockout && forceKnockoutPage;
+  const showClHint = props.layout.startsWith("cl") && props.showStandings && props.standings.length > 0;
+  const partnerBlock =
+    props.sponsors?.partners.length ? (
+      <div className="pdf-partners-block" style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "8px" }}>
+        <p style={{ margin: "0 0 6px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px" }}>
+          {props.sponsors.partners.map((partner) => (
+            <div key={partner.id} className="pdf-partner-logo" style={{ width: "185px", height: "62px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {partner.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={partner.logoUrl} alt={`${partner.name} Logo`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+              ) : <span style={{ color: NAVY, fontSize: "9px", fontWeight: 700 }}>{partner.name}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : null;
+
   return (
     <div
-      className={`pdf-root pdf-layout-${props.layout}${props.participants.length <= 10 ? " pdf-small-tournament" : ""}${props.singleColumnMatches.length > 60 ? " pdf-long-league" : ""}${props.preferKnockoutOnNewPage ? " pdf-force-knockout-page" : ""}`}
+      className={[
+        "pdf-root",
+        `pdf-layout-${props.layout}`,
+        pagination.densityClass,
+        props.participants.length <= 10 ? "pdf-small-tournament" : "",
+        props.singleColumnMatches.length > 60 ? "pdf-long-league" : "",
+        forceKnockoutPage ? "pdf-force-knockout-page" : "",
+        pagination.keepStandingsTogether ? "pdf-keep-standings" : "",
+        attachHintToKnockout ? "pdf-hint-with-knockout" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-pdf-expected-pages={`${pagination.expectedMinPages}-${pagination.expectedMaxPages}`}
       style={{ background: "white", color: "#13223d", fontFamily: "'Segoe UI', Arial, sans-serif" }}
     >
       <style>{`
@@ -380,18 +449,22 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-root td { padding: 2.4px 5px !important; font-size: 8.4px !important; line-height: 1.18 !important; }
           .pdf-root .pdf-document-header { gap: 9px !important; padding-bottom: 6px !important; }
           .pdf-root .pdf-document-header .pdf-club-logo { width: 62px !important; height: 62px !important; }
+          .pdf-root .pdf-main-sponsor { width: 245px !important; }
+          .pdf-root .pdf-main-sponsor img { height: 94px !important; }
+          .pdf-root .pdf-partner-logo { width: 185px !important; height: 62px !important; }
           .pdf-root .pdf-live-qr svg { display: block; width: 64px !important; height: 64px !important; }
           .pdf-root .pdf-document-title { font-size: 18px !important; }
           .pdf-root .pdf-description { margin-top: 6px !important; font-size: 9px !important; line-height: 1.3 !important; }
           .pdf-root .pdf-content-section { margin-top: 7px !important; }
           .pdf-root .pdf-section-heading { margin-bottom: 4px !important; font-size: 12px !important; }
           .pdf-root .pdf-participant-list { font-size: 8.5px !important; line-height: 1.15 !important; }
+          .pdf-density-compact .pdf-content-section { margin-top: 5px !important; }
+          .pdf-density-compact td { padding-top: 1.6px !important; padding-bottom: 1.6px !important; }
           .pdf-small-tournament .pdf-knockout-section { break-before: page; page-break-before: always; }
           .pdf-long-league .pdf-knockout-section { break-before: page; page-break-before: always; }
           .pdf-force-knockout-page .pdf-knockout-section { break-before: page; page-break-before: always; }
-          .pdf-layout-cl-single .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
+          .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
           .pdf-layout-cl-single td { padding-top: 1.8px !important; padding-bottom: 1.8px !important; }
-          .pdf-small-tournament .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
           .pdf-small-tournament th { padding-top: 2px !important; padding-bottom: 2px !important; }
           .pdf-small-tournament td { padding-top: 1.2px !important; padding-bottom: 1.2px !important; font-size: 7.9px !important; line-height: 1.08 !important; }
           .pdf-small-tournament .pdf-content-section { margin-top: 5px !important; }
@@ -407,6 +480,10 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         .pdf-root tr, .pdf-root h2, .pdf-root h3 { break-inside: avoid; }
         .pdf-root h2 { break-after: avoid; page-break-after: avoid; }
         .pdf-section { break-before: auto; }
+        .pdf-related-block { break-inside: avoid; page-break-inside: avoid; }
+        .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; break-inside: avoid; page-break-inside: avoid; }
+        .pdf-standings-with-hint { break-inside: avoid; page-break-inside: avoid; }
+        .pdf-partners-block { break-before: avoid; page-break-before: avoid; }
         .pdf-small-tournament .pdf-knockout-schedule, .pdf-bracket-block { break-inside: avoid; page-break-inside: avoid; }
         .pdf-bracket-block { margin-top: 14px; }
         .pdf-bracket { display: grid; gap: 20px; align-items: stretch; }
@@ -472,12 +549,12 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         </div>
 
         {props.sponsors?.mainSponsor ? (
-          <div style={{ width: "168px", flex: "none", textAlign: "center" }}>
+          <div className="pdf-main-sponsor" style={{ width: "245px", flex: "none", textAlign: "center" }}>
             <p style={{ margin: "0 0 3px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Präsentiert von</p>
             {props.sponsors.mainSponsor.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={props.sponsors.mainSponsor.logoUrl} alt={`${props.sponsors.mainSponsor.name} Logo`} style={{ width: "100%", height: "64px", objectFit: "contain" }} />
-            ) : <strong style={{ color: NAVY, fontSize: "11px" }}>{props.sponsors.mainSponsor.name}</strong>}
+              <img src={props.sponsors.mainSponsor.logoUrl} alt={`${props.sponsors.mainSponsor.name} Logo`} style={{ width: "100%", height: "94px", objectFit: "contain" }} />
+            ) : <strong style={{ color: NAVY, fontSize: "13px" }}>{props.sponsors.mainSponsor.name}</strong>}
           </div>
         ) : null}
         {props.qrSvg && props.liveUrl ? (
@@ -540,30 +617,38 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         <section className="pdf-section pdf-content-section pdf-standings-section" style={{ marginTop: "16px" }}>
           <div className="pdf-section-heading"><SectionHeading>{props.layout.startsWith("cl") ? "Gesamttabelle (Ligaphase)" : "Tabellen"}</SectionHeading></div>
           {props.standings.map((table) => (
-            <div key={table.title} style={{ marginTop: "10px" }}>
+            <div
+              key={table.title}
+              className={!attachHintToKnockout && showClHint ? "pdf-standings-with-hint" : undefined}
+              style={{ marginTop: "10px" }}
+            >
               {props.standings.length > 1 || !props.layout.startsWith("cl") ? (
                 <h3 style={{ color: NAVY, fontSize: "12px", fontWeight: 700, margin: "0 0 5px" }}>{table.title}</h3>
               ) : null}
               <div className="pdf-standings-table"><StandingsTable rows={table.rows} /></div>
+              {/* Keep hint with table when KO is not forced onto a new page. */}
+              {!attachHintToKnockout && showClHint && props.standings[props.standings.length - 1]?.title === table.title ? (
+                <ChampionsLeagueQualificationHint
+                  standings={props.standings}
+                  standingsFinalized={props.standingsFinalized}
+                />
+              ) : null}
             </div>
           ))}
-          {props.layout.startsWith("cl") ? (
-            <p style={{ fontSize: "9.5px", color: "#5a6a85", margin: "6px 0 0" }}>
-              {/* P0: the hint must match the actual state — no mention of yellow
-                  markings when none are shown (no games played yet). */}
-              {!props.standings.some((table) => table.rows.some((row) => row.qualified))
-                ? "Noch keine Spiele absolviert – die Qualifikationsplätze stehen erst nach Abschluss der Ligaphase fest."
-                : props.standingsFinalized
-                  ? "Die gelb markierten Plätze sind nach Abschluss der Ligaphase für die K.-o.-Runde qualifiziert."
-                  : "Gelb markierter Qualifikationsbereich (vorläufig): Die Mannschaften stehen erst nach vollständigem Abschluss der Ligaphase fest."}
-            </p>
-          ) : null}
         </section>
       ) : null}
 
-      {/* Knockout */}
+      {/* Knockout — qualification hint travels here when a forced page break would orphan it */}
       {props.layout !== "bambini" && props.knockout.length > 0 ? (
         <section className="pdf-section pdf-knockout-section" style={{ marginTop: "16px" }}>
+          {attachHintToKnockout && showClHint ? (
+            <div className="pdf-related-block pdf-knockout-lead">
+              <ChampionsLeagueQualificationHint
+                standings={props.standings}
+                standingsFinalized={props.standingsFinalized}
+              />
+            </div>
+          ) : null}
           <div className="pdf-knockout-schedule">
             <SectionHeading>Endrunden-Spielplan</SectionHeading>
             <ScheduleTable rows={props.knockoutSchedule} showResult showRound />
@@ -575,6 +660,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           {props.finalPlacements && props.finalPlacements.length > 0 ? (
             <FinalPlacements rows={props.finalPlacements} />
           ) : null}
+          {partnerBlock}
         </section>
       ) : null}
 
@@ -583,21 +669,8 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         <FinalPlacements rows={props.finalPlacements} />
       ) : null}
 
-      {props.sponsors?.partners.length ? (
-        <div style={{ marginTop: "14px", borderTop: `1px solid ${BORDER}`, paddingTop: "8px" }}>
-          <p style={{ margin: "0 0 6px", color: "#66758d", fontSize: "7px", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>Partner</p>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
-            {props.sponsors.partners.map((partner) => (
-              <div key={partner.id} style={{ width: "118px", height: "38px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                {partner.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={partner.logoUrl} alt={`${partner.name} Logo`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-                ) : <span style={{ color: NAVY, fontSize: "8px", fontWeight: 700 }}>{partner.name}</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      {/* Partners stay with KO when present; otherwise render at document end. */}
+      {props.knockout.length === 0 ? partnerBlock : null}
 
       <div className="pdf-document-footer" style={{ marginTop: "12px", borderTop: `1px solid ${BORDER}`, paddingTop: "6px", fontSize: "9px", color: "#7a88a0", display: "flex", justifyContent: "space-between" }}>
         <span>VfL Kirchheim/Teck · Tournament Hub</span>

@@ -1,34 +1,32 @@
 # Release 7.1.1 – TEST-REPORT
 
-## Unit / Contract
+## Local (this agent run)
 
 | Suite | Result | Notes |
 |---|---|---|
-| `test:release7-1-1` | **PASS** | Clock reuse, progress categories, sponsor/PDF source contracts |
-| `test:release7-1-all` (inkl. 7.1.1) | **PASS** | HQ, live scoring, helper, time, conflicts, messages, CL-sim, reset, qualification, next-startable, 7.1.1 |
-| `test:release7-1-time` | **PASS** | Authoritative countdown unchanged |
-| `test:release7-design` | **PASS** | Regression |
+| `tsc` / `next build` | **PASS** | Next.js 16.4.6 build OK |
+| eslint (touched files) | **PASS** | SchedulePdfDocument, pdf-layout, sponsors, checks |
+| `test:pdf-layout` | **PASS** | U15 plan = 2 pages; matrix bands; print CSS contracts |
+| `test:pdf-matrix-711` | **PASS** | Real Chromium PDFs + pdf.js page renders + anti-orphan |
+| `test:viewports-711` | **PASS** | Sponsor 376×119; 0 overflows |
+| `test:release7-1-all` | **PASS** | HQ, live scoring, helper, time, conflicts, messages, CL-sim, reset, qualification, next-startable, 7.1.1 |
+| `test:release7-1-pg` | **NOT RUN** | Needs disposable PG (CI covers) |
+| Playwright e2e / Release 7.0 E2E | **NOT RUN locally** | CI on push |
+| Inbox SQL | **NOT RUN locally** | CI on push |
 
-## E2E / Isolated DB
+## Phase E – clock / runtime (isolated)
+| Check | Result |
+|---|---|
+| Same countdown source admin/helper/public | **PASS** (`computeMatchCountdown` reuse contract) |
+| Pause freezes remaining | **PASS** unit |
+| 00:00 no auto-finish | **PASS** source contract |
+| Score flash rules | **PASS** |
+| Bambini no public scores | **PASS** CL-sim |
+| Perf (no full-page/sec) | **PASS** (local clock tick only) |
+| Security unchanged | **PASS** (no migration/RLS) |
 
-| Suite | Result | Notes |
-|---|---|---|
-| CI `e2e` workflow (7.0/7.1 Playwright + PDF QR) | **PASS** on Exact HEAD `3598132` | Isolated local Supabase in Actions; includes `test:release7-1-1` |
-| Public live clock visual multi-viewport | **NOT RUN** | Owner Preview; no mutating fixtures |
+## CI (pre-push Exact HEAD was `21e5ef9`)
+All checks SUCCESS on Draft PR #150 before this Nachbesserungs-commit. Post-push CI must re-verify new Exact HEAD.
 
-## CI wiring
-- `.github/workflows/release-7-e2e.yml` → `npm run test:release7-1-1`
-- `.github/workflows/champions-league-tests.yml` → `npm run test:release7-1-1`
-
-## Exact HEAD CI (2026-12-06)
-- Type check / lint / build / Node CL: **PASS**
-- Disposable PostgreSQL 17: **PASS**
-- Local Supabase inbox SQL: **PASS**
-- e2e: **PASS**
-- Vercel Preview: **PASS**
-
-## Migrations
-**None.**
-
-## Honesty
-No invented PASS for visual multi-viewport matrix or PDF generate+visual matrix in this run — see VISUAL-ABNAHME / PDF-ABNAHME.
+## Flakes
+None disabled.
