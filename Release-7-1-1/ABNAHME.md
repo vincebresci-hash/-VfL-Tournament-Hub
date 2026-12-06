@@ -19,8 +19,8 @@ Kein Merge · keine Prod-Freigabe · Draft PR bleibt Draft.
 | G Mobile-first | **PASS** (code) / visual **NOT RUN** | Touch/safe-area/scroll-mt |
 | H Realtime/perf/security | **PASS** | Isolated clock; no new subs/migration |
 | I Visual screenshots | **NOT RUN** | Owner Preview |
-| J Tests | **PASS** unit; E2E **NOT RUN** locally → CI |
-| K Docs + Draft PR | **PASS** | This pack |
+| J Tests | **PASS** unit + CI e2e on Exact HEAD |
+| K Docs + Draft PR | **PASS** | This pack · Draft kept |
 
 ## Migrations
 None.

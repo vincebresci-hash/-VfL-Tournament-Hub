@@ -13,13 +13,19 @@
 
 | Suite | Result | Notes |
 |---|---|---|
-| `release-7-1-control.spec` | **NOT RUN** (this agent) | Covered by CI on push; no local Docker/isolated DB started here |
-| `release-7-1-result-reset.spec` | **NOT RUN** (this agent) | Same – CI |
-| Public live clock visual E2E | **NOT RUN** | Would need live match fixtures; no mutating Preview/Prod tests |
+| CI `e2e` workflow (7.0/7.1 Playwright + PDF QR) | **PASS** on Exact HEAD `3598132` | Isolated local Supabase in Actions; includes `test:release7-1-1` |
+| Public live clock visual multi-viewport | **NOT RUN** | Owner Preview; no mutating fixtures |
 
 ## CI wiring
 - `.github/workflows/release-7-e2e.yml` → `npm run test:release7-1-1`
 - `.github/workflows/champions-league-tests.yml` → `npm run test:release7-1-1`
+
+## Exact HEAD CI (2026-12-06)
+- Type check / lint / build / Node CL: **PASS**
+- Disposable PostgreSQL 17: **PASS**
+- Local Supabase inbox SQL: **PASS**
+- e2e: **PASS**
+- Vercel Preview: **PASS**
 
 ## Migrations
 **None.**
