@@ -275,11 +275,65 @@ async function ensureConflictScenario() {
   await insertMatchesIfEmpty(tournament.id, slug, rows);
 }
 
+/**
+ * Dedicated Ergebnisse board fixture for result correction + single/full reset.
+ * 4 teams, 1 field, 3 group matches (all scheduled; UI enters/corrects/resets).
+ */
+async function ensureResetScenario() {
+  const slug = `${slugPrefix}-reset`;
+  const tournament = await ensureTournament(slug, "R7.1 Ergebnisse Reset");
+  const fields = await ensureFields(tournament.id, slug);
+  const teams = await ensureTeams(tournament.id, slug, 4);
+  const rows = [
+    {
+      tournament_id: tournament.id,
+      group_id: null,
+      field_id: fields[0].id,
+      home_application_id: teams[0],
+      away_application_id: teams[1],
+      scheduled_at: slotIso(tournament.date, 10, 0),
+      duration_minutes: 12,
+      status: "scheduled",
+      phase: "group",
+      sort_order: 0,
+      row_version: 1,
+    },
+    {
+      tournament_id: tournament.id,
+      group_id: null,
+      field_id: fields[0].id,
+      home_application_id: teams[2],
+      away_application_id: teams[3],
+      scheduled_at: slotIso(tournament.date, 10, 20),
+      duration_minutes: 12,
+      status: "scheduled",
+      phase: "group",
+      sort_order: 1,
+      row_version: 1,
+    },
+    {
+      tournament_id: tournament.id,
+      group_id: null,
+      field_id: fields[0].id,
+      home_application_id: teams[0],
+      away_application_id: teams[2],
+      scheduled_at: slotIso(tournament.date, 10, 40),
+      duration_minutes: 12,
+      status: "scheduled",
+      phase: "group",
+      sort_order: 2,
+      row_version: 1,
+    },
+  ];
+  await insertMatchesIfEmpty(tournament.id, slug, rows);
+}
+
 for (const key of ["desktop", "tablet", "mobile"]) {
   await ensureControlScenario(key);
 }
 await ensureConflictScenario();
+await ensureResetScenario();
 
 console.log(
-  `ci-seed-release-7-1 ok: ${slugPrefix}-{desktop,tablet,mobile} (3 fields, 6 teams, 9 matches, live published) + ${slugPrefix}-conflict`,
+  `ci-seed-release-7-1 ok: ${slugPrefix}-{desktop,tablet,mobile} (3 fields, 6 teams, 9 matches, live published) + ${slugPrefix}-conflict + ${slugPrefix}-reset`,
 );

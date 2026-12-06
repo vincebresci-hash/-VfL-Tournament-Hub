@@ -112,6 +112,8 @@ jobs:
       # its own seeded tournament. Screenshots -> e2e/screenshots/release-7-1/.
       - name: Release 7.1 Smart Tournament Control (admin HQ, helper, live, panels; desktop + tablet + mobile)
         run: npx playwright test --config e2e/playwright.config.ts release-7-1-control.spec
+      - name: Release 7.1G Ergebnis-Reset E2E (Korrektur, Einzel-/Voll-Reset, Confirm-Dialoge)
+        run: npx playwright test --config e2e/playwright.config.ts release-7-1-result-reset.spec --project=desktop-chromium
       - name: Complete 30-game tournament and generate bracket/multipage artifacts
         run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
       - name: Decode QR codes from the actual generated PDFs

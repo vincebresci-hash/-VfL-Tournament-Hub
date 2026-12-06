@@ -1,6 +1,7 @@
 /**
- * Release 7.1 Phase F — real dual-session concurrency against disposable PG.
- * Covers: concurrent scoring, concurrent finish, concurrent revoke + score.
+ * Release 7.1 Phase F/G — real dual-session concurrency against disposable PG.
+ * Covers: concurrent scoring, concurrent finish, concurrent revoke + score,
+ * concurrent result-reset mutations (stale row_version).
  */
 import { openClient } from "./cluster.mjs";
 import { createHash, randomBytes } from "node:crypto";
@@ -383,6 +384,105 @@ export async function runRelease71Concurrency(cluster) {
             score: scoreRes.ok ? scoreRes.value.rows?.[0]?.r : String(scoreRes.error?.message),
             revoke: revokeRes.ok ? revokeRes.value.rows?.[0]?.r : String(revokeRes.error?.message),
             post: post.ok ? post.value.rows?.[0]?.r : String(post.error?.message),
+          }),
+        ),
+      );
+    } finally {
+      await a.end();
+      await b.end();
+      await watch.end();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // D) Concurrent single-match result reset — one wins, other stale
+  // -------------------------------------------------------------------------
+  {
+    const a = await connect(cluster);
+    const b = await connect(cluster);
+    const watch = await connect(cluster);
+    try {
+      const seeded = await (async () => {
+        const c = await connect(cluster);
+        try {
+          return await seedTournament(c, `concurrency-r71-reset-${Date.now()}`);
+        } finally {
+          await c.end();
+        }
+      })();
+
+      await a.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [MANAGER]);
+      await b.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [MANAGER]);
+
+      // Finish a match via direct state so both clients race the same reset.
+      await a.query(
+        `UPDATE public.tournament_matches
+         SET status = 'completed',
+             home_score = 2,
+             away_score = 1,
+             actual_started_at = now() - interval '12 minutes',
+             actual_ended_at = now() - interval '1 minute',
+             row_version = 7
+         WHERE id = $1`,
+        [seeded.matchA],
+      );
+
+      const { rows: before } = await a.query(
+        `SELECT row_version, home_application_id, away_application_id, field_id, scheduled_at
+         FROM public.tournament_matches WHERE id = $1`,
+        [seeded.matchA],
+      );
+      const version = before[0].row_version;
+      const pairing = before[0];
+
+      const [r1, r2] = await Promise.all([
+        settle(
+          a.query(
+            `SELECT public.reset_match_result_to_unplayed($1, $2, false) AS r`,
+            [seeded.matchA, version],
+          ),
+        ),
+        settle(
+          b.query(
+            `SELECT public.reset_match_result_to_unplayed($1, $2, false) AS r`,
+            [seeded.matchA, version],
+          ),
+        ),
+      ]);
+
+      const { rows: after } = await watch.query(
+        `SELECT status, home_score, away_score, actual_started_at, actual_ended_at,
+                home_application_id, away_application_id, field_id, scheduled_at, row_version
+         FROM public.tournament_matches WHERE id = $1`,
+        [seeded.matchA],
+      );
+      const row = after[0];
+      const oneOk = (r1.ok ? 1 : 0) + (r2.ok ? 1 : 0) === 1;
+      const conflict =
+        (!r1.ok && /40001|stale|row version|conflict/i.test(String(r1.error?.message))) ||
+        (!r2.ok && /40001|stale|row version|conflict/i.test(String(r2.error?.message)));
+      const cleared =
+        row.status === "scheduled" &&
+        row.home_score == null &&
+        row.away_score == null &&
+        row.actual_started_at == null &&
+        row.actual_ended_at == null &&
+        row.row_version === version + 1;
+      const preserved =
+        row.home_application_id === pairing.home_application_id &&
+        row.away_application_id === pairing.away_application_id &&
+        row.field_id === pairing.field_id &&
+        String(row.scheduled_at) === String(pairing.scheduled_at);
+
+      results.push(
+        await record(
+          watch,
+          "concurrent single match result reset",
+          oneOk && conflict && cleared && preserved ? "PASS" : "FAIL",
+          JSON.stringify({
+            r1: r1.ok ? r1.value.rows?.[0]?.r : String(r1.error?.message),
+            r2: r2.ok ? r2.value.rows?.[0]?.r : String(r2.error?.message),
+            row,
           }),
         ),
       );

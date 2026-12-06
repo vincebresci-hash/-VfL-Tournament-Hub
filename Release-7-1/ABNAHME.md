@@ -2,18 +2,19 @@
 
 Stand: 2026-12-06  
 Branch: `feat/release-7-1-smart-tournament-control`  
-Freigabestatus: **Technisch GO für Draft Preview / Owner Preview (isolierte Gates) — PRODUKTIONS-NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
+PR #149: **bleibt Draft** — **kein Freigeben** für Produktion  
+Freigabestatus: **TECHNISCHER GO für Draft Preview / Owner Preview (isolierte Gates) — PRODUKTIONS-NO-GO für Merge, Prod-Migration und Prod-Deploy ohne Freigabe** (siehe `TECHNICAL-GO-NO-GO.md`)
 
 ### Phasen G–K (Final Masterplan)
 
-| Phase | Inhalt | Unit/Contract |
-|-------|--------|---------------|
-| G | Ergebnis-Reset Einzel/Voll, Admin-Board, Cascade | `test:release7-1-result-reset` **PASS** |
-| H | Zentrale Live-Qualifikation CL/Classic | `test:release7-1-qualification` **PASS** |
-| I | Sticky-Nav, Progress, Schedule-Filter | Code + LivePageView |
-| J | Bracket auf Live, Platz-3 vor Finale, Meine Mannschaft | Quali-Test + Bracket-Order **PASS** |
-| K | Polish + Firmenturnier-Doku (kein Auto-Prod-Fix) | `PROD-DATA-CORRECTION-FIRMENTURNIER.md` |
-| L | 52-Sim Reset-Baseline + Re-Sim | `test:release7-1-cl-sim` **PASS** |
+| Phase | Inhalt | Unit/Contract | PG Runtime / E2E |
+|-------|--------|---------------|------------------|
+| G | Ergebnis-Reset Einzel/Voll, Admin-Board, Cascade | `test:release7-1-result-reset` **PASS (Contract)** | `release_7_1_result_reset.sql` **PASS (PG Runtime)** · `release-7-1-result-reset.spec.ts` **PASS (E2E CI)** |
+| H | Zentrale Live-Qualifikation CL/Classic | `test:release7-1-qualification` **PASS** | — |
+| I | Sticky-Nav, Progress, Schedule-Filter | Code + LivePageView | E2E Control |
+| J | Bracket auf Live, Platz-3 vor Finale, Meine Mannschaft | Quali-Test + Bracket-Order **PASS** | — |
+| K | Polish + Firmenturnier-Doku (kein Auto-Prod-Fix) | `PROD-DATA-CORRECTION-FIRMENTURNIER.md` | — |
+| L | 52-Sim Reset-Baseline + Re-Sim | `test:release7-1-cl-sim` **PASS** | Offline Sim (Contract-Ebene) |
 
 ### UI-Polish (Owner-Abnahme, ohne Fachlogik-Änderung)
 
@@ -64,16 +65,18 @@ SMART TOURNAMENT CONTROL Phasen A–L. **Nicht** im Scope: Arena/TV (7.2), Relea
 | 3 | `npm run build` | **PASS** | CI / vorherige Phase |
 | 4–9 | `test:release7-1-{hq,live,helper,time,conflicts,messages}` | **PASS (Contract)** | je 1/1 |
 | 10 | `test:release7-1-cl-sim` | **PASS** | 4/4 — CL **52** + Full-Reset-Baseline + Cascade + Re-Sim, klassisch, Bambini |
-| 10b | `test:release7-1-result-reset` / `qualification` | **PASS** | G/H Contract |
+| 10b | `test:release7-1-result-reset` / `qualification` | **PASS (Contract)** | G Plan/Migration/Actions; H Quali — **kein** Ersatz für PG Runtime |
+| 10c | PG Result-Reset BEFORE/AFTER | **PASS (PG Runtime)** | `supabase/tests/release_7_1_result_reset.sql` — Scores/Status/Standings/KO/Play-Zeiten; Paarung+Schedule erhalten; Permissions; Completed-Lock; Confirm |
 | 11–19 | Regression 7.0 / CL / Nav / Schedule | **PASS** | wie zuvor / CI |
-| 20 | PostgreSQL: 5× `20261206…` Migrationen anwenden | **PASS (PG Runtime erwartet)** | disposable PG17 inkl. Result-Reset-RPCs (nach CI-Lauf) |
+| 20 | PostgreSQL: 5× `20261206…` Migrationen anwenden | **PASS (PG Runtime)** | disposable PG17 inkl. Result-Reset-RPCs |
 | 21 | PG/RLS/Token/Messages Runtime | **PASS (PG Runtime)** | `supabase/tests/release_7_1_helper_control.sql` — Issue/Exchange valid·invalid·expired·revoked, Field-/Tournament-Scope, Interim≠Official, Completed-Lock, Reopen ohne Auto-Reactivate, Anon-Message-Isolation, Schedule-CAS |
-| 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, concurrent finish (idempotent), concurrent revoke+score |
-| 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA grün (~8m30s); Screenshots im Artifact |
-| 24 | `test:migration-compat-r6`, `test:inbox-sql` | **PASS (CI)** / SKIPPED lokal | Inbox-SQL GHA grün; Migrationen auch in PG17-Harness |
-| 25 | Vercel Preview / CI Final HEAD | **PASS** | G–L + E2E-Selektor-Hotfix @ `262d305` — CL static, PG17, Inbox SQL, e2e 7.0+7.1, Vercel grün; Draft bleibt Draft |
+| 22 | Echte Concurrency (2 Sessions) | **PASS (PG Runtime)** | `release-7-1-concurrency.mjs` — concurrent score, finish, revoke+score, **concurrent single-match result reset** |
+| 23 | Playwright E2E 7.1 (DTM) | **PASS (E2E CI)** | Spec `e2e/release-7-1-control.spec.ts` auf GHA; Screenshots im Artifact |
+| 23b | Playwright Ergebnis-Reset | **PASS (E2E CI)** | `e2e/release-7-1-result-reset.spec.ts` — Korrektur, Einzel-Reset, Voll-Reset, Confirm accept/dismiss |
+| 24 | `test:migration-compat-r6`, `test:inbox-sql` | **PASS (CI)** / SKIPPED lokal | Inbox-SQL GHA; Migrationen auch in PG17-Harness |
+| 25 | Vercel Preview / CI Final HEAD | **OFFEN → nach Push** | Draft bleibt Draft; CI-Links nach Grün auf Final HEAD dieses Pushs |
 
-Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 85.
+Lokaler PG-Lauf (inkl. Result-Reset Runtime): **`TOTAL PASS 153 FAIL 0`** (`npm run test:competition-postgres` / `test:release7-1-pg`), Migrationen angewendet: 86.
 
 ## Checkliste
 
@@ -89,6 +92,9 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 - [x] **PASS** Zeitmanagement / Confirm-only — Sim + PG CAS predict/stale
 - [x] **PASS (Contract + E2E verdrahtet)** Konflikt-Assistent Propose/Preview/Confirm
 - [x] **PASS (PG Runtime)** Live Messages — Anon sieht nur public+published; Helper/Field nicht
+- [x] **PASS (PG Runtime)** Einzel-Reset: Ergebnisse/Status/Play-Zeiten geleert; Paarung/Zeit/Feld erhalten; Tabelle aktualisiert
+- [x] **PASS (PG Runtime)** Voll-Reset: alle Ergebnisse + KO-Slots; Schedule/Seeds/IDs/Paarungen erhalten
+- [x] **PASS (E2E CI)** Ergebnis-Korrektur + Einzel-/Voll-Reset + Confirm-Dialoge
 
 ### Security
 
@@ -97,17 +103,18 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 - [x] **PASS (Contract)** Kein Service-Role im Browser-Bundle
 - [x] **PASS (PG Runtime)** Completed Locks + Reopen: revoked bleibt revoked
 - [x] **PASS (PG Runtime)** Message Audience Isolation (RLS)
-- [x] **PASS (PG Runtime)** Concurrency Finish/Score/Revoke
+- [x] **PASS (PG Runtime)** Concurrency Finish/Score/Revoke/Reset
+- [x] **PASS (PG Runtime)** Result-Reset Permissions + Completed-Lock
 
 ### Technisch
 
 - [x] **PASS** tsc / Unit 7.1 / CL-Sim 52
-- [x] **PASS (PG Runtime)** Unit + PG/RLS + Concurrency
-- [x] **PASS (E2E CI verdrahtet)** Playwright DTM — Ausführung auf GHA
+- [x] **PASS (PG Runtime)** Unit + PG/RLS + Concurrency + Result-Reset BEFORE/AFTER
+- [x] **PASS (E2E CI verdrahtet)** Playwright DTM + Result-Reset — Ausführung auf GHA
 - [x] **PASS** CL 18-Team 3-Feld Sim offline **52 Spiele** + 3 Helfer bis Official + klassisch + Bambini
 - [x] **PASS** Migration + Rollback Docs (`MIGRATION-ROLLBACK.md`)
 - [x] Preview: SSO; **keine** mutierenden Tests gegen Preview/Prod
-- [x] **PASS** CI all-green auf Final HEAD `262d305`
+- [ ] **OFFEN → nach Push** CI all-green auf Final HEAD dieses Commits (Draft bleibt Draft)
 
 ## CL 18-Team / 3-Feld-Simulation (Pflicht)
 
@@ -137,15 +144,12 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 
 ## Artefakte
 
-- PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft)
-- CI Final HEAD: `262d305` — all green (CL, PG17 inkl. 7.1 Runtime, Inbox SQL, e2e 7.0+7.1, Vercel)
-  - E2E: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635143028 · https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635147069
-  - CL/PG17: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635143078 · https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635147077
-  - Inbox SQL: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47635147068
-  - Vercel: https://vercel.com/briefscan-s-projects/vf-l-tournament-hub/9CXWRFk1tZ8UWksnTAsBBF5gunYj
-- Preview: Vercel Deployment `9CXWRFk1tZ8UWksnTAsBBF5gunYj` (SSO; keine mutierenden 7.1-Tests)
-- PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
-- E2E: `e2e/release-7-1-control.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
+- PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/149 (Draft — bleibt Draft)
+- Baseline Tip vor Gap-Close: `8bb81f0`
+- CI Final HEAD: nach Push dieses Commits (CL, PG17 inkl. Result-Reset Runtime, Inbox SQL, e2e 7.0+7.1+Reset, Vercel)
+- Preview: SSO; **keine** mutierenden 7.1-Tests gegen Preview/Prod
+- PG Runtime: `supabase/tests/release_7_1_helper_control.sql`, `supabase/tests/release_7_1_result_reset.sql`, `scripts/competition-postgres/release-7-1-concurrency.mjs`
+- E2E: `e2e/release-7-1-control.spec.ts`, `e2e/release-7-1-result-reset.spec.ts`, `e2e/seed/ci-seed-release-7-1.mjs`
 - Verdikt: `Release-7-1/TECHNICAL-GO-NO-GO.md`
 
 ## Owner-Abnahme (UI-Polish)
@@ -163,5 +167,6 @@ Lokaler PG-Lauf (Phase F Runtime): **`TOTAL PASS 130 FAIL 0`** (`npm run test:co
 
 ## Technisches GO/NO-GO
 
-**GO** für Draft Preview / Owner Preview (UI-Smoke, keine mutierenden 7.1-DB-Tests).  
-**NO-GO** für Merge, Prod-Migration, Prod-Deploy ohne ausdrückliche Owner-Freigabe. Details: `TECHNICAL-GO-NO-GO.md`.
+**TECHNISCHER GO** für Draft Preview / Owner Preview (UI-Smoke, keine mutierenden 7.1-DB-Tests).  
+**PRODUKTIONS-NO-GO** für Merge, Prod-Migration, Prod-Deploy ohne ausdrückliche Owner-Freigabe.  
+Draft PR #149 wird **nicht** freigegeben. Details: `TECHNICAL-GO-NO-GO.md`.

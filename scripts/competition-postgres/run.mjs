@@ -21,6 +21,7 @@ const completedLockFile = path.join(repoRoot, "supabase", "tests", "completed_to
 const rotateTokenFile = path.join(repoRoot, "supabase", "tests", "rotate_participation_cancellation_token.sql");
 const clubPublicIdentityFile = path.join(repoRoot, "supabase", "tests", "club_public_identity.sql");
 const release71File = path.join(repoRoot, "supabase", "tests", "release_7_1_helper_control.sql");
+const release71ResultResetFile = path.join(repoRoot, "supabase", "tests", "release_7_1_result_reset.sql");
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -140,6 +141,11 @@ try {
   const rotateToken = await runContract(cluster, rotateTokenFile, "rotate-token");
   const clubPublicIdentity = await runContract(cluster, clubPublicIdentityFile, "club-public-identity");
   const release71 = await runContract(cluster, release71File, "release-7-1");
+  const release71ResultReset = await runContract(
+    cluster,
+    release71ResultResetFile,
+    "release-7-1-result-reset",
+  );
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -185,6 +191,7 @@ try {
     ...rotateToken,
     ...clubPublicIdentity,
     ...release71,
+    ...release71ResultReset,
     ...concurrency,
     ...release71Concurrency,
     ...drift,
