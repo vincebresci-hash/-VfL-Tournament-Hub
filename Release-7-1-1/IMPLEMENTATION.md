@@ -1,48 +1,22 @@
 # Release 7.1.1 – IMPLEMENTATION
 
-## Ziel
-Öffentliche Live-Erfahrung polieren: dieselbe Spieluhr wie Admin/Helper, reichhaltiger Fortschritt, Sponsoren-/PDF-Hierarchie, Mobile-First – ohne Parallel-Statusuhren und ohne Prod-Mutation.
+## HEAD
+`a99b9e7` on `feat/release-7-1-1-live-mobile-pdf-polish` (Draft PR #150)
 
-## Nachbesserung FINAL (dieser Lauf)
+## PDF P0 (Owner 3-Seiten-FAIL)
 
-### A/B – PDF-Paginator (CRITICAL)
-**Root cause:** `preferKnockoutOnNewPage` / `pdf-force-knockout-page` erzwang `break-before: page` auf der KO-Sektion, während der CL-Qualifikationshinweis am Ende der Tabelle blieb. Bei U15 (22 Liga + Tabelle füllen Seite 1) landete der Hinweis allein auf Seite 2 → Seite 3 = KO. Nicht akzeptabel.
+**Owner-Ist:** Seite 1 Liga, Seite 2 nur Gesamttabelle, Seite 3 KO+Partner.  
+**Ursache:** Nach Hint-Fix blieb `keepStandingsTogether` ohne ausreichende Pack-Dichte bei 11 Teilnehmern (`pdf-small-tournament` nur ≤10) → Tabelle orphaned. Partner: 185px-Flex → 3+1 Wrap.
 
-**Fix (allgemein, kein U15-Hardcode):**
-- Neu: `planPdfPagination()` in `src/lib/schedule/pdf-layout.ts` (height/content-basiert)
-- Qualifikationshinweis wandert mit der KO-Sektion, wenn ein forced page-break ihn sonst verwaisen würde (`attachQualificationHintToKnockout`)
-- Hint sonst mit Tabelle in `pdf-standings-with-hint` (break-inside: avoid)
-- Partner-Block bleibt bei KO (`break-before: avoid`)
-- Density-Klassen statt blanket font-shrink; Tabellen-`thead` repeat; Score-Boxen & Kontrast erhalten/verbessert
-- PDF Main-Sponsor ~+46% (245×94), Partner ~+57%/63% (185×62)
-- Real generator matrix: `npm run test:pdf-matrix-711` → Chromium `page.pdf` + pdf.js page render + anti-orphan asserts
+**Fix:**
+- `planPdfPagination.packPrimaryPage` → Klasse `pdf-pack-primary-page`
+- Partner CSS-Grid `repeat(n≤4, 1fr)`
+- Regression: Matrix + `test:pdf-u15-fidelity-711` (Admin-Fidelity, echte Chromium-Print)
 
-### C – Live Header Main Sponsor ~380×125
-- Komponente: `MainSponsor` in `TournamentSponsorSection.tsx`, genutzt in `LivePageView` mit `compact`
-- Desktop-Ziel: `max-w-[380px]`, gemessene DOM-Karte **376×119** (Width 340–380, Height 110–130)
-- Label „PRÄSENTIERT VON“, weißes Card, Logo füllt Karte, oberhalb Partner, kein KSK-Hardcode
+Keine Spielplan-/Ergebnis-/Sponsor-Datenänderungen.
 
-### D – Mobile Viewports
-- Capture-Skript: `npm run test:viewports-711` (320–1920 + Landscape)
-- 0 horizontal overflows auf Index/Live/Turniere (Prod read-only) + Sponsor-Fixture
+## Mobile P0
+`LiveMatchCard`: eine 3-Spalten-Grid (Heim | Score/Uhr | Gast) auf allen Breiten; Overflow-Report Chromium 0.
 
-## Umgesetzt (gesamt 7.1.1)
-
-### B – Public Live Match Clock
-- `LiveMatchClock.tsx` – isolierter Client-Tick, `computeMatchCountdown` / `serverClockOffsetMs`
-- Public Overtime: `00:00` + „Spielende ausstehend“ (kein Auto-Finish)
-
-### C – Live Display Polish
-- `LiveScoreFlash.tsx` – 800ms Highlight, `prefers-reduced-motion`
-
-### D – Tournament Progress
-- Segmentierte Bar + Kategorien `live` / `paused` / `pending` / `completed`
-
-### E/F/G – Sponsoren Live + PDF + Mobile
-- siehe Nachbesserung FINAL oben
-
-### H – Realtime/Perf/Security
-- Keine neuen Subscriptions; keine Migration; keine RLS-Änderung
-
-## Nicht angefasst (Absicht)
-Schedule-Regen, Ergebnisse, Teilnehmer, Sponsor-Assignments, Logos, Prod-Migration, Normannia, 7.2/7.3
+## Grenzen
+Kein Merge, kein Prod, Owner-Reexport auf Preview noch ausstehend vor finalem TECHNISCHER GO.
