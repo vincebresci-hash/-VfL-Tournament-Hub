@@ -458,6 +458,10 @@ export function runTournamentMatchdayDashboardChecks() {
         "Ligaphase verwalten",
     "15 saved CL navigation consistently says Ligaphase",
   );
+  assert(
+    championsLeague.progress.groupProgress.expected === 1,
+    "15 CL progress uses stored league fixtures, not full round-robin",
+  );
 
   // --- Structural freezes ---
   const model = read("src/lib/schedule/tournament-matchday-dashboard.ts");

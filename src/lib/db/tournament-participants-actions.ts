@@ -33,6 +33,7 @@ import {
   resolveClubLogoMimeType,
   uploadClubLogoFile,
 } from "@/lib/storage/club-logos";
+import { participantDisplayNameWriteBlockedMessage } from "@/lib/db/participant-display-name-compat";
 
 async function loadTournamentMeta(tournamentId: string) {
   const supabase = await createClient();
@@ -1072,7 +1073,7 @@ export async function updateTournamentParticipantDisplayNameAction(input: {
     if (error) {
       return {
         ...empty,
-        error: `Mannschaftsname konnte nicht gespeichert werden: ${error.message.slice(0, 180)}`,
+        error: participantDisplayNameWriteBlockedMessage(error),
       };
     }
   } else {
@@ -1104,7 +1105,7 @@ export async function updateTournamentParticipantDisplayNameAction(input: {
     if (error) {
       return {
         ...empty,
-        error: `Mannschaftsname konnte nicht gespeichert werden: ${error.message.slice(0, 180)}`,
+        error: participantDisplayNameWriteBlockedMessage(error),
       };
     }
   }

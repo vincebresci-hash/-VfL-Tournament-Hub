@@ -191,12 +191,31 @@ export function buildTournamentMatchdayDashboardModel(
   const matchList = [...matches];
 
   const groupMatches = matchList.filter(isGroupPhaseMatch);
+  const activeLeagueMatches = groupMatches.filter(
+    (match) => match.status !== "cancelled",
+  );
   const koMatches = matchList.filter((match) => match.phase === "knockout");
   const groupScheduleExists = groupMatches.length > 0;
 
-  // C6-G authoritative completeness — do not re-derive expected counts.
-  const groupProgress = isGroupStageComplete(groups, memberIdsByGroupId, matchList);
-
+  // Classic groups: RR expected from membership. Champions League / Bambini /
+  // round-robin with a stored timetable: progress against actual fixtures —
+  // never invent a full Jeder-gegen-jeden total (e.g. 11 teams → 55).
+  const groupProgress =
+    leaguePhase ||
+    input.competitionFormat === "bambini" ||
+    input.competitionFormat === "round-robin"
+      ? (() => {
+          const expected = activeLeagueMatches.length;
+          const completed = activeLeagueMatches.filter(
+            (match) => match.status === "completed",
+          ).length;
+          return {
+            complete: expected > 0 && completed >= expected,
+            expected,
+            completed,
+          };
+        })()
+      : isGroupStageComplete(groups, memberIdsByGroupId, matchList);
   // Existing final-winner completion gate — no independent winner resolution.
   const completionEligible = isTournamentCompletionEligible(matchList);
 

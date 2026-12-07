@@ -1,5 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import {
+  APPLICATION_PARTICIPANT_BASE_COLUMNS,
+  APPLICATION_PARTICIPANT_DISPLAY_COLUMNS,
+  EXTERNAL_PARTICIPANT_BASE_COLUMNS,
+  EXTERNAL_PARTICIPANT_DISPLAY_COLUMNS,
+  displayOverrideFromRow,
+  selectWithOptionalDisplayNameColumns,
+} from "@/lib/db/participant-display-name-compat";
+import {
   mergeTournamentParticipants,
   type TournamentParticipant,
 } from "@/lib/tournament-participants";
@@ -82,25 +90,46 @@ export async function getTournamentParticipants(
 ): Promise<TournamentParticipant[]> {
   const supabase = await createClient();
 
-  const [applicationsResult, externalResult, groupsResult] = await Promise.all([
-    supabase
-      .from("applications")
-      .select(
-        "id, club_name, team_name, age_group, birth_year, status, club_id, logo_url, logo_manual_override, display_name, display_name_manual_override",
-      )
-      .eq("tournament_id", tournamentId)
-      .eq("status", "accepted"),
-    supabase
-      .from("tournament_external_teams")
-      .select(
-        "id, external_source, external_id, name, club_name, team_name, application_id, participation_status, external_active, age_group, birth_year, logo_url, club_id, display_name, display_name_manual_override",
-      )
-      .eq("tournament_id", tournamentId),
+  const [applicationsCompat, externalCompat, groupsResult] = await Promise.all([
+    selectWithOptionalDisplayNameColumns({
+      label: "Bewerbungs-Teilnehmer",
+      withDisplayName: () =>
+        supabase
+          .from("applications")
+          .select(APPLICATION_PARTICIPANT_DISPLAY_COLUMNS)
+          .eq("tournament_id", tournamentId)
+          .eq("status", "accepted"),
+      withoutDisplayName: () =>
+        supabase
+          .from("applications")
+          .select(APPLICATION_PARTICIPANT_BASE_COLUMNS)
+          .eq("tournament_id", tournamentId)
+          .eq("status", "accepted"),
+    }),
+    selectWithOptionalDisplayNameColumns({
+      label: "Externe Teilnehmer",
+      withDisplayName: () =>
+        supabase
+          .from("tournament_external_teams")
+          .select(EXTERNAL_PARTICIPANT_DISPLAY_COLUMNS)
+          .eq("tournament_id", tournamentId),
+      withoutDisplayName: () =>
+        supabase
+          .from("tournament_external_teams")
+          .select(EXTERNAL_PARTICIPANT_BASE_COLUMNS)
+          .eq("tournament_id", tournamentId),
+    }),
     supabase
       .from("tournament_groups")
       .select("id, name, sort_order")
       .eq("tournament_id", tournamentId),
   ]);
+
+  if (groupsResult.error) {
+    throw new Error(
+      `Turniergruppen konnten nicht geladen werden: ${groupsResult.error.message}`,
+    );
+  }
 
   const groups = groupsResult.data ?? [];
   const groupIds = groups.map((group) => String(group.id));
@@ -108,11 +137,17 @@ export async function getTournamentParticipants(
 
   const membersResult =
     groupIds.length === 0
-      ? { data: [] as Array<{ group_id: string; application_id: string | null; external_team_id: string | null }> }
+      ? { data: [] as Array<{ group_id: string; application_id: string | null; external_team_id: string | null }>, error: null }
       : await supabase
           .from("tournament_group_members")
           .select("group_id, application_id, external_team_id")
           .in("group_id", groupIds);
+
+  if (membersResult.error) {
+    throw new Error(
+      `Gruppenzuordnungen konnten nicht geladen werden: ${membersResult.error.message}`,
+    );
+  }
 
   const groupByApplicationId = new Map<string, { groupId: string; groupName: string }>();
   const groupByExternalTeamId = new Map<string, { groupId: string; groupName: string }>();
@@ -129,10 +164,10 @@ export async function getTournamentParticipants(
   }
 
   const clubIds = [
-    ...(applicationsResult.data ?? []).map((row) =>
+    ...applicationsCompat.rows.map((row) =>
       row.club_id ? String(row.club_id) : "",
     ),
-    ...(externalResult.data ?? []).map((row) => (row.club_id ? String(row.club_id) : "")),
+    ...externalCompat.rows.map((row) => (row.club_id ? String(row.club_id) : "")),
   ].filter(Boolean);
 
   const [clubLogos, clubIdentity] = await Promise.all([
@@ -141,9 +176,10 @@ export async function getTournamentParticipants(
   ]);
 
   return mergeTournamentParticipants({
-    applications: (applicationsResult.data ?? []).map((row) => {
+    applications: applicationsCompat.rows.map((row) => {
       const group = groupByApplicationId.get(String(row.id));
       const clubId = row.club_id ? String(row.club_id) : null;
+      const override = displayOverrideFromRow(row);
       return {
         id: String(row.id),
         // CL Release 6.1 §A/§B: a guest without a stored club keeps its real team
@@ -164,13 +200,14 @@ export async function getTournamentParticipants(
         clubId,
         logoUrl: row.logo_url ? String(row.logo_url) : null,
         logoManualOverride: Boolean(row.logo_manual_override),
-        displayName: row.display_name ? String(row.display_name) : null,
-        displayNameManualOverride: Boolean(row.display_name_manual_override),
+        displayName: override.displayName,
+        displayNameManualOverride: override.displayNameManualOverride,
       };
     }),
-    externalTeams: (externalResult.data ?? []).map((row) => {
+    externalTeams: externalCompat.rows.map((row) => {
       const group = groupByExternalTeamId.get(String(row.id));
       const clubId = row.club_id ? String(row.club_id) : null;
+      const override = displayOverrideFromRow(row);
       return {
         id: String(row.id),
         externalSource: String(row.external_source ?? "mein-turnierplan"),
@@ -191,8 +228,8 @@ export async function getTournamentParticipants(
         clubId,
         logoUrl: row.logo_url ? String(row.logo_url) : null,
         hubClubLogoUrl: clubId ? (clubLogos.get(clubId) ?? null) : null,
-        displayName: row.display_name ? String(row.display_name) : null,
-        displayNameManualOverride: Boolean(row.display_name_manual_override),
+        displayName: override.displayName,
+        displayNameManualOverride: override.displayNameManualOverride,
       };
     }),
   });
@@ -204,28 +241,53 @@ export async function getTournamentParticipantsFromRoster(
 ): Promise<TournamentParticipant[]> {
   const supabase = await createClient();
   const rosterResult = await supabase.rpc("tournament_public_roster", { p_slug: slug });
+  if (rosterResult.error) {
+    throw new Error(
+      `Öffentliche Teilnehmerliste konnte nicht geladen werden: ${rosterResult.error.message}`,
+    );
+  }
   const roster = (rosterResult.data ?? []) as TournamentPublicRosterRow[];
 
-  const externalResult = await supabase
-    .from("tournament_external_teams")
-    .select(
-      "id, external_source, external_id, name, club_name, team_name, application_id, participation_status, external_active, age_group, birth_year, logo_url, club_id, display_name, display_name_manual_override",
-    )
-    .eq("tournament_id", tournamentId);
+  const [externalCompat, groupsResult] = await Promise.all([
+    selectWithOptionalDisplayNameColumns({
+      label: "Externe Teilnehmer",
+      withDisplayName: () =>
+        supabase
+          .from("tournament_external_teams")
+          .select(EXTERNAL_PARTICIPANT_DISPLAY_COLUMNS)
+          .eq("tournament_id", tournamentId),
+      withoutDisplayName: () =>
+        supabase
+          .from("tournament_external_teams")
+          .select(EXTERNAL_PARTICIPANT_BASE_COLUMNS)
+          .eq("tournament_id", tournamentId),
+    }),
+    supabase
+      .from("tournament_groups")
+      .select("id, name")
+      .eq("tournament_id", tournamentId),
+  ]);
 
-  const groupsResult = await supabase
-    .from("tournament_groups")
-    .select("id, name")
-    .eq("tournament_id", tournamentId);
+  if (groupsResult.error) {
+    throw new Error(
+      `Turniergruppen konnten nicht geladen werden: ${groupsResult.error.message}`,
+    );
+  }
 
   const groupIds = (groupsResult.data ?? []).map((group) => String(group.id));
   const membersResult =
     groupIds.length === 0
-      ? { data: [] as Array<{ group_id: string; application_id: string | null; external_team_id: string | null }> }
+      ? { data: [] as Array<{ group_id: string; application_id: string | null; external_team_id: string | null }>, error: null }
       : await supabase
           .from("tournament_group_members")
           .select("group_id, application_id, external_team_id")
           .in("group_id", groupIds);
+
+  if (membersResult.error) {
+    throw new Error(
+      `Gruppenzuordnungen konnten nicht geladen werden: ${membersResult.error.message}`,
+    );
+  }
 
   const groupByExternalTeamId = new Map<string, { groupId: string; groupName: string }>();
   for (const member of membersResult.data ?? []) {
@@ -241,7 +303,7 @@ export async function getTournamentParticipantsFromRoster(
     }
   }
 
-  const externalClubIds = (externalResult.data ?? [])
+  const externalClubIds = externalCompat.rows
     .map((row) => (row.club_id ? String(row.club_id) : ""))
     .filter(Boolean);
   const applicationClubIds = roster
@@ -254,28 +316,32 @@ export async function getTournamentParticipantsFromRoster(
   ]);
 
   return mergeTournamentParticipants({
-    applications: roster.map((row) => ({
-      id: String(row.application_id),
-      // CL Release 6.1 §A/§B: fall back to the team name, not a generic "Verein".
-      clubName: String(
-        (row.club_id ? clubIdentity.get(String(row.club_id))?.name : null) ??
-          row.club_name ??
-          row.team_name ??
-          "Verein",
-      ),
-      teamName: String(row.team_name ?? "Mannschaft"),
-      ageGroup: row.age_group ? String(row.age_group) : null,
-      birthYear: row.birth_year ?? null,
-      groupId: row.group_id ? String(row.group_id) : null,
-      groupName: row.group_name ? String(row.group_name) : null,
-      clubId: row.club_id ? String(row.club_id) : null,
-      clubLogoUrl: row.logo_url ? String(row.logo_url) : null,
-      displayName: row.display_name ? String(row.display_name) : null,
-      displayNameManualOverride: Boolean(row.display_name_manual_override),
-    })),
-    externalTeams: (externalResult.data ?? []).map((row) => {
+    applications: roster.map((row) => {
+      const override = displayOverrideFromRow(row);
+      return {
+        id: String(row.application_id),
+        // CL Release 6.1 §A/§B: fall back to the team name, not a generic "Verein".
+        clubName: String(
+          (row.club_id ? clubIdentity.get(String(row.club_id))?.name : null) ??
+            row.club_name ??
+            row.team_name ??
+            "Verein",
+        ),
+        teamName: String(row.team_name ?? "Mannschaft"),
+        ageGroup: row.age_group ? String(row.age_group) : null,
+        birthYear: row.birth_year ?? null,
+        groupId: row.group_id ? String(row.group_id) : null,
+        groupName: row.group_name ? String(row.group_name) : null,
+        clubId: row.club_id ? String(row.club_id) : null,
+        clubLogoUrl: row.logo_url ? String(row.logo_url) : null,
+        displayName: override.displayName,
+        displayNameManualOverride: override.displayNameManualOverride,
+      };
+    }),
+    externalTeams: externalCompat.rows.map((row) => {
       const group = groupByExternalTeamId.get(String(row.id));
       const clubId = row.club_id ? String(row.club_id) : null;
+      const override = displayOverrideFromRow(row);
       return {
         id: String(row.id),
         externalSource: String(row.external_source ?? "mein-turnierplan"),
@@ -296,8 +362,8 @@ export async function getTournamentParticipantsFromRoster(
         clubId,
         logoUrl: row.logo_url ? String(row.logo_url) : null,
         hubClubLogoUrl: clubId ? (clubLogos.get(clubId) ?? null) : null,
-        displayName: row.display_name ? String(row.display_name) : null,
-        displayNameManualOverride: Boolean(row.display_name_manual_override),
+        displayName: override.displayName,
+        displayNameManualOverride: override.displayNameManualOverride,
       };
     }),
   });
