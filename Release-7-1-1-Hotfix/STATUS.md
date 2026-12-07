@@ -2,21 +2,30 @@
 
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Exact HEAD: `59027d0686f153707b8d5753d15ea56f6aa8f47d`  
+Exact HEAD: *(nach Push aktualisieren)*  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
-Preview (SHA `48459cd` vorher): https://vf-l-tournament-r0hxk4nkj-briefscan-s-projects.vercel.app
+Immutable Preview: *(nach Vercel-Deploy aktualisieren)*
 
 ## Fortschritt
 
 | Phase | Status |
 |---|---|
+| 1 PDF + Bambini Owner-Abnahme dokumentiert | **PASS** (Owner) |
+| 2 Drei Turnierbilder integriert (WebP + Slug-Map) | **PASS** |
+| 3 Visuelle Prüfung / Screenshots | PASS lokal · Preview nach Deploy · Owner **OWNER-PENDING** |
+| 4 PDF-Matrix 14/14 + Regressionsschutz | **PASS** |
+| 5 CI + immutable Preview | **PENDING** Push |
+| 6–8 Preflight + Abschlussbericht | **PASS** Docs · GO-Gate unten |
+
+| Historie | Status |
+|---|---|
 | A Bestandsaufnahme / Root-Cause | PASS |
-| B Bambini-Workflow | PASS (Code + Unit + Priority-2 + Playwright CI) |
-| C–E PDF 4 Modi + U15 secondary@standings | PASS |
-| F–H Matrix / Fidelity / Visuell | PASS (U9/U10 reale Configs + Fidelity; Matrix S/M/L) |
-| I Regression / Sicherheit | PASS lokal; CI am finalen HEAD |
-| J CI | PENDING am HEAD `59027d0` (Vorstand `48459cd` SUCCESS ×3 + E2E) |
-| K Abschluss / GO-Gate | **TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND** |
+| B Bambini-Workflow | PASS (Unit + Priority-2 + Playwright CI + Owner) |
+| C–E PDF 4 Modi | PASS |
+| F–H Matrix / Fidelity | PASS |
+| I Regression / Sicherheit | PASS |
+| J CI (vorheriger Stand `1272c7e`) | PASS · neuer Stand nach Bild-Push ausstehend |
+| K Abschluss / GO-Gate | **TECHNISCHER GO – TURNIERBILDER-OWNER-ABNAHME AUSSTEHEND** |
 
 ## Constraints
 

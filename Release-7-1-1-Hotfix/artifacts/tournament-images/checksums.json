@@ -1,0 +1,62 @@
+[
+  {
+    "file": "Attinger_U9_Cup-54baa916-eced-4288-8cc5-de878bee835c.jpg",
+    "destBase": "attinger-cup-u9",
+    "shaOriginal": "8f07a89005cdd675d7d0826f77a03b8848992da21616eb5ea6e114e31c69ce36",
+    "shaPublic": "609cc3bd6162fc94cde991e21d01b453e09743e46199696d4cba8871898cd225",
+    "method": "lossless-webp-from-jpeg",
+    "original": {
+      "w": 1024,
+      "h": 768,
+      "format": "jpeg",
+      "bytes": 228267
+    },
+    "publicFile": {
+      "w": 1024,
+      "h": 768,
+      "format": "webp",
+      "bytes": 869814,
+      "ratio": 1.3333
+    }
+  },
+  {
+    "file": "K_chen_Schuler_Cup_U7-25dffdaa-afac-47bf-a75d-3f8f54787a35.jpg",
+    "destBase": "kuechen-schuler-cup-u7",
+    "shaOriginal": "312946c6267c95f53d8da6f66da74f693295cd37cec7c19849f1af945e74afc2",
+    "shaPublic": "30b1cd64f2ff350e7dcbf859a21c440baa92ed6314104bec75f64d0f121915ba",
+    "method": "lossless-webp-from-jpeg",
+    "original": {
+      "w": 1024,
+      "h": 768,
+      "format": "jpeg",
+      "bytes": 210563
+    },
+    "publicFile": {
+      "w": 1024,
+      "h": 768,
+      "format": "webp",
+      "bytes": 813922,
+      "ratio": 1.3333
+    }
+  },
+  {
+    "file": "Elektro-Service_Cup_U8-27a6eb5f-335f-4782-81f0-07770e3005eb.jpg",
+    "destBase": "elektro-service-schulz-cup-u8",
+    "shaOriginal": "75e9b2f6c08830ad9d75c07a6f60183bbc674a9fe761440578de7086dafa8e03",
+    "shaPublic": "c1b69f88975a61e34ac84f49d91dcc8086da71abe5c5ec0ce070d276854c5954",
+    "method": "lossless-webp-from-jpeg",
+    "original": {
+      "w": 1024,
+      "h": 768,
+      "format": "jpeg",
+      "bytes": 268213
+    },
+    "publicFile": {
+      "w": 1024,
+      "h": 768,
+      "format": "webp",
+      "bytes": 981070,
+      "ratio": 1.3333
+    }
+  }
+]

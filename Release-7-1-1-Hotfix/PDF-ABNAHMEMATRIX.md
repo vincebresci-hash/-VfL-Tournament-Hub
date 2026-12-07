@@ -2,10 +2,25 @@
 
 Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
+## Owner-Abnahme (Admin-PDF-Exporte)
+
+| Turnier | Seiten | Owner |
+|---|---:|---|
+| U9 Attinger Cup – vormittags | 2 | **PASS** |
+| U9 Attinger Cup – nachmittags | 2 | **PASS** |
+| U10 Next Generation Cup | 3 | **PASS** |
+| U15 Next Generation Cup | 2 | **PASS** |
+| U13 Next Generation Cup | 3 | **PASS** |
+| U8 Elektro-Service Schulz Cup | 2 | **PASS** |
+
+**PDF-Owner-Abnahme: 6/6 PASS**
+
+Freigegebene Architektur unverändert: Bambini · Jeder-gegen-jeden · Klassische Gruppen+KO · Champions League · gemeinsames VfL-Design · eigenständige Layoutstrategie je Modus · dynamische Seitenplanung. Keine weiteren PDF-Optimierungen ohne konkreten Fehler. Turnierbilder ≠ PDF-Sponsorenlogos.
+
 ## Synthetische Matrix (Chromium, visuell je Seite)
 
 Artefakte: `Release-7-1-1-Hotfix/artifacts/pdf/` · `artifacts/pdf-pages/*-pN.png` · `matrix-summary.json`  
-Jeder Fall prüft Seitenband **und** Modus-Abschnitte (Bambini ohne Tabellen/KO; RR mit Gesamttabelle ohne KO; Groups mit Gruppen+Endrunde; CL mit Liga+Tabelle+KO) plus gemeinsames VfL-Chrome.
+Erneuter Lauf nach Turnierbild-Integration: **PASS** (14/14).
 
 | Fall | Modus | Größe | Soll | Ist | Visuell | Ergebnis |
 |---|---|---|---|---|---|---|
@@ -24,21 +39,17 @@ Jeder Fall prüft Seitenband **und** Modus-Abschnitte (Bambini ohne Tabellen/KO;
 | cl-18-3-x5-top16 | CL | groß | 3 | 3 | tertiary bracket | PASS |
 | cl-18-3-x8-top16 | CL | groß denser | 3–4 | 3 | tertiary band | PASS |
 
-Layoutstrategien sind modusgebunden (`bambini` / `round-robin` / `groups` / `cl-*`) und teilen VfL-Header, Sponsorleiste, Result-Boxes und Print-CSS.
+## Produktive Turniere (Admin-Fidelity + Owner)
 
-## Produktive Turniere (Admin-Fidelity = gleicher Print-CSS-Pfad)
-
-| Turnier | ID | Gespeicherter Modus | Soll | Hotfix Fidelity | Owner Reexport |
+| Turnier | ID | Gespeicherter Modus | Soll | Fidelity | Owner |
 |---|---|---|---|---|---|
-| U15 NGC | `0ef66a53-…` | champions-league | 2 | **PASS** 2 | OWNER-PENDING |
-| U13 NGC | `23050efa-…` | champions-league | 3 | **PASS** 3 | OWNER-PENDING |
-| U10 NGC | `308f82ec-…` | champions-league Top16 / 3 Felder | 3 | **PASS** 3 (`u10-admin-fidelity`) | OWNER-PENDING |
-| U9 Attinger vormittags | `5ab1c30f-…` | **null** → layout groups via Topology | 2 | **PASS** 2 (`u9-admin-fidelity`) | OWNER-PENDING |
-| U9 Attinger nachmittags | `d56fa99c-…` | **null** · gleiche Topology | 2 | PASS (gleiche Strategie; Artefakt vormittags) | OWNER-PENDING |
-| U8 Schulz vormittags | `64711cf5-…` | null → groups | 2 | **PASS** 2 | OWNER-PENDING |
+| U15 NGC | `0ef66a53-…` | champions-league | 2 | PASS | **PASS** |
+| U13 NGC | `23050efa-…` | champions-league | 3 | PASS | **PASS** |
+| U10 NGC | `308f82ec-…` | CL Top16 / 3 Felder | 3 | PASS | **PASS** |
+| U9 Attinger vormittags | `5ab1c30f-…` | null → groups via Topology | 2 | PASS | **PASS** |
+| U9 Attinger nachmittags | `d56fa99c-…` | null · gleiche Topology | 2 | PASS | **PASS** |
+| U8 Schulz vormittags | `64711cf5-…` | null → groups | 2 | PASS | **PASS** |
 
-Fidelity-Artefakte: `artifacts/admin-fidelity/u9-*`, `u10-*`, `u8-*`, `u13-*`, `u15-*`.
+## Code-Stand (PDF)
 
-## Code-Fix in diesem Stand
-
-`SchedulePdfDocument` honoriert `plan.secondaryPageStartsAt` auch ohne KO (Round-Robin-Gesamttabelle auf Seite 2) — Matrix und Admin-Pfad synchron.
+`SchedulePdfDocument` honoriert `plan.secondaryPageStartsAt` auch ohne KO (Round-Robin). Layoutstrategien unverändert durch Turnierbild-Integration.

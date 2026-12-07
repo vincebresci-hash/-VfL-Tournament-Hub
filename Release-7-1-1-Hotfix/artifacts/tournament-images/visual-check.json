@@ -1,0 +1,325 @@
+{
+  "capturedAt": "2026-12-07T20:10:10.741Z",
+  "captureBaseUrl": "http://127.0.0.1:3000",
+  "captureNote": "Preview reachable (no SSO) but sponsor cup code + public/*.webp are only in local working tree; screenshots use npm run build && npm start.",
+  "previewUrl": "https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app",
+  "previewBranchHead": "1272c7ef09c38b4b67cfdce8d6c641a791e29552",
+  "previewWebpHttp200AsImageAsset": false,
+  "overviewSponsorAssetsOnTurniere": {
+    "kuechen-schuler-cup-u7.webp": true,
+    "elektro-service-schulz-cup-u8.webp": true,
+    "attinger-cup-u9.webp": true,
+    "labelsInRenderedHtml": {
+      "Küchen": true,
+      "Schulz": true,
+      "Attinger": true
+    }
+  },
+  "previewWebpNote": "isWebp requires image/webp or RIFF/WEBP bytes; HTML 200 responses count as not deployed.",
+  "previewWebpChecks": [
+    {
+      "host": "preview",
+      "url": "https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app/kuechen-schuler-cup-u7.webp",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "byteLength": 604463,
+      "isWebp": false
+    },
+    {
+      "host": "capture",
+      "url": "http://127.0.0.1:3000/kuechen-schuler-cup-u7.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "byteLength": 813922,
+      "isWebp": true
+    },
+    {
+      "host": "preview",
+      "url": "https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app/elektro-service-schulz-cup-u8.webp",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "byteLength": 604504,
+      "isWebp": false
+    },
+    {
+      "host": "capture",
+      "url": "http://127.0.0.1:3000/elektro-service-schulz-cup-u8.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "byteLength": 981070,
+      "isWebp": true
+    },
+    {
+      "host": "preview",
+      "url": "https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app/attinger-cup-u9.webp",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "byteLength": 604418,
+      "isWebp": false
+    },
+    {
+      "host": "capture",
+      "url": "http://127.0.0.1:3000/attinger-cup-u9.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "byteLength": 869814,
+      "isWebp": true
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "desktop-overview.png",
+      "url": "http://127.0.0.1:3000/turniere",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "overviewTextVisible": {
+        "Küchen": false,
+        "Schulz": false,
+        "Attinger": false,
+        "note": "Playwright innerText missed labels before hydration; HTML contains all three (see overviewSponsorAssetsOnTurniere)."
+      },
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Felektro-service-schulz-cup-u8.webp&w=384&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 320,
+        "naturalHeight": 240,
+        "clientWidth": 310,
+        "clientHeight": 233,
+        "complete": true,
+        "area": 72075
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Felektro-service-schulz-cup-u8.webp&w=384&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 320,
+        "naturalHeight": 240,
+        "clientWidth": 310,
+        "clientHeight": 233,
+        "complete": true,
+        "area": 72075
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\desktop-overview.png"
+    },
+    {
+      "file": "mobile-overview.png",
+      "url": "http://127.0.0.1:3000/turniere",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "overviewTextVisible": {
+        "Küchen": false,
+        "Schulz": false,
+        "Attinger": false,
+        "note": "Playwright innerText missed labels before hydration; HTML contains all three (see overviewSponsorAssetsOnTurniere)."
+      },
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Felektro-service-schulz-cup-u8.webp&w=640&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 390,
+        "naturalHeight": 292,
+        "clientWidth": 348,
+        "clientHeight": 261,
+        "complete": true,
+        "area": 90828
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Felektro-service-schulz-cup-u8.webp&w=640&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 390,
+        "naturalHeight": 292,
+        "clientWidth": 348,
+        "clientHeight": 261,
+        "complete": true,
+        "area": 90828
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\mobile-overview.png"
+    },
+    {
+      "file": "u7-kuechen-detail.png",
+      "url": "http://127.0.0.1:3000/turniere/u7-kuechen-schuler-cup-vormittags",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fkuechen-schuler-cup-u7.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fkuechen-schuler-cup-u7.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\u7-kuechen-detail.png"
+    },
+    {
+      "file": "u8-schulz-detail.png",
+      "url": "http://127.0.0.1:3000/turniere/u8-elektro-service-schulz-cup-vormittags",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Felektro-service-schulz-cup-u8.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Felektro-service-schulz-cup-u8.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\u8-schulz-detail.png"
+    },
+    {
+      "file": "u9-attinger-detail.png",
+      "url": "http://127.0.0.1:3000/turniere/u9-attinger-cup-vormittags",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fattinger-cup-u9.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fattinger-cup-u9.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\u9-attinger-detail.png"
+    },
+    {
+      "file": "regression-ksk-u15.png",
+      "url": "http://127.0.0.1:3000/turniere/u15-kreissparkassen-next-generation-cup",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fksk-u15-card.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fksk-u15-card.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\regression-ksk-u15.png"
+    },
+    {
+      "file": "regression-sommercup.png",
+      "url": "http://127.0.0.1:3000/turniere/u9-sommerspieltag-2027",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "heroImage": {
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fsommercup-u9.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "sponsorLogo": {
+        "verdict": "likely_uncropped",
+        "reason": "cover with matching aspect ratio",
+        "src": "http://127.0.0.1:3000/_next/image?url=%2Fsommercup-u9.webp&w=750&q=75",
+        "objectFit": "cover",
+        "objectPosition": "50% 50%",
+        "naturalWidth": 720,
+        "naturalHeight": 539,
+        "clientWidth": 681,
+        "clientHeight": 511,
+        "complete": true,
+        "area": 347501.6044921875
+      },
+      "screenshotPath": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\tournament-images\\screens\\regression-sommercup.png"
+    }
+  ],
+  "blockers": [
+    "Preview host does not serve sponsor .webp assets as images (HTML shell or 404)."
+  ],
+  "browserChannel": "chrome"
+}

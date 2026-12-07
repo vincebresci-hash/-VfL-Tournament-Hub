@@ -46,6 +46,7 @@ test("Release 7.0.5 registry exposes Juniorinnen Sommercup as fifth category", (
     "sommercup",
     "nlz-cup",
     "juniorinnen-sommercup",
+    "sponsor-cup",
   ]);
   const juniorinnen = TOURNAMENT_IMAGES.filter(
     (image) => image.category === "juniorinnen-sommercup",

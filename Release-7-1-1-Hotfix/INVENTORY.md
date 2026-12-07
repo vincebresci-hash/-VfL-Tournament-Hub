@@ -15,6 +15,8 @@ Artefakt: `artifacts/u9-u10-inventory-readonly.json` · Script: `npm run test:in
 | `u9-attinger-cup-nachmittags` | `d56fa99c-6032-4af2-87e5-e1d24a206b56` | **`null`** | identische Topology wie vormittags |
 | `u8-elektro-service-schulz-cup-vormittags` | `64711cf5-f026-43a5-bd8c-d4b9cbe88e8d` | **`null`** | 2 Gruppen · 20+4 · 1 Feld (Fidelity-Referenz) |
 | `u8-elektro-service-schulz-cup-nachmittags` | `6d4914a0-4b09-480d-8932-81f41a5ef9a1` | **`null`** | gleiche Counts wie vormittags |
+| `u7-kuechen-schuler-cup-vormittags` | `a64baf91-d826-4891-a555-fbd26887c29c` | (nicht für PDF-Fidelity) | Display-Bild Override `/kuechen-schuler-cup-u7.webp` (DB `image_url`=/ksk-u7.webp) |
+| `u7-kuechen-schuler-cup-nachmittags` | `97e4202b-3235-41c9-b2e4-57d87182ee68` | (nicht für PDF-Fidelity) | Display-Bild Override `/kuechen-schuler-cup-u7.webp` (DB `image_url`=/ksk-u7.webp) |
 
 ## U9 – Verifikation (nicht angenommen)
 

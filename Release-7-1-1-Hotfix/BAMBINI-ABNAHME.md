@@ -1,8 +1,21 @@
 # Release 7.1.1 Hotfix – Bambini-Abnahme
 
+## Owner-Workflow-Abnahme
+
+| Schritt | Status |
+|---|---|
+| Wettbewerbsmodus Bambini auswählen | **PASS** (Owner) |
+| Spielplanvorschau erstellen | **PASS** (Owner) |
+| Spielplan übernehmen | **PASS** (Owner) |
+| Wettbewerbsmodus speichern | **PASS** (Owner) |
+
+**Bambini-Workflow-Owner-Abnahme: PASS**
+
+Technische Unit-, Integration- und E2E-Nachweise bleiben getrennt dokumentiert (unten).
+
 ## Technische Ursache (behoben im Code)
 
-Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply schrieb `competition_format` nicht. Migration war bereits produktiv.
+Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply schrieb `competition_format` nicht. Migration war bereits produktiv (`20261207121000`).
 
 ## Implementierter Workflow
 
@@ -12,19 +25,26 @@ Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply
 4. Reload → gespeicherter Modus Bambini
 5. Danach klassische Parameter-/Schedule-Ops; Scoring bleibt serverseitig aus
 
-## Priority-2 Abdeckung
+## Priority-2 / Unit / E2E
 
 | Anforderung | Suite | Status |
 |---|---|---|
 | Draft → Vorschau → Übernehmen → Reload | `test:bambini-workflow-711` + Playwright E2E | PASS |
-| Spielstart / Uhr / Pause / Fortsetzen / Ende | `test:bambini-priority2-711` (countdown + helper/admin RPC wiring) | PASS |
-| Öffentliche Live ohne Ergebnisse | Priority-2 + E2E-Assertions (`hideScores`, kein Tabellen/KO-Nav) | PASS (unit); E2E erweitert |
-| PDF ohne Ergebnisfelder / Tabellen / KO / Platzierungen | Priority-2 + Matrix `bambini-*` | PASS |
-| Server/API Reject unerlaubter Ergebnisänderungen | Priority-2 (`tournamentScoringEnabled`, admin/helper/schedule) | PASS |
+| Spielstart / Uhr / Pause / Fortsetzen / Ende | `test:bambini-priority2-711` | PASS |
+| Öffentliche Live ohne Ergebnisse | Priority-2 + E2E (`hideScores`) | PASS (unit); E2E-Kernworkflow PASS |
+| PDF ohne Ergebnisfelder / Tabellen / KO | Priority-2 + Matrix `bambini-*` | PASS |
+| Server/API Reject unerlaubter Ergebnisänderungen | Priority-2 | PASS |
 | Legacy-Bambini (null + age/playFormat) | Priority-2 | PASS |
-| Moduswechsel mit bestehenden Spielen/Ergebnissen | Priority-2 (`decidePersistenceGuard`, `RESULTS_EXIST`) | PASS |
-| Speichern / Neuladen / unveränderte Timing-Werte | E2E `#duration`/`#break` nach Apply | PASS (CI E2E) |
+| Moduswechsel mit bestehenden Ergebnissen | Priority-2 (`RESULTS_EXIST`) | PASS |
+| Speichern / Neuladen Timing-Werte | E2E | PASS (CI) |
 | Keine produktiven Schreibtests | — | PASS (nur Seed/CI) |
+
+## Verbleibende E2E-Lücken (ehrlich)
+
+| Lücke | Bewertung |
+|---|---|
+| Volle Live-Steuerung (Start/Pause/Ende) im Playwright-E2E gegen Seed ohne startbares Match | **NOT RUN** in E2E — abgedeckt durch Priority-2 Units |
+| Produktiv-Turnier Bambini End-to-End Schreibtest | **NOT RUN** (Constraint) |
 
 ## Scoring-Guards
 
@@ -35,7 +55,3 @@ Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply
 | Helper live actions | PASS (`code: "bambini"`) |
 | Schedule result mutations | PASS |
 | Live UI | PASS – Tabellen/KO/Scores ausgeblendet |
-
-## Owner Walkthrough
-
-OWNER-PENDING (kein Merge/Deploy ohne Freigabe).

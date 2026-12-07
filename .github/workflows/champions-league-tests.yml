@@ -148,6 +148,8 @@ jobs:
         run: npm run test:bambini-workflow-711
       - name: Release 7.1.1 Bambini Priority 2 unit tests
         run: npm run test:bambini-priority2-711
+      - name: Release 7.1.1 sponsor-cup tournament image mapping
+        run: npm run test:sponsor-cup-images-711
 
       - name: Draft PDF data-flow and bracket tests
         run: npm run test:draft-pdf

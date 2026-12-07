@@ -67,7 +67,8 @@
     "test:release7-1-1": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-1-live-polish.test.mjs",
     "test:release7-1-all": "npm run test:release7-1-hq && npm run test:release7-1-live && npm run test:release7-1-helper && npm run test:release7-1-time && npm run test:release7-1-conflicts && npm run test:release7-1-messages && npm run test:release7-1-cl-sim && npm run test:release7-1-result-reset && npm run test:release7-1-qualification && npm run test:release7-1-next-startable && npm run test:release7-1-1",
     "test:release7-1-pg": "node scripts/competition-postgres/run.mjs",
-    "test:release7-1-e2e": "playwright test --config e2e/playwright.config.ts release-7-1-control.spec release-7-1-result-reset.spec"
+    "test:release7-1-e2e": "playwright test --config e2e/playwright.config.ts release-7-1-control.spec release-7-1-result-reset.spec",
+    "test:sponsor-cup-images-711": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-1-sponsor-cup-images.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

@@ -1,3 +1,4 @@
+import { resolveSponsorCupImageBySlug } from "@/data/tournament-images";
 import { ageGroupImageSrc } from "@/data/tournaments";
 import { getAvailableSlots, isTournamentFull } from "@/lib/tournament-capacity";
 import { optimizePublicImageSrc } from "@/lib/public-images";
@@ -124,6 +125,19 @@ export function fallbackTournamentImage(ageGroup: AgeGroup, imageUrl?: string | 
   return ageGroupImageSrc[ageGroup];
 }
 
+/** Public/admin display image: slug-bound sponsor cups win over stored image_url. */
+export function resolveTournamentDisplayImage(input: {
+  slug?: string | null;
+  ageGroup: AgeGroup;
+  imageUrl?: string | null;
+}) {
+  const sponsor = resolveSponsorCupImageBySlug(input.slug);
+  if (sponsor) {
+    return optimizePublicImageSrc(sponsor);
+  }
+  return fallbackTournamentImage(input.ageGroup, input.imageUrl);
+}
+
 export function slugifyTournamentName(name: string) {
   return name
     .trim()
@@ -248,7 +262,11 @@ export function toTournamentFromRow(
     ageGroup,
     date: row.date,
     location: row.location ?? "",
-    image: fallbackTournamentImage(ageGroup, row.image_url),
+    image: resolveTournamentDisplayImage({
+      slug: row.slug,
+      ageGroup,
+      imageUrl: row.image_url,
+    }),
     description: row.description ?? row.short_description ?? "",
     status: asTournamentStatus(row.status),
     maxTeams,
@@ -325,7 +343,11 @@ export function toBoardTournament(record: AdminTournamentRecord): Tournament {
     ageGroup,
     date: record.date,
     location: record.location ?? "",
-    image: fallbackTournamentImage(ageGroup, record.imageUrl),
+    image: resolveTournamentDisplayImage({
+      slug: record.slug,
+      ageGroup,
+      imageUrl: record.imageUrl,
+    }),
     description: record.description ?? "",
     status: record.status,
     maxTeams: record.maxTeams,

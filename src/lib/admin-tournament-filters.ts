@@ -16,6 +16,7 @@ export const ADMIN_TOURNAMENT_SERIES_FILTERS = [
   { value: "sommercup", label: "Sommercup 2027" },
   { value: "nlz-cup", label: "NLZ-Cup 2027" },
   { value: "juniorinnen-sommercup", label: "Juniorinnen Sommercup 2027" },
+  { value: "sponsor-cup", label: "Sponsorenturniere" },
 ] as const;
 
 export type AdminTournamentSeriesFilter =
@@ -137,6 +138,7 @@ export function buildAdminTournamentListItem(
     series: inferTournamentImageSeries({
       imageUrl: tournament.imageUrl,
       name: tournament.name,
+      slug: tournament.slug,
     }),
     year: tournamentYear(tournament.date),
   };

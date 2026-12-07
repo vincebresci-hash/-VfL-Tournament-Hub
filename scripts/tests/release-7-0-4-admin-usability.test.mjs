@@ -28,7 +28,7 @@ import { scheduleClearEnabled, scheduleEditingEnabled } from "@/lib/schedule/lea
 test("Release 7.0.4 image registry exposes Sommercup + NLZ-Cup categories", () => {
   assert.deepEqual(
     tournamentImagesByCategory().map((group) => group.category),
-    ["standard", "ksk", "sommercup", "nlz-cup", "juniorinnen-sommercup"],
+    ["standard", "ksk", "sommercup", "nlz-cup", "juniorinnen-sommercup", "sponsor-cup"],
   );
   assert.equal(
     TOURNAMENT_IMAGES.filter((image) => image.category === "sommercup").length,
