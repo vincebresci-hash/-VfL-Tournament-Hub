@@ -53,14 +53,14 @@ test.describe("Release 7.1.1 Bambini workflow", () => {
     if (await replace.isVisible().catch(() => false)) {
       await replace.click();
     }
-    await expect(page.getByText(/erfolgreich übernommen|Bambini/)).toBeVisible({
-      timeout: 25_000,
-    });
+    await expect(
+      page.getByText("Der Spielplan wurde erfolgreich übernommen.", { exact: true }),
+    ).toBeVisible({ timeout: 25_000 });
 
     await page.reload();
     await expect(page.getByLabel("Wettbewerbsmodus")).toHaveValue("bambini");
-    await expect(page.getByRole("button", { name: "Spiel speichern", exact: true }).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(
+      page.getByRole("button", { name: "Spiel speichern", exact: true }).first(),
+    ).toBeVisible({ timeout: 15_000 });
   });
 });
