@@ -7,9 +7,10 @@ import type { LivePageData } from "@/lib/db/live-queries";
 import { LIVE_MOBILE_ABNAHME_PUBLIC_ID } from "@/lib/live/live-abnahme-ids";
 import type { LiveTeamRef } from "@/lib/live/live-standings";
 import { getDisplayCapacity } from "@/lib/public-tournament";
+import type { BracketMatch, BracketRound, BracketSlot } from "@/lib/schedule/knockout-bracket-view";
 import type { TournamentSponsors } from "@/types/partner";
 import type { PublicTournament } from "@/types/tournament";
-import type { TournamentMatchRecord } from "@/types/schedule";
+import type { KnockoutRound, TournamentMatchRecord } from "@/types/schedule";
 
 export { LIVE_MOBILE_ABNAHME_PUBLIC_ID };
 
@@ -45,6 +46,119 @@ const TEAMS = {
   kirchheim: team("t-kirchheim", "VfL Kirchheim/Teck", "VfL Kirchheim/Teck"),
   stuttgart: team("t-stuttgart", "Stuttgarter Kickers", "Stuttgarter Kickers"),
 } as const;
+
+function bracketSlot(label: string, participantId: string | null = null): BracketSlot {
+  return {
+    kind: participantId ? "team" : "open",
+    label,
+    participantId,
+    logoUrl: null,
+    clubName: participantId ? label : null,
+  };
+}
+
+function bracketMatch(
+  id: string,
+  round: KnockoutRound,
+  roundLabel: string,
+  indexInRound: number,
+  kickoff: string,
+  home: BracketSlot,
+  away: BracketSlot,
+): BracketMatch {
+  return {
+    id,
+    round,
+    roundLabel,
+    indexInRound,
+    sortOrder: indexInRound,
+    kickoff,
+    fieldId: "f-1",
+    fieldName: "Feld 1",
+    home,
+    away,
+    homeScore: null,
+    awayScore: null,
+    status: "scheduled",
+    decidedBy: null,
+    homePenalties: null,
+    awayPenalties: null,
+    winnerParticipantId: null,
+    nextMatchId: null,
+    nextMatchSlot: null,
+    loserNextMatchId: null,
+    loserNextMatchSlot: null,
+    homeSeed: null,
+    awaySeed: null,
+  };
+}
+
+/** Wide multi-round tree — must stay inside the column (page H-scroll = FAIL). */
+function buildAbnahmeKnockoutBracket(today: string): BracketRound[] {
+  const open = bracketSlot("steht noch nicht fest");
+  return [
+    {
+      round: "quarterfinal",
+      label: "Viertelfinale",
+      matches: [1, 2, 3, 4].map((n) =>
+        bracketMatch(
+          `ko-vf-${n}`,
+          "quarterfinal",
+          "Viertelfinale",
+          n,
+          `${today}T12:${String([30, 40, 50, 55][n - 1]).padStart(2, "0")}:00+01:00`,
+          open,
+          open,
+        ),
+      ),
+    },
+    {
+      round: "semifinal",
+      label: "Halbfinale",
+      matches: [1, 2].map((n) =>
+        bracketMatch(
+          `ko-hf-${n}`,
+          "semifinal",
+          "Halbfinale",
+          n,
+          `${today}T13:${String(20 + (n - 1) * 10).padStart(2, "0")}:00+01:00`,
+          open,
+          open,
+        ),
+      ),
+    },
+    {
+      round: "final",
+      label: "Finale",
+      matches: [
+        bracketMatch(
+          "ko-final",
+          "final",
+          "Finale",
+          1,
+          `${today}T13:50:00+01:00`,
+          open,
+          open,
+        ),
+      ],
+    },
+    {
+      round: "third-place",
+      label: "Spiel um Platz 3",
+      matches: [
+        bracketMatch(
+          "ko-p3",
+          "third-place",
+          "Spiel um Platz 3",
+          1,
+          `${today}T13:40:00+01:00`,
+          open,
+          open,
+        ),
+      ],
+    },
+  ];
+}
 
 function match(
   partial: Partial<TournamentMatchRecord> &
@@ -272,7 +386,7 @@ export function buildLiveMobileAbnahmeFixture(): {
       },
     ],
     knockoutRounds: [],
-    knockoutBracketRounds: [],
+    knockoutBracketRounds: buildAbnahmeKnockoutBracket(today),
     knockoutPlacements: [],
     participants: Object.values(TEAMS),
     capacity: getDisplayCapacity(primary),

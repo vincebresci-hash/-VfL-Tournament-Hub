@@ -42,7 +42,7 @@ export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartn
         // Live header target ~380×125 (width 340–380, height 110–130).
         // Explicit lg width avoids auto-column shrink beside the title on desktop.
         compact
-          ? "w-full max-w-[380px] p-1 sm:min-w-[min(100%,340px)] lg:w-[380px] lg:min-w-[380px]"
+          ? "w-full max-w-full p-1 sm:max-w-[380px] lg:w-[380px]"
           : "w-full max-w-[480px] p-2.5",
       )}
       data-sponsor-role="main"

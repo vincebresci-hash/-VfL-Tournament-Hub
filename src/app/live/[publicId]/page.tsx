@@ -39,9 +39,9 @@ export default async function TournamentLivePage({ params }: Props) {
   if (isLiveMobileAbnahmeFixture(publicId)) {
     const { data, sponsors } = buildLiveMobileAbnahmeFixture();
     return (
-      <div className="min-h-screen bg-surface">
+      <div className="min-h-screen min-w-0 max-w-full bg-surface">
         <SiteHeader variant="solid" />
-        <main id="inhalt">
+        <main id="inhalt" className="min-w-0 max-w-full">
           <LivePageView data={data} sponsors={sponsors} />
         </main>
         <Footer />
@@ -56,9 +56,9 @@ export default async function TournamentLivePage({ params }: Props) {
   const liveMessages = await listPublicForTournament(data.primary.id);
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen min-w-0 max-w-full bg-surface">
       <SiteHeader variant="solid" />
-      <main id="inhalt">
+      <main id="inhalt" className="min-w-0 max-w-full">
         <LiveMessagesBanner messages={liveMessages} />
         <LivePageView data={data} sponsors={sponsors} />
       </main>

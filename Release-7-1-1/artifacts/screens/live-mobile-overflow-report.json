@@ -1,6 +1,6 @@
 {
   "summary": {
-    "liveUrl": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+    "liveUrl": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
     "chromium": {
       "overflowCount": 0,
       "overflows": [],
@@ -29,7 +29,7 @@
     "pages": [
       {
         "id": "live-detail-320",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 320,
@@ -45,10 +45,10 @@
           },
           "progress": {
             "w": 288,
-            "h": 123,
+            "h": 101,
             "left": 16,
             "right": 304,
-            "top": 869,
+            "top": 837,
             "inView": true
           },
           "clock": {
@@ -56,7 +56,7 @@
             "h": 61,
             "left": 131,
             "right": 189,
-            "top": 1180,
+            "top": 1100,
             "inView": true
           },
           "nav": {
@@ -303,8 +303,78 @@
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
               "left": 357,
-              "right": 426,
+              "right": 412,
+              "width": 55
+            },
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
             }
           ]
         },
@@ -312,7 +382,7 @@
       },
       {
         "id": "live-detail-360",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 360,
@@ -328,10 +398,10 @@
           },
           "progress": {
             "w": 328,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 344,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -339,7 +409,7 @@
             "h": 61,
             "left": 151,
             "right": 209,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -579,8 +649,85 @@
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
               "left": 357,
-              "right": 426,
+              "right": 412,
+              "width": 55
+            },
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
             }
           ]
         },
@@ -588,7 +735,7 @@
       },
       {
         "id": "live-detail-375",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 375,
@@ -604,10 +751,10 @@
           },
           "progress": {
             "w": 343,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 359,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -615,7 +762,7 @@
             "h": 61,
             "left": 159,
             "right": 216,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -855,8 +1002,85 @@
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
               "left": 357,
-              "right": 426,
+              "right": 412,
+              "width": 55
+            },
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
             }
           ]
         },
@@ -864,7 +1088,7 @@
       },
       {
         "id": "live-detail-390",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 390,
@@ -880,10 +1104,10 @@
           },
           "progress": {
             "w": 358,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 374,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -891,7 +1115,7 @@
             "h": 61,
             "left": 166,
             "right": 224,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -1131,8 +1355,85 @@
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
               "left": 357,
-              "right": 426,
+              "right": 412,
+              "width": 55
+            },
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
             }
           ]
         },
@@ -1141,26 +1442,26 @@
       },
       {
         "id": "live-detail-414",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 414,
           "clientWidth": 414,
           "hasHorizontalOverflow": false,
           "sponsor": {
-            "w": 380,
+            "w": 382,
             "h": 117,
             "left": 16,
-            "right": 396,
+            "right": 398,
             "top": 322,
             "inView": true
           },
           "progress": {
             "w": 382,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 398,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -1168,7 +1469,7 @@
             "h": 61,
             "left": 178,
             "right": 236,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -1407,9 +1708,86 @@
             {
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
-              "left": 357,
-              "right": 426,
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-team vflko-ph",
+              "left": 298,
+              "right": 513,
+              "width": 215
             }
           ]
         },
@@ -1417,26 +1795,26 @@
       },
       {
         "id": "live-detail-430",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 430,
           "clientWidth": 430,
           "hasHorizontalOverflow": false,
           "sponsor": {
-            "w": 380,
+            "w": 398,
             "h": 117,
             "left": 16,
-            "right": 396,
+            "right": 414,
             "top": 301,
             "inView": true
           },
           "progress": {
             "w": 398,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 414,
-            "top": 776,
+            "top": 744,
             "inView": true
           },
           "clock": {
@@ -1444,7 +1822,7 @@
             "h": 61,
             "left": 186,
             "right": 244,
-            "top": 1051,
+            "top": 987,
             "inView": true
           },
           "nav": {
@@ -1679,13 +2057,98 @@
               "inView": true
             }
           ],
-          "offenders": []
+          "offenders": [
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
+              "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-team vflko-ph",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-team vflko-ph",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            }
+          ]
         },
         "screenshot": "live-detail-chromium-430.png"
       },
       {
         "id": "live-detail-768",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 768,
@@ -1701,10 +2164,10 @@
           },
           "progress": {
             "w": 720,
-            "h": 87,
+            "h": 85,
             "left": 24,
             "right": 744,
-            "top": 758,
+            "top": 742,
             "inView": true
           },
           "clock": {
@@ -1712,7 +2175,7 @@
             "h": 67,
             "left": 348,
             "right": 420,
-            "top": 1049,
+            "top": 1017,
             "inView": true
           },
           "nav": {
@@ -1947,13 +2410,98 @@
               "inView": true
             }
           ],
-          "offenders": []
+          "offenders": [
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 24,
+              "right": 800,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match vflko-final",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 574,
+              "right": 789,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 741,
+              "right": 789,
+              "width": 48
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-team vflko-ph",
+              "left": 574,
+              "right": 789,
+              "width": 215
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-team vflko-ph",
+              "left": 574,
+              "right": 789,
+              "width": 215
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-placement",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            },
+            {
+              "tag": "h4",
+              "cls": "vflko-placement-title",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 560,
+              "right": 800,
+              "width": 240
+            }
+          ]
         },
         "screenshot": "live-detail-chromium-768.png"
       },
       {
         "id": "live-detail-1024",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 1024,
@@ -1969,7 +2517,7 @@
           },
           "progress": {
             "w": 612,
-            "h": 87,
+            "h": 85,
             "left": 32,
             "right": 644,
             "top": 618,
@@ -1980,7 +2528,7 @@
             "h": 67,
             "left": 298,
             "right": 378,
-            "top": 925,
+            "top": 917,
             "inView": true
           },
           "nav": {
@@ -2221,7 +2769,7 @@
       },
       {
         "id": "live-detail-1440",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 1440,
@@ -2237,7 +2785,7 @@
           },
           "progress": {
             "w": 988,
-            "h": 87,
+            "h": 85,
             "left": 52,
             "right": 1040,
             "top": 618,
@@ -2248,7 +2796,7 @@
             "h": 67,
             "left": 506,
             "right": 586,
-            "top": 925,
+            "top": 917,
             "inView": true
           },
           "nav": {
@@ -2498,7 +3046,7 @@
       },
       {
         "id": "live-detail-1920",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 1920,
@@ -2514,7 +3062,7 @@
           },
           "progress": {
             "w": 988,
-            "h": 87,
+            "h": 85,
             "left": 292,
             "right": 1280,
             "top": 618,
@@ -2525,7 +3073,7 @@
             "h": 67,
             "left": 746,
             "right": 826,
-            "top": 925,
+            "top": 917,
             "inView": true
           },
           "nav": {
@@ -2766,7 +3314,7 @@
       },
       {
         "id": "live-detail-landscape-390",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 844,
@@ -2782,10 +3330,10 @@
           },
           "progress": {
             "w": 796,
-            "h": 87,
+            "h": 85,
             "left": 24,
             "right": 820,
-            "top": 758,
+            "top": 742,
             "inView": true
           },
           "clock": {
@@ -2793,7 +3341,7 @@
             "h": 67,
             "left": 386,
             "right": 458,
-            "top": 1049,
+            "top": 1017,
             "inView": true
           },
           "nav": {
@@ -3034,7 +3582,7 @@
       },
       {
         "id": "live-detail-landscape-768",
-        "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+        "url": "http://127.0.0.1:3000/live/71171171-7117-4111-8111-711711711711",
         "status": 200,
         "measure": {
           "scrollWidth": 1024,
@@ -3050,7 +3598,7 @@
           },
           "progress": {
             "w": 612,
-            "h": 87,
+            "h": 85,
             "left": 32,
             "right": 644,
             "top": 618,
@@ -3061,7 +3609,7 @@
             "h": 67,
             "left": 298,
             "right": 378,
-            "top": 925,
+            "top": 917,
             "inView": true
           },
           "nav": {
@@ -3324,10 +3872,10 @@
           },
           "progress": {
             "w": 361,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 377,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -3335,7 +3883,7 @@
             "h": 61,
             "left": 168,
             "right": 225,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -3575,8 +4123,85 @@
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
               "left": 357,
-              "right": 426,
+              "right": 412,
+              "width": 55
+            },
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
             }
           ]
         },
@@ -3599,10 +4224,10 @@
           },
           "progress": {
             "w": 380,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 396,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -3610,7 +4235,7 @@
             "h": 61,
             "left": 177,
             "right": 235,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -3849,9 +4474,86 @@
             {
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
-              "left": 357,
-              "right": 426,
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-team vflko-ph",
+              "left": 298,
+              "right": 513,
+              "width": 215
             }
           ]
         },
@@ -3874,10 +4576,10 @@
           },
           "progress": {
             "w": 328,
-            "h": 87,
+            "h": 81,
             "left": 16,
             "right": 344,
-            "top": 845,
+            "top": 813,
             "inView": true
           },
           "clock": {
@@ -3885,7 +4587,7 @@
             "h": 61,
             "left": 151,
             "right": 209,
-            "top": 1120,
+            "top": 1056,
             "inView": true
           },
           "nav": {
@@ -4125,8 +4827,85 @@
               "tag": "a",
               "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
               "left": 357,
-              "right": 426,
+              "right": 412,
+              "width": 55
+            },
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 416,
+              "right": 485,
               "width": 69
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-bracket",
+              "left": 16,
+              "right": 792,
+              "width": 776
+            },
+            {
+              "tag": "section",
+              "cls": "vflko-round",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "h3",
+              "cls": "vflko-round-title",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-stack",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-pair",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "div",
+              "cls": "vflko-connector",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "article",
+              "cls": "vflko-match",
+              "left": 284,
+              "right": 524,
+              "width": 240
+            },
+            {
+              "tag": "p",
+              "cls": "vflko-meta",
+              "left": 298,
+              "right": 513,
+              "width": 215
+            },
+            {
+              "tag": "span",
+              "cls": "",
+              "left": 327,
+              "right": 423,
+              "width": 96
+            },
+            {
+              "tag": "span",
+              "cls": "vflko-status",
+              "left": 465,
+              "right": 513,
+              "width": 48
             }
           ]
         },

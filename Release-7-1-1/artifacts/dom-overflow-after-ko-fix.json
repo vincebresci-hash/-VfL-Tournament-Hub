@@ -1,0 +1,131 @@
+[
+  {
+    "width": 360,
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "bodyScrollWidth": 360,
+    "vvWidth": 360,
+    "vvScale": 1,
+    "viewportMeta": "width=device-width, initial-scale=1",
+    "overflow": false,
+    "sideBySide": 37,
+    "cards": [
+      {
+        "card": "featured",
+        "cardW": 328,
+        "gridDisplay": "grid",
+        "gridCols": "111.281px 65.4219px 111.297px",
+        "gridW": 304
+      },
+      {
+        "card": "live",
+        "cardW": 328,
+        "gridDisplay": "grid",
+        "gridCols": "117.578px 55.8438px 117.578px",
+        "gridW": 303
+      },
+      {
+        "card": "next",
+        "cardW": 328,
+        "gridDisplay": "grid",
+        "gridCols": "133.828px 26.3438px 133.828px",
+        "gridW": 306
+      }
+    ],
+    "ko": {
+      "w": 328,
+      "sw": 776,
+      "cw": 328,
+      "minW": "0px",
+      "widthCss": "328px",
+      "overflowX": "auto"
+    }
+  },
+  {
+    "width": 390,
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "vvWidth": 390,
+    "vvScale": 1,
+    "viewportMeta": "width=device-width, initial-scale=1",
+    "overflow": false,
+    "sideBySide": 37,
+    "cards": [
+      {
+        "card": "featured",
+        "cardW": 358,
+        "gridDisplay": "grid",
+        "gridCols": "126.281px 65.4219px 126.297px",
+        "gridW": 334
+      },
+      {
+        "card": "live",
+        "cardW": 358,
+        "gridDisplay": "grid",
+        "gridCols": "132.578px 55.8438px 132.578px",
+        "gridW": 333
+      },
+      {
+        "card": "next",
+        "cardW": 358,
+        "gridDisplay": "grid",
+        "gridCols": "148.828px 26.3438px 148.828px",
+        "gridW": 336
+      }
+    ],
+    "ko": {
+      "w": 358,
+      "sw": 776,
+      "cw": 358,
+      "minW": "0px",
+      "widthCss": "358px",
+      "overflowX": "auto"
+    }
+  },
+  {
+    "width": 414,
+    "innerWidth": 414,
+    "clientWidth": 414,
+    "scrollWidth": 414,
+    "bodyScrollWidth": 414,
+    "vvWidth": 414,
+    "vvScale": 1,
+    "viewportMeta": "width=device-width, initial-scale=1",
+    "overflow": false,
+    "sideBySide": 37,
+    "cards": [
+      {
+        "card": "featured",
+        "cardW": 382,
+        "gridDisplay": "grid",
+        "gridCols": "138.281px 65.4219px 138.297px",
+        "gridW": 358
+      },
+      {
+        "card": "live",
+        "cardW": 382,
+        "gridDisplay": "grid",
+        "gridCols": "144.578px 55.8438px 144.578px",
+        "gridW": 357
+      },
+      {
+        "card": "next",
+        "cardW": 382,
+        "gridDisplay": "grid",
+        "gridCols": "160.828px 26.3438px 160.828px",
+        "gridW": 360
+      }
+    ],
+    "ko": {
+      "w": 382,
+      "sw": 776,
+      "cw": 382,
+      "minW": "0px",
+      "widthCss": "382px",
+      "overflowX": "auto"
+    }
+  }
+]

@@ -154,8 +154,10 @@ const YELLOW = "#ffcc00";
 const BORDER = "#c7d3e6";
 
 const BRACKET_CSS = `
-.vflko-wrap { margin-top: 1rem; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 0.5rem; }
-.vflko-bracket { display: grid; gap: 28px; align-items: stretch; min-width: min-content; }
+/* width:100% + min-width:0 keeps the scrollport inside the column; min-content
+   lives only on .vflko-bracket so the PAGE does not grow horizontally (U15 P0). */
+.vflko-wrap { box-sizing: border-box; margin-top: 1rem; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 0.5rem; -webkit-overflow-scrolling: touch; }
+.vflko-bracket { display: grid; gap: 28px; align-items: stretch; width: max-content; min-width: min-content; max-width: none; }
 .vflko-round { display: flex; min-width: 15rem; flex-direction: column; }
 .vflko-round-title { margin: 0 0 8px; color: ${NAVY}; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .vflko-stack { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; gap: 10px; }

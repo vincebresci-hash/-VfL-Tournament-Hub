@@ -105,7 +105,7 @@ export function LiveMatchCard({
     <article
       className={cn(
         "w-full min-w-0 max-w-full bg-white",
-        featured ? "border-2 border-navy p-3 sm:p-5 lg:p-7" : "border border-line p-3 sm:p-4",
+        featured ? "border-2 border-navy p-2.5 sm:p-5 lg:p-7" : "border border-line p-2.5 sm:p-4",
         variant === "live" && !featured && !isPaused && "border-l-4 border-l-brand-yellow",
         isPaused && !featured && "border-l-4 border-l-amber-400",
         variant === "completed" && "opacity-95",
@@ -137,15 +137,12 @@ export function LiveMatchCard({
             </span>
           ) : (
             <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-              {planned ? (
-                <span className="tabular-nums text-ink/80">
-                  {showPredicted ? `Geplant ${planned}` : planned}
-                </span>
-              ) : null}
               {showPredicted && predicted ? (
-                <span className="tabular-nums font-semibold text-navy">
+                <span className="tabular-nums font-semibold text-navy" title={planned ? `Geplant ${planned}` : undefined}>
                   Prognose {predicted}
                 </span>
+              ) : planned ? (
+                <span className="tabular-nums text-ink/80">{planned}</span>
               ) : null}
               {metaParts.length > 0 ? <span>{metaParts.join(" · ")}</span> : null}
             </span>
@@ -164,11 +161,15 @@ export function LiveMatchCard({
       */}
       <div
         className={cn(
-          "mt-3 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start",
-          featured ? "gap-2 sm:mt-4 sm:gap-4" : "gap-1.5 sm:gap-3",
+          "mt-2.5 grid w-full min-w-0 items-start sm:mt-3",
+          featured ? "gap-2 sm:gap-4" : "gap-1.5 sm:gap-3",
         )}
+        style={{
+          gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)",
+        }}
+        data-live-match-grid="side-by-side"
       >
-        <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
           <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
           <span
             className={cn(
@@ -181,7 +182,7 @@ export function LiveMatchCard({
           </span>
         </div>
 
-        <div className="flex min-w-0 shrink-0 flex-col items-center justify-center px-1 pt-0.5 text-center">
+        <div className="flex min-w-0 shrink-0 flex-col items-center justify-center self-center px-1 text-center">
           {scoreNode}
           {showClock && serverNowIso ? (
             <LiveMatchClock
@@ -196,7 +197,7 @@ export function LiveMatchCard({
           ) : null}
         </div>
 
-        <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
           <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
           <span
             className={cn(

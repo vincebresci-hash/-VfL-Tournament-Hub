@@ -329,11 +329,19 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     }
   }
 
+  const previewBuildSha =
+    process.env.VERCEL_ENV === "preview"
+      ? (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_REF ?? "preview").slice(
+          0,
+          7,
+        )
+      : null;
+
   return (
-    <div className="bg-surface">
+    <div className="min-w-0 max-w-full bg-surface">
       {/* Compact tournament context – not competing with primary match */}
       {primary ? (
-        <section className="border-b border-line bg-navy text-white">
+        <section className="min-w-0 max-w-full border-b border-line bg-navy text-white">
           <Container
             className={cn(heroCompact ? "py-4 sm:py-5 lg:py-6" : "py-6 sm:py-8 lg:py-10")}
           >
@@ -433,6 +441,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 </div>
               </div>
             </div>
+            {previewBuildSha ? (
+              <p
+                className="mt-3 text-[10px] font-medium tracking-[0.08em] text-white/55 uppercase"
+                data-live-build={previewBuildSha}
+                data-live-env="preview"
+              >
+                Preview · 7.1.1 · {previewBuildSha}
+              </p>
+            ) : null}
           </Container>
         </section>
       ) : (
@@ -453,9 +470,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
 
       {primary ? <LiveStickyNav sections={stickySections} /> : null}
 
-      <Container className="py-8 sm:py-10 lg:py-12">
-        <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12">
-          <div className="grid min-w-0 gap-10">
+      <Container className="py-5 sm:py-8 lg:py-12">
+        <div className="grid min-w-0 max-w-full gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12">
+          <div className="grid min-w-0 max-w-full gap-5 sm:gap-8 lg:gap-10">
             {todayAlso.length > 0 ? (
               <section>
                 <SectionHeading>Heute außerdem</SectionHeading>
@@ -686,12 +703,13 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       )}
                     >
                       {groups.map((group) => (
-                        <article key={group.id} className="bg-white p-4 ring-1 ring-line sm:p-5">
+                        <article key={group.id} className="min-w-0 max-w-full bg-white p-4 ring-1 ring-line sm:p-5">
                           <h3 className="font-display text-base font-bold tracking-wide text-ink uppercase sm:text-lg">
                             {looksLikeChampionsLeague ? "Ligaphase" : group.name}
                           </h3>
                           {group.standings.length > 0 ? (
-                            <table className="mt-4 w-full text-left text-[13px] sm:text-[14px]">
+                            <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
+                            <table className="w-full min-w-0 text-left text-[13px] sm:text-[14px]">
                               <thead>
                                 <tr className="text-[11px] tracking-[0.08em] text-muted uppercase">
                                   <th className="pb-2 pr-2 font-semibold">Pl</th>
@@ -766,6 +784,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                                 })}
                               </tbody>
                             </table>
+                            </div>
                           ) : (
                             <ul className="mt-3 grid gap-2">
                               {group.teams.map((team) => (
@@ -790,7 +809,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 ) : null}
 
                 {!hideScores && hasKnockout ? (
-                  <div id="live-ko" className="scroll-mt-20">
+                  <div id="live-ko" className="min-w-0 max-w-full scroll-mt-20">
                     <KnockoutBracketToggle
                       bracketRounds={knockoutBracketRounds}
                       listRounds={knockoutRounds}
