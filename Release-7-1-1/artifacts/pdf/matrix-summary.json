@@ -12,10 +12,13 @@
       "attachHint": false,
       "plan": {
         "forceKnockoutPage": false,
+        "secondaryPageStartsAt": null,
         "attachQualificationHintToKnockout": false,
         "densityClass": "pdf-density-roomy",
         "packPrimaryPage": false,
         "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 1,
         "expectedMaxPages": 1
       },
@@ -29,18 +32,45 @@
         "min": 2,
         "max": 2
       },
-      "forceKo": false,
+      "forceKo": true,
       "attachHint": false,
       "plan": {
-        "forceKnockoutPage": false,
+        "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "standings",
         "attachQualificationHintToKnockout": false,
         "densityClass": "pdf-density-normal",
         "packPrimaryPage": false,
         "keepStandingsTogether": true,
+        "standingsMultiColumn": true,
+        "packSecondaryPage": true,
         "expectedMinPages": 2,
         "expectedMaxPages": 2
       },
       "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1\\artifacts\\pdf\\classic-2-groups.pdf",
+      "pass": true
+    },
+    {
+      "id": "classic-u8-10-1-ko4",
+      "pages": 2,
+      "expect": {
+        "min": 2,
+        "max": 2
+      },
+      "forceKo": true,
+      "attachHint": false,
+      "plan": {
+        "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "standings",
+        "attachQualificationHintToKnockout": false,
+        "densityClass": "pdf-density-compact",
+        "packPrimaryPage": false,
+        "keepStandingsTogether": true,
+        "standingsMultiColumn": true,
+        "packSecondaryPage": true,
+        "expectedMinPages": 2,
+        "expectedMaxPages": 2
+      },
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1\\artifacts\\pdf\\classic-u8-10-1-ko4.pdf",
       "pass": true
     },
     {
@@ -54,10 +84,13 @@
       "attachHint": true,
       "plan": {
         "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "knockout",
         "attachQualificationHintToKnockout": true,
         "densityClass": "pdf-density-compact",
         "packPrimaryPage": true,
         "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 2,
         "expectedMaxPages": 2
       },
@@ -75,10 +108,13 @@
       "attachHint": true,
       "plan": {
         "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "knockout",
         "attachQualificationHintToKnockout": true,
         "densityClass": "pdf-density-compact",
         "packPrimaryPage": true,
         "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 2,
         "expectedMaxPages": 2
       },
@@ -96,10 +132,13 @@
       "attachHint": true,
       "plan": {
         "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "knockout",
         "attachQualificationHintToKnockout": true,
         "densityClass": "pdf-density-compact",
         "packPrimaryPage": true,
         "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 2,
         "expectedMaxPages": 2
       },
@@ -117,10 +156,13 @@
       "attachHint": true,
       "plan": {
         "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "knockout",
         "attachQualificationHintToKnockout": true,
         "densityClass": "pdf-density-compact",
         "packPrimaryPage": false,
         "keepStandingsTogether": false,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 3,
         "expectedMaxPages": 3
       },
@@ -138,10 +180,13 @@
       "attachHint": true,
       "plan": {
         "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "knockout",
         "attachQualificationHintToKnockout": true,
         "densityClass": "pdf-density-compact",
         "packPrimaryPage": false,
         "keepStandingsTogether": false,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 2,
         "expectedMaxPages": 3
       },
@@ -159,10 +204,13 @@
       "attachHint": true,
       "plan": {
         "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "knockout",
         "attachQualificationHintToKnockout": true,
         "densityClass": "pdf-density-compact",
         "packPrimaryPage": false,
         "keepStandingsTogether": false,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
         "expectedMinPages": 3,
         "expectedMaxPages": 4
       },

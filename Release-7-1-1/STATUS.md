@@ -2,44 +2,40 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**Exact HEAD:** `2ca12ea`  
-**PDF-Owner-Gate:** **PASS** (unverändert)  
+**Exact HEAD:** *(nach Push dieses Tips – siehe Tip-Preview unten)*  
+**PDF-Matrix / Admin-Fidelity:** **TECHNISCH PASS** (U8 = 2 Seiten, U15 = 2 Seiten)  
+**PDF-Owner-Gate U15:** **PASS** (unverändert)  
+**PDF-Owner-Gate U8:** Owner-Reexport noch ausstehend (technisch 2 Seiten nachgewiesen)  
 **Mobile-Owner-Abnahme:** **FAIL** bis Owner-Android auf diesem Preview  
 **TECHNISCHER GO:** **WIDERRUFEN** — keine vorzeitige GO-Meldung
 
-## Tip Preview (CI grün)
+## Tip Preview
 
 | Item | Wert |
 |------|------|
-| Exact HEAD | `2ca12eab3b10798f77a1b6fadefef759fec73305` |
-| Deployment-ID | `dpl_F5Uqc6BkeB8jjQTWTzRwifj8mEju` |
-| Immutable URL | https://vf-l-tournament-879r63epi-briefscan-s-projects.vercel.app |
+| Exact HEAD | *(CI/Preview nach Push)* |
+| Deployment-ID | *(nach `vercel deploy`)* |
+| Immutable URL | *(nach Deploy)* |
 | Branch-Alias | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app |
-| Direct U15 live (immutable) | https://vf-l-tournament-879r63epi-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d |
-| Alias U15 live (SSO) | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d |
+| U8 Admin-PDF | `/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf` |
+| U15 Admin-PDF | `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf` |
+| U15 Live | `/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d` |
 
-Preview HTML (`vercel curl`): **0** `sm:hidden`, **36** `data-live-match-grid`, `.vflko-wrap` mit `width:100%;min-width:0`, Badge `Preview · 7.1.1 · …`.
-
-## CI @ `2ca12ea`
+## PDF-Nachweis (dieses Tip)
 
 | Check | Result |
 |-------|--------|
-| Type check / lint / CL | pass |
-| Disposable PostgreSQL | pass |
-| Inbox SQL | pass |
-| e2e | pass |
-| Vercel Preview | pass |
+| `test:pdf-layout` | PASS |
+| `test:pdf-matrix-711` | PASS (bambini/classic/CL Top4–16; `classic-u8-10-1-ko4` = **2**) |
+| `test:pdf-u8-fidelity-711` | PASS 2 Seiten |
+| `test:pdf-u15-fidelity-711` | PASS 2 Seiten |
+| Mobile-Code seit `2ca12ea` | unverändert (nur PDF + Docs + Contracts) |
 
-## RCA (kurz)
+## Pagination (formatübergreifend)
 
-- Production U15 @390: scrollWidth 792; Hide `#live-ko` → 390.
-- Tip `5ba267a` Preview: Cards bereits side-by-side; alter KO-Wrap → Seiten-Overflow.
-- Gestapelte Teams im Owner-Screenshot matchen Production-DOM (`sm:hidden`); Preview-Markup tip hatte das nicht. Agent behauptet ohne Host-Nachweis nicht, welche URL der Owner sah.
-
-## Local evidence
-
-360/390/414 Fixture+KO: overflow false. `Release-7-1-1/artifacts/live-fixture-*-after-ko-fix.png`, `dom-overflow-after-ko-fix.json`.
+- Classic groups+KO: `secondaryPageStartsAt=standings` + `packSecondaryPage` + multi-column tables
+- CL pack path: `packPrimaryPage` + break at knockout (U15 unverändert)
 
 ## Grenzen
 
-Kein Merge · kein Prod · keine Prod-Migration · keine vorzeitige GO-Meldung
+Kein Merge · kein Prod · keine Prod-Migration · kein Beginn 7.1.2 · keine vorzeitige GO-Meldung

@@ -3,60 +3,38 @@
 ## Verdict
 
 **TECHNISCHER GO: WIDERRUFEN**  
-**Mobile-Owner-Abnahme: FAIL** (Owner Android 01:40) — bleibt FAIL bis reale Android-Prüfung auf neuem Preview  
-**PDF-Owner-Gate: PASS** (unverändert; PDF nicht angefasst)
+**Mobile-Owner-Abnahme: FAIL** bis reale Android-Prüfung auf neuem Preview  
+**PDF U15 Owner-Gate: PASS** (unverändert)  
+**PDF U8: TECHNISCH PASS** (Matrix + Admin-Fidelity = 2 Seiten) — Owner-Reexport ausstehend  
 
-Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Freigabe · **STOP**.
+Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Freigabe · **STOP** · **kein** Start 7.1.2.
 
-## Owner 01:40
+## PDF-Fix (dieses Tip)
 
-Direkter Preview-U15-Link; weiterhin Overflow / gestapelte Teams / VS / doppelte Anstoßzeit / Leerflächen.
+Klassische Gruppenturniere öffnen die Sekundärseite bei den Tabellen (`secondaryPageStartsAt=standings`) und packen Tabellen + Endrunde + Partner (`packSecondaryPage`). U15-CL-Pfad unverändert (`packPrimaryPage`).
 
-## Deployment-Nachweis (vor KO-Fix, tip `5ba267a`)
+Nachweise: `Release-7-1-1/PDF-ABNAHME.md`, Matrix `classic-u8-10-1-ko4`, `artifacts/admin-fidelity/u8-admin-fidelity.pdf`.
 
-| Item | Wert |
-|------|------|
-| Deployment-ID | `dpl_C9vqx1GVZJJbJ7PeasrdA2tZ8GJ8` |
-| Immutable URL | https://vf-l-tournament-43ir5kx3s-briefscan-s-projects.vercel.app |
-| Branch-Alias | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app |
-| Commit | `5ba267a` |
-| Preview HTML (via `vercel curl` Bypass) | **0×** `sm:hidden`, **36×** `data-live-match-card`, side-by-side grid classes |
-| Preview public access | SSO **BLOCKED** ohne Auth |
-| Production U15 | dual `sm:hidden` + featured doppelte Anstoßzeit |
+## Mobile (seit `2ca12ea`, erhalten)
 
-Agent behauptet **nicht** ohne Host-Nachweis, dass der Owner Production geöffnet hat. Preview-HTML des Tips enthält bereits das neue Card-Markup; gestapelte Teams matchen Production-DOM, nicht Preview-Markup.
-
-## Overflow-Root-Cause (Production U15 @390 + Preview tip)
-
-`#live-ko` / `.vflko-bracket` (`min-width: min-content`) dehnt die Seite. Hide `#live-ko` → scrollWidth 390. Fixture hatte bisher leeren KO-Baum → False Negative.
-
-## Fix (dieses Tip, nach Push)
-
-- `.vflko-wrap`: `width:100%; min-width:0` — interner Horizontal-Scroll, keine Seitenbreite
-- Live-Container / Progress / Sponsoren / Cards gehärtet
-- Preview-Badge `Preview · 7.1.1 · {sha}`
-- Fixture inkl. VF/HF/Finale-Bracket
-
-## Agent-Messung lokal (Fixture + KO, nach Fix)
-
-| Viewport | scrollWidth | overflow | side-by-side cards | KO wrap |
-|----------|-------------|----------|--------------------|---------|
-| 360 | 360 | **false** | 37 | w=328, sw=776, overflow-x:auto |
-| 390 | 390 | **false** | 37 | w=358, sw=776, overflow-x:auto |
-| 414 | 414 | **false** | 37 | w=382, sw=776, overflow-x:auto |
-
-Screens: `Release-7-1-1/artifacts/live-fixture-{360,390,414}-after-ko-fix.png`  
-Report: `Release-7-1-1/artifacts/dom-overflow-after-ko-fix.json`
+- `.vflko-wrap` Containment + interner Scroll
+- Live-Shell / Side-by-Side-Cards / Progress / Sponsoren
+- Preview-Badge
 
 ## Owner: Tip Preview prüfen
 
-Exact HEAD `2ca12ea` · Deployment `dpl_F5Uqc6BkeB8jjQTWTzRwifj8mEju` · CI grün.
+Nach Deploy (Exact HEAD + Immutable URL in `STATUS.md`):
 
-1. Badge im Hero: `Preview · 7.1.1 · 2ca12ea` (oder kurzer SHA)
-2. Immutable U15: https://vf-l-tournament-879r63epi-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
-3. Alias U15 (SSO): https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+1. **U8 klassischer PDF-Export** (Admin-Login):  
+   `{immutable}/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf`  
+   Soll: exakt **2** Seiten (S1 Teilnehmer+20 Spiele · S2 Tabellen A|B + Endrunde + KO + Partner)
+2. **U15 Champions-League-PDF**:  
+   `{immutable}/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf`  
+   Soll: exakt **2** Seiten (Regression)
+3. **U15 mobile Live**:  
+   `{immutable}/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d`
 
 Mobile-Owner bleibt **FAIL** bis Android-PASS.
 
 ## Constraints
-No merge, no prod, Normannia OOS, no 7.2/7.3, PDF pagination unchanged, no premature GO.
+No merge, no prod, Normannia OOS, no 7.1.2/7.2/7.3, no premature GO.

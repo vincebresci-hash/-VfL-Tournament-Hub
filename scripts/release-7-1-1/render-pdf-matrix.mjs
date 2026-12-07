@@ -95,6 +95,22 @@ const CASES = [
     expectPages: { min: 2, max: 2 },
   },
   {
+    id: "classic-u8-10-1-ko4",
+    title: "U8 Elektro-Service Schulz Cup – 10 Teams 2 Gruppen 20 Spiele",
+    layout: "groups",
+    orientation: "landscape",
+    participants: teams(10),
+    league: leagueRows(20, 1),
+    standings: [
+      { title: "Gruppe A", rows: teams(5) },
+      { title: "Gruppe B", rows: teams(5).map((n, i) => `Mannschaft ${String(i + 6).padStart(2, "0")}`) },
+    ],
+    knockout: koRows(4),
+    cutoff: 4,
+    expectPages: { min: 2, max: 2 },
+    critical: true,
+  },
+  {
     id: "cl-10-1-top4",
     title: "CL 10 Teams 1 Feld Top 4",
     layout: "cl-single",
@@ -184,8 +200,28 @@ function printCss(orientation, plan) {
     .pdf-root thead { display: table-header-group; }
     .pdf-root tr, .pdf-root h2, .pdf-root h3 { break-inside: avoid; }
     .pdf-root h2 { break-after: avoid; page-break-after: avoid; margin: 0 0 4px; color: ${NAVY}; font-size: 12px; border-left: 4px solid ${YELLOW}; padding-left: 8px; }
-    .pdf-force-knockout-page .pdf-knockout-section { break-before: page; page-break-before: always; }
+    .pdf-small-tournament:not(.pdf-secondary-at-standings) .pdf-knockout-section { break-before: page; page-break-before: always; }
+    .pdf-secondary-at-knockout .pdf-knockout-section { break-before: page; page-break-before: always; }
+    .pdf-secondary-at-standings .pdf-standings-section { break-before: page; page-break-before: always; }
+    .pdf-secondary-at-standings .pdf-knockout-section { break-before: avoid; page-break-before: avoid; }
     .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
+    .pdf-standings-unit { break-inside: avoid; page-break-inside: avoid; }
+    .pdf-standings-unit h3 { break-after: avoid; page-break-after: avoid; }
+    .pdf-standings-multi-column .pdf-standings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; align-items: start; }
+    .pdf-pack-secondary-page .pdf-standings-section { margin-top: 4px; }
+    .pdf-pack-secondary-page .pdf-standings-unit h3 { font-size: 10px; margin: 0 0 2px; }
+    .pdf-pack-secondary-page .pdf-standings-grid { gap: 6px 12px; }
+    .pdf-pack-secondary-page .pdf-standings-table th { padding: 1px 3px; font-size: 7px; }
+    .pdf-pack-secondary-page .pdf-standings-table td { padding: 1px 3px; font-size: 7.4px; line-height: 1.05; }
+    .pdf-pack-secondary-page .pdf-knockout-section { margin-top: 6px; }
+    .pdf-pack-secondary-page .pdf-knockout-section h2 { margin-bottom: 2px; font-size: 10px; }
+    .pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 1px 3px; font-size: 7px; }
+    .pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 1px 3px; font-size: 7.4px; line-height: 1.05; }
+    .pdf-pack-secondary-page .pdf-result-box { width: 16px !important; height: 11px !important; }
+    .pdf-pack-secondary-page .pdf-bracket { gap: 8px; margin-top: 4px; }
+    .pdf-pack-secondary-page .pdf-bracket-match { padding: 2px 4px; font-size: 8px; }
+    .pdf-pack-secondary-page .pdf-partners-block { margin-top: 6px; padding-top: 4px; }
+    .pdf-pack-secondary-page .pdf-partner-logo { height: 42px; }
     .pdf-related-block, .pdf-qualification-hint, .pdf-standings-with-hint { break-inside: avoid; page-break-inside: avoid; }
     .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; font-size: 9.5px; color: #5a6a85; margin: 6px 0 0; }
     .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 10px; border-top: 1px solid ${BORDER}; padding-top: 8px; }
@@ -228,16 +264,23 @@ function renderCase(entry) {
     hasStandings: Boolean(entry.standings),
   });
   const forceKo = plan.forceKnockoutPage;
+  const secondaryAt = forceKo ? plan.secondaryPageStartsAt ?? "knockout" : null;
   const attachHint = plan.attachQualificationHintToKnockout && forceKo;
   const packPrimary = plan.packPrimaryPage;
+  const standingsMulti =
+    plan.standingsMultiColumn && Array.isArray(entry.standings) && entry.standings.length > 1;
   const classes = [
     "pdf-root",
     `pdf-layout-${entry.layout}`,
     plan.densityClass,
     entry.participants.length <= 10 ? "pdf-small-tournament" : "",
     forceKo ? "pdf-force-knockout-page" : "",
+    secondaryAt === "standings" ? "pdf-secondary-at-standings" : "",
+    secondaryAt === "knockout" ? "pdf-secondary-at-knockout" : "",
     plan.keepStandingsTogether ? "pdf-keep-standings" : "",
     packPrimary ? "pdf-pack-primary-page" : "",
+    standingsMulti ? "pdf-standings-multi-column" : "",
+    plan.packSecondaryPage ? "pdf-pack-secondary-page" : "",
     attachHint ? "pdf-hint-with-knockout" : "",
   ]
     .filter(Boolean)
@@ -279,7 +322,7 @@ function renderCase(entry) {
   }
 
   const standingsHtml = entry.standings
-    ? entry.standings
+    ? `<div class="${standingsMulti ? "pdf-standings-grid" : ""}">${entry.standings
         .map((table) => {
           const rows = table.rows
             .map(
@@ -287,7 +330,7 @@ function renderCase(entry) {
                 `<tr style="background:${index < (entry.cutoff ?? 0) ? "#fff6cc" : index % 2 ? BLUE_ROW : "white"}"><td><strong>${index + 1}</strong></td><td><strong>${name}</strong></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0:0</td><td>0</td><td><strong>0</strong></td></tr>`,
             )
             .join("");
-          return `<div class="${!attachHint && entry.layout.startsWith("cl") ? "pdf-standings-with-hint" : ""}" style="margin-top:10px">
+          return `<div class="pdf-standings-unit ${!attachHint && entry.layout.startsWith("cl") ? "pdf-standings-with-hint" : ""}" style="margin-top:${standingsMulti ? "0" : "10px"}">
             <h3 style="color:${NAVY};font-size:12px;margin:0 0 5px">${table.title}</h3>
             <div class="pdf-standings-table"><table style="border:1px solid ${BORDER}"><thead><tr><th>Pl.</th><th>Mannschaft</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>
             ${
@@ -297,7 +340,7 @@ function renderCase(entry) {
             }
           </div>`;
         })
-        .join("")
+        .join("")}</div>`
     : "";
 
   const koTable =
@@ -525,16 +568,33 @@ async function main() {
       `${entry.id}: pages ${pages} not in ${entry.expectPages.min}-${entry.expectPages.max}`,
     );
     if (entry.critical) {
-      assert.equal(pages, 2, "U15 must be exactly 2 pages");
-      assert.equal(built.plan.packPrimaryPage, true, "U15 must pack primary page");
+      assert.equal(pages, 2, `${entry.id} must be exactly 2 pages`);
       const page1 = pageTexts[0] ?? "";
       const page2 = pageTexts[1] ?? "";
-      assert.ok(page1.includes("Gesamttabelle") || page1.includes("Pkt"), "U15 page 1 must include standings");
-      assert.ok(
-        page2.includes("Endrunden") || page2.includes("Viertelfinale") || page2.includes("Finale"),
-        "U15 page 2 must include knockout",
-      );
-      assert.ok(page2.includes("Partner") || page2.includes("Soccer-Teck"), "U15 page 2 must include partners");
+      if (entry.id === "cl-11-1-top8-u15") {
+        assert.equal(built.plan.packPrimaryPage, true, "U15 must pack primary page");
+        assert.ok(page1.includes("Gesamttabelle") || page1.includes("Pkt"), "U15 page 1 must include standings");
+        assert.ok(
+          page2.includes("Endrunden") || page2.includes("Viertelfinale") || page2.includes("Finale"),
+          "U15 page 2 must include knockout",
+        );
+        assert.ok(page2.includes("Partner") || page2.includes("Soccer-Teck"), "U15 page 2 must include partners");
+      } else if (entry.id === "classic-u8-10-1-ko4") {
+        assert.equal(built.plan.packPrimaryPage, false, "classic U8 must not use CL primary pack");
+        assert.equal(built.plan.packSecondaryPage, true, "classic U8 must pack secondary page");
+        assert.equal(built.plan.secondaryPageStartsAt, "standings", "classic U8 secondary starts at standings");
+        assert.ok(
+          page1.includes("Spielplan") || page1.includes("Mannschaft 01"),
+          "U8 page 1 must include participants/schedule",
+        );
+        assert.ok(!page1.includes("Endrunden"), "U8 page 1 must not include Endrunde");
+        assert.ok(
+          (page2.includes("Gruppe A") || page2.includes("Tabellen") || page2.includes("Pkt")) &&
+            (page2.includes("Endrunden") || page2.includes("Halbfinale") || page2.includes("Finale")),
+          "U8 page 2 must include standings + knockout",
+        );
+        assert.ok(page2.includes("Partner") || page2.includes("Soccer-Teck"), "U8 page 2 must include partners");
+      }
     }
     assertNoHintOnlyPage(pageTexts, entry.id);
     assertNoStandingsOnlyPage(pageTexts, entry.id, {

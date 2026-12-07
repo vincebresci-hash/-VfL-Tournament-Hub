@@ -50,7 +50,8 @@ function printCss(plan) {
     .pdf-root thead { display: table-header-group; }
     .pdf-root tr, .pdf-root h2, .pdf-root h3 { break-inside: avoid; }
     .pdf-root h2 { break-after: avoid; page-break-after: avoid; margin: 0 0 4px; color: ${NAVY}; font-size: 12px; border-left: 4px solid ${YELLOW}; padding-left: 8px; }
-    .pdf-force-knockout-page .pdf-knockout-section { break-before: page; page-break-before: always; }
+    .pdf-secondary-at-knockout .pdf-knockout-section { break-before: page; page-break-before: always; }
+    .pdf-force-knockout-page.pdf-secondary-at-knockout .pdf-knockout-section { break-before: page; page-break-before: always; }
     .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
     .pdf-related-block, .pdf-qualification-hint { break-inside: avoid; page-break-inside: avoid; }
     .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; font-size: 9.5px; color: #5a6a85; margin: 6px 0 0; }
@@ -131,6 +132,7 @@ async function main() {
     "pdf-layout-cl-single",
     plan.densityClass,
     "pdf-force-knockout-page",
+    "pdf-secondary-at-knockout",
     "pdf-keep-standings",
     "pdf-pack-primary-page",
     "pdf-hint-with-knockout",

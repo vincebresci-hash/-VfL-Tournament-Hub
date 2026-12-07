@@ -394,9 +394,15 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
     hasStandings: props.showStandings && props.standings.length > 0,
   });
   const forceKnockoutPage = props.preferKnockoutOnNewPage ?? pagination.forceKnockoutPage;
+  const secondaryPageStartsAt = forceKnockoutPage
+    ? pagination.secondaryPageStartsAt ?? "knockout"
+    : null;
   const attachHintToKnockout =
     pagination.attachQualificationHintToKnockout && forceKnockoutPage;
   const packPrimaryPage = pagination.packPrimaryPage;
+  const standingsMultiColumn =
+    pagination.standingsMultiColumn && props.standings.length > 1;
+  const packSecondaryPage = pagination.packSecondaryPage;
   const showClHint = props.layout.startsWith("cl") && props.showStandings && props.standings.length > 0;
   const partnerCount = props.sponsors?.partners.length ?? 0;
   const partnerColumns = partnerCount > 0 ? Math.min(partnerCount, 4) : 0;
@@ -446,14 +452,19 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         props.participants.length <= 10 ? "pdf-small-tournament" : "",
         props.singleColumnMatches.length > 60 ? "pdf-long-league" : "",
         forceKnockoutPage ? "pdf-force-knockout-page" : "",
+        secondaryPageStartsAt === "standings" ? "pdf-secondary-at-standings" : "",
+        secondaryPageStartsAt === "knockout" ? "pdf-secondary-at-knockout" : "",
         pagination.keepStandingsTogether ? "pdf-keep-standings" : "",
         packPrimaryPage ? "pdf-pack-primary-page" : "",
+        standingsMultiColumn ? "pdf-standings-multi-column" : "",
+        packSecondaryPage ? "pdf-pack-secondary-page" : "",
         attachHintToKnockout ? "pdf-hint-with-knockout" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       data-pdf-expected-pages={`${pagination.expectedMinPages}-${pagination.expectedMaxPages}`}
       data-pdf-pack-primary={packPrimaryPage ? "1" : "0"}
+      data-pdf-secondary-at={secondaryPageStartsAt ?? "none"}
       style={{ background: "white", color: "#13223d", fontFamily: "'Segoe UI', Arial, sans-serif" }}
     >
       <style>{`
@@ -485,10 +496,43 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-root .pdf-participant-list { font-size: 8.5px !important; line-height: 1.15 !important; }
           .pdf-density-compact .pdf-content-section { margin-top: 5px !important; }
           .pdf-density-compact td { padding-top: 1.6px !important; padding-bottom: 1.6px !important; }
-          .pdf-small-tournament .pdf-knockout-section { break-before: page; page-break-before: always; }
-          .pdf-long-league .pdf-knockout-section { break-before: page; page-break-before: always; }
-          .pdf-force-knockout-page .pdf-knockout-section { break-before: page; page-break-before: always; }
+          .pdf-small-tournament:not(.pdf-secondary-at-standings) .pdf-knockout-section { break-before: page; page-break-before: always; }
+          .pdf-long-league:not(.pdf-secondary-at-standings) .pdf-knockout-section { break-before: page; page-break-before: always; }
+          /* CL / default: secondary page starts at KO. Classic groups: at standings. */
+          .pdf-secondary-at-knockout .pdf-knockout-section { break-before: page; page-break-before: always; }
+          .pdf-secondary-at-standings .pdf-standings-section { break-before: page; page-break-before: always; }
+          .pdf-secondary-at-standings .pdf-knockout-section { break-before: avoid; page-break-before: avoid; }
           .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
+          .pdf-standings-unit { break-inside: avoid; page-break-inside: avoid; }
+          .pdf-standings-unit h3 { break-after: avoid; page-break-after: avoid; }
+          .pdf-standings-multi-column .pdf-standings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 16px;
+            align-items: start;
+          }
+          .pdf-standings-multi-column .pdf-standings-unit { margin-top: 0 !important; }
+          .pdf-secondary-at-standings .pdf-standings-section { margin-top: 8px !important; }
+          .pdf-secondary-at-standings .pdf-knockout-section { margin-top: 10px !important; }
+          /* Classic secondary pack: keep tables + Endrunde + partners on one sheet. */
+          .pdf-pack-secondary-page .pdf-standings-section { margin-top: 4px !important; }
+          .pdf-pack-secondary-page .pdf-standings-section .pdf-section-heading,
+          .pdf-pack-secondary-page .pdf-standings-section .pdf-section-heading h2 { margin-bottom: 2px !important; font-size: 10px !important; }
+          .pdf-pack-secondary-page .pdf-standings-unit h3 { font-size: 10px !important; margin-bottom: 2px !important; }
+          .pdf-pack-secondary-page .pdf-standings-grid { gap: 6px 12px !important; }
+          .pdf-pack-secondary-page .pdf-standings-table th { padding: 1px 3px !important; font-size: 7px !important; }
+          .pdf-pack-secondary-page .pdf-standings-table td { padding: 1px 3px !important; font-size: 7.4px !important; line-height: 1.05 !important; }
+          .pdf-pack-secondary-page .pdf-knockout-section { margin-top: 6px !important; }
+          .pdf-pack-secondary-page .pdf-knockout-section h2 { margin-bottom: 2px !important; font-size: 10px !important; }
+          .pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 1px 3px !important; font-size: 7px !important; }
+          .pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 1px 3px !important; font-size: 7.4px !important; line-height: 1.05 !important; }
+          .pdf-pack-secondary-page .pdf-result-fields > span { width: 16px !important; height: 11px !important; }
+          .pdf-pack-secondary-page.pdf-small-tournament .pdf-knockout-schedule,
+          .pdf-pack-secondary-page.pdf-small-tournament .pdf-bracket-block { break-inside: avoid; page-break-inside: avoid; }
+          .pdf-pack-secondary-page .pdf-bracket-block { margin-top: 4px !important; }
+          .pdf-pack-secondary-page .pdf-bracket-match { padding: 2px 4px !important; }
+          .pdf-pack-secondary-page .pdf-partners-block { margin-top: 6px !important; padding-top: 4px !important; }
+          .pdf-pack-secondary-page .pdf-partner-logo { height: 42px !important; }
           /* Primary-page pack: fit league + full Gesamttabelle under forced KO split
              even when participantCount > 10 (U15) so keep-together cannot orphan the table. */
           .pdf-pack-primary-page .pdf-document-header { gap: 7px !important; padding-bottom: 4px !important; }
@@ -663,11 +707,17 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       {props.showStandings && props.standings.length > 0 ? (
         <section className="pdf-section pdf-content-section pdf-standings-section" style={{ marginTop: "16px" }}>
           <div className="pdf-section-heading"><SectionHeading>{props.layout.startsWith("cl") ? "Gesamttabelle (Ligaphase)" : "Tabellen"}</SectionHeading></div>
+          <div className={standingsMultiColumn ? "pdf-standings-grid" : undefined}>
           {props.standings.map((table) => (
             <div
               key={table.title}
-              className={!attachHintToKnockout && showClHint ? "pdf-standings-with-hint" : undefined}
-              style={{ marginTop: "10px" }}
+              className={[
+                "pdf-standings-unit",
+                !attachHintToKnockout && showClHint ? "pdf-standings-with-hint" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              style={{ marginTop: standingsMultiColumn ? "0" : "10px" }}
             >
               {props.standings.length > 1 || !props.layout.startsWith("cl") ? (
                 <h3 style={{ color: NAVY, fontSize: "12px", fontWeight: 700, margin: "0 0 5px" }}>{table.title}</h3>
@@ -682,6 +732,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
               ) : null}
             </div>
           ))}
+          </div>
         </section>
       ) : null}
 

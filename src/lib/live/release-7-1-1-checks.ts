@@ -131,6 +131,13 @@ export function runRelease711Checks() {
   assert.ok(pdf.includes("pdf-qualification-hint"), "qualification hint has keep-together class");
   assert.ok(pdf.includes("attachHintToKnockout"), "hint attaches to KO when page-break would orphan it");
   assert.ok(pdf.includes("pdf-force-knockout-page"), "forced KO page class retained");
+  assert.ok(pdf.includes("pdf-secondary-at-standings"), "classic secondary page can start at standings");
+  assert.ok(pdf.includes("pdf-standings-multi-column"), "classic multi-group standings grid class");
+  assert.ok(pdf.includes("pdf-pack-secondary-page"), "classic secondary pack class keeps tables+KO together");
+  assert.ok(pdf.includes("packSecondaryPage"), "pagination plan exposes packSecondaryPage");
+  const pdfPlan = read("src/lib/schedule/pdf-layout.ts");
+  assert.ok(pdfPlan.includes("secondaryPageStartsAt"), "pagination plan exposes secondaryPageStartsAt");
+  assert.ok(pdfPlan.includes("packSecondaryPage"), "layout planner exposes packSecondaryPage");
   assert.ok(sticky.includes("min-h-11"), "sticky nav 44px touch");
   assert.ok(sticky.includes("safe-area-inset-top"), "sticky safe area");
   assert.ok(flash.includes("prefers-reduced-motion"), "score flash respects reduced motion");

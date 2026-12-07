@@ -123,8 +123,16 @@ export function assignGameNumbers<T extends PdfTimelineMatch>(
  * and page-break classes to apply so related blocks never leave nearly-empty
  * pages (e.g. a qualification hint stranded alone between league table and KO).
  */
+export type PdfSecondaryPageStart = "standings" | "knockout" | null;
+
 export type PdfPaginationPlan = {
   forceKnockoutPage: boolean;
+  /**
+   * Where the forced secondary page begins when content must split.
+   * Classic groups+KO: standings (so tables travel with Endrunde, not alone).
+   * CL pack path: knockout (standings stay packed on page 1).
+   */
+  secondaryPageStartsAt: PdfSecondaryPageStart;
   /** When true, CL qualification hint travels with the KO block (never alone). */
   attachQualificationHintToKnockout: boolean;
   densityClass: "pdf-density-roomy" | "pdf-density-normal" | "pdf-density-compact";
@@ -135,6 +143,16 @@ export type PdfPaginationPlan = {
    */
   packPrimaryPage: boolean;
   keepStandingsTogether: boolean;
+  /**
+   * Landscape classic with multiple group tables: render standings in a
+   * multi-column grid on the secondary page (Owner U8: A | B side-by-side).
+   */
+  standingsMultiColumn: boolean;
+  /**
+   * Compact secondary sheet (standings + Endrunde + partners) so classic
+   * landscape does not spill a third nearly-empty KO page.
+   */
+  packSecondaryPage: boolean;
   /** Expected page-count band for matrix regression (inclusive max). */
   expectedMaxPages: number;
   expectedMinPages: number;
@@ -163,10 +181,9 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
   const longLeague = input.leagueMatchCount > 60;
   const multiFieldNeedsSplit =
     input.layout === "cl-multi" && input.leagueMatchCount >= 20 && hasKo;
-  // Classic landscape packs denser; only force a KO page when the group phase is
-  // large enough that the table+schedule already fill ~one sheet.
-  const classicNeedsSplit =
-    input.layout === "groups" && input.leagueMatchCount >= 16 && hasKo;
+  // Classic groups+KO always split: page 1 = schedule, page 2 = tables + Endrunde.
+  // (Owner U8 10/20/4 landscape — forcing only at KO orphaned the group tables.)
+  const classicNeedsSplit = input.layout === "groups" && hasKo;
 
   const forceKnockoutPage =
     hasKo &&
@@ -183,7 +200,8 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
   } else if (
     (input.layout === "cl-single" && input.leagueMatchCount >= 18 && input.leagueMatchCount <= 36) ||
     longLeague ||
-    (input.layout === "cl-multi" && input.leagueMatchCount >= 40)
+    (input.layout === "cl-multi" && input.leagueMatchCount >= 40) ||
+    (input.layout === "groups" && hasKo && input.leagueMatchCount >= 16)
   ) {
     densityClass = "pdf-density-compact";
   }
@@ -199,6 +217,23 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
     input.hasStandings &&
     input.leagueMatchCount >= 14 &&
     input.leagueMatchCount <= 36;
+
+  // Classic groups+KO (Owner U8): schedule fills page 1; standings must open the
+  // secondary page *with* Endrunde — never land alone between schedule and KO.
+  // CL pack path keeps standings on page 1 and breaks at knockout.
+  let secondaryPageStartsAt: PdfSecondaryPageStart = null;
+  if (forceKnockoutPage) {
+    if (input.layout === "groups" && input.hasStandings) {
+      secondaryPageStartsAt = "standings";
+    } else {
+      secondaryPageStartsAt = "knockout";
+    }
+  }
+
+  const standingsMultiColumn =
+    input.layout === "groups" && input.hasStandings && input.participantCount >= 8;
+
+  const packSecondaryPage = secondaryPageStartsAt === "standings";
 
   // Matrix bands (Release 7.1.1 mandatory page-count targets).
   let expectedMinPages = 1;
@@ -239,11 +274,17 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
 
   return {
     forceKnockoutPage,
+    secondaryPageStartsAt,
     attachQualificationHintToKnockout,
     densityClass,
     packPrimaryPage,
     keepStandingsTogether:
-      input.layout === "cl-single" || input.participantCount <= 10 || input.layout === "bambini",
+      input.layout === "cl-single" ||
+      input.layout === "groups" ||
+      input.participantCount <= 10 ||
+      input.layout === "bambini",
+    standingsMultiColumn,
+    packSecondaryPage,
     expectedMinPages,
     expectedMaxPages,
   };
