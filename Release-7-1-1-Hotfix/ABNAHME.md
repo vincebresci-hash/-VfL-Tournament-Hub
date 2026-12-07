@@ -2,7 +2,7 @@
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD: `dd8cb2253f63211e27c07720a8ce822ddb6cc754`  
+Exact HEAD: `59027d0686f153707b8d5753d15ea56f6aa8f47d`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 Immutable Preview (Branch): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 (Vercel SSO kann Preview schützen — Auth nicht deaktivieren. Neuer SHA-Deploy folgt dem Push.)
@@ -35,7 +35,7 @@ Basis: `https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.
 | 10 | U13 = 3 Seiten | PASS |
 | 11 | Referenzkonfigurationen | PASS Matrix + Fidelity |
 | 12 | Keine 7.1.1-Regression U8/U13/U15 | PASS |
-| 13 | Vollständige CI | PENDING HEAD `dd8cb22` |
+| 13 | Vollständige CI | PENDING HEAD `59027d0` |
 | 14 | Immutable Preview | PASS Branch-URL |
 | 15 | Docs + visuelle Nachweise | PASS; Owner Reexport OWNER-PENDING |
 

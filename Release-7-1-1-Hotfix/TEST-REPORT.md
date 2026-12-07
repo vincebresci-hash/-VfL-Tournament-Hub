@@ -1,6 +1,6 @@
 # Release 7.1.1 Hotfix – Testbericht
 
-Exact HEAD: `dd8cb2253f63211e27c07720a8ce822ddb6cc754`  
+Exact HEAD: `59027d0686f153707b8d5753d15ea56f6aa8f47d`  
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 Preview: https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app
@@ -14,7 +14,7 @@ Preview: https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects
 | PDF-Matrix 14 Fälle + visuelle Moduskontrakte | PASS |
 | Admin-Fidelity U8 / U9 / U10 / U13 / U15 | PASS (2 / 2 / 3 / 3 / 2) |
 | Round-Robin secondary@standings Fix | PASS (Document + Matrix) |
-| CI Type/Lint/Build/Node CL + PG + Inbox + E2E | PENDING Push `dd8cb22` (Vorstand `48459cd` SUCCESS) |
+| CI Type/Lint/Build/Node CL + PG + Inbox + E2E | PENDING Push `59027d0` (Vorstand `48459cd` SUCCESS) |
 | Owner Admin-PDF Reexport | OWNER-PENDING |
 | Applications / Sponsoren SQL | BLOCKED (RLS / kein Service-Role) |
 
