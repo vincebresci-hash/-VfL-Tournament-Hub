@@ -8,6 +8,13 @@
       "blocked": false,
       "sponsorFailures": []
     },
+    "android": {
+      "overflowCount": 0,
+      "overflows": [],
+      "pages": 3,
+      "blocked": false,
+      "error": null
+    },
     "webkit": {
       "overflowCount": 0,
       "overflows": [],
@@ -38,7 +45,7 @@
           },
           "progress": {
             "w": 288,
-            "h": 163,
+            "h": 123,
             "left": 16,
             "right": 304,
             "top": 869,
@@ -49,7 +56,7 @@
             "h": 61,
             "left": 131,
             "right": 189,
-            "top": 1220,
+            "top": 1180,
             "inView": true
           },
           "nav": {
@@ -321,7 +328,7 @@
           },
           "progress": {
             "w": 328,
-            "h": 163,
+            "h": 87,
             "left": 16,
             "right": 344,
             "top": 845,
@@ -332,7 +339,7 @@
             "h": 61,
             "left": 151,
             "right": 209,
-            "top": 1196,
+            "top": 1120,
             "inView": true
           },
           "nav": {
@@ -597,7 +604,7 @@
           },
           "progress": {
             "w": 343,
-            "h": 163,
+            "h": 87,
             "left": 16,
             "right": 359,
             "top": 845,
@@ -608,7 +615,7 @@
             "h": 61,
             "left": 159,
             "right": 216,
-            "top": 1196,
+            "top": 1120,
             "inView": true
           },
           "nav": {
@@ -873,7 +880,7 @@
           },
           "progress": {
             "w": 358,
-            "h": 145,
+            "h": 87,
             "left": 16,
             "right": 374,
             "top": 845,
@@ -884,7 +891,7 @@
             "h": 61,
             "left": 166,
             "right": 224,
-            "top": 1178,
+            "top": 1120,
             "inView": true
           },
           "nav": {
@@ -1150,7 +1157,7 @@
           },
           "progress": {
             "w": 382,
-            "h": 145,
+            "h": 87,
             "left": 16,
             "right": 398,
             "top": 845,
@@ -1161,7 +1168,7 @@
             "h": 61,
             "left": 178,
             "right": 236,
-            "top": 1178,
+            "top": 1120,
             "inView": true
           },
           "nav": {
@@ -1426,7 +1433,7 @@
           },
           "progress": {
             "w": 398,
-            "h": 109,
+            "h": 87,
             "left": 16,
             "right": 414,
             "top": 776,
@@ -1437,7 +1444,7 @@
             "h": 61,
             "left": 186,
             "right": 244,
-            "top": 1073,
+            "top": 1051,
             "inView": true
           },
           "nav": {
@@ -1694,7 +1701,7 @@
           },
           "progress": {
             "w": 720,
-            "h": 109,
+            "h": 87,
             "left": 24,
             "right": 744,
             "top": 758,
@@ -1705,7 +1712,7 @@
             "h": 67,
             "left": 348,
             "right": 420,
-            "top": 1071,
+            "top": 1049,
             "inView": true
           },
           "nav": {
@@ -1962,7 +1969,7 @@
           },
           "progress": {
             "w": 612,
-            "h": 109,
+            "h": 87,
             "left": 32,
             "right": 644,
             "top": 618,
@@ -1973,7 +1980,7 @@
             "h": 67,
             "left": 298,
             "right": 378,
-            "top": 947,
+            "top": 925,
             "inView": true
           },
           "nav": {
@@ -2230,7 +2237,7 @@
           },
           "progress": {
             "w": 988,
-            "h": 109,
+            "h": 87,
             "left": 52,
             "right": 1040,
             "top": 618,
@@ -2241,7 +2248,7 @@
             "h": 67,
             "left": 506,
             "right": 586,
-            "top": 947,
+            "top": 925,
             "inView": true
           },
           "nav": {
@@ -2507,7 +2514,7 @@
           },
           "progress": {
             "w": 988,
-            "h": 109,
+            "h": 87,
             "left": 292,
             "right": 1280,
             "top": 618,
@@ -2518,7 +2525,7 @@
             "h": 67,
             "left": 746,
             "right": 826,
-            "top": 947,
+            "top": 925,
             "inView": true
           },
           "nav": {
@@ -2775,7 +2782,7 @@
           },
           "progress": {
             "w": 796,
-            "h": 109,
+            "h": 87,
             "left": 24,
             "right": 820,
             "top": 758,
@@ -2786,7 +2793,7 @@
             "h": 67,
             "left": 386,
             "right": 458,
-            "top": 1071,
+            "top": 1049,
             "inView": true
           },
           "nav": {
@@ -3043,7 +3050,7 @@
           },
           "progress": {
             "w": 612,
-            "h": 109,
+            "h": 87,
             "left": 32,
             "right": 644,
             "top": 618,
@@ -3054,7 +3061,7 @@
             "h": 67,
             "left": 298,
             "right": 378,
-            "top": 947,
+            "top": 925,
             "inView": true
           },
           "nav": {
@@ -3292,6 +3299,838 @@
           "offenders": []
         },
         "screenshot": "live-detail-chromium-landscape-768.png"
+      }
+    ],
+    "overflows": [],
+    "blocked": false
+  },
+  "androidReport": {
+    "engine": "chromium-android",
+    "pages": [
+      {
+        "id": "android-pixel-5",
+        "device": "Pixel 5",
+        "measure": {
+          "scrollWidth": 393,
+          "clientWidth": 393,
+          "hasHorizontalOverflow": false,
+          "sponsor": {
+            "w": 361,
+            "h": 117,
+            "left": 16,
+            "right": 377,
+            "top": 322,
+            "inView": true
+          },
+          "progress": {
+            "w": 361,
+            "h": 87,
+            "left": 16,
+            "right": 377,
+            "top": 845,
+            "inView": true
+          },
+          "clock": {
+            "w": 57,
+            "h": 61,
+            "left": 168,
+            "right": 225,
+            "top": 1120,
+            "inView": true
+          },
+          "nav": {
+            "w": 393,
+            "h": 61,
+            "left": 0,
+            "right": 393,
+            "top": 576,
+            "inView": true
+          },
+          "cards": [
+            {
+              "kind": "featured",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 361,
+              "right": 377,
+              "inView": true
+            }
+          ],
+          "offenders": [
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 357,
+              "right": 426,
+              "width": 69
+            }
+          ]
+        },
+        "screenshot": "live-detail-android-pixel-5.png"
+      },
+      {
+        "id": "android-pixel-7",
+        "device": "Pixel 7",
+        "measure": {
+          "scrollWidth": 412,
+          "clientWidth": 412,
+          "hasHorizontalOverflow": false,
+          "sponsor": {
+            "w": 380,
+            "h": 117,
+            "left": 16,
+            "right": 396,
+            "top": 322,
+            "inView": true
+          },
+          "progress": {
+            "w": 380,
+            "h": 87,
+            "left": 16,
+            "right": 396,
+            "top": 845,
+            "inView": true
+          },
+          "clock": {
+            "w": 57,
+            "h": 61,
+            "left": 177,
+            "right": 235,
+            "top": 1120,
+            "inView": true
+          },
+          "nav": {
+            "w": 412,
+            "h": 61,
+            "left": 0,
+            "right": 412,
+            "top": 576,
+            "inView": true
+          },
+          "cards": [
+            {
+              "kind": "featured",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 380,
+              "right": 396,
+              "inView": true
+            }
+          ],
+          "offenders": [
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 357,
+              "right": 426,
+              "width": 69
+            }
+          ]
+        },
+        "screenshot": "live-detail-android-pixel-7.png"
+      },
+      {
+        "id": "android-galaxy-s8",
+        "device": "Galaxy S8",
+        "measure": {
+          "scrollWidth": 360,
+          "clientWidth": 360,
+          "hasHorizontalOverflow": false,
+          "sponsor": {
+            "w": 328,
+            "h": 117,
+            "left": 16,
+            "right": 344,
+            "top": 322,
+            "inView": true
+          },
+          "progress": {
+            "w": 328,
+            "h": 87,
+            "left": 16,
+            "right": 344,
+            "top": 845,
+            "inView": true
+          },
+          "clock": {
+            "w": 57,
+            "h": 61,
+            "left": 151,
+            "right": 209,
+            "top": 1120,
+            "inView": true
+          },
+          "nav": {
+            "w": 360,
+            "h": 61,
+            "left": 0,
+            "right": 360,
+            "top": 576,
+            "inView": true
+          },
+          "cards": [
+            {
+              "kind": "featured",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "live",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            },
+            {
+              "kind": "next",
+              "w": 328,
+              "right": 344,
+              "inView": true
+            }
+          ],
+          "offenders": [
+            {
+              "tag": "a",
+              "cls": "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2.5 text-[12px] fo",
+              "left": 357,
+              "right": 426,
+              "width": 69
+            }
+          ]
+        },
+        "screenshot": "live-detail-android-galaxy-s8.png"
       }
     ],
     "overflows": [],
