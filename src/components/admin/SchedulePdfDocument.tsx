@@ -536,16 +536,33 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-pack-secondary-page .pdf-bracket-match { padding: 2px 4px !important; }
           .pdf-pack-secondary-page .pdf-partners-block { margin-top: 6px !important; padding-top: 4px !important; }
           .pdf-pack-secondary-page .pdf-partner-logo { height: 42px !important; }
-          /* Large CL Top16: Endrunde schedule stays with Gesamttabelle; bracket+partners on tertiary. */
+          /* Large CL Top16: Endrunde schedule stays with Gesamttabelle; bracket+partners on tertiary.
+             Owner U13 FAIL mode: standings alone on p2, Endrunde alone on p3, partners alone on p5.
+             Pack secondary denser so 18-row table + 16 Endrunde rows share one sheet; keep partners
+             inside the tertiary bracket block so logos never orphan onto a fifth page. */
           .pdf-tertiary-bracket .pdf-knockout-schedule { break-before: avoid; page-break-before: avoid; break-after: avoid; page-break-after: avoid; }
-          .pdf-tertiary-bracket .pdf-bracket-block { break-before: page; page-break-before: always; margin-top: 6px !important; }
-          .pdf-tertiary-bracket .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 8px !important; padding-top: 6px !important; }
-          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule { margin-top: 6px !important; }
-          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule h2 { margin-bottom: 2px !important; font-size: 10px !important; }
-          .pdf-tertiary-bracket .pdf-bracket-size-large { gap: 10px !important; }
-          .pdf-tertiary-bracket .pdf-bracket-match { padding: 2px 4px !important; }
-          .pdf-tertiary-bracket .pdf-bracket-team { font-size: 8px !important; padding: 2px 32px 2px 0 !important; }
-          .pdf-tertiary-bracket .pdf-partner-logo { height: 48px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-block { break-before: page; page-break-before: always; margin-top: 4px !important; break-inside: auto; }
+          .pdf-tertiary-bracket .pdf-partners-block { break-before: avoid; page-break-before: avoid; break-inside: avoid; page-break-inside: avoid; margin-top: 6px !important; padding-top: 4px !important; }
+          .pdf-tertiary-bracket .pdf-partners-row { break-inside: avoid; page-break-inside: avoid; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-standings-section { margin-top: 2px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-standings-table th { padding: 0 2px !important; font-size: 6.5px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-standings-table td { padding: 0 2px !important; font-size: 7px !important; line-height: 1.02 !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule { margin-top: 4px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule h2 { margin-bottom: 1px !important; font-size: 9px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 0 2px !important; font-size: 6.5px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 0 2px !important; font-size: 7px !important; line-height: 1.02 !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-result-fields > span { width: 14px !important; height: 10px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-qualification-hint { margin: 2px 0 0 !important; font-size: 8px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-size-large { gap: 6px !important; min-height: 0 !important; }
+          .pdf-tertiary-bracket .pdf-bracket-size-medium { min-height: 0 !important; gap: 8px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-match { padding: 1px 3px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-team { font-size: 7.5px !important; padding: 1px 28px 1px 0 !important; }
+          .pdf-tertiary-bracket .pdf-bracket-meta { font-size: 7px !important; margin: 0 0 1px !important; }
+          .pdf-tertiary-bracket .pdf-partner-logo { height: 42px !important; }
+          /* Large Top16 standings may split if needed — never orphan Endrunde onto its own sheet. */
+          .pdf-tertiary-bracket.pdf-keep-standings .pdf-standings-table { break-inside: auto; page-break-inside: auto; }
+          .pdf-tertiary-bracket .pdf-standings-unit { break-inside: auto; page-break-inside: auto; }
+          .pdf-tertiary-bracket .pdf-standings-with-hint { break-inside: auto; page-break-inside: auto; }
           /* Primary-page pack: fit league + full Gesamttabelle under forced KO split
              even when participantCount > 10 (U15) so keep-together cannot orphan the table. */
           .pdf-pack-primary-page .pdf-document-header { gap: 7px !important; padding-bottom: 4px !important; }

@@ -1,30 +1,31 @@
 # Release 7.1.1 – TEST-REPORT
 
-**Exact HEAD:** `2ca12eab3b10798f77a1b6fadefef759fec73305`  
-**Deployment:** `dpl_F5Uqc6BkeB8jjQTWTzRwifj8mEju`  
-**Verdict:** TECHNISCHER GO **WIDERRUFEN** · Mobile Owner **FAIL** · PDF Owner **PASS** · CI **grün**
+## Lokal (dieser Tip)
 
-## PDF-Owner-Gate
-| Suite | Result |
+| Prüfung | Ergebnis |
 |---|---|
-| Owner Admin-Reexport U15 | **PASS** (2 pages) |
-| PDF | **UNCHANGED** |
+| TypeScript `tsc --noEmit` | **PASS** |
+| Lint | **PASS** (0 errors; vorhandene Warnings) |
+| Production Build | **PASS** |
+| `npm run test:cl-ko-timetable` (14) | **PASS** |
+| PDF-Matrix (`render-pdf-matrix.mjs`) | **PASS** 9/9 |
+| Admin-Fidelity U13 | **PASS** 3 Seiten |
+| Admin-Fidelity U8 | **PASS** 2 Seiten |
+| Admin-Fidelity U15 | **PASS** 2 Seiten |
+| CI Exact HEAD (GitHub) | **NOT RUN** bis nach Push |
+| Playwright e2e / PG17 / Inbox | **NOT RUN** lokal in diesem Tip — CI nach Push |
+| Mobile Android Owner | **NOT RUN** |
+| U13 produktive Korrektur | **NOT RUN** (Freigabe ausstehend) |
 
-## Preview tip
-| Check | Result |
-|---|---|
-| Immutable | https://vf-l-tournament-879r63epi-briefscan-s-projects.vercel.app |
-| HTML markers | 0× sm:hidden, 36× data-live-match-grid, new vflko-wrap, Preview badge |
-| Public SSO | BLOCKED without auth (`vercel curl` used for HTML proof) |
+## Endrunden-Regression (Unit)
 
-## Mobile
-| Suite | Result |
-|---|---|
-| Chromium fixture matrix | **0 overflow** |
-| Android emu 360/390/414 | **0 overflow** |
-| DOM+KO 360/390/414 | **0 page overflow** |
-| WebKit | **BLOCKED** (local binary) |
-| Owner Android Preview | **FAIL** open |
+- CL Top4/Top8/Top16 Feldmatrizen (Paare, Singles, individuelle Namen)
+- ≥2 Felder: parallele HF + paralleles Finale/Platz3
+- 1 Feld: sequenziell
+- Unbekannte/doppelte Feld-IDs abgelehnt
+- Feldkonflikte erkannt
+- Ohne Platz-3-Spiel
 
-## CI @ Exact HEAD
-All required checks **pass** (CL, Postgres, Inbox SQL, e2e, Vercel).
+## PDF
+
+Siehe `PDF-ABNAHME.md` und `PDF-ROOT-CAUSE-U13.md`.

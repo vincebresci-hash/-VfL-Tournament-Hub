@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "pages": 3,
+  "plan": {
+    "forceKnockoutPage": true,
+    "secondaryPageStartsAt": "standings",
+    "attachQualificationHintToKnockout": false,
+    "densityClass": "pdf-density-compact",
+    "packPrimaryPage": true,
+    "keepStandingsTogether": true,
+    "standingsMultiColumn": false,
+    "packSecondaryPage": true,
+    "tertiaryBracketPage": true,
+    "expectedMinPages": 3,
+    "expectedMaxPages": 3
+  },
+  "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1\\artifacts\\admin-fidelity\\u13-admin-fidelity.pdf"
+}

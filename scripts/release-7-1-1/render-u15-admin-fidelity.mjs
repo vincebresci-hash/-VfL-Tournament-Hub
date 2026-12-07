@@ -35,7 +35,7 @@ const TEAMS = [
   "TV Aldingen",
 ];
 
-function printCss(plan) {
+function printCss() {
   return `
     @page {
       size: A4 portrait;
@@ -141,7 +141,7 @@ async function main() {
   const hint =
     "Noch keine Spiele absolviert – die Qualifikationsplätze stehen erst nach Abschluss der Ligaphase fest.";
 
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${printCss(plan)}</style></head>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${printCss()}</style></head>
   <body><div class="${classes}">
     <div class="pdf-document-header">
       <div class="pdf-club-logo">VfL</div>

@@ -25,7 +25,9 @@ import {
 } from "@/lib/schedule/knockout";
 import {
   buildKnockoutTimetable,
+  findKnockoutFieldConflicts,
   knockoutStartFromLeagueEnd,
+  resolveKnockoutFields,
 } from "@/lib/schedule/knockout-timetable";
 import { buildLeagueQualificationPreview } from "@/lib/schedule/league-knockout-preview";
 import { buildKnockoutQualificationPreview } from "@/lib/schedule/knockout-preview";
@@ -98,6 +100,8 @@ export async function generateKnockoutAction(
   tournamentId: string,
   input: {
     format: KnockoutFormat;
+    /** Ordered Endrunde field IDs; omit/empty = all tournament fields in sort order. */
+    fieldIds?: string[];
     includeThirdPlace: boolean;
     includePlacement5: boolean;
     includePlacement7: boolean;
@@ -202,10 +206,14 @@ export async function generateKnockoutAction(
     return { error: plan.error, notice: null };
   }
 
-  const fields = stage.fields;
-  if (fields.length === 0) {
-    return { error: "Bitte zuerst mindestens ein Spielfeld anlegen.", notice: null };
+  const resolvedFields = resolveKnockoutFields(stage.fields, input.fieldIds);
+  if (resolvedFields.error || resolvedFields.fields.length === 0) {
+    return {
+      error: resolvedFields.error ?? "Bitte zuerst mindestens ein Spielfeld anlegen.",
+      notice: null,
+    };
   }
+  const fields = resolvedFields.fields;
 
   const seededSides: Array<{ key: string; home: ScheduleParticipantRef; away: ScheduleParticipantRef }> = [];
   for (const match of plan.matches) {
@@ -386,6 +394,8 @@ export async function saveChampionsLeagueKnockoutPlanAction(
     includePlacement5: boolean;
     includePlacement7: boolean;
     startAt: string;
+    /** Ordered Endrunde field IDs; omit/empty = all tournament fields in sort order. */
+    fieldIds?: string[];
   },
 ): Promise<{ error: string | null; notice: string | null }> {
   const access = await requireScheduleManage();
@@ -419,10 +429,14 @@ export async function saveChampionsLeagueKnockoutPlanAction(
   }
 
   const stage = await getAdminTournamentStage(tournamentId);
-  const fields = stage.fields;
-  if (fields.length === 0) {
-    return { error: "Bitte zuerst mindestens ein Spielfeld anlegen.", notice: null };
+  const resolvedFields = resolveKnockoutFields(stage.fields, input.fieldIds);
+  if (resolvedFields.error || resolvedFields.fields.length === 0) {
+    return {
+      error: resolvedFields.error ?? "Bitte zuerst mindestens ein Spielfeld anlegen.",
+      notice: null,
+    };
   }
+  const fields = resolvedFields.fields;
 
   // Never overwrite a knockout round that already carries results.
   const knockoutMatches = stage.matches.filter((match) => match.phase === "knockout");
@@ -663,6 +677,34 @@ export async function saveKnockoutMatchAction(
     return { error: "Ein Team darf in derselben KO-Runde nur einmal spielen." };
   }
 
+  const scheduledAtIso = datetimeLocalToIso(input.scheduledAt);
+  if (input.fieldId && scheduledAtIso) {
+    const conflictProbe = nextMatches
+      .filter((match) => match.phase === "knockout")
+      .map((match) =>
+        match.id === input.matchId
+          ? {
+              id: match.id,
+              fieldId: input.fieldId,
+              scheduledAt: scheduledAtIso,
+              durationMinutes,
+            }
+          : {
+              id: match.id,
+              fieldId: match.fieldId,
+              scheduledAt: match.scheduledAt,
+              durationMinutes: match.durationMinutes,
+            },
+      );
+    const fieldConflicts = findKnockoutFieldConflicts(conflictProbe);
+    if (fieldConflicts.length > 0) {
+      return {
+        error:
+          "Spielfeld-Doppelbelegung: Zur gewählten Zeit ist dieses Feld bereits durch ein anderes Endrundenspiel belegt.",
+      };
+    }
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("tournament_matches")
@@ -670,9 +712,8 @@ export async function saveKnockoutMatchAction(
       ...matchSideDbColumns("home", home),
       ...matchSideDbColumns("away", away),
       field_id: input.fieldId || null,
-      scheduled_at: datetimeLocalToIso(input.scheduledAt),
-      duration_minutes: durationMinutes,
-      ...(hasResult
+      scheduled_at: scheduledAtIso,
+      duration_minutes: durationMinutes,      ...(hasResult
         ? {
             home_score: null,
             away_score: null,

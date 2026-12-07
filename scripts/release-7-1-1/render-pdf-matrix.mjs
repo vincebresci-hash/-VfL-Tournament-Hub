@@ -224,9 +224,16 @@ function printCss(orientation, plan) {
     .pdf-pack-secondary-page .pdf-partners-block { margin-top: 6px; padding-top: 4px; }
     .pdf-pack-secondary-page .pdf-partner-logo { height: 42px; }
     .pdf-tertiary-bracket .pdf-knockout-schedule { break-before: avoid; page-break-before: avoid; break-after: avoid; page-break-after: avoid; }
-    .pdf-tertiary-bracket .pdf-bracket-block { break-before: page; page-break-before: always; margin-top: 6px; }
-    .pdf-tertiary-bracket .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 8px; padding-top: 6px; }
-    .pdf-tertiary-bracket .pdf-partner-logo { height: 48px; }
+    .pdf-tertiary-bracket .pdf-bracket-block { break-before: page; page-break-before: always; margin-top: 4px; }
+    .pdf-tertiary-bracket .pdf-partners-block { break-before: avoid; page-break-before: avoid; break-inside: avoid; page-break-inside: avoid; margin-top: 6px; padding-top: 4px; }
+    .pdf-tertiary-bracket .pdf-partners-row { break-inside: avoid; page-break-inside: avoid; }
+    .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-standings-table th { padding: 0 2px; font-size: 6.5px; }
+    .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-standings-table td { padding: 0 2px; font-size: 7px; line-height: 1.02; }
+    .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 0 2px; font-size: 6.5px; }
+    .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 0 2px; font-size: 7px; line-height: 1.02; }
+    .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-result-box { width: 14px !important; height: 10px !important; }
+    .pdf-tertiary-bracket .pdf-partner-logo { height: 42px; }
+    .pdf-tertiary-bracket.pdf-keep-standings .pdf-standings-table { break-inside: auto; page-break-inside: auto; }
     .pdf-related-block, .pdf-qualification-hint, .pdf-standings-with-hint { break-inside: avoid; page-break-inside: avoid; }
     .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; font-size: 9.5px; color: #5a6a85; margin: 6px 0 0; }
     .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 10px; border-top: 1px solid ${BORDER}; padding-top: 8px; }
@@ -455,7 +462,7 @@ function countPdfPages(buffer) {
   return matches ? matches.length : 0;
 }
 
-async function renderPdfPages(browser, pdfPath, pagePrefix, _ignoredPageCount) {
+async function renderPdfPages(browser, pdfPath, pagePrefix) {
   const page = await browser.newPage();
   const pdfData = await (await import("node:fs/promises")).readFile(pdfPath);
   const b64 = pdfData.toString("base64");
@@ -577,7 +584,7 @@ async function main() {
     await page.close();
 
     // Prefer pdf.js page count; binary /Type /Page can over-count in some Chromium builds.
-    const pageTexts = await renderPdfPages(browser, pdfPath, entry.id, null);
+    const pageTexts = await renderPdfPages(browser, pdfPath, entry.id);
     const pages = pageTexts.length;
     const binaryPages = countPdfPages(pdfBuffer);
     console.log(`${entry.id}: pdf.js=${pages} binary=${binaryPages}`);

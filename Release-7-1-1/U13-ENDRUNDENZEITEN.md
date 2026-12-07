@@ -1,62 +1,49 @@
-# U13 Endrundenzeiten – lesende Untersuchung (Release 7.1.1)
+# U13 Endrundenzeiten / Feldkonflikt – lesende Untersuchung
 
-**Status:** PARTIAL — Codepfad und Generator-Soll vollständig; gespeicherte Prod-Zeiten für das Owner-Turnier noch ohne Turnier-ID **BLOCKED**.
+**Status:** PARTIAL — PDF-Konflikt nachgewiesen; gespeicherte Match-IDs ohne Turnier-ID **BLOCKED**.  
+**Keine** produktive Korrektur ohne Owner-Freigabe.
 
-## Owner-Beobachtung (PDF-Export)
+## Owner-Export (aktuell)
 
-| Spiel | Zeit |
+| Spiel | Zeit | Feld (PDF) |
+|---|---|---|
+| Halbfinale 1 | 17:25 | Kreissparkasse Esslingen-Nürtingen Court |
+| Halbfinale 2 | 17:25 | Scaffidi Markisen Court |
+| Spiel um Platz 3 | 17:35 | Kreissparkasse Esslingen-Nürtingen Court |
+| Finale | 17:35 | Kreissparkasse Esslingen-Nürtingen Court |
+
+→ **Spielfeld-Doppelbelegung** Finale + Platz 3 (gleiche Zeit, gleiches Feld).  
+Konfiguration: 9′ Spiel · 1′ Wechsel · 3 Felder.
+
+Frühere Beobachtung „Finale 17:30“ war ein Zwischenstand; der aktuelle Owner-PDF zeigt beide Climax-Spiele **17:35** auf demselben Feld.
+
+## Warum der Konflikt nicht verhindert wurde
+
+| Prüfung | Befund |
 |---|---|
-| Halbfinale | 17:25 |
-| Finale | 17:30 |
-| Spiel um Platz 3 | 17:35 |
+| Generator-Soll (dieser Tip) | Bei ≥2 ausgewählten Feldern: Finale Feld1 + Platz3 Feld2, parallel |
+| Historischer Generator / gespeicherter Plan | Beide Climax-Spiele auf dem ersten Feld möglich |
+| Manuelle Feldänderung | möglich; serverseitige Feldkonfliktprüfung war zuvor unvollständig |
+| PDF-Darstellung | spiegelt gespeicherte `scheduled_at` + Feldnamen — kein reiner Label-Bug |
 
-Konfigurierte Spielzeit: **9 Minuten**.
+## Generator-Soll ab diesem Tip
 
-Auffälligkeiten:
+`resolveKnockoutFields` → nur Admin-Auswahl in Auswahlreihenfolge.  
+`buildKnockoutTimetable`:
 
-1. Finale beginnt 5 Minuten nach Halbfinal-Anstoß → physisch unmöglich bei 9′ Spieldauer + Wechsel.
-2. Finale steht zeitlich **vor** Spiel um Platz 3.
+- ≥2 Felder: HF parallel auf Feld1/2; Finale+Platz3 parallel auf Feld1/2 nach Dauer+Wechsel
+- 1 Feld: HF sequenziell → Platz3 → Finale, alles auf dem einen Feld
+- Nicht ausgewählte Felder werden nie verwendet
 
-## Generator-Soll (aktueller Code, keine Datenänderung)
+`findKnockoutFieldConflicts` blockiert Speichern bei Überlappungen.
 
-Quelle: `src/lib/schedule/knockout.ts` → `KNOCKOUT_SCHEDULE_WAVES`:
+## Korrekturvorschlag (nicht ausgeführt)
 
-1. Achtelfinale  
-2. Viertelfinale  
-3. Halbfinale (+ placement-5/7)  
-4. **third-place**  
-5. **final**
+Siehe `U13-KORREKTURVORSCHLAG.md`: Platz3 von KSK → Scaffidi, Zeiten 17:25/17:35 belassen.  
+Turnier-ID / Match-IDs: **BLOCKED** bis Owner-Nachreichung.
 
-Wellenabstand (`knockout-timetable.ts`):
-
-`durationMinutes + max(breakMinutes, minimumRestMinutes)`
-
-Kommentar im Code nennt bereits den historischen Produktionsdefekt `17:30→17:39` (zu eng); korrekter Abstand bei 9′ + Wechsel wäre ≥ Dauer + Gap.
-
-## PDF-Darstellung
-
-- Admin-PDF zeigt gespeicherte `scheduled_at` als Berlin-Uhrzeit (`formatBerlinClock`).
-- `sortPdfKnockoutSchedule` sortiert nach **gespeicherter Zeit**, danach Nummer.
-- Daraus folgt: Wenn das PDF Finale vor Platz 3 listet, sind die **gespeicherten** Anstoßzeiten so; kein reiner Label-Bug im Sortierer.
-
-## Bewertung
-
-| Hypothese | Ergebnis |
-|---|---|
-| Reiner Darstellungsfehler (PDF verdreht Zeiten) | Unwahrscheinlich — Sortierung spiegelt gespeicherte Zeiten |
-| Aktueller Generator erzeugt 5′-Abstand HF→Finale | Nein — Wellenabstand erzwingt Dauer+Gap |
-| Gespeicherter Spielplan weicht vom aktuellen Generator ab (älter / manuell) | **Wahrscheinlich** |
-| Platz-3 vor Finale im Generator | Soll ja; Owner-Daten zeigen nein → gespeicherte Daten |
-
-## Maßnahmen (ohne Owner-Freigabe)
+## Maßnahmen ohne Freigabe
 
 - **Keine** Spielplan-Neugenerierung  
-- **Keine** Änderung produktiver Anstoßzeiten  
-- Korrekturvorschlag erst nach Identifikation der Turnier-ID und lesendem Abgleich der Match-Zeilen (HF / Final / third-place: `scheduled_at`, `duration`, Felder, Winner/Loser-Refs)
-
-## Blocker
-
-- Owner-Turnier-ID für „U13 – Kreissparkassen Next Generation Cup“ in Preview/Admin noch nicht verbindlich bekannt (nur U8 `64711cf5-…`, U15 `0ef66a53-…`).
-- Preview hinter Vercel Authentication → Agent ohne SSO keine Live-Lesung der Admin-PDF-Zeiten.
-
-Nach Owner-Bereitstellung der U13-Admin-URL: gespeicherte Zeiten dokumentieren und ggf. Korrekturvorschlag (Regenerierung vs. gezielte Zeitkorrektur) zur Freigabe vorlegen.
+- **Keine** Änderung produktiver Anstoßzeiten oder Felder  
+- **Keine** Änderung der Endrunden-Feldauswahl

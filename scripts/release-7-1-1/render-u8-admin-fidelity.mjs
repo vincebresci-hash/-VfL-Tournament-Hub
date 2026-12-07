@@ -37,7 +37,7 @@ const GROUP_B = [
 ];
 const TEAMS = [...GROUP_A, ...GROUP_B];
 
-function printCss(plan) {
+function printCss() {
   return `
     @page {
       size: A4 landscape;
@@ -166,7 +166,7 @@ async function main() {
     "pdf-pack-secondary-page",
   ].join(" ");
 
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${printCss(plan)}</style></head>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${printCss()}</style></head>
   <body><div class="${classes}" data-pdf-secondary-at="standings">
     <div class="pdf-document-header">
       <div class="pdf-club-logo">VfL</div>

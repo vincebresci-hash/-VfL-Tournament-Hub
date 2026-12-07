@@ -1,49 +1,39 @@
 # Release 7.1.1 – PDF-ABNAHME
 
 ## Status
-**TECHNISCH PASS (Matrix inkl. U13 tertiary)** — Owner-Reexport U8/U13/U15 und Android-Mobile bleiben separat offen; kein Merge / kein GO.
+**TECHNISCH PASS** (Matrix + Admin-Fidelity U8/U13/U15) — Owner-Reexport nach Redeploy offen; kein Merge / kein GO.
 
 | Gate | Ergebnis |
 |---|---|
-| U15 Owner Admin-Export | **PASS** (exakt 2 Seiten, unverändert) |
-| U8 klassisch (Owner-Export-Soll) | **TECHNISCH PASS** (exakt 2 Seiten Matrix + Admin-Fidelity) — Owner-Reexport noch ausstehend |
-| U13 CL 18×3×5 Top16 | **TECHNISCH PASS** (exakt 3 Seiten Matrix: Liga → Tabelle+Endrunde → Bracket+Partner) — Owner-Reexport noch ausstehend |
-| Chromium PDF-Matrix (Admin-Print-CSS) | **PASS** |
-| Admin-Fidelity U15 | **PASS** |
-| Admin-Fidelity U8 classic | **PASS** |
+| U13 Owner-Export (Downloads, vor Fix) | **FAIL 5 Seiten** → Root Cause `PDF-ROOT-CAUSE-U13.md` |
+| U13 Admin-Fidelity (Owner-Dichte) | **PASS 3 Seiten** |
+| U8 Admin-Fidelity | **PASS 2 Seiten** |
+| U15 Admin-Fidelity | **PASS 2 Seiten** |
+| Chromium PDF-Matrix (9 Fälle) | **PASS** |
 
-## Owner-Soll U8 (klassische Gruppen)
+## Matrix-Ziele
 
-Konfiguration: 10 Teams · 2×5 · 20 Gruppenspiele · 4 Endrunde · 1 Feld · A4 Quer · Hauptsponsor + 4 Partner.
+| Referenz | Seiten |
+|---|---:|
+| Bambini kompakt | 1 |
+| U8 klassisch, 10 Mannschaften | 2 |
+| CL 10 Top 4 | 2 |
+| CL 10 Top 8 | 2 |
+| U15 CL 11 Top 8 | 2 |
+| CL 16 Top 8 | ≤3 |
+| U13 CL 18×3×5 Top 16 | **3** |
+| CL 18×3×8 Top 16 | ≤4 |
 
-| Seite | Inhalt |
-|---|---|
-| 1 | Header, Hauptsponsor, Teilnehmer beider Gruppen, alle 20 Gruppenspiele |
-| 2 | Gruppentabellen A\|B nebeneinander, 4 Endrundenspiele, vollständiger KO-Baum, 4 Partnerlogos in einer Reihe |
+## Root cause U13 (5 → 3)
 
-Vorher: **FAIL** 3 Seiten (isolierte Tabellenüberschriften / Tabellen-only Zwischenseite).
-
-## Owner-Soll U15 (CL Top 8) — unverändert PASS
-
-| Seite | Inhalt |
-|---|---|
-| 1 | Header, Hauptsponsor, QR, 11 Teilnehmer, 22 Ligaspiele, Gesamttabelle |
-| 2 | Qualifikationshinweis, 8 Endrundenspiele, KO-Baum, 4 Partnerlogos |
-
-## Root cause (behoben, formatübergreifend)
-1. CL Hinweis-Orphan: `attachQualificationHintToKnockout`.
-2. CL isolierte Gesamttabelle: `packPrimaryPage` / `pdf-pack-primary-page` (secondary start = knockout).
-3. Classic isolierte Tabellenseite: `secondaryPageStartsAt = "standings"` + `packSecondaryPage` / `pdf-pack-secondary-page` + `standingsMultiColumn`.
-4. Partner 3+1-Wrap: CSS-Grid `repeat(n≤4, 1fr)`.
-5. Large CL Top16 (Owner U13 5 Seiten): `tertiaryBracketPage` — Seite 2 = Gesamttabelle+Endrunde, Seite 3 = Bracket+Partner; denseres `pdf-pack-primary-page` für `cl-multi` hält 45 Liga auf Seite 1; Pack-Primary darf den Standings-Break bei `secondary-at-standings` nicht mehr aufheben.
-
-Keine U8/U13/U15-Sonderhacks — Bandbreite über Layout, Mannschafts-/Spiel-/KO-Anzahl.
+Pack-Dichte für Tertiary unzureichend bei langen Court-Namen, großen Ergebnisfeldern und vollem KO-Baum → isolierte Gesamttabelle / Endrunde / Partner.  
+Fix: dichteres `pdf-tertiary-bracket` + `pdf-pack-secondary-page`; Standings-Keep bei Tertiary gelockert; Partner am Bracket halten. Formatübergreifend über Layout-Bandbreite.
 
 ## Artefakte
-- Owner U15 PASS: `artifacts/owner-u15-admin-export-2pages-PASS.pdf`
-- Matrix: `artifacts/pdf/*`, `artifacts/pdf-pages/*`, `artifacts/pdf/matrix-summary.json` inkl. `classic-u8-10-1-ko4`
-- Fidelity U15: `artifacts/admin-fidelity/u15-admin-fidelity.pdf` + `*-p1/p2.png`
-- Fidelity U8: `artifacts/admin-fidelity/u8-admin-fidelity.pdf` + `*-p1/p2.png`
+
+- Owner FAIL: `artifacts/owner-exports/owner-u13-admin-export-5pages-FAIL.pdf`
+- Fidelity: `artifacts/admin-fidelity/u13|u8|u15-admin-fidelity.pdf` + Seiten-PNGs
+- Matrix: `artifacts/pdf/*`, `artifacts/pdf/matrix-summary.json`
 
 ## Exportweg
 Admin → Spielplan → „Spielplan als PDF“ → `SchedulePdfDocument` → `window.print()`.
