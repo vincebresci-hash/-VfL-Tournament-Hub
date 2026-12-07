@@ -2,7 +2,7 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**Exact HEAD:** (nach Push tip)  
+**Exact HEAD:** `414c804c9ed2bc1322bd911432f8028f663ac1d2`  
 **PDF-Owner-Gate:** **PASS** (unverändert)  
 **Mobile Owner-Abnahme:** **FAIL / OFFEN** (Owner Android sah Prod-Layout)  
 **TECHNISCHER GO:** **NO-GO** bis Owner U15 auf **direktem Preview-Live-Link** bestätigt
