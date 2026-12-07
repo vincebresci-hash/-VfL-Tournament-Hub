@@ -1,9 +1,9 @@
 # Release 7.1.1 Hotfix – Testbericht
 
-Exact HEAD: `a7d0304a553308e87ce3f85d04596612beb4ff79`  
+Exact HEAD: `8e40d125277f860b68c93263b149463ed931aee8`  
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview: https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.vercel.app  
+Immutable Preview: https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app  
 
 | Prüfung | Ergebnis |
 |---|---|
@@ -22,11 +22,11 @@ Immutable Preview: https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.vercel
 | Turnierbilder technische Visuals (lokal) | PASS (`artifacts/tournament-images/screens/`) |
 | Unauthenticated Preview `.webp` HEAD | **BLOCKED** (Vercel SSO → HTML 200; Auth nicht deaktiviert) |
 | Turnierbilder Owner visuell | **OWNER-PENDING** |
-| CI Type/Lint/Build + Node CL | **PASS** [run 47910928749](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47910928749) |
+| CI Type/Lint/Build + Node CL | **PASS** [run 47912908282](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47912908282) |
 | Disposable PG17 | **PASS** (gleiche CL-Workflow) |
-| Inbox SQL | **PASS** [run 47910928458](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47910928458) |
-| Playwright E2E Desktop/Mobile + Bambini | **PASS** [run 47910928550](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47910928550) |
-| Vercel Preview Deploy | **PASS** `dpl_4fRrbc4wFTGCMESLLR1HjzS1YTmz` @ `a7d0304` |
+| Inbox SQL | **PASS** [run 47912908503](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47912908503) |
+| Playwright E2E Desktop/Mobile + Bambini | **PASS** [run 47912908285](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47912908285) |
+| Vercel Preview Deploy | **PASS** `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` @ `8e40d12` |
 | Applications / Sponsoren SQL | BLOCKED (RLS) |
 | E2E volle Live-Steuerung | NOT RUN (Seed); Priority-2 Units PASS |
 

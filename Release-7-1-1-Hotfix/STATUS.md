@@ -2,9 +2,9 @@
 
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Exact HEAD: `a7d0304a553308e87ce3f85d04596612beb4ff79`  
-Immutable Preview: https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_4fRrbc4wFTGCMESLLR1HjzS1YTmz` (Commit `a7d0304`, Ready)  
+Exact HEAD: `8e40d125277f860b68c93263b149463ed931aee8`  
+Immutable Preview: https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` (Commit `8e40d12`, Ready)  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app
 
 ## Fortschritt
@@ -15,7 +15,7 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | 2 Drei Turnierbilder integriert (WebP + Slug-Map) | **PASS** |
 | 3 Visuelle Prüfung / Screenshots | PASS technisch (lokal Prod-Build) · Preview SSO · Owner **OWNER-PENDING** |
 | 4 PDF-Matrix 14/14 + Regressionsschutz | **PASS** |
-| 5 CI + immutable Preview | **PASS** am `a7d0304` |
+| 5 CI + immutable Preview | **PASS** am `8e40d12` |
 | 6–8 Preflight + Abschlussbericht | **PASS** |
 
 | Historie | Status |

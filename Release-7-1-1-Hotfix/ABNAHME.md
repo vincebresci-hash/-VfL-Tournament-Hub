@@ -2,10 +2,10 @@
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – TURNIERBILDER-OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD: `a7d0304a553308e87ce3f85d04596612beb4ff79`  
+Exact HEAD: `8e40d125277f860b68c93263b149463ed931aee8`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview (SHA): https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_4fRrbc4wFTGCMESLLR1HjzS1YTmz` · Commit `a7d0304` · Ready  
+Immutable Preview (SHA): https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` · Commit `8e40d12` · Ready  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 (Vercel SSO kann Preview schützen — Auth nicht deaktiviert.)
 
@@ -19,7 +19,7 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 
 ## Direkte Owner-Testlinks
 
-Basis (immutable): `https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.vercel.app`
+Basis (immutable): `https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app`
 
 | Zweck | Pfad |
 |---|---|
@@ -55,8 +55,8 @@ Basis (immutable): `https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.verce
 | 12 | Keine Regression U8/U13/U15 PDF | PASS |
 | 13 | Drei Turnierbilder integriert | PASS (technisch) |
 | 14 | Bestehende Turnierbilder geschützt | PASS |
-| 15 | Vollständige CI am HEAD `a7d0304` | **PASS** |
-| 16 | Immutable Preview | **PASS** (`hdh4iloa2`, Deploy enthält `a7d0304`) |
+| 15 | Vollständige CI am HEAD `8e40d12` | **PASS** |
+| 16 | Immutable Preview | **PASS** (`z2tnz2fns`, Deploy enthält `8e40d12`) |
 | 17 | Produktions-Preflight | PASS (`PRODUCTION-PREFLIGHT.md`) |
 | 18 | Visuelle Turnierbilder Owner | **OWNER-PENDING** |
 
