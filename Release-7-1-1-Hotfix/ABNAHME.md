@@ -1,15 +1,15 @@
 # Release 7.1.1 Hotfix – Abnahme
 
-**Status: TECHNISCHER NO-GO (noch offen)** — CI E2E ausstehend, Bambini-E2E NOT RUN, Owner Admin-PDF OWNER-PENDING.
+**Status: TECHNISCHER NO-GO** — CI am HEAD grün, aber Bambini-Workflow-E2E NOT RUN, U9/U10-Fidelity NOT RUN, Owner Admin-PDF OWNER-PENDING.
 
-Exact HEAD: `1c4d3a4`  
+Exact HEAD: `dab082d`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Preview: https://vf-l-tournament-3ptou7piq-briefscan-s-projects.vercel.app  
+Preview: https://vf-l-tournament-32bxtwcj1-briefscan-s-projects.vercel.app  
 (Vercel SSO kann Preview schützen — Auth nicht deaktivieren.)
 
 ## Direkte Testlinks (Preview; SSO möglich)
 
-Basis: `https://vf-l-tournament-3ptou7piq-briefscan-s-projects.vercel.app`
+Basis: `https://vf-l-tournament-32bxtwcj1-briefscan-s-projects.vercel.app`
 
 | Zweck | Pfad |
 |---|---|
@@ -32,7 +32,7 @@ Basis: `https://vf-l-tournament-3ptou7piq-briefscan-s-projects.vercel.app`
 | 10 | U13 = 3 Seiten | PASS fidelity |
 | 11 | Referenzkonfigurationen | PASS Matrix |
 | 12 | Keine 7.1.1-Regression | PARTIAL |
-| 13 | Vollständige CI | PARTIAL (Type/Lint/Build/PG PASS; E2E pending) |
+| 13 | Vollständige CI | PASS (`dab082d`) |
 | 14 | Immutable Preview | PASS (Vercel) |
 | 15 | Docs + visuelle Nachweise | PARTIAL |
 

@@ -144,6 +144,8 @@ jobs:
 
       - name: PDF layout tests
         run: npm run test:pdf-layout
+      - name: Bambini workflow wiring (Release 7.1.1 Hotfix)
+        run: npm run test:bambini-workflow-711
 
       - name: Draft PDF data-flow and bracket tests
         run: npm run test:draft-pdf

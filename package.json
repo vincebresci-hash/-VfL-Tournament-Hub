@@ -26,6 +26,7 @@
     "test:cl-ko-timetable": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-timetable.test.mjs",
     "test:cl-ko-persistence": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/cl-knockout-persistence.test.mjs",
     "test:pdf-layout": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/pdf-layout.test.mjs",
+    "test:bambini-workflow-711": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/bambini-workflow.test.mjs",
     "test:pdf-matrix-711": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs scripts/release-7-1-1/render-pdf-matrix.mjs",
     "test:pdf-u15-fidelity-711": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs scripts/release-7-1-1/render-u15-admin-fidelity.mjs",
     "test:pdf-u8-fidelity-711": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs scripts/release-7-1-1/render-u8-admin-fidelity.mjs",
