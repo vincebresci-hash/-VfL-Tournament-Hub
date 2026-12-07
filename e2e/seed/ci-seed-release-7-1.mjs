@@ -328,12 +328,78 @@ async function ensureResetScenario() {
   await insertMatchesIfEmpty(tournament.id, slug, rows);
 }
 
+/**
+ * Hotfix Bambini: resultless tournament with roster + fields, no matches yet.
+ * Admin selects Bambini, previews, and persists competition_format='bambini'.
+ */
+async function ensureBambiniReadyScenario() {
+  const slug = `${slugPrefix}-bambini`;
+  const tournament = await ensureTournament(slug, "R7.1.1 Bambini Workflow");
+  await ensureFields(tournament.id, slug);
+  const teams = await ensureTeams(tournament.id, slug, 6);
+  // One festival group so classic generation can emit UUID group keys.
+  const groups = await db
+    .from("tournament_groups")
+    .select("id")
+    .eq("tournament_id", tournament.id);
+  if (groups.error) fail(`bambini group lookup failed (${slug}): ${groups.error.message}`);
+  let groupId = groups.data?.[0]?.id ?? null;
+  if (!groupId) {
+    const created = await db
+      .from("tournament_groups")
+      .insert({ tournament_id: tournament.id, name: "Festival", sort_order: 0 })
+      .select("id")
+      .single();
+    if (created.error) fail(`bambini group insert failed (${slug}): ${created.error.message}`);
+    groupId = created.data.id;
+  }
+  const members = await db
+    .from("tournament_group_members")
+    .select("id")
+    .eq("group_id", groupId);
+  if (members.error) fail(`bambini member lookup failed (${slug}): ${members.error.message}`);
+  if ((members.data?.length ?? 0) < teams.length) {
+    const rows = teams.map((applicationId) => ({
+      group_id: groupId,
+      application_id: applicationId,
+    }));
+    // Ignore unique conflicts on re-seed.
+    const inserted = await db.from("tournament_group_members").insert(rows);
+    if (inserted.error && !String(inserted.error.message).toLowerCase().includes("duplicate")) {
+      fail(`bambini member insert failed (${slug}): ${inserted.error.message}`);
+    }
+  }
+  // Keep empty schedule so draft Bambini can preview/apply.
+  const existing = await db.from("tournament_matches").select("id").eq("tournament_id", tournament.id);
+  if (existing.error) fail(`bambini match lookup failed (${slug}): ${existing.error.message}`);
+  if ((existing.data?.length ?? 0) > 0) {
+    // Idempotent: do not wipe a schedule that already exists from a prior apply.
+    return slug;
+  }
+  // Ensure stored format is not already Bambini/CL so the draft path is exercised.
+  const format = await db
+    .from("tournaments")
+    .update({
+      competition_format: "groups-knockout",
+      league_matches_per_team: null,
+      knockout_cutoff: null,
+      match_duration_minutes: 8,
+      break_minutes: 2,
+      minimum_rest_minutes: 5,
+      start_time: "09:00",
+    })
+    .eq("id", tournament.id);
+  if (format.error) fail(`bambini format seed failed (${slug}): ${format.error.message}`);
+  return slug;
+}
+
 for (const key of ["desktop", "tablet", "mobile"]) {
   await ensureControlScenario(key);
 }
 await ensureConflictScenario();
 await ensureResetScenario();
+await ensureBambiniReadyScenario();
 
 console.log(
-  `ci-seed-release-7-1 ok: ${slugPrefix}-{desktop,tablet,mobile} (3 fields, 6 teams, 9 matches, live published) + ${slugPrefix}-conflict + ${slugPrefix}-reset`,
+  `ci-seed-release-7-1 ok: ${slugPrefix}-{desktop,tablet,mobile} (3 fields, 6 teams, 9 matches, live published) + ${slugPrefix}-conflict + ${slugPrefix}-reset + ${slugPrefix}-bambini`,
 );
