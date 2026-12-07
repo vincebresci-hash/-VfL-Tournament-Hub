@@ -1,41 +1,27 @@
 # Release 7.1.1 Hotfix – Testbericht
 
-Exact HEAD: `8e40d125277f860b68c93263b149463ed931aee8`  
+Exact HEAD: `83e4aa870185f70a0c23d2ade022c54564fa46f6`  
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview: https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app  
+Immutable Preview: https://vf-l-tournament-75ct7bfxb-briefscan-s-projects.vercel.app  
 
 | Prüfung | Ergebnis |
 |---|---|
-| Read-only Inventar U9/U10 (Public REST) | PASS (`u9-u10-inventory-readonly.json`) |
-| PDF-Layout Unit | PASS |
-| Bambini Workflow Unit | PASS |
-| Bambini Priority-2 Unit | PASS |
-| Bambini Owner-Workflow | **PASS** |
-| Bambini E2E (CI Playwright) | **PASS** |
-| PDF-Matrix 14 Fälle | **PASS** (nach Bild-Integration) |
-| Admin-Fidelity U8 / U9 / U10 / U13 / U15 | PASS (2 / 2 / 3 / 3 / 2) |
 | PDF Owner Admin-Exporte 6/6 | **PASS** |
-| Round-Robin secondary@standings Fix | PASS |
-| Sponsor-Cup Image Unit | **PASS** |
-| Registry-Kategorien inkl. `sponsor-cup` | PASS |
-| Turnierbilder technische Visuals (lokal) | PASS (`artifacts/tournament-images/screens/`) |
-| Unauthenticated Preview `.webp` HEAD | **BLOCKED** (Vercel SSO → HTML 200; Auth nicht deaktiviert) |
-| Turnierbilder Owner visuell | **OWNER-PENDING** |
-| CI Type/Lint/Build + Node CL | **PASS** [run 47912908282](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47912908282) |
-| Disposable PG17 | **PASS** (gleiche CL-Workflow) |
-| Inbox SQL | **PASS** [run 47912908503](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47912908503) |
-| Playwright E2E Desktop/Mobile + Bambini | **PASS** [run 47912908285](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47912908285) |
-| Vercel Preview Deploy | **PASS** `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` @ `8e40d12` |
-| Applications / Sponsoren SQL | BLOCKED (RLS) |
-| E2E volle Live-Steuerung | NOT RUN (Seed); Priority-2 Units PASS |
+| Bambini Owner-Workflow | **PASS** |
+| Turnierbilder Owner visuell (3 Cups inkl. VM/NM) | **PASS** |
+| PDF-Matrix 14 Fälle | PASS |
+| Admin-Fidelity U8/U9/U10/U13/U15 | PASS (2/2/3/3/2) |
+| Bambini Unit + Priority-2 + E2E | PASS |
+| Sponsor-Cup Image Unit | PASS |
+| CI Type/Lint/Build + PG17 | **PASS** [47915199191](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199191) |
+| Inbox SQL | **PASS** [47915199627](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199627) |
+| Playwright E2E | **PASS** [47915199292](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199292) |
+| Vercel Preview | **PASS** `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` |
+| Prod Inventar (CLI read-only) | PASS · 0 Live-Spiele · 559 Matches · 25 aktive Turniere |
+| E2E volle Live-Steuerung | NOT RUN (Seed); Priority-2 PASS |
+| Unauth. Preview WebP | BLOCKED (SSO) |
 
-## U9/U10 Fidelity (kurz)
+## Verdict
 
-- U9: `competition_format=null`, layout `groups` via Topology (**nicht** Alter), **2 Seiten** — Owner **PASS**.
-- U10: CL Top16 / 3 Felder, **3 Seiten** — Owner **PASS**.
-- U8/U13/U15 Owner **PASS**.
-
-## Turnierbilder (kurz)
-
-Slug-Override für 6 Sponsor-Cups; Prod `image_url` bleibt `/ksk-u*`; keine Migration. Details: `TURNIERBILDER-ABNAHME.md`.
+**BEREIT ZUR PRODUKTIONSFREIGABE** — alle Owner-Abnahmen PASS; verbleibende Lücken (SSO-Asset-HEAD, E2E Live-Steuerung Seed, PITR aus) sind transparent und nicht rolloutreifend.

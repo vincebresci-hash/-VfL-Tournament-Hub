@@ -5,7 +5,7 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 ## Verdict
 
 Technische Integration der drei Sponsorenturnierbilder: **PASS**  
-Visuelle Owner-Abnahme: **OWNER-PENDING**
+Visuelle Owner-Abnahme (inkl. Vormittag/Nachmittag): **PASS**
 
 ## Originalvorlagen → Public-Assets
 
@@ -42,20 +42,19 @@ Altersklasse allein wählt **kein** Sponsor-Bild (Regressionstest: U9 Sommerspie
 
 ## Geschützte Serien (unverändert)
 
-Kreissparkassen NGC · Sommercups / Sommerspieltage 2027 · Juniorinnen-Sommercups · NLZ · Standard-/Fallback-Bilder — **PASS** (Unit + lokale Visual-Regression).
+Kreissparkassen NGC · Sommercups / Sommerspieltage 2027 · Juniorinnen-Sommercups · NLZ · Standard-/Fallback-Bilder — **PASS** (Unit + Visual-Regression + Owner).
 
-## Technische Visual-Checks
+## Visual-Checks
 
 | Ansicht | Status | Hinweis |
 |---|---|---|
-| Öffentliche Übersicht Desktop | PASS (lokal) | Screenshots `artifacts/tournament-images/screens/` |
-| Öffentliche Übersicht Mobile | PASS (lokal) | |
-| Detail U7 / U8 / U9 | PASS (lokal) | Hero `object-fit: cover`, 4:3, Sponsor-Logos uncropped (Heuristik) |
-| KSK U15 Regression | PASS (lokal) | `ksk-u15-card.webp` |
-| Sommercup Regression | PASS (lokal) | `sommercup-u9.webp` |
-| Preview-Deploy | PASS | Deploy `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` enthält Commit `8e40d12` |
-| Unauthenticated `.webp` Fetch | BLOCKED | Vercel SSO liefert HTML 200 (Auth nicht deaktiviert) |
-| Owner visuelle Abnahme | **OWNER-PENDING** | Immutable Preview-Links in `ABNAHME.md` |
+| Öffentliche Übersicht Desktop | PASS | Screenshots + Owner |
+| Öffentliche Übersicht Mobile | PASS | Screenshots + Owner |
+| Detail U7 / U8 / U9 (vormittags/nachmittags) | **PASS** (Owner) | |
+| KSK U15 Regression | PASS | |
+| Sommercup Regression | PASS | |
+| Preview-Deploy | PASS | `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` @ `83e4aa8` |
+| Unauthenticated `.webp` Fetch | BLOCKED | Vercel SSO (Auth nicht deaktiviert) — Owner prüfte eingeloggt |
 
 ## Unit / CI
 

@@ -4,9 +4,9 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – TURNIERBILDER-OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – BEREIT ZUR PRODUKTIONSFREIGABE**
 
-Exact HEAD `8e40d125277f860b68c93263b149463ed931aee8` · Immutable Preview Ready · CI grün · visuelle Owner-Bilder ausstehend.
+Exact HEAD `83e4aa870185f70a0c23d2ade022c54564fa46f6` · Immutable Preview Ready · CI grün · alle Owner-Abnahmen **PASS**.
 
 ## Freigegebener Umfang (ausschließlich)
 
@@ -26,31 +26,32 @@ Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
 | 1 | PDF-Owner-Abnahme 6/6 | **PASS** |
 | 2 | Bambini-Workflow-Owner-Abnahme | **PASS** |
 | 3 | Drei Originalbilder korrekt integriert | **PASS** |
-| 4 | Bestehende Turnierbilder unverändert | **PASS** (Unit + Visual-Regression lokal) |
-| 5 | Technische Bildabnahme | **PASS** (lokal Prod-Build; Preview SSO blockiert unauth. Asset-Check) |
+| 4 | Bestehende Turnierbilder unverändert | **PASS** |
+| 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
-| 7 | Keine Regression Bestandsfunktionen | **PASS** (Codepfad unverändert außer Display-Image) |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `8e40d12` |
-| 9 | Immutable Preview | **PASS** `z2tnz2fns` / `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` |
-| 10 | Produktions-Preflight | **PASS** (dieses Dokument) |
-| 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (Rest: Owner-Bilder) |
+| 7 | Keine Regression Bestandsfunktionen | **PASS** |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `83e4aa8` |
+| 9 | Immutable Preview | **PASS** `75ct7bfxb` / `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` |
+| 10 | Produktions-Preflight | **PASS** |
+| 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (0 Live-Spiele) |
 | 12 | Migrationsbedarf geklärt | **PASS** – keine neuen Migrationen |
 | 13 | Rollback-Strategie dokumentiert | **PASS** |
-| — | Visuelle Turnierbilder Owner | **OWNER-PENDING** |
+| 14 | Visuelle Turnierbilder Owner | **PASS** |
+| 15 | PR #151 mergeable | **PASS** (Draft · MERGEABLE) |
 
 ## GitHub / Release-Umfang
 
 | Item | Wert |
 |---|---|
 | Branch | `fix/release-7-1-1-hotfix-bambini-pdf-modes` |
-| Draft-PR | [#151](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151) OPEN / Draft / MERGEABLE |
+| Draft-PR | [#151](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151) OPEN / Draft / **MERGEABLE** |
 | Base | `main` |
-| Prod main (stabil 7.1.1) | `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` (docs nach Merge `e226b6c`) |
+| Prod main (stabil 7.1.1) | `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` |
 | Merge-Commit 7.1.1 Feature | `e226b6c9b7a78d8022a9b5157af2a71bd4f5b1ea` (PR #150) |
-| Hotfix Exact HEAD | `8e40d125277f860b68c93263b149463ed931aee8` (Bild-Integration `51a6ebc`) |
-| Immutable Preview | https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app |
-| Vercel Deployment-ID | `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` (Commit `8e40d12`, Ready) |
-| CI | CL 47912908282 · Inbox 47912908503 · E2E 47912908285 · Vercel SUCCESS |
+| Hotfix Exact HEAD | `83e4aa870185f70a0c23d2ade022c54564fa46f6` (Bild-Integration `51a6ebc`) |
+| Immutable Preview | https://vf-l-tournament-75ct7bfxb-briefscan-s-projects.vercel.app |
+| Vercel Deployment-ID | `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` (Commit `83e4aa8`, Ready) |
+| CI | CL [47915199191](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199191) · Inbox [47915199627](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199627) · E2E [47915199292](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199292) · Vercel SUCCESS |
 
 ## Datenbank und Migrationen
 
@@ -59,70 +60,86 @@ Produktionsprojekt: `ogopebvpojuvheimzged`
 | Prüfung | Ergebnis |
 |---|---|
 | Remote tip | `20261207121000` (Bambini) · davor `20261207120000` (Mannschaftsnamen) |
-| Local == Remote | **PASS** (supabase migration list --linked) |
-| Hotfix benötigt neue Migration | **Nein** (Bilder rein App/static) |
-| Schema-Kompatibilität | **PASS** – additiv 7.1.1 bereits applied |
-| Migration ausgeführt in diesem Preflight | **Nein** (Constraint) |
+| Local == Remote | **PASS** (erneut 2026-12-07) |
+| Hotfix benötigt neue Migration | **Nein** |
+| Schema-Kompatibilität | **PASS** |
+| Migration ausgeführt | **Nein** |
 
-Falls wider Erwarten Migration nötig → **STOP** + separate Owner-Freigabe. Aktuell: nicht erforderlich.
+## Produktionsinventar (lesend, erneut 2026-12-07)
 
-## Produktionsinventar (lesend)
+Quelle: `supabase db query --remote --read-only` (CLI-Login-Rolle) · Projekt `ogopebvpojuvheimzged`
 
-| Daten | Status | Nachweis |
+| Daten | Status | Ist |
 |---|---|---|
-| Turniere (Public REST / Übersicht) | PASS | 6 Sponsor-Cups inkl. IDs; KSK/Sommercups sichtbar |
-| Teilnehmer (Public Roster wo freigegeben) | PASS (Auszug U9 in INVENTORY.md) | |
-| Spiele / Gruppen / Felder (öffentliche Surfaces) | PASS teilweise | Fidelity-/Inventory-Artefakte |
-| Bewerbungen | **BLOCKED** | RLS / kein Service-Role in diesem Lauf |
-| Sponsoren / Partner-Zuordnungen SQL | **BLOCKED** | RLS |
-| Laufende Spiele | NOT RUN (frisch); letzter Rollout: 0 Live | kein kritisches Risiko aus Hotfix-App-Only |
+| Turniere (nicht archiviert) | PASS | **25** |
+| Spiele gesamt | PASS | **559** (487 `scheduled` + 72 `completed`) |
+| Laufende / Live-Spiele | PASS | **0** (keine `live`/`in_progress`) |
+| Bewerbungen | PASS (CLI) | **290** |
+| Tournament-Partner-Zuordnungen | PASS (CLI) | **110** |
+| Gruppen / Felder | PASS | Felder **34** (Zählung bestätigt) |
+| Public-REST ohne CLI | teilweise | Sponsor-Cup-IDs/Slugs in INVENTORY.md |
+| Helfer-Tokens / Secrets | nicht offengelegt | — |
 
-RLS-bedingte Inventarlücken: **kein** relevantes Produktionsrisiko für diesen App-Only-Hotfix (keine Schema-/Datenwrites). Secrets / Helfer-Tokens: nicht offengelegt.
+### Verbleibende Einschränkungen
 
-## Backup-Status
+| Lücke | Warum | Risiko für diesen Hotfix |
+|---|---|---|
+| Publishable-Key-only ohne CLI: Applications/Sponsoren | RLS | **Niedrig** – CLI-Inventar deckt Counts ab |
+| E2E volle Live-Steuerung (Start/Pause/Ende) | Seed ohne startbares Match | **Niedrig** – Priority-2 Units PASS |
+| Unauth. Preview-`.webp`-Fetch | Vercel SSO | **Keins** – Owner visuell PASS |
+| PITR aus | Plattform-Limit | abgefedert durch Pro-Backup + frischen Dump vor Rollout |
+
+## Backup-Status und Rollout-Vorbereitung
+
+### Vorhandener Stand (nicht überschreiben)
 
 | Item | Wert |
 |---|---|
 | Logischer Dump 7.1.1 | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-logical-20261207-123227.dump` |
-| Größe / SHA-256 | 1 223 688 B · `BE1C2C8C…D5C6F8` (Datei erneut bestätigt) |
-| Physisches Pro-Backup (Stand 7.1.1 Release) | `2486821465` @ `2026-12-07T04:01:29.728Z` |
-| PITR | **false** (LIMITATION, wie 7.1 / 7.1.1) |
-| Restore in diesem Preflight | **Nicht ausgeführt** |
-| Docker | **Nicht verwendet** |
+| Größe / SHA-256 | 1 223 688 B · `BE1C2C8CE55A400CF101BBFEB5CD1EA3FF7D6C02617B77CBA763AC4628D5C6F8` |
+| Physisches Pro-Backup (Stand 7.1.1) | `2486821465` @ `2026-12-07T04:01:29.728Z` |
+| PITR | **false** |
+| Restore / Docker in diesem Preflight | **Nicht ausgeführt** |
 
-Für späteren Prod-Rollout: bewährten nativen `pg_dump`-Prozess wie Release 7.1.1 erneut anwenden (frischer Dump empfohlen vor Merge).
+### Native Backup-Vorbereitung für späteren Prod-Rollout (noch nicht ausführen)
+
+Gleicher Prozess wie Release 7.1.1 (`PRODUCTION-RELEASE-7.1.1.md`):
+
+1. Frischen physischen Pro-Backup-Zeitpunkt im Dashboard notieren.  
+2. Native `pg_dump` 17.x custom, `--role=postgres`, `--schema=public`, **kein Docker**.  
+3. Zielpfad neu datieren, z. B. `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-logical-YYYYMMDD-HHMMSS.dump` (7.1.1-Dump **nicht** überschreiben).  
+4. `pg_restore -l` List-Verify + SHA-256 dokumentieren.  
+5. Erst danach Merge/Deploy nach ausdrücklicher Owner-Freigabe.
 
 ## Rollback-Strategie
 
 | Item | Wert |
 |---|---|
-| Stabiler Prod-Stand | Release 7.1.1 · main `537ea3e` / Feature-Merge `e226b6c` |
+| Stabiler Prod-Stand | Release **7.1.1** · main `537ea3e` / Feature-Merge `e226b6c` |
 | Prod Domain | https://vf-l-tournament-hub.vercel.app |
 | Prod Deploy (7.1.1) | `8346547357` / `7eVtUHH3EyKGxvBLd58Er7zvtHcz` |
-| Bevorzugt | **App-Rollback** auf vorheriges Vercel Production Deployment |
-| DB-Spalten löschen | **Nein** |
-| Konfigurationen löschen | **Nein** |
+| Bevorzugt | **App-Rollback** auf dieses Production Deployment |
+| DB-Spalten / Konfigurationen löschen | **Nein** |
 | Hard Restore | nur mit separater Owner-Freigabe |
 
-### Auswirkungen App-Rollback
+### Auswirkungen App-Rollback auf 7.1.1
 
 | Bereich | Wirkung |
 |---|---|
-| Mannschaftsnamen / Bambini-Schema | bleiben in DB (bereits 7.1.1); ältere App versteht Spalten/Whitelist ggf. eingeschränkt – Rollback auf **7.1.1** App bleibt kompatibel |
-| Neue Turnierbilder | verschwinden aus UI; Prod `image_url` bleibt `/ksk-u*` |
-| Spielpläne / Ergebnisse | unverändert (Hotfix schreibt keine Prod-Schedules) |
+| Mannschaftsnamen / Bambini-Schema | bleiben in DB; 7.1.1-App kompatibel |
+| Neue Turnierbilder | UI fällt auf gespeicherte `/ksk-u*` zurück |
+| Spielpläne / Ergebnisse | unverändert |
 
-## Geplante Produktions-Smoke-Tests (noch nicht ausführen)
+## Geplante Produktions-Smoke-Tests (nach Freigabe; noch nicht ausführen)
 
 ### Turnierbilder
-- U7 / U8 / U9 Sponsor-Cups korrekt; Vormittag+Nachmittag  
-- KSK + Sommercup unverändert; Mobile OK  
+- U7 / U8 / U9 inkl. Vormittag+Nachmittag · KSK/Sommercup · Mobile  
 
 ### PDF
 - Vier Modi; U8=2 · U9v=2 · U9n=2 · U10=3 · U13=3 · U15=2  
 
 ### Bambini
-- Auswählen → Vorschau → Übernehmen → Speichern; keine Wertung; Uhr/Steuerung  
+- Auswählen → Vorschau → Übernehmen → Speichern; keine Wertung  
 
 ### Bestand
 - Mannschaftsnamen · Live · Helfer · Endrunde · RLS/RBAC  
@@ -131,4 +148,4 @@ Schreibende Tests nur in ausdrücklich autorisiertem Testturnier.
 
 ## Constraints (eingehalten)
 
-Kein neuer Branch/PR · kein Merge · kein Prod-Deploy · keine Migration · keine Prod-Daten-/Storage-Änderung · keine Turnier-ID-/Namensänderungen · keine Spielplan-Regen · keine U13-Feldkorrektur · Vercel-Auth nicht deaktiviert · keine Secrets offengelegt.
+Kein neuer Branch/PR · kein Merge · kein Prod-Deploy · keine Migration · keine Prod-Daten-/Storage-Änderung · keine U13-Feldkorrektur · Vercel-Auth nicht deaktiviert · keine Secrets offengelegt · kein Start 7.1.2.

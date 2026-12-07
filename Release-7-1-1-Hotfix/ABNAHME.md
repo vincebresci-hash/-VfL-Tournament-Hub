@@ -1,11 +1,11 @@
 # Release 7.1.1 Hotfix – Abnahme
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – TURNIERBILDER-OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – BEREIT ZUR PRODUKTIONSFREIGABE**
 
-Exact HEAD: `8e40d125277f860b68c93263b149463ed931aee8`  
+Exact HEAD: `83e4aa870185f70a0c23d2ade022c54564fa46f6`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview (SHA): https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_4F9XLfNp2yWRP2DUE67aMcvnkv8P` · Commit `8e40d12` · Ready  
+Immutable Preview (SHA): https://vf-l-tournament-75ct7bfxb-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` · Commit `83e4aa8` · Ready  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 (Vercel SSO kann Preview schützen — Auth nicht deaktiviert.)
 
@@ -15,11 +15,11 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 |---|---|
 | Admin-PDF Exporte 6/6 | **PASS** |
 | Bambini-Workflow (wählen → Vorschau → Übernehmen → Speichern) | **PASS** |
-| Visuelle Abnahme drei neue Turnierbilder | **OWNER-PENDING** |
+| Visuelle Abnahme drei neue Turnierbilder (inkl. Vormittag/Nachmittag) | **PASS** |
 
 ## Direkte Owner-Testlinks
 
-Basis (immutable): `https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.vercel.app`
+Basis (immutable): `https://vf-l-tournament-75ct7bfxb-briefscan-s-projects.vercel.app`
 
 | Zweck | Pfad |
 |---|---|
@@ -48,16 +48,17 @@ Basis (immutable): `https://vf-l-tournament-z2tnz2fns-briefscan-s-projects.verce
 | 2 | Bambini ohne Wertung (technisch) | PASS (Priority-2) |
 | 3–6 | PDF-Konzepte 4 Modi | PASS |
 | 7 | Klein/mittel/groß je Modus | PASS (14 Matrix) |
-| 8 | Turniere inventarisiert | PASS Public REST; Applications/Sponsoren BLOCKED |
+| 8 | Turniere inventarisiert | PASS (CLI login role + Public REST); siehe Preflight |
 | 9 | U9/U10/U15 Owner PDF | **PASS** |
 | 10 | U13 = 3 Seiten Owner | **PASS** |
 | 11 | Referenzkonfigurationen | PASS Matrix + Fidelity |
 | 12 | Keine Regression U8/U13/U15 PDF | PASS |
-| 13 | Drei Turnierbilder integriert | PASS (technisch) |
+| 13 | Drei Turnierbilder integriert | **PASS** |
 | 14 | Bestehende Turnierbilder geschützt | PASS |
-| 15 | Vollständige CI am HEAD `8e40d12` | **PASS** |
-| 16 | Immutable Preview | **PASS** (`z2tnz2fns`, Deploy enthält `8e40d12`) |
-| 17 | Produktions-Preflight | PASS (`PRODUCTION-PREFLIGHT.md`) |
-| 18 | Visuelle Turnierbilder Owner | **OWNER-PENDING** |
+| 15 | Vollständige CI am HEAD `83e4aa8` | **PASS** |
+| 16 | Immutable Preview | **PASS** (`75ct7bfxb`, Deploy enthält `83e4aa8`) |
+| 17 | Produktions-Preflight | **PASS** |
+| 18 | Visuelle Turnierbilder Owner | **PASS** |
+| 19 | PR #151 mergeable | **PASS** (Draft · MERGEABLE) |
 
-Kein Merge / kein Prod-Deploy / keine Prod-Migration / keine Änderung bestehender Turnierdaten / kein Start 7.1.2 ohne separate Owner-Freigabe.
+Kein Merge / kein Prod-Deploy / keine Prod-Migration / keine Änderung bestehender Turnierdaten / kein Start 7.1.2 ohne ausdrückliche Produktionsfreigabe.
