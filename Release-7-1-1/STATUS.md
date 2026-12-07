@@ -1,47 +1,22 @@
 ﻿# Release 7.1.1 – STATUS
 
-**Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
-**Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
+**Verdict:** **PRODUKTIV – OWNER-FUNKTIONSTESTS AUSSTEHEND**  
+Vollbericht: `PRODUCTION-RELEASE-7.1.1.md`
 
-**Exact HEAD:** `26d1f7a5333aefe89b0c7fb9787a9ad96b47ac93`  
-**Feature-Commit:** `d0ca75b0f68e529275ed08f33802a5e5288407db`
+| Item | Wert |
+|------|------|
+| Merge-Commit | `e226b6c9b7a78d8022a9b5157af2a71bd4f5b1ea` |
+| Feature HEAD | `d0ca75b0f68e529275ed08f33802a5e5288407db` |
+| PR | [#150](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150) MERGED |
+| Prod URL | https://vf-l-tournament-hub.vercel.app |
+| Migrationen | `…120000` + `…121000` auf `ogopebvpojuvheimzged` **applied** |
+| Backup | `release-7-1-1-logical-20261207-123227.dump` · SHA-256 `BE1C2C8C…D5C6F8` |
+| U13-Korrektur | **nicht** ausgeführt |
+| Release 7.1.2 | **gestoppt** |
 
-**Owner Preview-Abnahme:** **PASS** (PDF + Mobile) — GitHub-Gegenprüfung bestätigt  
-**Produktions-Preflight:** **GO – BEREIT ZUR AUSDRÜCKLICHEN PRODUKTIONSENTSCHEIDUNG**  
-→ siehe `PRODUCTION-PREFLIGHT-7.1.1.md`
+## Offen für Owner
 
-**Vor Apply zusätzlich:** frischer logischer Dump + Wiederherstellbarkeitsprüfung (PITR=false; physisches Backup 05:01 MEZ).
-
-**Merge / Prod-Migration / Prod-Deploy:** **NO-GO** ohne ausdrückliche Owner-Freigabe.  
-**U13-Korrektur:** nicht Bestandteil dieser Freigabe.  
-**Release 7.1.2:** gestoppt.
-
-## CI Exact HEAD
-
-| Gate | Status |
-|---|---|
-| Type/Lint/Build/CL | **PASS** |
-| Disposable PG17 (170/170, 90 Migrationen) | **PASS** |
-| Inbox SQL (7.1.1 apply + Roster 12) | **PASS** |
-| E2E | **PASS** |
-| Vercel Preview | **PASS** |
-
-## Migrationen
-
-Pending auf Prod (Dry-Run):  
-1. `20261207120000_…display_name…`  
-2. `20261207121000_…bambini…`  
-
-Keine Anwendung ohne Freigabe. Preview ≈ Prod-DB.
-
-## Backup
-
-Neuestes physisches Pro-Backup: `2486821465` @ `2026-12-07T04:01:29.728Z` · PITR=false.
-
-## U13-Korrektur
-
-Dokumentiert in `U13-KORREKTURVORSCHLAG.md` — **keine** Auto-Änderung.
-
-## Grenzen
-
-Kein Merge · kein Prod · kein 7.1.2 · STOP nach Preflight-GO bis Owner-Produktionsfreigabe.
+- Mannschaftsnamen speichern / reset / Sichtbarkeit PDF+Live  
+- Bambini speichern / laden  
+- Prod Admin-PDF Seitenzahlen U8/U13/U15 (SSO)  
+- Mobile Overflow auf echtem Android (optional Nachkontrolle)

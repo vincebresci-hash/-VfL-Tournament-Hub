@@ -2,38 +2,29 @@
 
 ## Verdict
 
-**RELEASE 7.1.1 – BEREIT ZUR PRODUKTIONSFREIGABE**
+**RELEASE 7.1.1 – PRODUKTIV – OWNER-FUNKTIONSTESTS AUSSTEHEND**
 
-Owner Preview-Abnahme **PASS**. Produktions-Preflight **PASS** (`PRODUCTION-PREFLIGHT-7.1.1.md`).
+Technischer Rollout abgeschlossen. Schreibende Owner-Funktionstests und Prod-PDF-SSO-Nachweise ausstehend.
 
-Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Migration · **kein** Prod-Deploy ohne ausdrückliche Owner-Freigabe. **STOP.** Kein Start 7.1.2.
-
-## Exact HEAD / Preview
+## Identitäten
 
 | Feld | Wert |
 |------|------|
-| Exact HEAD | `26d1f7a5333aefe89b0c7fb9787a9ad96b47ac93` |
-| Feature HEAD | `d0ca75b0f68e529275ed08f33802a5e5288407db` |
-| Immutable Preview (tip) | https://vf-l-tournament-l7bklsiyn-briefscan-s-projects.vercel.app |
-| Feature Preview (PDF-Fix) | https://vf-l-tournament-nbfbjwqyc-briefscan-s-projects.vercel.app |
-| CI | **PASS** am Exact HEAD |
+| Merge-Commit | `e226b6c9b7a78d8022a9b5157af2a71bd4f5b1ea` |
+| Prod | https://vf-l-tournament-hub.vercel.app |
+| Bericht | `PRODUCTION-RELEASE-7.1.1.md` |
 
-## Owner-Abnahme
+## Owner-Links (Produktion)
 
-| Thema | Status |
-|---|---|
-| PDF | **PASS** |
-| Mobile | **PASS** |
-| Teilnehmer-P0 | **PASS** |
-| Mannschaftsnamen speichern | **BLOCKED** bis Migration (erwartet) |
-| Bambini speichern | **BLOCKED** bis Migration (erwartet) |
-
-## Verbleibend bis Produktionsausführung
-
-1. Ausdrückliche Owner-Freigabe Merge + Migration + Deploy  
-2. Post-Deploy-Smoke (Namen set/reset/reload; Bambini; keine Regression)  
-3. U13-Korrektur nur mit separater Freigabe  
+1. Teilnehmer U15: https://vf-l-tournament-hub.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d?bereich=teilnehmer  
+2. Spielplan U15: https://vf-l-tournament-hub.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan  
+3. U8-PDF: https://vf-l-tournament-hub.vercel.app/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf  
+4. U13-PDF: https://vf-l-tournament-hub.vercel.app/admin/turniere/23050efa-5b9a-442b-bd73-5210c696beb4/spielplan/pdf  
+5. U15-PDF: https://vf-l-tournament-hub.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf  
+6. Live U15: https://vf-l-tournament-hub.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d  
+7. Live U13: https://vf-l-tournament-hub.vercel.app/live/23050efa-5b9a-442b-bd73-5210c696beb4  
+8. Bambini: https://vf-l-tournament-hub.vercel.app/admin/turniere/neu  
 
 ## Constraints
 
-No merge, no prod migration, no prod deploy, no restore, no schedule regen, no 7.1.2+.
+Kein 7.1.2 · keine U13-Feldkorrektur ohne neue Freigabe · STOP nach Owner-Funktionstests.
