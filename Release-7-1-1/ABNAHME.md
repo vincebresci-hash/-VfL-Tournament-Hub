@@ -48,12 +48,15 @@ Agent behauptet **nicht** ohne Host-Nachweis, dass der Owner Production geöffne
 Screens: `Release-7-1-1/artifacts/live-fixture-{360,390,414}-after-ko-fix.png`  
 Report: `Release-7-1-1/artifacts/dom-overflow-after-ko-fix.json`
 
-## Owner: neuer Preview nach Deploy
+## Owner: Tip Preview prüfen
 
-Nach Vercel Ready: Badge `Preview · 7.1.1 · {sha}` im Hero prüfen, dann U15 live auf Android.
+Exact HEAD `2ca12ea` · Deployment `dpl_F5Uqc6BkeB8jjQTWTzRwifj8mEju` · CI grün.
 
-Direct Preview U15 (SSO):  
-https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+1. Badge im Hero: `Preview · 7.1.1 · 2ca12ea` (oder kurzer SHA)
+2. Immutable U15: https://vf-l-tournament-879r63epi-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+3. Alias U15 (SSO): https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+
+Mobile-Owner bleibt **FAIL** bis Android-PASS.
 
 ## Constraints
 No merge, no prod, Normannia OOS, no 7.2/7.3, PDF pagination unchanged, no premature GO.
