@@ -53,7 +53,7 @@ Kreissparkassen NGC · Sommercups / Sommerspieltage 2027 · Juniorinnen-Sommercu
 | Detail U7 / U8 / U9 | PASS (lokal) | Hero `object-fit: cover`, 4:3, Sponsor-Logos uncropped (Heuristik) |
 | KSK U15 Regression | PASS (lokal) | `ksk-u15-card.webp` |
 | Sommercup Regression | PASS (lokal) | `sommercup-u9.webp` |
-| Preview-Deploy | PASS | Deploy `dpl_7EnCFRWoigrLjgFY1Fc5rwobd5qE` enthält Commit `51a6ebc` |
+| Preview-Deploy | PASS | Deploy `dpl_4fRrbc4wFTGCMESLLR1HjzS1YTmz` enthält Commit `a7d0304` |
 | Unauthenticated `.webp` Fetch | BLOCKED | Vercel SSO liefert HTML 200 (Auth nicht deaktiviert) |
 | Owner visuelle Abnahme | **OWNER-PENDING** | Immutable Preview-Links in `ABNAHME.md` |
 

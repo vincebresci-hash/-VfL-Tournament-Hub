@@ -6,7 +6,7 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – TURNIERBILDER-OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD `51a6ebca73d4cac5c1bf3407c0c5aaf6c7e1d432` · Immutable Preview Ready · CI grün · visuelle Owner-Bilder ausstehend.
+Exact HEAD `a7d0304a553308e87ce3f85d04596612beb4ff79` · Immutable Preview Ready · CI grün · visuelle Owner-Bilder ausstehend.
 
 ## Freigegebener Umfang (ausschließlich)
 
@@ -30,8 +30,8 @@ Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** (lokal Prod-Build; Preview SSO blockiert unauth. Asset-Check) |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** (Codepfad unverändert außer Display-Image) |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `51a6ebc` |
-| 9 | Immutable Preview | **PASS** `3x7h4raqi` / `dpl_7EnCFRWoigrLjgFY1Fc5rwobd5qE` |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `a7d0304` |
+| 9 | Immutable Preview | **PASS** `hdh4iloa2` / `dpl_4fRrbc4wFTGCMESLLR1HjzS1YTmz` |
 | 10 | Produktions-Preflight | **PASS** (dieses Dokument) |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (Rest: Owner-Bilder) |
 | 12 | Migrationsbedarf geklärt | **PASS** – keine neuen Migrationen |
@@ -47,10 +47,10 @@ Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
 | Base | `main` |
 | Prod main (stabil 7.1.1) | `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` (docs nach Merge `e226b6c`) |
 | Merge-Commit 7.1.1 Feature | `e226b6c9b7a78d8022a9b5157af2a71bd4f5b1ea` (PR #150) |
-| Hotfix Exact HEAD (Code+Bilder) | `51a6ebca73d4cac5c1bf3407c0c5aaf6c7e1d432` |
-| Immutable Preview | https://vf-l-tournament-3x7h4raqi-briefscan-s-projects.vercel.app |
-| Vercel Deployment-ID | `dpl_7EnCFRWoigrLjgFY1Fc5rwobd5qE` (Commit `51a6ebc`, Ready) |
-| CI | CL 47909036674 · Inbox 47909036935 · E2E 47909036862 · Vercel SUCCESS |
+| Hotfix Exact HEAD | `a7d0304a553308e87ce3f85d04596612beb4ff79` (Bild-Code ab Parent `51a6ebc`) |
+| Immutable Preview | https://vf-l-tournament-hdh4iloa2-briefscan-s-projects.vercel.app |
+| Vercel Deployment-ID | `dpl_4fRrbc4wFTGCMESLLR1HjzS1YTmz` (Commit `a7d0304`, Ready) |
+| CI | CL 47910928749 · Inbox 47910928458 · E2E 47910928550 · Vercel SUCCESS |
 
 ## Datenbank und Migrationen
 
