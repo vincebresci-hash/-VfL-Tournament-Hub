@@ -13,14 +13,20 @@ test("layout maps from the actual tournament data", () => {
   assert.equal(resolvePdfLayout({ competitionFormat: "champions-league", groupCount: 1, fieldCount: 1 }), "cl-single");
   assert.equal(resolvePdfLayout({ competitionFormat: "champions-league", groupCount: 1, fieldCount: 3 }), "cl-multi");
   assert.equal(resolvePdfLayout({ competitionFormat: "groups-knockout", groupCount: 2, fieldCount: 2 }), "groups");
-  assert.equal(resolvePdfLayout({ competitionFormat: null, groupCount: 0, fieldCount: 1 }), "groups");
+  assert.equal(
+    resolvePdfLayout({ competitionFormat: "round-robin", groupCount: 0, fieldCount: 1, ageGroup: "U12" }),
+    "round-robin",
+    "round-robin is a first-class PDF strategy",
+  );
+  assert.equal(resolvePdfLayout({ competitionFormat: null, groupCount: 0, fieldCount: 1 }), "round-robin");
+  assert.equal(resolvePdfLayout({ competitionFormat: null, groupCount: 2, fieldCount: 1 }), "groups");
   assert.equal(
     resolvePdfLayout({ competitionFormat: "round-robin", groupCount: 0, fieldCount: 1, ageGroup: "Bambini" }),
     "bambini",
   );
   assert.equal(
     resolvePdfLayout({ competitionFormat: "round-robin", groupCount: 1, fieldCount: 1, ageGroup: "F-Jugend" }),
-    "groups",
+    "round-robin",
     "F-Jugend is not implicitly Bambini",
   );
   assert.equal(
@@ -29,6 +35,7 @@ test("layout maps from the actual tournament data", () => {
     "an explicit no-results format selects Bambini layout",
   );
   assert.equal(pdfLayoutShowsStandings("bambini"), false);
+  assert.equal(pdfLayoutShowsStandings("round-robin"), true);
   assert.equal(pdfLayoutShowsStandings("cl-multi"), true);
 });
 
@@ -70,8 +77,10 @@ test("game numbers are 1-based in schedule order", () => {
   assert.equal(numbers.get("b"), 2);
 });
 
-test("U15 CL 11/1 Top8 pagination plan is exactly two pages without orphan hint", () => {
+test("U15 CL 11/1 Top8 pagination plan is exactly two pages without orphan table", () => {
   // 11 teams, 1 field, 22 league + 8 KO (QF×4 + SF×2 + Final + P3)
+  // Owner FAIL was schedule | Gesamttabelle alone | KO. Secondary opens at
+  // standings so table + Endrunde + KO share page 2.
   const plan = planPdfPagination({
     layout: "cl-single",
     participantCount: 11,
@@ -81,9 +90,10 @@ test("U15 CL 11/1 Top8 pagination plan is exactly two pages without orphan hint"
     hasStandings: true,
   });
   assert.equal(plan.forceKnockoutPage, true);
-  assert.equal(plan.secondaryPageStartsAt, "knockout");
-  assert.equal(plan.attachQualificationHintToKnockout, true);
-  assert.equal(plan.packPrimaryPage, true, "11-team CL must pack league+standings on page 1");
+  assert.equal(plan.secondaryPageStartsAt, "standings");
+  assert.equal(plan.attachQualificationHintToKnockout, false);
+  assert.equal(plan.packPrimaryPage, true, "11-team CL still densifies the league on page 1");
+  assert.equal(plan.packSecondaryPage, true);
   assert.equal(plan.expectedMinPages, 2);
   assert.equal(plan.expectedMaxPages, 2);
   assert.equal(plan.densityClass, "pdf-density-compact");
@@ -135,7 +145,8 @@ test("page-count matrix bands cover mandatory Release 7.1.1 reference cases", ()
     { name: "U8 classic 10/20/4", input: { layout: "groups", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 4, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: false, secondary: "standings", tertiary: false },
     { name: "CL 10/1 Top4", input: { layout: "cl-single", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 4, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
     { name: "CL 10/1 Top8", input: { layout: "cl-single", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
-    { name: "CL 11/1 Top8 U15", input: { layout: "cl-single", participantCount: 11, leagueMatchCount: 22, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
+    { name: "CL 11/1 Top8 U15", input: { layout: "cl-single", participantCount: 11, leagueMatchCount: 22, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: false, secondary: "standings", tertiary: false },
+    { name: "Round-robin medium", input: { layout: "round-robin", participantCount: 12, leagueMatchCount: 66, knockoutMatchCount: 0, fieldCount: 1, hasStandings: true }, min: 2, max: 3, forceKo: false, attach: false, secondary: "standings", tertiary: false },
     { name: "CL 16/2 Top8", input: { layout: "cl-multi", participantCount: 16, leagueMatchCount: 64, knockoutMatchCount: 8, fieldCount: 2, hasStandings: true }, min: 3, max: 3, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
     { name: "CL 18/3 ×5 Top16", input: { layout: "cl-multi", participantCount: 18, leagueMatchCount: 45, knockoutMatchCount: 16, fieldCount: 3, hasStandings: true }, min: 3, max: 3, forceKo: true, attach: false, secondary: "standings", tertiary: true },
     { name: "CL 18/3 ×8 Top16", input: { layout: "cl-multi", participantCount: 18, leagueMatchCount: 72, knockoutMatchCount: 16, fieldCount: 3, hasStandings: true }, min: 3, max: 4, forceKo: true, attach: false, secondary: "standings", tertiary: true },

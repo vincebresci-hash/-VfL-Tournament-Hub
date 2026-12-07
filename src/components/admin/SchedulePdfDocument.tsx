@@ -381,7 +381,9 @@ function FinalPlacements({ rows }: { rows: Array<{ place: number; teamName: stri
  */
 export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
   const pageOrientation =
-    props.layout === "cl-single" || props.layout === "bambini"
+    props.layout === "cl-single" ||
+    props.layout === "bambini" ||
+    props.layout === "round-robin"
       ? "portrait"
       : "landscape";
 
@@ -585,6 +587,17 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
           .pdf-layout-cl-single td { padding-top: 1.8px !important; padding-bottom: 1.8px !important; }
           .pdf-pack-primary-page.pdf-layout-cl-single td { padding-top: 1px !important; padding-bottom: 1px !important; }
+          /* Overflow CL-single (e.g. U15 11/22/Top8): secondary opens at standings —
+             densify secondary so Gesamttabelle + Endrunde + KO stay on one sheet. */
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-standings-table th { padding: 0 2px !important; font-size: 6.8px !important; }
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-standings-table td { padding: 0 2px !important; font-size: 7.2px !important; line-height: 1.02 !important; }
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 0 2px !important; font-size: 6.8px !important; }
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 0 2px !important; font-size: 7.2px !important; line-height: 1.02 !important; }
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-result-fields > span { width: 14px !important; height: 10px !important; }
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-bracket-match { padding: 1px 3px !important; }
+          .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-partner-logo { height: 40px !important; }
+          .pdf-layout-round-robin th, .pdf-layout-round-robin td { padding-top: 2px !important; padding-bottom: 2px !important; }
+          .pdf-layout-round-robin section { margin-top: 8px !important; }
           /* Multi-field Top16: override roomy cl-multi paddings so all league
              timeline rows stay on page 1 (Owner U13: 45 Liga on Seite 1). */
           .pdf-pack-primary-page.pdf-layout-cl-multi th { padding-top: 0 !important; padding-bottom: 0 !important; font-size: 6.5px !important; }

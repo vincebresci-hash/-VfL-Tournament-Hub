@@ -16,12 +16,18 @@ export type PreviewTournamentPlanActionResult = {
   error: string | null;
 };
 
+export type PreviewTournamentPlanOptions = {
+  /** Draft Bambini mode — allows preview before competition_format is stored. */
+  draftCompetitionFormat?: "bambini" | null;
+};
+
 /**
  * Read-only organizer plan preview for Admin schedule.
- * Uses saved DB tournament/stage state only — never client competition payloads.
+ * Uses saved DB tournament/stage state; optional Bambini draft format only.
  */
 export async function previewTournamentPlanAction(
   tournamentId: string,
+  options: PreviewTournamentPlanOptions = {},
 ): Promise<PreviewTournamentPlanActionResult> {
   const access = await requireScheduleManage();
   if (access.error) {
@@ -33,7 +39,10 @@ export async function previewTournamentPlanAction(
     return { preview: null, policy: null, error: "Turnier-ID fehlt." };
   }
 
-  const prepared = await prepareTournamentPlanFromDb(id);
+  const draftCompetitionFormat =
+    options.draftCompetitionFormat === "bambini" ? "bambini" : null;
+
+  const prepared = await prepareTournamentPlanFromDb(id, { draftCompetitionFormat });
   if (prepared.error || !prepared.preview || !prepared.policy) {
     return {
       preview: null,

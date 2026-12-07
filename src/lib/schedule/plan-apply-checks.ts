@@ -547,8 +547,15 @@ function runD2ApplyUiStructuralChecks(scheduleBoard: string, previewPanel: strin
   assert(
     scheduleBoard.includes('title="Spielplan planen"') &&
       scheduleBoard.includes("Vorschau wird erstellt…") &&
-      scheduleBoard.includes("Erstellt und speichert den Spielplan direkt ohne Vorschau."),
+      (scheduleBoard.includes("Erstellt und speichert den Spielplan direkt ohne Vorschau.") ||
+        scheduleBoard.includes("erstellt und speichert den Gruppenspielplan ohne Vorschau.")),
     "D2 schedule card uses planning title, preview pending copy, and direct-generate support copy",
+  );
+  assert(
+    scheduleBoard.includes("draftPreviewBypassesSavedMode") &&
+      scheduleBoard.includes('persistCompetitionFormat: "bambini"') &&
+      scheduleBoard.includes("Bambini / Kinderfestival ist ein eigenständiger Modus"),
+    "Bambini draft preview/apply path is wired on the schedule board",
   );
 
   // D2 hierarchy freezes: assert className on the preview/generate button JSX nodes,

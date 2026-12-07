@@ -137,8 +137,10 @@ export default async function SchedulePdfPage({ params, searchParams }: PdfPageP
   const effectiveFormat = format ?? (stage.groups.length > 0 ? "groups-knockout" : "round-robin");
   const cutoff = leagueConfig.status === "ok" ? leagueConfig.knockoutCutoff : null;
   const matchesPerTeam = leagueConfig.status === "ok" ? leagueConfig.leagueMatchesPerTeam : null;
+  // Use effectiveFormat so legacy null columns still pick round-robin vs groups
+  // by topology — never collapse round-robin into the classic groups strategy.
   const layout = resolvePdfLayout({
-    competitionFormat: format,
+    competitionFormat: effectiveFormat,
     groupCount: stage.groups.length,
     fieldCount: fields.length,
     ageGroup: tournament.ageGroup,
