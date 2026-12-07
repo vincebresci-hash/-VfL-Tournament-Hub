@@ -2,41 +2,62 @@
 
 ## Verdict
 
-**TECHNISCHER GO: WIDERRUFEN**  
-**Mobile-Owner-Abnahme: FAIL** bis reale Android-Prüfung auf neuem Preview  
-**PDF U15 Owner-Gate: PASS** (unverändert)  
-**PDF U8: TECHNISCH PASS** (Matrix + Admin-Fidelity = 2 Seiten) — Owner-Reexport ausstehend  
+**TECHNISCHER GO: NEIN** (nicht ausgesprochen)  
+**CI Exact HEAD `77fbde2`: GRÜN**  
+**Mobile-Owner-Abnahme: FAIL / offen** (Android auf neuem Tip)  
+**PDF U15 Owner-Gate: PASS** (unverändert, Tip enthält Pagination)  
+**PDF U8: TECHNISCH PASS** (Matrix + Admin-Fidelity = 2 Seiten) — Owner-Reexport auf neuem Tip ausstehend  
+**Mannschaftsnamen / explizites Bambini: CODE+CI PASS** — Preview-Schreiben **BLOCKED** ohne DB-Migration  
 
 Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Freigabe · **STOP** · **kein** Start 7.1.2.
 
-## PDF-Fix (Exact HEAD `6b03475`)
+## Exact HEAD / Preview
 
-Klassische Gruppenturniere öffnen die Sekundärseite bei den Tabellen (`secondaryPageStartsAt=standings`) und packen Tabellen + Endrunde + Partner (`packSecondaryPage`). U15-CL-Pfad unverändert (`packPrimaryPage`).
+| Feld | Wert |
+|------|------|
+| Exact HEAD | `77fbde29749e9fd70edf9dc4f59d5c73e5eb626a` |
+| Deployment-ID | `FBVKG61n3y8GYQGWgebagBs2PAdH` |
+| Immutable Preview | https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app |
+| Branch-Alias (SSO) | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app |
+| Automatisierte Preview-Prüfung | **BLOCKED** (Vercel Authentication / 302) |
 
-Nachweise: `Release-7-1-1/PDF-ABNAHME.md`, Matrix `classic-u8-10-1-ko4`, `artifacts/admin-fidelity/u8-admin-fidelity.pdf`.
+## Was im Tip enthalten ist
 
-## Mobile (seit `2ca12ea`, erhalten)
+- Mobile P0 (`2ca12ea`) erhalten
+- PDF-Paginierung U15/U8 2 Seiten (`6b03475`) erhalten
+- Zentrale Mannschaftsnamen-Bearbeitung (Teilnehmerfeld + Spielplan-Schnellbearbeitung)
+- Expliziter Turniermodus Bambini / Kinderfestival + serverseitige Ergebnisablehnung
+- Live hideScores über gemeinsame `tournamentScoringEnabled`-Auflösung
 
-- `.vflko-wrap` Containment + interner Scroll
-- Live-Shell / Side-by-Side-Cards / Progress / Sponsoren
-- Preview-Badge
+## Owner: Tip Preview prüfen (SSO)
 
-## Owner: Tip Preview prüfen
+1. **U15-Live (Smartphone):**  
+   https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+2. **U15-PDF:**  
+   https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf  
+   Soll: exakt **2** Seiten
+3. **U8-PDF:**  
+   https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf  
+   Soll: exakt **2** Seiten
+4. **Teilnehmerfeld – Teamname bearbeiten:**  
+   https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d?bereich=teilnehmer  
+   Hinweis: Speichern erst nach Preview-DB-Migration
+5. **Admin-Spielplan – Schnellbearbeitung:**  
+   https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan
+6. **Bambini-Auswahl (Spielplan-Konfiguration):**  
+   https://vf-l-tournament-pl9sh191p-briefscan-s-projects.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan  
+   bzw. neues Turnier: `/admin/turniere/neu` — Speichern `bambini` erst nach Migration
+7. **Bambini-Live:** nach Migration + Bambini-Turnier-ID
+8. **Bambini-PDF:** `/admin/turniere/<bambini-id>/spielplan/pdf` nach Punkt 7
 
-Exact HEAD `6b03475` · Immutable https://vf-l-tournament-6usc03pkc-briefscan-s-projects.vercel.app · CI grün.
+## Blocker vor TECHNISCHER GO
 
-1. **U8 klassischer PDF-Export** (Admin-Login):  
-   https://vf-l-tournament-6usc03pkc-briefscan-s-projects.vercel.app/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf  
-   Soll: exakt **2** Seiten (S1 Teilnehmer+20 Spiele · S2 Tabellen A|B + Endrunde + KO + Partner)
-2. **U15 Champions-League-PDF**:  
-   https://vf-l-tournament-6usc03pkc-briefscan-s-projects.vercel.app/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf  
-   Soll: exakt **2** Seiten (Regression)
-3. **U15 mobile Live**:  
-   https://vf-l-tournament-6usc03pkc-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
-
-Alias (SSO): https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/…
-
-Mobile-Owner bleibt **FAIL** bis Android-PASS.
+1. Preview-/Staging-Migrationen freigeben und anwenden (nicht Prod).
+2. Owner-Android-Mobile auf Tip-Preview.
+3. Owner-Reexport U8/U15 PDF auf Tip.
+4. End-to-End Speichern/Anzeigen Mannschaftsname + Bambini-Modus auf Preview nach Migration.
+5. Bambini Live/PDF mit konkreter Turnier-ID nachweisen.
 
 ## Constraints
-No merge, no prod, Normannia OOS, no 7.1.2/7.2/7.3, no premature GO.
+
+No merge, no prod, no prod migration, no 7.1.2/7.2/7.3, no premature GO.
