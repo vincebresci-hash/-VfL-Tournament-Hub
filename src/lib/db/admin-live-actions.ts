@@ -9,11 +9,36 @@ import {
   messageForMissingMigration,
   MIGRATION_UNAVAILABLE_HINT,
 } from "@/lib/control/migration-unavailable";
+import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
 
 /**
  * Release 7.1 — Admin live match control (same status truth as helper RPCs).
  * AuthZ: results.manage OR schedule.manage. Optimistic row_version.
  */
+
+async function assertAdminScoringAllowed(tournamentId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("tournaments")
+    .select("competition_format, age_group, play_format")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  if (!data) {
+    return "Das Turnier wurde nicht gefunden.";
+  }
+  const parsed = parseCompetitionFormat(data.competition_format ?? null);
+  if (
+    !tournamentScoringEnabled({
+      competitionFormat: parsed.ok ? parsed.format : null,
+      ageGroup: data.age_group,
+      playFormat: data.play_format,
+    })
+  ) {
+    return "In diesem Bambini-/Kinderfestival-Modus sind keine Ergebniswertungen erlaubt.";
+  }
+  return null;
+}
 
 export type AdminLiveActionCode =
   | "ok"
@@ -185,6 +210,10 @@ export async function adminSetLiveScoreAction(
     return fail("invalid", "Bitte gültige Tore (0–99) eintragen.");
   }
   await requireLiveControl();
+  const scoringGate = await assertAdminScoringAllowed(tournamentId);
+  if (scoringGate) {
+    return fail("locked", scoringGate);
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_set_live_score", {
     p_match_id: matchId,
@@ -216,6 +245,10 @@ export async function adminFinishLiveMatchAction(
     return fail("invalid", "Ungültige Eingabe.");
   }
   await requireLiveControl();
+  const scoringGate = await assertAdminScoringAllowed(tournamentId);
+  if (scoringGate) {
+    return fail("locked", scoringGate);
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("finish_live_match_result", {
     p_match_id: matchId,

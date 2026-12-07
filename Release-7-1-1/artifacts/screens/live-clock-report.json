@@ -1,0 +1,30 @@
+{
+  "url": "http://localhost:3000/live/71171171-7117-4111-8111-711711711711",
+  "first": "00:02\nRESTZEIT",
+  "second": "00:01\nRESTZEIT",
+  "states": [
+    {
+      "state": "running",
+      "warn": "true",
+      "text": "00:01Restzeit"
+    },
+    {
+      "state": "paused",
+      "warn": null,
+      "text": "10:15Pause"
+    },
+    {
+      "state": "running",
+      "warn": "true",
+      "text": "00:01Restzeit"
+    },
+    {
+      "state": "paused",
+      "warn": null,
+      "text": "10:15Pause"
+    }
+  ],
+  "tickingOrFrozenOk": true,
+  "pausedPresent": true,
+  "noAutoFinishAtZero": true
+}

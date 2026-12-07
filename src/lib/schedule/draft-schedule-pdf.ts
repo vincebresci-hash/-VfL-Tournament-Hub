@@ -168,9 +168,17 @@ export function sortPdfKnockoutSchedule(rows: readonly PdfMatchRow[]): PdfMatchR
     /^\d{2}:\d{2}/.test(row.time)
       ? `0:${row.time}`
       : `1:${String(row.number).padStart(4, "0")}`;
+  /** Same kickoff: Finale before Spiel um Platz 3 (display only; times unchanged). */
+  const climaxRank = (row: PdfMatchRow) => {
+    if (row.round === "final") return 0;
+    if (row.round === "third-place") return 1;
+    return 2;
+  };
   return [...rows].sort(
     (left, right) =>
-      sortableTime(left).localeCompare(sortableTime(right)) || left.number - right.number,
+      sortableTime(left).localeCompare(sortableTime(right)) ||
+      climaxRank(left) - climaxRank(right) ||
+      left.number - right.number,
   );
 }
 

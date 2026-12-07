@@ -1,7 +1,12 @@
 import type { TournamentParticipant } from "@/lib/tournament-participants";
 import type { KnockoutSlot, TournamentMatchRecord } from "@/types/schedule";
 
-type CompetitionFormat = "round-robin" | "groups-knockout" | "champions-league" | null;
+type CompetitionFormat =
+  | "round-robin"
+  | "groups-knockout"
+  | "champions-league"
+  | "bambini"
+  | null;
 
 export type ScheduleConsistencySummary = {
   ok: boolean;
@@ -295,47 +300,58 @@ export function assessScheduleConsistency(input: {
       : null;
 
   const warnings: string[] = [];
-  if (missingParticipantIds.length > 0) {
-    warnings.push(`${missingParticipantIds.length} bestätigte Teams haben kein Ligaspiel.`);
-  }
-  if (orphanMatchIds.length > 0) {
-    warnings.push(`${orphanMatchIds.length} Ligaspiele verweisen auf nicht mehr aktive Teams.`);
-  }
-  if (duplicatePairings.length > 0) {
-    warnings.push(`${duplicatePairings.length} doppelte Paarungen in der Ligaphase erkannt.`);
-  }
-  if (
-    expectedLeagueMatchCount != null &&
-    expectedLeagueMatchCount !== leagueMatches.length
-  ) {
+  // Incomplete roster read must never look like a real empty field with orphan matches.
+  const incompleteParticipantRead =
+    input.participants.length === 0 && leagueMatches.length > 0;
+  if (incompleteParticipantRead) {
     warnings.push(
-      `${leagueMatches.length} von ${expectedLeagueMatchCount} erwarteten Ligaspielen vorhanden.`,
+      "Teilnehmerdaten unvollständig geladen – Konsistenzprüfung für aktive Teams ausgesetzt.",
     );
-  }
-  if (
-    input.competitionFormat === "champions-league" &&
-    input.leagueMatchesPerTeam != null &&
-    input.leagueMatchesPerTeam > 0
-  ) {
-    for (const participantId of participantIds) {
-      const count = participantMatchCount[participantId] ?? 0;
-      if (count !== input.leagueMatchesPerTeam) {
-        wrongLeagueMatchCountIds.push(participantId);
-      }
+  } else {
+    if (missingParticipantIds.length > 0) {
+      warnings.push(`${missingParticipantIds.length} bestätigte Teams haben kein Ligaspiel.`);
     }
-    if (wrongLeagueMatchCountIds.length > 0) {
+    if (orphanMatchIds.length > 0) {
+      warnings.push(`${orphanMatchIds.length} Ligaspiele verweisen auf nicht mehr aktive Teams.`);
+    }
+    if (duplicatePairings.length > 0) {
+      warnings.push(`${duplicatePairings.length} doppelte Paarungen in der Ligaphase erkannt.`);
+    }
+    if (
+      expectedLeagueMatchCount != null &&
+      expectedLeagueMatchCount !== leagueMatches.length
+    ) {
       warnings.push(
-        `${wrongLeagueMatchCountIds.length} Teams haben nicht die erwarteten ${input.leagueMatchesPerTeam} Ligaspiele.`,
+        `${leagueMatches.length} von ${expectedLeagueMatchCount} erwarteten Ligaspielen vorhanden.`,
       );
+    }
+    if (
+      input.competitionFormat === "champions-league" &&
+      input.leagueMatchesPerTeam != null &&
+      input.leagueMatchesPerTeam > 0
+    ) {
+      for (const participantId of participantIds) {
+        const count = participantMatchCount[participantId] ?? 0;
+        if (count !== input.leagueMatchesPerTeam) {
+          wrongLeagueMatchCountIds.push(participantId);
+        }
+      }
+      if (wrongLeagueMatchCountIds.length > 0) {
+        warnings.push(
+          `${wrongLeagueMatchCountIds.length} Teams haben nicht die erwarteten ${input.leagueMatchesPerTeam} Ligaspiele.`,
+        );
+      }
     }
   }
 
   const knockoutMatches = input.matches.filter((match) => match.phase === "knockout");
-  const knockoutIssues = assessKnockoutMatchIssues({
-    knockoutMatches,
-    participantIds,
-    keyToParticipantId,
-  });
+  const knockoutIssues = incompleteParticipantRead
+    ? []
+    : assessKnockoutMatchIssues({
+        knockoutMatches,
+        participantIds,
+        keyToParticipantId,
+      });
   if (knockoutIssues.length > 0) {
     warnings.push(
       `${knockoutIssues.length} Endrundenspiele mit fehlender, ungültiger oder widersprüchlicher Team-/Seed-/Feeder-Referenz gefunden.`,
@@ -346,13 +362,13 @@ export function assessScheduleConsistency(input: {
     ok: warnings.length === 0,
     participantCount: participantIds.size,
     plannedTeamCount: plannedTeamIds.size,
-    missingParticipantIds,
+    missingParticipantIds: incompleteParticipantRead ? [] : missingParticipantIds,
     participantMatchCount,
-    duplicatePairings,
-    wrongLeagueMatchCountIds,
-    orphanMatchIds,
+    duplicatePairings: incompleteParticipantRead ? [] : duplicatePairings,
+    wrongLeagueMatchCountIds: incompleteParticipantRead ? [] : wrongLeagueMatchCountIds,
+    orphanMatchIds: incompleteParticipantRead ? [] : orphanMatchIds,
     knockoutIssues,
-    expectedLeagueMatchCount,
+    expectedLeagueMatchCount: incompleteParticipantRead ? null : expectedLeagueMatchCount,
     actualLeagueMatchCount: leagueMatches.length,
     warnings,
   };

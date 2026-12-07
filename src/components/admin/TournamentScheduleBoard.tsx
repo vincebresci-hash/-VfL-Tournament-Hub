@@ -10,6 +10,7 @@ import {
   adminSecondaryButtonClass,
 } from "@/components/admin/AdminPanel";
 import { ChampionsLeagueScheduleFields } from "@/components/admin/ChampionsLeagueScheduleFields";
+import { ScheduleTeamRenameStrip } from "@/components/admin/ScheduleTeamRenameStrip";
 import { ClubAssignmentPanel, type ClubAssignmentEntry } from "@/components/admin/ClubAssignmentPanel";
 import { EditableLeaguePreviewPanel } from "@/components/admin/EditableLeaguePreviewPanel";
 import { DraftSchedulePdfButton } from "@/components/admin/DraftSchedulePdfButton";
@@ -104,13 +105,14 @@ function previewIsApplicable(
 }
 
 function initialCompetitionMode(
-  storedFormat: "round-robin" | "groups-knockout" | "champions-league" | null,
+  storedFormat: "round-robin" | "groups-knockout" | "champions-league" | "bambini" | null,
   groupCount: number,
 ): AdminCompetitionMode {
   if (
     storedFormat === "round-robin" ||
     storedFormat === "groups-knockout" ||
-    storedFormat === "champions-league"
+    storedFormat === "champions-league" ||
+    storedFormat === "bambini"
   ) {
     return storedFormat;
   }
@@ -133,7 +135,9 @@ type TournamentScheduleBoardProps = {
   teamLabels: Record<string, string>;
   participants: LeagueAdminParticipant[];
   canScheduleManage: boolean;
-  storedFormat: "round-robin" | "groups-knockout" | "champions-league" | null;
+  storedFormat: "round-robin" | "groups-knockout" | "champions-league" | "bambini" | null;
+  /** Confirmed roster for schedule-side display-name quick edit. */
+  rosterParticipants?: import("@/lib/tournament-participants").TournamentParticipant[];
   storedLeagueMatchesPerTeam: number | null;
   storedKnockoutCutoff: 4 | 8 | 16 | null;
   storedRestrictSameClub?: boolean;
@@ -179,6 +183,7 @@ export function TournamentScheduleBoard({
   clubDirectoryError = null,
   confirmedRosterError = null,
   scheduleConsistency = null,
+  rosterParticipants = [],
 }: TournamentScheduleBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
@@ -840,6 +845,12 @@ export function TournamentScheduleBoard({
       {notice ? (
         <p className={`${adminCardShellClass} px-4 py-3.5 text-[14px] text-muted`}>{notice}</p>
       ) : null}
+
+      <ScheduleTeamRenameStrip
+        tournamentId={tournament.id}
+        participants={rosterParticipants}
+        canEdit={canScheduleManage && !tournamentCompleted}
+      />
 
       {groupResultsLocked ? (
         <div

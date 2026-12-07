@@ -75,6 +75,13 @@ export function resolveGenerationMode(input: {
       "Der gespeicherte Spielplanmodus kann mit der vorhandenen Gruppenstruktur nicht erzeugt werden.",
     );
   }
+  // Bambini reuses classic generation (groups or round-robin) without KO.
+  if (topology.effectiveMode === "bambini") {
+    return {
+      ok: true,
+      mode: topology.groupCount > 0 ? "groups-knockout" : "round-robin",
+    };
+  }
   if (topology.effectiveMode !== "round-robin" && topology.effectiveMode !== "groups-knockout") {
     return blocked(
       "UNSUPPORTED_GENERATION_MODE",

@@ -49,7 +49,9 @@ import type { TournamentMatchRecord } from "@/types/schedule";
 import type { TournamentSponsors } from "@/types/partner";
 import { MainSponsor, PartnerStrip } from "@/components/sponsors/TournamentSponsorSection";
 import { FavoriteTeamsPanel } from "@/components/live/FavoriteTeamsPanel";
-import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
+import { LIVE_MOBILE_ABNAHME_PUBLIC_ID } from "@/lib/live/live-abnahme-ids";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
+import { buildTimePredictionModel } from "@/lib/control/time-predictions";
 
 type LivePageViewProps = {
   data: LivePageData;
@@ -184,6 +186,19 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const hasActiveLiveMatch = matches.some((match) => match.status === "live" && !match.pausedAt);
   const hasScheduledMatch = matches.some((match) => match.status === "scheduled");
   const hasCompletedMatch = recentResults.length > 0;
+  const serverNowIso = new Date().toISOString();
+  const timeModel =
+    matches.length > 0
+      ? buildTimePredictionModel(matches, { now: serverNowIso })
+      : null;
+  const displayMatch = (match: TournamentMatchRecord): TournamentMatchRecord => {
+    const prediction = timeModel?.matches.find((row) => row.matchId === match.id);
+    if (!prediction || prediction.delayMinutes <= 0 || !prediction.predictedKickoff) {
+      return match;
+    }
+    // Display-only overlay; never writes predicted_kickoff_at.
+    return { ...match, predictedKickoffAt: prediction.predictedKickoff };
+  };
   const tournamentDayFinished = !hasLiveMatch && !hasScheduledMatch && hasCompletedMatch;
   const hasLivePrimary = primaryMoment.kind === "live";
   const heroCompact = !hasLivePrimary;
@@ -258,7 +273,11 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     return hasScheduledMatch ? "Turnier beginnt demnächst" : "Turniertag";
   })();
   const hideScores = primary
-    ? isBambiniWithoutScoring({ ageGroup: primary.ageGroup, playFormat: primary.playFormat })
+    ? !tournamentScoringEnabled({
+        competitionFormat: league.competitionFormat,
+        ageGroup: primary.ageGroup,
+        playFormat: primary.playFormat,
+      })
     : false;
   const qualificationModel = hideScores
     ? buildLiveQualificationModel({
@@ -314,15 +333,23 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     }
   }
 
+  const previewBuildSha =
+    process.env.VERCEL_ENV === "preview"
+      ? (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_REF ?? "preview").slice(
+          0,
+          7,
+        )
+      : null;
+
   return (
-    <div className="bg-surface">
+    <div className="min-w-0 max-w-full bg-surface">
       {/* Compact tournament context – not competing with primary match */}
       {primary ? (
-        <section className="border-b border-line bg-navy text-white">
+        <section className="min-w-0 max-w-full border-b border-line bg-navy text-white">
           <Container
             className={cn(heroCompact ? "py-4 sm:py-5 lg:py-6" : "py-6 sm:py-8 lg:py-10")}
           >
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-8">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start lg:gap-8">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {tournamentDayFinished ? (
@@ -395,7 +422,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 lg:items-end lg:pt-1">
+              <div className="flex min-w-0 flex-col gap-3 lg:items-stretch lg:pt-1">
                 {sponsors.mainSponsor ? <MainSponsor sponsor={sponsors.mainSponsor} compact /> : null}
                 {sponsors.partners.length > 0 ? <PartnerStrip partners={sponsors.partners} /> : null}
                 <div className="flex flex-wrap gap-2 sm:gap-3 lg:justify-end">
@@ -418,6 +445,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 </div>
               </div>
             </div>
+            {previewBuildSha ? (
+              <p
+                className="mt-3 text-[10px] font-medium tracking-[0.08em] text-white/55 uppercase"
+                data-live-build={previewBuildSha}
+                data-live-env="preview"
+              >
+                Preview · 7.1.1 · {previewBuildSha}
+              </p>
+            ) : null}
           </Container>
         </section>
       ) : (
@@ -438,9 +474,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
 
       {primary ? <LiveStickyNav sections={stickySections} /> : null}
 
-      <Container className="py-8 sm:py-10 lg:py-12">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12">
-          <div className="grid gap-10">
+      <Container className="py-5 sm:py-8 lg:py-12">
+        <div className="grid min-w-0 max-w-full gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12">
+          <div className="grid min-w-0 max-w-full gap-5 sm:gap-8 lg:gap-10">
             {todayAlso.length > 0 ? (
               <section>
                 <SectionHeading>Heute außerdem</SectionHeading>
@@ -465,14 +501,25 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   <p className="text-[13px] text-muted">
                     Live-Ergebnisse und Tabellen
                   </p>
-                  <LiveAutoRefresh enabled={!tournamentDayFinished} tournamentId={primary.id} watchMessages={Boolean(primary.livePublishedAt)} />
+                  <LiveAutoRefresh
+                    enabled={!tournamentDayFinished}
+                    tournamentId={
+                      primary.id === LIVE_MOBILE_ABNAHME_PUBLIC_ID ? null : primary.id
+                    }
+                    watchMessages={Boolean(primary.livePublishedAt)}
+                  />
                 </div>
 
                 {/* 1 Status/progress */}
-                <LiveTournamentProgress matches={matches} />
+                <LiveTournamentProgress
+                  matches={matches}
+                  plannedEndIso={timeModel?.summary.plannedTournamentEnd ?? null}
+                  predictedEndIso={timeModel?.summary.predictedTournamentEnd ?? null}
+                  delayMinutes={timeModel?.summary.tournamentDelayMinutes ?? 0}
+                />
 
                 {/* 2 Current match(es) */}
-                <section id="live-now" className="scroll-mt-20" aria-label="Hauptspiel">
+                <section id="live-now" className="scroll-mt-24 sm:scroll-mt-20" aria-label="Hauptspiel">
                   {primaryMoment.match ? (
                     <>
                       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -485,7 +532,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                         </SectionHeading>
                       </div>
                       <LiveMatchCard
-                        match={primaryMoment.match}
+                        match={displayMatch(primaryMoment.match)}
                         home={resolveLiveTeam(
                           teamMap,
                           primaryMoment.match.homeApplicationId,
@@ -504,6 +551,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                         )}
                         featured
                         hideScore={hideScores}
+                        serverNowIso={serverNowIso}
                       />
                     </>
                   ) : (
@@ -528,7 +576,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {otherLive.map((match) => (
                         <LiveMatchCard
                           key={match.id}
-                          match={match}
+                          match={displayMatch(match)}
                           home={resolveLiveTeam(
                             teamMap,
                             match.homeApplicationId,
@@ -543,6 +591,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
                           hideScore={hideScores}
+                          serverNowIso={serverNowIso}
                         />
                       ))}
                     </div>
@@ -564,7 +613,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {nextMatches.map((match) => (
                         <LiveMatchCard
                           key={match.id}
-                          match={match}
+                          match={displayMatch(match)}
                           home={resolveLiveTeam(
                             teamMap,
                             match.homeApplicationId,
@@ -579,6 +628,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                           fieldLabel={fieldLabel(match, fieldNameById)}
                           groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
                           hideScore={hideScores}
+                          serverNowIso={serverNowIso}
                         />
                       ))}
                     </div>
@@ -633,13 +683,14 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
 
                 {matches.length > 0 ? (
                   <LiveSchedulePanel
-                    matches={matches}
+                    matches={matches.map(displayMatch)}
                     teamMap={teamMap}
                     fieldNameById={fieldNameById}
                     groupNameById={groupNameById}
                     participants={participants}
                     fields={stage?.fields ?? []}
                     hideScores={hideScores}
+                    serverNowIso={serverNowIso}
                   />
                 ) : null}
 
@@ -656,12 +707,13 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       )}
                     >
                       {groups.map((group) => (
-                        <article key={group.id} className="bg-white p-4 ring-1 ring-line sm:p-5">
+                        <article key={group.id} className="min-w-0 max-w-full bg-white p-4 ring-1 ring-line sm:p-5">
                           <h3 className="font-display text-base font-bold tracking-wide text-ink uppercase sm:text-lg">
                             {looksLikeChampionsLeague ? "Ligaphase" : group.name}
                           </h3>
                           {group.standings.length > 0 ? (
-                            <table className="mt-4 w-full text-left text-[13px] sm:text-[14px]">
+                            <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
+                            <table className="w-full min-w-0 text-left text-[13px] sm:text-[14px]">
                               <thead>
                                 <tr className="text-[11px] tracking-[0.08em] text-muted uppercase">
                                   <th className="pb-2 pr-2 font-semibold">Pl</th>
@@ -698,14 +750,14 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                                     <td className="py-2.5 pr-2 tabular-nums font-semibold text-ink">
                                       {row.rank}
                                     </td>
-                                    <td className="py-2.5 pr-2">
-                                      <span className="inline-flex min-w-0 items-center gap-2">
+                                    <td className="max-w-0 min-w-0 py-2.5 pr-2">
+                                      <span className="flex min-w-0 items-center gap-2">
                                         <ParticipantClubLogo
                                           logoUrl={row.team.logoUrl}
                                           clubName={row.team.clubName}
                                           size="sm"
                                         />
-                                        <span className="line-clamp-1 font-medium text-ink">
+                                        <span className="min-w-0 truncate font-medium text-ink">
                                           {row.team.label}
                                         </span>
                                       </span>
@@ -736,6 +788,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                                 })}
                               </tbody>
                             </table>
+                            </div>
                           ) : (
                             <ul className="mt-3 grid gap-2">
                               {group.teams.map((team) => (
@@ -760,7 +813,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 ) : null}
 
                 {!hideScores && hasKnockout ? (
-                  <div id="live-ko" className="scroll-mt-20">
+                  <div id="live-ko" className="min-w-0 max-w-full scroll-mt-20">
                     <KnockoutBracketToggle
                       bracketRounds={knockoutBracketRounds}
                       listRounds={knockoutRounds}

@@ -28,6 +28,7 @@ export const ADMIN_COMPETITION_MODES = [
   "round-robin",
   "groups-knockout",
   "champions-league",
+  "bambini",
 ] as const;
 
 export type AdminCompetitionMode = (typeof ADMIN_COMPETITION_MODES)[number];
@@ -36,6 +37,7 @@ export const ADMIN_COMPETITION_MODE_LABELS: Record<AdminCompetitionMode, string>
   "round-robin": "Jeder gegen jeden",
   "groups-knockout": "Gruppenphase + K.-o.-Runde",
   "champions-league": "Champions League",
+  bambini: "Bambini / Kinderfestival (ohne Wertung)",
 };
 
 /** Knockout skeleton used only to count matches. It is not scheduled or saved. */
@@ -112,6 +114,7 @@ export type StoredCompetitionFormat =
   | "round-robin"
   | "groups-knockout"
   | "champions-league"
+  | "bambini"
   | null;
 
 /**
@@ -130,7 +133,11 @@ export function championsLeagueApplyBlockReason(input: {
   policyBlocked: boolean;
   policyReason?: string | null;
 }): string | null {
-  if (input.storedFormat === "round-robin" || input.storedFormat === "groups-knockout") {
+  if (
+    input.storedFormat === "round-robin" ||
+    input.storedFormat === "groups-knockout" ||
+    input.storedFormat === "bambini"
+  ) {
     return `Dieses Turnier ist fest als „${ADMIN_COMPETITION_MODE_LABELS[input.storedFormat]}“ gespeichert. Ein gespeichertes Bestandsformat kann nicht als Champions League überschrieben werden.`;
   }
   if (input.groupCount > 1) {

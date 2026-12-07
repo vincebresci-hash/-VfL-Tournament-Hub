@@ -292,8 +292,23 @@ async function applyFunctionReturnCompatMigration(client, filename, content, spe
   }
 }
 
+/** Final shape after Release 7.1.1 display-name migration (10 → 12 columns). */
+const FINAL_TOURNAMENT_PUBLIC_ROSTER_COLUMNS = [
+  { name: "application_id", type: "uuid" },
+  { name: "club_name", type: "text" },
+  { name: "team_name", type: "text" },
+  { name: "age_group", type: "text" },
+  { name: "birth_year", type: "integer" },
+  { name: "group_id", type: "uuid" },
+  { name: "group_name", type: "text" },
+  { name: "group_sort_order", type: "integer" },
+  { name: "club_id", type: "uuid" },
+  { name: "logo_url", type: "text" },
+  { name: "display_name", type: "text" },
+  { name: "display_name_manual_override", type: "boolean" },
+];
+
 async function assertFinalTournamentPublicRoster(client) {
-  const spec = FUNCTION_RETURN_COMPAT_MIGRATIONS["20260825160000_participant_logos.sql"];
   const meta = await getRosterFunctionMeta(client);
   if (!meta) {
     throw new Error("Final assertion: public.tournament_public_roster(text) missing");
@@ -301,7 +316,7 @@ async function assertFinalTournamentPublicRoster(client) {
 
   assertResultColumnsMatch(
     parseTableResultColumns(meta.result_type),
-    spec.expectedNewResultColumns,
+    FINAL_TOURNAMENT_PUBLIC_ROSTER_COLUMNS,
     "final tournament_public_roster return shape",
   );
 

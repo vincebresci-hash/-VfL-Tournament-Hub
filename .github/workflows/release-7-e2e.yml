@@ -82,6 +82,8 @@ jobs:
         run: npm run test:release7-1-messages
       - name: Release 7.1 CL 18-team / 3-field simulation
         run: npm run test:release7-1-cl-sim
+      - name: Release 7.1.1 live polish unit tests
+        run: npm run test:release7-1-1
       - run: npm run build
       - name: Start app
         run: |

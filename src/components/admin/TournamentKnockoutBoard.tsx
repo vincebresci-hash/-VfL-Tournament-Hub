@@ -101,6 +101,10 @@ export function TournamentKnockoutBoard({
   const [completeOpen, setCompleteOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearPending, setClearPending] = useState(false);
+  // Ordered Endrunde field selection (default: all tournament fields).
+  const [selectedFieldIds, setSelectedFieldIds] = useState<string[]>(() =>
+    fields.map((field) => field.id),
+  );
   // §F: the cockpit has three clear views instead of one long form page.
   const [view, setView] = useState<CockpitView>("planung");
 
@@ -180,6 +184,10 @@ export function TournamentKnockoutBoard({
   }
 
   async function generate(forceIncomplete: boolean) {
+    if (selectedFieldIds.length === 0) {
+      setError("Bitte mindestens ein Spielfeld für die Endrunde auswählen.");
+      return;
+    }
     await run(() =>
       generateKnockoutAction(tournament.id, {
         format: activeFormat,
@@ -188,6 +196,7 @@ export function TournamentKnockoutBoard({
         includePlacement7,
         forceIncomplete,
         startAt,
+        fieldIds: selectedFieldIds,
       }),
     );
   }
@@ -195,12 +204,17 @@ export function TournamentKnockoutBoard({
   // CL Release 6.1 §E: plan + persist the full placeholder bracket before any
   // league game, and insert the qualified teams once the league is complete.
   async function savePlan() {
+    if (selectedFieldIds.length === 0) {
+      setError("Bitte mindestens ein Spielfeld für die Endrunde auswählen.");
+      return;
+    }
     await run(() =>
       saveChampionsLeagueKnockoutPlanAction(tournament.id, {
         includeThirdPlace,
         includePlacement5,
         includePlacement7,
         startAt,
+        fieldIds: selectedFieldIds,
       }),
     );
   }
@@ -261,6 +275,44 @@ export function TournamentKnockoutBoard({
           />
           Spiel um Platz 3
         </label>
+
+        <fieldset className="grid gap-2">
+          <legend className="text-[12px] font-semibold tracking-[0.08em] text-ink uppercase">
+            Endrunden-Spielfelder
+          </legend>
+          <p className="text-[13px] leading-relaxed text-muted">
+            Nur die ausgewählten Felder werden für die Endrunde geplant. Reihenfolge = Priorität
+            (1. Feld: Halbfinale 1 / Finale, 2. Feld: Halbfinale 2 / Spiel um Platz 3).
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {fields.map((field) => {
+              const checked = selectedFieldIds.includes(field.id);
+              return (
+                <label key={field.id} className="flex items-center gap-2 text-[14px] text-ink">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => {
+                      setSelectedFieldIds((current) => {
+                        if (event.target.checked) {
+                          if (current.includes(field.id)) return current;
+                          // Preserve tournament field sort order when re-adding.
+                          const next = new Set([...current, field.id]);
+                          return fields.filter((entry) => next.has(entry.id)).map((entry) => entry.id);
+                        }
+                        return current.filter((id) => id !== field.id);
+                      });
+                    }}
+                  />
+                  {field.name}
+                </label>
+              );
+            })}
+          </div>
+          {fields.length === 0 ? (
+            <p className="text-[13px] text-[#9b1c1c]">Keine Spielfelder angelegt.</p>
+          ) : null}
+        </fieldset>
         {activeFormat === 8 ? (
           <>
             <label className="flex items-center gap-2 text-[14px] text-ink">

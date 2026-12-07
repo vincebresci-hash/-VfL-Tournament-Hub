@@ -9,7 +9,7 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
       alt={`${sponsor.name} Logo`}
       fill
       className="object-contain"
-      sizes="(max-width: 640px) 140px, 220px"
+      sizes="(max-width: 640px) 220px, 380px"
       unoptimized
     />
   ) : (
@@ -36,9 +36,34 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
 
 export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartner; compact?: boolean }) {
   return (
-    <div className={cn("rounded-lg border border-white/15 bg-white p-2.5 text-navy shadow-sm", compact ? "max-w-[280px]" : "w-full max-w-[420px]")}>
-      <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">Präsentiert von</p>
-      <SponsorLink sponsor={sponsor} className={compact ? "h-14 w-full px-2 py-1" : "h-16 w-full px-2.5 py-1.5 sm:h-20"} />
+    <div
+      className={cn(
+        "rounded-lg border border-white/15 bg-white text-navy shadow-sm",
+        // Live header target ~380×125 (width 340–380, height 110–130).
+        // Explicit lg width avoids auto-column shrink beside the title on desktop.
+        compact
+          ? "w-full max-w-full p-1 sm:max-w-[380px] lg:w-[380px]"
+          : "w-full max-w-[480px] p-2.5",
+      )}
+      data-sponsor-role="main"
+      data-sponsor-target={compact ? "380x125" : "section"}
+    >
+      <p
+        className={cn(
+          "font-semibold tracking-[0.14em] text-muted uppercase",
+          compact ? "mb-0.5 text-[9px] leading-none" : "mb-1.5 text-[10px]",
+        )}
+      >
+        Präsentiert von
+      </p>
+      <SponsorLink
+        sponsor={sponsor}
+        className={
+          compact
+            ? "h-[6rem] w-full px-0.5 py-0 sm:h-[6.15rem]"
+            : "h-24 w-full px-2.5 py-1.5 sm:h-28"
+        }
+      />
     </div>
   );
 }
@@ -46,12 +71,12 @@ export function MainSponsor({ sponsor, compact = false }: { sponsor: PublicPartn
 export function PartnerStrip({ partners }: { partners: PublicPartner[] }) {
   if (partners.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Weitere Partner">
+    <div className="flex flex-wrap items-center gap-2" aria-label="Weitere Partner" data-sponsor-role="partners">
       {partners.map((partner) => (
         <SponsorLink
           key={partner.id}
           sponsor={partner}
-          className="h-11 w-[112px] rounded-md border border-line px-1.5 py-1 sm:h-12 sm:w-[136px]"
+          className="h-11 w-[100px] rounded-md border border-line px-1.5 py-1 sm:h-12 sm:w-[120px]"
         />
       ))}
     </div>
@@ -67,7 +92,10 @@ export function TournamentSponsorSection({
 }) {
   if (!sponsors.mainSponsor && sponsors.partners.length === 0) return null;
   return (
-    <section className={cn("rounded-lg p-3 sm:p-3.5", tone === "dark" ? "bg-white/5" : "border border-line bg-white")} aria-label="Turniersponsoren">
+    <section
+      className={cn("rounded-lg p-3 sm:p-3.5", tone === "dark" ? "bg-white/5" : "border border-line bg-white")}
+      aria-label="Turniersponsoren"
+    >
       {sponsors.mainSponsor ? <MainSponsor sponsor={sponsors.mainSponsor} /> : null}
       {sponsors.partners.length > 0 ? (
         <div className={sponsors.mainSponsor ? "mt-3 border-t border-line pt-3" : ""}>

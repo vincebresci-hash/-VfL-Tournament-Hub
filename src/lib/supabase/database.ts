@@ -224,6 +224,8 @@ export type TournamentExternalTeamRow = {
   logo_url?: string | null;
   club_id?: string | null;
   logo_manual_override?: boolean;
+  display_name?: string | null;
+  display_name_manual_override?: boolean;
   application_id: string | null;
   manual_override: boolean;
   participation_status?: "detected" | "confirmed" | "rejected";
@@ -355,6 +357,8 @@ export type TournamentPublicRosterRow = {
   group_sort_order: number | null;
   club_id?: string | null;
   logo_url?: string | null;
+  display_name?: string | null;
+  display_name_manual_override?: boolean;
 };
 
 export type ApplicationRow = {
@@ -389,6 +393,8 @@ export type ApplicationRow = {
   archived_at: string | null;
   logo_url: string | null;
   logo_manual_override: boolean;
+  display_name?: string | null;
+  display_name_manual_override?: boolean;
   created_at: string;
   updated_at: string;
 };

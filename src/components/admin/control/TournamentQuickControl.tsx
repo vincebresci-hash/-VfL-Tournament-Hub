@@ -354,12 +354,8 @@ export function TournamentQuickControl({
   tournamentCompleted = false,
 }: TournamentQuickControlProps) {
   const progress = progressFromMatchStatuses(matches);
-  const paused = matches.filter((match) => match.status === "live" && match.pausedAt).length;
-  const open = matches.filter(
-    (match) =>
-      match.status === "scheduled" ||
-      (match.status === "live" && !match.pausedAt),
-  ).length;
+  const paused = progress.paused;
+  const open = progress.pending + progress.live;
   const locked = tournamentCompleted;
 
   return (
@@ -388,7 +384,7 @@ export function TournamentQuickControl({
       >
         <Metric label="Gesamt" value={progress.total} />
         <Metric label="Beendet" value={progress.completed} />
-        <Metric label="Live" value={Math.max(0, progress.live - paused)} emphasize={progress.live > 0} />
+        <Metric label="Live" value={progress.live} emphasize={progress.live > 0} />
         <Metric label="Pause" value={paused} />
         <Metric label="Offen" value={model.metrics.scheduled} />
         <Metric label="Fortschritt" value={`${progress.percent} %`} emphasize />

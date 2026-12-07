@@ -73,7 +73,8 @@ export async function readStoredLeagueScheduleConfig(
     format != null &&
     format !== "round-robin" &&
     format !== "groups-knockout" &&
-    format !== "champions-league"
+    format !== "champions-league" &&
+    format !== "bambini"
   ) {
     return { status: "error", message: "Der gespeicherte Spielplanmodus ist ungültig." };
   }

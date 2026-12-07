@@ -1449,7 +1449,18 @@ export function runBambiniSimulation() {
   const enabledSource = queries.slice(
     queries.indexOf("export async function helperTournamentScoringEnabled"),
   );
-  assert(enabledSource.includes("isBambiniWithoutScoring("), "reuses the shared rule");
+  assert(
+    enabledSource.includes("scoringEnabledFromTournamentRow") ||
+      enabledSource.includes("tournamentScoringEnabled("),
+    "reuses the shared rule",
+  );
+  const navSource = read("src/lib/schedule/tournament-navigation.ts");
+  assert(navSource.includes("isBambiniWithoutScoring("), "shared Bambini rule exists");
+  assert(
+    navSource.includes('competitionFormat === "bambini"') &&
+      navSource.includes("tournamentScoringEnabled"),
+    "explicit Bambini format feeds the shared scoring gate",
+  );
   assert(
     /if \(!admin\) \{\s*return false;\s*\}/.test(enabledSource) &&
       /if \(!data\) \{\s*return false;\s*\}/.test(enabledSource),

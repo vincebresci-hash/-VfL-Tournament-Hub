@@ -8,6 +8,13 @@ export type TournamentParticipant = {
   displayName: string;
   clubName: string;
   teamName: string;
+  /**
+   * Explicit tournament-scoped display override when set.
+   * Does not replace official club / original application names.
+   */
+  displayNameOverride: string | null;
+  /** Original application / import team label for the rename dialog. */
+  originalTeamName: string | null;
   source: TournamentParticipantSource;
   applicationId: string | null;
   externalTeamId: string | null;
@@ -38,6 +45,9 @@ export type ApplicationParticipantInput = {
   logoUrl?: string | null;
   /** When true, application logoUrl is preferred over clubLogoUrl */
   logoManualOverride?: boolean;
+  /** Tournament-scoped display name override */
+  displayName?: string | null;
+  displayNameManualOverride?: boolean;
 };
 
 export type ExternalParticipantInput = {
@@ -58,10 +68,21 @@ export type ExternalParticipantInput = {
   logoUrl?: string | null;
   /** Hub club logo when club_id is set — preferred over stored logoUrl */
   hubClubLogoUrl?: string | null;
+  displayName?: string | null;
+  displayNameManualOverride?: boolean;
 };
 
 function participantDisplayName(clubName: string, teamName: string) {
   return publicTeamLabel(clubName, teamName);
+}
+
+function resolvedDisplayOverride(input: {
+  displayName?: string | null;
+  displayNameManualOverride?: boolean;
+}): string | null {
+  if (!input.displayNameManualOverride) return null;
+  const value = input.displayName?.replace(/\s+/g, " ").trim() || null;
+  return value;
 }
 
 /** Prefer Hub club logo over stored/imported logo (manual / MeinTurnierplan). */
@@ -105,12 +126,15 @@ export function mergeTournamentParticipants(input: {
   const participants: TournamentParticipant[] = input.applications.map((application) => {
     const overrideLogo = application.logoUrl?.trim() || null;
     const logoManualOverride = Boolean(application.logoManualOverride) && Boolean(overrideLogo);
+    const displayNameOverride = resolvedDisplayOverride(application);
 
     return {
       id: `application:${application.id}`,
       displayName: participantDisplayName(application.clubName, application.teamName),
       clubName: application.clubName,
       teamName: application.teamName,
+      displayNameOverride,
+      originalTeamName: application.teamName?.trim() || null,
       source: "application" as const,
       applicationId: application.id,
       externalTeamId: null,
@@ -143,12 +167,15 @@ export function mergeTournamentParticipants(input: {
     const source: TournamentParticipantSource =
       team.externalSource === "manual" ? "manual" : "mein-turnierplan";
     const storedLogo = team.logoUrl?.trim() || null;
+    const displayNameOverride = resolvedDisplayOverride(team);
 
     participants.push({
       id: `external:${team.id}`,
       displayName: participantDisplayName(clubName, teamName),
       clubName,
       teamName,
+      displayNameOverride,
+      originalTeamName: team.teamName?.trim() || team.name.trim() || null,
       source,
       applicationId: team.applicationId,
       externalTeamId: team.id,
@@ -169,12 +196,14 @@ export function mergeTournamentParticipants(input: {
   // CL Release 6.1 §B: number same-club teams tournament-scoped so every public
   // and admin surface shows "VfL Kirchheim 1" / "VfL Kirchheim 2" consistently.
   // Distinct and single-team clubs keep their normal label; ids are unchanged.
+  // Manual tournament display overrides are never renumbered.
   const numbered = assignTeamDisplayNames(
     participants.map((participant) => ({
       participantId: participant.applicationId ?? participant.externalTeamId ?? participant.id,
       clubId: participant.clubId,
       clubName: participant.clubName,
       teamName: participant.teamName,
+      override: participant.displayNameOverride,
     })),
   );
   for (const participant of participants) {

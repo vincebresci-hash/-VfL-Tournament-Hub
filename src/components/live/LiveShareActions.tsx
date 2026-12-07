@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/cn";
+import { rewriteShareUrlForCurrentHost } from "@/lib/site";
 
 type LiveShareActionsProps = {
   url: string;
@@ -10,19 +11,28 @@ type LiveShareActionsProps = {
   className?: string;
 };
 
+function resolveClientShareUrl(canonicalUrl: string) {
+  if (typeof window === "undefined") {
+    return canonicalUrl;
+  }
+  return rewriteShareUrlForCurrentHost(canonicalUrl, window.location.origin);
+}
+
 export function LiveShareActions({ url, title, className }: LiveShareActionsProps) {
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
+  const [displayedShareUrl, setDisplayedShareUrl] = useState(url);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
 
   const share = useCallback(async () => {
+    const shareUrl = resolveClientShareUrl(url);
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({ title, url, text: title });
+        await navigator.share({ title, url: shareUrl, text: title });
         return;
       }
     } catch (error) {
@@ -32,7 +42,7 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
     }
 
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -41,10 +51,12 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
   }, [title, url]);
 
   const openQr = useCallback(async () => {
+    const shareUrl = resolveClientShareUrl(url);
+    setDisplayedShareUrl(shareUrl);
     setQrOpen(true);
     setQrError(null);
     try {
-      const dataUrl = await QRCode.toDataURL(url, {
+      const dataUrl = await QRCode.toDataURL(shareUrl, {
         margin: 2,
         width: 280,
         color: { dark: "#070b12", light: "#ffffff" },
@@ -141,7 +153,7 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
               </p>
             )}
           </div>
-          <p className="mt-3 break-all text-center text-[12px] text-muted">{url}</p>
+          <p className="mt-3 break-all text-center text-[12px] text-muted">{displayedShareUrl}</p>
         </div>
       </dialog>
     </div>
