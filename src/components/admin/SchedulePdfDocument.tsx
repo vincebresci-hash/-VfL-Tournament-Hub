@@ -396,9 +396,10 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
     hasStandings: props.showStandings && props.standings.length > 0,
   });
   const forceKnockoutPage = props.preferKnockoutOnNewPage ?? pagination.forceKnockoutPage;
-  const secondaryPageStartsAt = forceKnockoutPage
-    ? pagination.secondaryPageStartsAt ?? "knockout"
-    : null;
+  // Round-robin may open a standings secondary page without any KO block —
+  // honor plan.secondaryPageStartsAt even when forceKnockoutPage is false.
+  const secondaryPageStartsAt =
+    pagination.secondaryPageStartsAt ?? (forceKnockoutPage ? "knockout" : null);
   const attachHintToKnockout =
     pagination.attachQualificationHintToKnockout && forceKnockoutPage;
   const packPrimaryPage = pagination.packPrimaryPage;

@@ -2,7 +2,7 @@
   "status": "PASS",
   "results": [
     {
-      "id": "bambini",
+      "id": "bambini-small",
       "pages": 1,
       "expect": {
         "min": 1,
@@ -23,7 +23,57 @@
         "expectedMinPages": 1,
         "expectedMaxPages": 1
       },
-      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\bambini.pdf",
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\bambini-small.pdf",
+      "pass": true
+    },
+    {
+      "id": "bambini-medium",
+      "pages": 1,
+      "expect": {
+        "min": 1,
+        "max": 1
+      },
+      "forceKo": false,
+      "attachHint": false,
+      "plan": {
+        "forceKnockoutPage": false,
+        "secondaryPageStartsAt": null,
+        "attachQualificationHintToKnockout": false,
+        "densityClass": "pdf-density-roomy",
+        "packPrimaryPage": false,
+        "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
+        "tertiaryBracketPage": false,
+        "expectedMinPages": 1,
+        "expectedMaxPages": 1
+      },
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\bambini-medium.pdf",
+      "pass": true
+    },
+    {
+      "id": "bambini-large",
+      "pages": 1,
+      "expect": {
+        "min": 1,
+        "max": 2
+      },
+      "forceKo": false,
+      "attachHint": false,
+      "plan": {
+        "forceKnockoutPage": false,
+        "secondaryPageStartsAt": null,
+        "attachQualificationHintToKnockout": false,
+        "densityClass": "pdf-density-roomy",
+        "packPrimaryPage": false,
+        "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": false,
+        "tertiaryBracketPage": false,
+        "expectedMinPages": 1,
+        "expectedMaxPages": 2
+      },
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\bambini-large.pdf",
       "pass": true
     },
     {
@@ -56,6 +106,31 @@
       "pages": 2,
       "expect": {
         "min": 2,
+        "max": 2
+      },
+      "forceKo": false,
+      "attachHint": false,
+      "plan": {
+        "forceKnockoutPage": false,
+        "secondaryPageStartsAt": "standings",
+        "attachQualificationHintToKnockout": false,
+        "densityClass": "pdf-density-compact",
+        "packPrimaryPage": true,
+        "keepStandingsTogether": true,
+        "standingsMultiColumn": false,
+        "packSecondaryPage": true,
+        "tertiaryBracketPage": false,
+        "expectedMinPages": 2,
+        "expectedMaxPages": 2
+      },
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\round-robin-medium.pdf",
+      "pass": true
+    },
+    {
+      "id": "round-robin-large",
+      "pages": 3,
+      "expect": {
+        "min": 2,
         "max": 3
       },
       "forceKo": false,
@@ -73,7 +148,7 @@
         "expectedMinPages": 2,
         "expectedMaxPages": 3
       },
-      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\round-robin-medium.pdf",
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\round-robin-large.pdf",
       "pass": true
     },
     {
@@ -127,6 +202,31 @@
       "pass": true
     },
     {
+      "id": "classic-large-16-2-ko8",
+      "pages": 3,
+      "expect": {
+        "min": 2,
+        "max": 3
+      },
+      "forceKo": true,
+      "attachHint": false,
+      "plan": {
+        "forceKnockoutPage": true,
+        "secondaryPageStartsAt": "standings",
+        "attachQualificationHintToKnockout": false,
+        "densityClass": "pdf-density-compact",
+        "packPrimaryPage": false,
+        "keepStandingsTogether": true,
+        "standingsMultiColumn": true,
+        "packSecondaryPage": true,
+        "tertiaryBracketPage": false,
+        "expectedMinPages": 2,
+        "expectedMaxPages": 3
+      },
+      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\classic-large-16-2-ko8.pdf",
+      "pass": true
+    },
+    {
       "id": "cl-10-1-top4",
       "pages": 2,
       "expect": {
@@ -149,31 +249,6 @@
         "expectedMaxPages": 2
       },
       "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\cl-10-1-top4.pdf",
-      "pass": true
-    },
-    {
-      "id": "cl-10-1-top8",
-      "pages": 2,
-      "expect": {
-        "min": 2,
-        "max": 2
-      },
-      "forceKo": true,
-      "attachHint": true,
-      "plan": {
-        "forceKnockoutPage": true,
-        "secondaryPageStartsAt": "knockout",
-        "attachQualificationHintToKnockout": true,
-        "densityClass": "pdf-density-compact",
-        "packPrimaryPage": true,
-        "keepStandingsTogether": true,
-        "standingsMultiColumn": false,
-        "packSecondaryPage": false,
-        "tertiaryBracketPage": false,
-        "expectedMinPages": 2,
-        "expectedMaxPages": 2
-      },
-      "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\pdf\\cl-10-1-top8.pdf",
       "pass": true
     },
     {

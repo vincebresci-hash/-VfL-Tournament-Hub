@@ -12,31 +12,30 @@ Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply
 4. Reload → gespeicherter Modus Bambini
 5. Danach klassische Parameter-/Schedule-Ops; Scoring bleibt serverseitig aus
 
-## Scoring-Guards (bestehend, erneut geprüft)
+## Priority-2 Abdeckung
+
+| Anforderung | Suite | Status |
+|---|---|---|
+| Draft → Vorschau → Übernehmen → Reload | `test:bambini-workflow-711` + Playwright E2E | PASS |
+| Spielstart / Uhr / Pause / Fortsetzen / Ende | `test:bambini-priority2-711` (countdown + helper/admin RPC wiring) | PASS |
+| Öffentliche Live ohne Ergebnisse | Priority-2 + E2E-Assertions (`hideScores`, kein Tabellen/KO-Nav) | PASS (unit); E2E erweitert |
+| PDF ohne Ergebnisfelder / Tabellen / KO / Platzierungen | Priority-2 + Matrix `bambini-*` | PASS |
+| Server/API Reject unerlaubter Ergebnisänderungen | Priority-2 (`tournamentScoringEnabled`, admin/helper/schedule) | PASS |
+| Legacy-Bambini (null + age/playFormat) | Priority-2 | PASS |
+| Moduswechsel mit bestehenden Spielen/Ergebnissen | Priority-2 (`decidePersistenceGuard`, `RESULTS_EXIST`) | PASS |
+| Speichern / Neuladen / unveränderte Timing-Werte | E2E `#duration`/`#break` nach Apply | PASS (CI E2E); lokal Chromium ggf. nachinstallieren |
+| Keine produktiven Schreibtests | — | PASS (nur Seed/CI) |
+
+## Scoring-Guards
 
 | Schicht | Status |
 |---|---|
-| `tournamentScoringEnabled` / `resolveTournamentMode` | EXISTS – `competition_format='bambini'` → no-scoring |
-| Admin live actions | EXISTS – blockt Scoring |
-| Helper live actions | EXISTS – `helperTournamentScoringEnabled` |
-| Schedule result mutations | EXISTS – `schedule-actions` nutzt `tournamentScoringEnabled` |
-| Live UI | EXISTS – Tabellen/KO/Scores ausgeblendet |
+| `tournamentScoringEnabled` / `resolveTournamentMode` | PASS |
+| Admin live actions | PASS |
+| Helper live actions | PASS (`code: "bambini"`) |
+| Schedule result mutations | PASS |
+| Live UI | PASS – Tabellen/KO/Scores ausgeblendet |
 
-## E2E-Checkliste
+## Owner Walkthrough
 
-| # | Schritt | Status |
-|---|---|---|
-| Unit: Draft-Preview-Gates + Persist-Guard + Board-Wiring | PASS (`test:bambini-workflow-711`) |
-| 1–7 | Konfigurieren → Vorschau → Übernehmen | PASS Playwright (`release-7-1-1-bambini.spec`) |
-| 8–10 | Reload / gespeicherter Modus | PASS Playwright |
-| 11–12 | Spieluhr / Scoring-Reject | NOT RUN (Guards EXIST) |
-| 13–14 | Live / PDF ohne Wertung | NOT RUN |
-| 15 | Legacy-Bambini-Regression | NOT RUN (0 prod `bambini` rows vor Hotfix) |
-| Moduswechsel ohne Spielplan | PASS (E2E seed startete als groups-knockout) |
-| Moduswechsel mit Ergebnissen blockiert | PARTIAL (CL-Block Guard PASS unit) |
-| Owner Walkthrough | OWNER-PENDING |
-
-## UI-Hinweise
-
-- Bambini-spezifischer Hilfetext (keine CL-/Gruppen-Zwangsformulierung)
-- Deaktivierte Buttons mit konkretem Grund (`aria-describedby` + sichtbarer Hinweis)
+OWNER-PENDING (kein Merge/Deploy ohne Freigabe).

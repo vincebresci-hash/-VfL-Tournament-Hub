@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "tournamentId": "308f82ec-7443-4979-9736-162ce2bf2007",
+  "storedFormat": "champions-league",
+  "layout": "cl-multi",
+  "pages": 3,
+  "plan": {
+    "forceKnockoutPage": true,
+    "secondaryPageStartsAt": "standings",
+    "attachQualificationHintToKnockout": false,
+    "densityClass": "pdf-density-compact",
+    "packPrimaryPage": true,
+    "keepStandingsTogether": true,
+    "standingsMultiColumn": false,
+    "packSecondaryPage": true,
+    "tertiaryBracketPage": true,
+    "expectedMinPages": 3,
+    "expectedMaxPages": 3
+  },
+  "pdf": "C:\\Users\\vince\\OneDrive\\Desktop\\VFL-Tournament-Hub\\-vfl-tournament-hub\\Release-7-1-1-Hotfix\\artifacts\\admin-fidelity\\u10-admin-fidelity.pdf"
+}
