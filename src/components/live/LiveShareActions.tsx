@@ -11,21 +11,25 @@ type LiveShareActionsProps = {
   className?: string;
 };
 
+function resolveClientShareUrl(canonicalUrl: string) {
+  if (typeof window === "undefined") {
+    return canonicalUrl;
+  }
+  return rewriteShareUrlForCurrentHost(canonicalUrl, window.location.origin);
+}
+
 export function LiveShareActions({ url, title, className }: LiveShareActionsProps) {
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
-  const [shareUrl, setShareUrl] = useState(url);
+  const [displayedShareUrl, setDisplayedShareUrl] = useState(url);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    setShareUrl(rewriteShareUrlForCurrentHost(url, window.location.origin));
-  }, [url]);
-
   const share = useCallback(async () => {
+    const shareUrl = resolveClientShareUrl(url);
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share({ title, url: shareUrl, text: title });
@@ -44,9 +48,11 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
     } catch {
       setCopied(false);
     }
-  }, [title, shareUrl]);
+  }, [title, url]);
 
   const openQr = useCallback(async () => {
+    const shareUrl = resolveClientShareUrl(url);
+    setDisplayedShareUrl(shareUrl);
     setQrOpen(true);
     setQrError(null);
     try {
@@ -61,7 +67,7 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
       setQrDataUrl(null);
       setQrError("QR-Code konnte nicht erzeugt werden.");
     }
-  }, [shareUrl]);
+  }, [url]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -147,7 +153,7 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
               </p>
             )}
           </div>
-          <p className="mt-3 break-all text-center text-[12px] text-muted">{url}</p>
+          <p className="mt-3 break-all text-center text-[12px] text-muted">{displayedShareUrl}</p>
         </div>
       </dialog>
     </div>

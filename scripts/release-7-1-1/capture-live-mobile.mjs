@@ -99,7 +99,7 @@ async function runEngine(engineName, launcher) {
       ...(engineName === "chromium" ? { channel: "chrome" } : {}),
       headless: true,
     });
-  } catch (error) {
+  } catch {
     try {
       browser = await launcher.launch({ headless: true });
     } catch (inner) {
