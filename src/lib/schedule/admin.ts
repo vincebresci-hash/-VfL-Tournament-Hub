@@ -51,6 +51,7 @@ export function teamLabelsFromParticipants(participants: TournamentParticipant[]
             clubId: participant.clubId,
             clubName: participant.clubName,
             teamName: participant.teamName,
+            override: participant.displayNameOverride,
           }]
         : [];
     }),

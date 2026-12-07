@@ -139,6 +139,7 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
           matches={stage.matches}
           memberIdsByGroupId={stage.memberIdsByGroupId}
           teamLabels={teamLabels}
+          rosterParticipants={participants}
           participants={
             confirmed.ok
               ? confirmed.participants.map((participant) => ({

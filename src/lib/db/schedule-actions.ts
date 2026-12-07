@@ -49,12 +49,37 @@ import {
 } from "@/lib/schedule/empty-group-deletion";
 import { MATCH_STATUSES, type MatchStatus } from "@/types/schedule";
 import type { AdminTournamentRecord } from "@/types/admin";
+import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
 
 export type GroupResultMutationActionResult = {
   error: string | null;
   /** Distinguishable lock code for D2; absent/null when unlocked or unrelated errors. */
   code?: typeof GROUP_RESULT_LOCKED_BY_KNOCKOUT | null;
 };
+
+async function assertTournamentAllowsScoring(tournamentId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("tournaments")
+    .select("competition_format, age_group, play_format")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  if (!data) {
+    return "Das Turnier wurde nicht gefunden.";
+  }
+  const parsed = parseCompetitionFormat(data.competition_format ?? null);
+  if (
+    !tournamentScoringEnabled({
+      competitionFormat: parsed.ok ? parsed.format : null,
+      ageGroup: data.age_group,
+      playFormat: data.play_format,
+    })
+  ) {
+    return "In diesem Bambini-/Kinderfestival-Modus sind keine Ergebniswertungen erlaubt.";
+  }
+  return null;
+}
 
 function revalidateStage(tournament: Pick<AdminTournamentRecord, "id" | "slug">) {
   revalidatePath("/admin");
@@ -1105,6 +1130,11 @@ export async function saveMatchResultAction(
   const loaded = await loadTournament(tournamentId);
   if (!loaded.tournament) {
     return { error: loaded.error };
+  }
+
+  const scoringGate = await assertTournamentAllowsScoring(tournamentId);
+  if (scoringGate) {
+    return { error: scoringGate };
   }
 
   const home = parseScore(homeScore);

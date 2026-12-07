@@ -31,10 +31,29 @@ export function isBambiniWithoutScoring(input: {
   );
 }
 
+/** Authoritative scoring gate for admin/helper/result mutations. */
+export function tournamentScoringEnabled(input: {
+  competitionFormat?: CompetitionFormat | null;
+  groupCount?: number;
+  ageGroup?: string | null;
+  playFormat?: string | null;
+}): boolean {
+  return (
+    resolveTournamentMode({
+      competitionFormat: input.competitionFormat ?? null,
+      groupCount: input.groupCount ?? 0,
+      ageGroup: input.ageGroup,
+      playFormat: input.playFormat,
+    }) !== "bambini-no-scoring"
+  );
+}
+
 /**
- * Resolve the effective display mode. Champions League wins first (an explicit
- * CL tournament is never reduced to a Bambini festival); then no-scoring; then
- * the stored/legacy group-or-round-robin split.
+ * Resolve the effective display mode.
+ * 1) Explicit stored Bambini
+ * 2) Explicit Champions League (never demoted by Bambini text)
+ * 3) Legacy ageGroup/playFormat Bambini inference
+ * 4) Classic groups / round-robin
  */
 export function resolveTournamentMode(input: {
   competitionFormat: CompetitionFormat | null;
@@ -42,6 +61,9 @@ export function resolveTournamentMode(input: {
   ageGroup?: string | null;
   playFormat?: string | null;
 }): TournamentMode {
+  if (input.competitionFormat === "bambini") {
+    return "bambini-no-scoring";
+  }
   if (input.competitionFormat === "champions-league") {
     return "champions-league";
   }

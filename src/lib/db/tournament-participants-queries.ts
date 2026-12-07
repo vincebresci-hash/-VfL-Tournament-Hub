@@ -85,13 +85,15 @@ export async function getTournamentParticipants(
   const [applicationsResult, externalResult, groupsResult] = await Promise.all([
     supabase
       .from("applications")
-      .select("id, club_name, team_name, age_group, birth_year, status, club_id, logo_url, logo_manual_override")
+      .select(
+        "id, club_name, team_name, age_group, birth_year, status, club_id, logo_url, logo_manual_override, display_name, display_name_manual_override",
+      )
       .eq("tournament_id", tournamentId)
       .eq("status", "accepted"),
     supabase
       .from("tournament_external_teams")
       .select(
-        "id, external_source, external_id, name, club_name, team_name, application_id, participation_status, external_active, age_group, birth_year, logo_url, club_id",
+        "id, external_source, external_id, name, club_name, team_name, application_id, participation_status, external_active, age_group, birth_year, logo_url, club_id, display_name, display_name_manual_override",
       )
       .eq("tournament_id", tournamentId),
     supabase
@@ -162,6 +164,8 @@ export async function getTournamentParticipants(
         clubId,
         logoUrl: row.logo_url ? String(row.logo_url) : null,
         logoManualOverride: Boolean(row.logo_manual_override),
+        displayName: row.display_name ? String(row.display_name) : null,
+        displayNameManualOverride: Boolean(row.display_name_manual_override),
       };
     }),
     externalTeams: (externalResult.data ?? []).map((row) => {
@@ -187,6 +191,8 @@ export async function getTournamentParticipants(
         clubId,
         logoUrl: row.logo_url ? String(row.logo_url) : null,
         hubClubLogoUrl: clubId ? (clubLogos.get(clubId) ?? null) : null,
+        displayName: row.display_name ? String(row.display_name) : null,
+        displayNameManualOverride: Boolean(row.display_name_manual_override),
       };
     }),
   });
@@ -203,7 +209,7 @@ export async function getTournamentParticipantsFromRoster(
   const externalResult = await supabase
     .from("tournament_external_teams")
     .select(
-      "id, external_source, external_id, name, club_name, team_name, application_id, participation_status, external_active, age_group, birth_year, logo_url, club_id",
+      "id, external_source, external_id, name, club_name, team_name, application_id, participation_status, external_active, age_group, birth_year, logo_url, club_id, display_name, display_name_manual_override",
     )
     .eq("tournament_id", tournamentId);
 
@@ -264,6 +270,8 @@ export async function getTournamentParticipantsFromRoster(
       groupName: row.group_name ? String(row.group_name) : null,
       clubId: row.club_id ? String(row.club_id) : null,
       clubLogoUrl: row.logo_url ? String(row.logo_url) : null,
+      displayName: row.display_name ? String(row.display_name) : null,
+      displayNameManualOverride: Boolean(row.display_name_manual_override),
     })),
     externalTeams: (externalResult.data ?? []).map((row) => {
       const group = groupByExternalTeamId.get(String(row.id));
@@ -288,6 +296,8 @@ export async function getTournamentParticipantsFromRoster(
         clubId,
         logoUrl: row.logo_url ? String(row.logo_url) : null,
         hubClubLogoUrl: clubId ? (clubLogos.get(clubId) ?? null) : null,
+        displayName: row.display_name ? String(row.display_name) : null,
+        displayNameManualOverride: Boolean(row.display_name_manual_override),
       };
     }),
   });

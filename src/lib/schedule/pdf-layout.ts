@@ -9,7 +9,7 @@
 export type PdfLayout = "cl-single" | "cl-multi" | "groups" | "bambini";
 
 export type PdfLayoutInput = {
-  competitionFormat: "round-robin" | "groups-knockout" | "champions-league" | null;
+  competitionFormat: "round-robin" | "groups-knockout" | "champions-league" | "bambini" | null;
   groupCount: number;
   fieldCount: number;
   ageGroup?: string | null;
@@ -27,12 +27,15 @@ const BAMBINI_FORMAT = /\bbambini\b|\bkinderfestival\b|\bfunino\b|\bohne\s+(?:er
  *  - bambini:   schedule-only (no tables / knockout)
  */
 export function resolvePdfLayout(input: PdfLayoutInput): PdfLayout {
+  if (input.competitionFormat === "bambini") {
+    return "bambini";
+  }
   if (input.competitionFormat === "champions-league") {
     return input.fieldCount > 1 ? "cl-multi" : "cl-single";
   }
   // F-Jugend is intentionally not inferred as Bambini. The schedule-only PDF
   // is selected only by an explicit Bambini/G-Jugend age group or a configured
-  // no-results play format.
+  // no-results play format (legacy tournaments without stored format).
   if (
     (input.ageGroup && BAMBINI_AGE.test(input.ageGroup)) ||
     (input.playFormat && BAMBINI_FORMAT.test(input.playFormat))

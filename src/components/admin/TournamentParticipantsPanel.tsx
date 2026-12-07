@@ -13,6 +13,7 @@ import {
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { ApplicationParticipantLogoEditor } from "@/components/admin/ApplicationParticipantLogoEditor";
 import { ExternalTeamLogoEditor } from "@/components/admin/ExternalTeamLogoEditor";
+import { ParticipantDisplayNameEditor } from "@/components/admin/ParticipantDisplayNameEditor";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import {
   addManualTournamentParticipantAction,
@@ -59,6 +60,7 @@ export function TournamentParticipantsPanel({
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TournamentParticipant | null>(null);
   const [logoEditingId, setLogoEditingId] = useState<string | null>(null);
+  const [displayNameEditingId, setDisplayNameEditingId] = useState<string | null>(null);
   const [clubName, setClubName] = useState("");
   const [teamName, setTeamName] = useState("");
   const [ageGroup, setAgeGroup] = useState("");
@@ -313,10 +315,33 @@ export function TournamentParticipantsPanel({
                     clubName={participant.clubName}
                   />
                   <div className="min-w-0">
-                    <p className="font-display text-[15px] font-bold tracking-wide text-ink uppercase">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display text-[15px] font-bold tracking-wide text-ink uppercase">
+                        {participant.displayName}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        title="Teamname bearbeiten"
+                        aria-label={`Teamname bearbeiten: ${participant.displayName}`}
+                        onClick={() =>
+                          setDisplayNameEditingId((current) =>
+                            current === participant.id ? null : participant.id,
+                          )
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center border border-line text-ink hover:bg-soft"
+                      >
+                        <span aria-hidden="true">✎</span>
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[13px] text-muted">
                       {participant.clubName}
+                      {participant.originalTeamName
+                        ? ` · ${participant.originalTeamName}`
+                        : participant.teamName
+                          ? ` · ${participant.teamName}`
+                          : ""}
                     </p>
-                    <p className="mt-1 text-[14px] text-ink">{participant.teamName}</p>
                   </div>
                 </div>
                 <span className="border border-line px-2 py-1 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase">
@@ -335,6 +360,18 @@ export function TournamentParticipantsPanel({
               </dl>
 
               <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    setDisplayNameEditingId((current) =>
+                      current === participant.id ? null : participant.id,
+                    )
+                  }
+                  className="inline-flex h-9 items-center border border-line px-3 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase"
+                >
+                  Teamname bearbeiten
+                </button>
                 {participant.source === "application" && participant.applicationId ? (
                   <Link
                     href={`/admin/bewerbungen/${participant.applicationId}`}
@@ -400,6 +437,29 @@ export function TournamentParticipantsPanel({
                   Teilnehmer entfernen
                 </button>
               </div>
+
+              {displayNameEditingId === participant.id ? (
+                <ParticipantDisplayNameEditor
+                  tournamentId={tournamentId}
+                  participant={participant}
+                  officialClubName={
+                    participant.clubId
+                      ? clubs.find((club) => club.id === participant.clubId)?.name
+                      : participant.clubName
+                  }
+                  onDone={(result) => {
+                    setError(result.error);
+                    setNotice(
+                      [result.notice, result.duplicateWarning].filter(Boolean).join(" ") || null,
+                    );
+                    if (!result.error) {
+                      setDisplayNameEditingId(null);
+                      router.refresh();
+                    }
+                  }}
+                  onCancel={() => setDisplayNameEditingId(null)}
+                />
+              ) : null}
 
               {participant.source === "application" &&
               participant.applicationId &&

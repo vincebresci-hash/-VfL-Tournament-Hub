@@ -13,6 +13,7 @@
     "test:cl-edit": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/champions-league-preview-edit.test.mjs",
     "test:cl-club": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/champions-league-club-suggest.test.mjs",
     "test:team-names": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/team-display-name.test.mjs",
+    "test:display-name-bambini-711": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/tournament-display-name.test.mjs",
     "test:normannia-identity": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/normannia-identity-regression.test.mjs",
     "test:schedule-consistency": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/schedule-consistency.test.mjs",
     "test:live-display-name": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/live-display-name.test.mjs",

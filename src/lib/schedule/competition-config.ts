@@ -12,11 +12,19 @@ import {
   type LeaguePhaseIssueCode,
 } from "@/lib/schedule/league-phase";
 
-export const COMPETITION_FORMATS = ["round-robin", "groups-knockout", "champions-league"] as const;
+export const COMPETITION_FORMATS = [
+  "round-robin",
+  "groups-knockout",
+  "champions-league",
+  "bambini",
+] as const;
 
 export type CompetitionFormat = (typeof COMPETITION_FORMATS)[number];
 
-export type LegacyCompetitionFormat = Exclude<CompetitionFormat, "champions-league">;
+export type LegacyCompetitionFormat = Exclude<
+  CompetitionFormat,
+  "champions-league" | "bambini"
+>;
 
 export const COMPETITION_CONFIG_ISSUE_CODES = [
   "INVALID_COMPETITION_FORMAT",
@@ -52,6 +60,8 @@ export type CompetitionTopologyState =
   | "explicit-round-robin"
   | "groups-knockout-awaiting-groups"
   | "explicit-groups-knockout"
+  | "explicit-bambini"
+  | "bambini-awaiting-groups"
   | "champions-league-configuration-only"
   | "champions-league-unverified-group";
 
@@ -176,6 +186,20 @@ export function resolveStoredCompetitionTopology(input: {
       groupCount,
       state: groupCount === 0 ? "groups-knockout-awaiting-groups" : "explicit-groups-knockout",
       generationReady: groupCount > 0,
+      leagueGroupVerified: false,
+    };
+  }
+
+  if (storedFormat === "bambini") {
+    // Bambini may use groups or a single open field; generation maps to RR/groups.
+    return {
+      ok: true,
+      storedFormat,
+      effectiveMode: "bambini",
+      groupCount,
+      state: groupCount === 0 ? "bambini-awaiting-groups" : "explicit-bambini",
+      // Allow generation with or without groups (RR festival vs group festival).
+      generationReady: true,
       leagueGroupVerified: false,
     };
   }

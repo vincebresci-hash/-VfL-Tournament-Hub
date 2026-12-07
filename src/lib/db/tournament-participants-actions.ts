@@ -55,9 +55,14 @@ function revalidateTournamentPaths(slug: string, tournamentId: string) {
   revalidatePath(`/admin/turniere/${tournamentId}`);
   revalidatePath(`/admin/turniere/${tournamentId}/gruppen`);
   revalidatePath(`/admin/turniere/${tournamentId}/spielplan`);
+  revalidatePath(`/admin/turniere/${tournamentId}/spielplan/pdf`);
+  revalidatePath(`/admin/turniere/${tournamentId}/ko-runde`);
+  revalidatePath(`/admin/turniere/${tournamentId}/ergebnisse`);
+  revalidatePath(`/admin/turniere/${tournamentId}/steuerung`);
   revalidatePath(`/turniere/${slug}`);
   revalidatePath("/turniere");
   revalidatePath("/live");
+  revalidatePath(`/live/${tournamentId}`);
 }
 
 async function assertCapacityForNewManualTeam(tournamentId: string, maxTeams: number | null) {
@@ -958,5 +963,189 @@ export async function uploadApplicationParticipantLogoFormAction(
     mode: "upload",
     logoFile,
   });
+}
+
+export type UpdateParticipantDisplayNameResult = {
+  error: string | null;
+  notice: string | null;
+  duplicateWarning: string | null;
+  displayName: string | null;
+};
+
+/**
+ * Tournament-scoped display name only. Does not mutate official club names,
+ * application source names, logos, IDs, groups, or match pairings.
+ */
+export async function updateTournamentParticipantDisplayNameAction(input: {
+  tournamentId: string;
+  applicationId?: string | null;
+  externalTeamId?: string | null;
+  displayName: string | null;
+  reset?: boolean;
+}): Promise<UpdateParticipantDisplayNameResult> {
+  const { validateTournamentDisplayName, displayNamesEqual } = await import(
+    "@/lib/schedule/tournament-display-name"
+  );
+
+  const empty: UpdateParticipantDisplayNameResult = {
+    error: null,
+    notice: null,
+    duplicateWarning: null,
+    displayName: null,
+  };
+
+  const loaded = await loadTournamentMeta(input.tournamentId);
+  if (!loaded.tournament) {
+    return { ...empty, error: loaded.error };
+  }
+
+  const applicationId = input.applicationId?.trim() || null;
+  const externalTeamId = input.externalTeamId?.trim() || null;
+  if (Boolean(applicationId) === Boolean(externalTeamId)) {
+    return {
+      ...empty,
+      error: "Genau eine Bewerbung oder ein externes Team muss angegeben werden.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: tournamentGate } = await supabase
+    .from("tournaments")
+    .select("id, archived_at, status, lifecycle_state")
+    .eq("id", input.tournamentId)
+    .maybeSingle();
+
+  if (!tournamentGate) {
+    return { ...empty, error: "Das Turnier wurde nicht gefunden." };
+  }
+  if (tournamentGate.archived_at) {
+    return { ...empty, error: "Archivierte Turniere können nicht bearbeitet werden." };
+  }
+  if (
+    tournamentGate.status === "completed" ||
+    tournamentGate.lifecycle_state === "completed"
+  ) {
+    return { ...empty, error: "Abgeschlossene Turniere können nicht bearbeitet werden." };
+  }
+
+  let nextName: string | null = null;
+  let manualOverride = false;
+  if (!input.reset) {
+    const validated = validateTournamentDisplayName(input.displayName ?? "");
+    if (!validated.ok) {
+      return { ...empty, error: validated.message };
+    }
+    nextName = validated.value;
+    manualOverride = true;
+  }
+
+  if (applicationId) {
+    const access = await requireApplicationsManage();
+    if (access.error) {
+      return { ...empty, error: access.error };
+    }
+    const teamsAccess = await requireTeamsManage();
+    if (teamsAccess.error) {
+      return { ...empty, error: teamsAccess.error };
+    }
+
+    const { data: row, error: readError } = await supabase
+      .from("applications")
+      .select("id, tournament_id, status")
+      .eq("id", applicationId)
+      .maybeSingle();
+    if (readError || !row || String(row.tournament_id) !== input.tournamentId) {
+      return { ...empty, error: "Die Bewerbung wurde nicht gefunden." };
+    }
+    if (row.status !== "accepted") {
+      return { ...empty, error: "Nur angenommene Bewerbungen können umbenannt werden." };
+    }
+
+    const { error } = await supabase
+      .from("applications")
+      .update({
+        display_name: nextName,
+        display_name_manual_override: manualOverride,
+      })
+      .eq("id", applicationId)
+      .eq("tournament_id", input.tournamentId);
+    if (error) {
+      return {
+        ...empty,
+        error: `Mannschaftsname konnte nicht gespeichert werden: ${error.message.slice(0, 180)}`,
+      };
+    }
+  } else {
+    const access = await requireTeamsManage();
+    if (access.error) {
+      return { ...empty, error: access.error };
+    }
+
+    const { data: row, error: readError } = await supabase
+      .from("tournament_external_teams")
+      .select("id, tournament_id, participation_status, external_active")
+      .eq("id", externalTeamId!)
+      .maybeSingle();
+    if (readError || !row || String(row.tournament_id) !== input.tournamentId) {
+      return { ...empty, error: "Die Mannschaft wurde nicht gefunden." };
+    }
+    if (row.participation_status !== "confirmed" || row.external_active === false) {
+      return { ...empty, error: "Nur bestätigte Teilnehmer können umbenannt werden." };
+    }
+
+    const { error } = await supabase
+      .from("tournament_external_teams")
+      .update({
+        display_name: nextName,
+        display_name_manual_override: manualOverride,
+      })
+      .eq("id", externalTeamId!)
+      .eq("tournament_id", input.tournamentId);
+    if (error) {
+      return {
+        ...empty,
+        error: `Mannschaftsname konnte nicht gespeichert werden: ${error.message.slice(0, 180)}`,
+      };
+    }
+  }
+
+  const participants = await getTournamentParticipants(input.tournamentId);
+  const selfKey = applicationId ?? externalTeamId;
+  const self = participants.find(
+    (entry) => entry.applicationId === selfKey || entry.externalTeamId === selfKey,
+  );
+  const resolvedLabel = self?.displayName ?? nextName;
+  let duplicateWarning: string | null = null;
+  if (resolvedLabel) {
+    const collisions = participants.filter((entry) => {
+      const key = entry.applicationId ?? entry.externalTeamId;
+      if (key === selfKey) return false;
+      return displayNamesEqual(entry.displayName, resolvedLabel);
+    });
+    if (collisions.length > 0) {
+      duplicateWarning = `Achtung: „${resolvedLabel}“ wird im Turnier bereits verwendet (${collisions
+        .slice(0, 3)
+        .map((entry) => entry.displayName)
+        .join(", ")}).`;
+    }
+  }
+
+  console.info("[participant-display-name]", {
+    tournamentId: input.tournamentId,
+    applicationId,
+    externalTeamId,
+    reset: Boolean(input.reset),
+    displayName: nextName,
+  });
+
+  revalidateTournamentPaths(loaded.tournament.slug, loaded.tournament.id);
+  return {
+    error: null,
+    notice: input.reset
+      ? "Der ursprüngliche Mannschaftsname wurde wiederhergestellt."
+      : `Mannschaftsname „${resolvedLabel}“ wurde gespeichert.`,
+    duplicateWarning,
+    displayName: resolvedLabel,
+  };
 }
 

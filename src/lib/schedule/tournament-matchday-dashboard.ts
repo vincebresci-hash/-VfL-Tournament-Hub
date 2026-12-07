@@ -54,7 +54,7 @@ export type BuildTournamentMatchdayDashboardModelInput = {
   groups: Array<{ id: string }>;
   memberIdsByGroupId: Record<string, string[]>;
   matches: readonly TournamentMatchRecord[];
-  competitionFormat?: "round-robin" | "groups-knockout" | "champions-league" | null;
+  competitionFormat?: "round-robin" | "groups-knockout" | "champions-league" | "bambini" | null;
   permissions: MatchdayDashboardPermissions;
 };
 

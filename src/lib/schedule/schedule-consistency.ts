@@ -1,7 +1,12 @@
 import type { TournamentParticipant } from "@/lib/tournament-participants";
 import type { KnockoutSlot, TournamentMatchRecord } from "@/types/schedule";
 
-type CompetitionFormat = "round-robin" | "groups-knockout" | "champions-league" | null;
+type CompetitionFormat =
+  | "round-robin"
+  | "groups-knockout"
+  | "champions-league"
+  | "bambini"
+  | null;
 
 export type ScheduleConsistencySummary = {
   ok: boolean;

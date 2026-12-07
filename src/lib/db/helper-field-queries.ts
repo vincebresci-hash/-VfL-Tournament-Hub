@@ -2,7 +2,10 @@ import "server-only";
 
 import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role";
 import { readHelperSessionHash } from "@/lib/control/helper-session";
-import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
+import {
+  tournamentScoringEnabled,
+} from "@/lib/schedule/tournament-navigation";
+import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
 import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
 import type {
   MatchPhaseRow,
@@ -137,7 +140,7 @@ export async function loadHelperFieldView(
     await Promise.all([
       admin
         .from("tournaments")
-        .select("id, name, age_group, play_format")
+        .select("id, name, age_group, play_format, competition_format")
         .eq("id", context.tournamentId)
         .maybeSingle(),
       admin
@@ -155,12 +158,16 @@ export async function loadHelperFieldView(
         .order("sort_order", { ascending: true }),
       admin
         .from("applications")
-        .select("id, club_id, club_name, team_name")
+        .select(
+          "id, club_id, club_name, team_name, display_name, display_name_manual_override",
+        )
         .eq("tournament_id", context.tournamentId)
         .eq("status", "accepted"),
       admin
         .from("tournament_external_teams")
-        .select("id, club_id, club_name, team_name, name")
+        .select(
+          "id, club_id, club_name, team_name, name, display_name, display_name_manual_override",
+        )
         .eq("tournament_id", context.tournamentId),
     ]);
 
@@ -174,12 +181,20 @@ export async function loadHelperFieldView(
       clubId: row.club_id ? String(row.club_id) : null,
       clubName: row.club_name ? String(row.club_name) : null,
       teamName: row.team_name ? String(row.team_name) : null,
+      override:
+        row.display_name_manual_override && row.display_name
+          ? String(row.display_name).trim()
+          : null,
     })),
     ...(externalResult.data ?? []).map((row) => ({
       participantId: String(row.id),
       clubId: row.club_id ? String(row.club_id) : null,
       clubName: row.club_name ? String(row.club_name) : null,
       teamName: row.team_name ? String(row.team_name) : String(row.name ?? ""),
+      override:
+        row.display_name_manual_override && row.display_name
+          ? String(row.display_name).trim()
+          : null,
     })),
   ]);
 
@@ -222,13 +237,23 @@ export async function loadHelperFieldView(
     tournamentName: String(tournamentResult.data.name),
     fieldId: context.fieldId,
     fieldName: String(fieldResult.data.name),
-    scoringEnabled: !isBambiniWithoutScoring({
-      ageGroup: tournamentResult.data.age_group,
-      playFormat: tournamentResult.data.play_format,
-    }),
+    scoringEnabled: scoringEnabledFromTournamentRow(tournamentResult.data),
     serverNowIso: new Date().toISOString(),
     matches,
   };
+}
+
+function scoringEnabledFromTournamentRow(row: {
+  competition_format?: string | null;
+  age_group?: string | null;
+  play_format?: string | null;
+}): boolean {
+  const parsed = parseCompetitionFormat(row.competition_format ?? null);
+  return tournamentScoringEnabled({
+    competitionFormat: parsed.ok ? parsed.format : null,
+    ageGroup: row.age_group,
+    playFormat: row.play_format,
+  });
 }
 
 /** Authoritative Bambini/no-scoring check for helper scoring mutations. */
@@ -241,14 +266,11 @@ export async function helperTournamentScoringEnabled(
   }
   const { data } = await admin
     .from("tournaments")
-    .select("age_group, play_format")
+    .select("age_group, play_format, competition_format")
     .eq("id", tournamentId)
     .maybeSingle();
   if (!data) {
     return false;
   }
-  return !isBambiniWithoutScoring({
-    ageGroup: data.age_group,
-    playFormat: data.play_format,
-  });
+  return scoringEnabledFromTournamentRow(data);
 }
