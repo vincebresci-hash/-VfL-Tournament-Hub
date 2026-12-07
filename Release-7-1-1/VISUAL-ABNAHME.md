@@ -1,8 +1,9 @@
 # Release 7.1.1 – VISUAL-ABNAHME
 
 ## Status
-PDF Owner **PASS**. Mobile Owner smartphone **OPEN/FAIL** until Preview re-check.
-Feature fixture Chromium+Android: **0 overflow**.
+**TECHNISCHER GO** – bereit zur finalen mobilen Owner-Abnahme.  
+PDF Owner **PASS**. Mobile Owner smartphone **OPEN** until Preview re-check.  
+Feature fixture Chromium+Android: **0 overflow**. CI tip `78faa2f` green.
 
 ## Phase A findings
 1. Preview is **SSO-gated** (`302` → `vercel.com/sso-api?url=…Preview…/live/U15`), **not** redirected to Production.
