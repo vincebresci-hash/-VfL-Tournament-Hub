@@ -53,7 +53,7 @@ Kreissparkassen NGC · Sommercups / Sommerspieltage 2027 · Juniorinnen-Sommercu
 | Detail U7 / U8 / U9 (vormittags/nachmittags) | **PASS** (Owner) | |
 | KSK U15 Regression | PASS | |
 | Sommercup Regression | PASS | |
-| Preview-Deploy | PASS | `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` @ `83e4aa8` |
+| Preview-Deploy | PASS | `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` @ `857cd6a` |
 | Unauthenticated `.webp` Fetch | BLOCKED | Vercel SSO (Auth nicht deaktiviert) — Owner prüfte eingeloggt |
 
 ## Unit / CI

@@ -6,7 +6,7 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 **RELEASE 7.1.1 HOTFIX – BEREIT ZUR PRODUKTIONSFREIGABE**
 
-Exact HEAD `83e4aa870185f70a0c23d2ade022c54564fa46f6` · Immutable Preview Ready · CI grün · alle Owner-Abnahmen **PASS**.
+Exact HEAD `857cd6abecf1aa9b6a930254557eff3d7ebc600c` · Immutable Preview Ready · CI grün · alle Owner-Abnahmen **PASS**.
 
 ## Freigegebener Umfang (ausschließlich)
 
@@ -30,8 +30,8 @@ Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `83e4aa8` |
-| 9 | Immutable Preview | **PASS** `75ct7bfxb` / `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `857cd6a` |
+| 9 | Immutable Preview | **PASS** `85wkswpf9` / `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` |
 | 10 | Produktions-Preflight | **PASS** |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (0 Live-Spiele) |
 | 12 | Migrationsbedarf geklärt | **PASS** – keine neuen Migrationen |
@@ -48,10 +48,10 @@ Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
 | Base | `main` |
 | Prod main (stabil 7.1.1) | `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` |
 | Merge-Commit 7.1.1 Feature | `e226b6c9b7a78d8022a9b5157af2a71bd4f5b1ea` (PR #150) |
-| Hotfix Exact HEAD | `83e4aa870185f70a0c23d2ade022c54564fa46f6` (Bild-Integration `51a6ebc`) |
-| Immutable Preview | https://vf-l-tournament-75ct7bfxb-briefscan-s-projects.vercel.app |
-| Vercel Deployment-ID | `dpl_5W61i2vLSDqQFWUdJr4djgYxFZ64` (Commit `83e4aa8`, Ready) |
-| CI | CL [47915199191](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199191) · Inbox [47915199627](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199627) · E2E [47915199292](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47915199292) · Vercel SUCCESS |
+| Hotfix Exact HEAD | `857cd6abecf1aa9b6a930254557eff3d7ebc600c` (Bild-Integration `51a6ebc`) |
+| Immutable Preview | https://vf-l-tournament-85wkswpf9-briefscan-s-projects.vercel.app |
+| Vercel Deployment-ID | `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` (Commit `857cd6a`, Ready) |
+| CI note | Inbox SQL zunächst Port-Konflikt `54322` (Runner) → Re-run **PASS** |`n| CI | CL [47928929345](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47928929345) · Inbox [47928929348](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47928929348) · E2E [47928929657](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47928929657) · Vercel SUCCESS |
 
 ## Datenbank und Migrationen
 
