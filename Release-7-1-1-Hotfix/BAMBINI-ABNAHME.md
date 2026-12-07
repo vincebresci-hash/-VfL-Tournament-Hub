@@ -23,7 +23,7 @@ Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply
 | Server/API Reject unerlaubter Ergebnisänderungen | Priority-2 (`tournamentScoringEnabled`, admin/helper/schedule) | PASS |
 | Legacy-Bambini (null + age/playFormat) | Priority-2 | PASS |
 | Moduswechsel mit bestehenden Spielen/Ergebnissen | Priority-2 (`decidePersistenceGuard`, `RESULTS_EXIST`) | PASS |
-| Speichern / Neuladen / unveränderte Timing-Werte | E2E `#duration`/`#break` nach Apply | PASS (CI E2E); lokal Chromium ggf. nachinstallieren |
+| Speichern / Neuladen / unveränderte Timing-Werte | E2E `#duration`/`#break` nach Apply | PASS (CI E2E) |
 | Keine produktiven Schreibtests | — | PASS (nur Seed/CI) |
 
 ## Scoring-Guards
