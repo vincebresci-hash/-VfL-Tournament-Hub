@@ -44,8 +44,10 @@ CI workaround (does not rewrite that file):
 4. In the **same transaction**, run exactly
    `DROP FUNCTION public.tournament_public_roster(text);` (**never CASCADE**),
    then apply the full original migration file
-5. After the full chain, assert the final 10-column SECURITY DEFINER function,
-   `search_path=public`, EXECUTE for `anon`/`authenticated`, and the later
+5. After the full chain (including Release 7.1.1 display-name widening), assert
+   the final 12-column SECURITY DEFINER function (`display_name`,
+   `display_name_manual_override`), `search_path=public`, EXECUTE for
+   `anon`/`authenticated`, and the later
    `20260913200000_application_participant_logos.sql` body
 
 Catalog lookup unit tests (mock client; no Postgres required):

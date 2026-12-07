@@ -50,7 +50,7 @@ import type { TournamentSponsors } from "@/types/partner";
 import { MainSponsor, PartnerStrip } from "@/components/sponsors/TournamentSponsorSection";
 import { FavoriteTeamsPanel } from "@/components/live/FavoriteTeamsPanel";
 import { LIVE_MOBILE_ABNAHME_PUBLIC_ID } from "@/lib/live/live-abnahme-ids";
-import { isBambiniWithoutScoring } from "@/lib/schedule/tournament-navigation";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
 import { buildTimePredictionModel } from "@/lib/control/time-predictions";
 
 type LivePageViewProps = {
@@ -273,7 +273,11 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     return hasScheduledMatch ? "Turnier beginnt demnächst" : "Turniertag";
   })();
   const hideScores = primary
-    ? isBambiniWithoutScoring({ ageGroup: primary.ageGroup, playFormat: primary.playFormat })
+    ? !tournamentScoringEnabled({
+        competitionFormat: league.competitionFormat,
+        ageGroup: primary.ageGroup,
+        playFormat: primary.playFormat,
+      })
     : false;
   const qualificationModel = hideScores
     ? buildLiveQualificationModel({
