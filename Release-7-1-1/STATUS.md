@@ -4,9 +4,12 @@
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
 **Feature-Commit (P0 Load):** `7ab0297486779e17d343e8cea37791f1af026557`  
 **Docs tip vor diesem Push:** `f78592c`  
-**Exact HEAD:** nach Push des U13-PDF-/Docs-Commits (siehe Commit-SHA)
+**Exact HEAD:** `33947860040bcd10331983745dffc5dc741d74e6`
 
 **TECHNISCHER GO:** **NEIN** — offene Abnahmeblocker (siehe unten).
+
+**Vercel Deployment-ID:** `DFYtqZ552Hdm7K83ajQTUh4W51BS`  
+**Immutable Preview:** https://vf-l-tournament-32djy9yc5-briefscan-s-projects.vercel.app  
 
 ## Erledigt (technisch)
 
@@ -16,6 +19,7 @@
 | PDF-Matrix U8=2 / U15=2 / U13 CL18 Top16=3 | **PASS** (Chromium Admin-Print-CSS) |
 | Tertiary Bracket Page + cl-multi primary densify | implementiert |
 | PG17 Competition (90 Migrationen inkl. 7.1.1) | **PASS** 170/170 |
+| CI Exact HEAD (Type/Lint/Build/CL, Inbox, PG17, e2e, Vercel) | **PASS** |
 | Unit: pdf-layout + release-7-1-1 | **PASS** |
 | Migrationsdokumentation | `MIGRATIONS.md` |
 | U13-Zeiten Codeanalyse | `U13-ENDRUNDENZEITEN.md` (Daten-ID BLOCKED) |
