@@ -2,9 +2,10 @@
 
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Exact HEAD: *(nach Push aktualisieren)*  
-Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
-Immutable Preview: *(nach Vercel-Deploy aktualisieren)*
+Exact HEAD: `51a6ebca73d4cac5c1bf3407c0c5aaf6c7e1d432`  
+Immutable Preview: https://vf-l-tournament-3x7h4raqi-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_7EnCFRWoigrLjgFY1Fc5rwobd5qE` (Commit `51a6ebc`, Ready)  
+Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app
 
 ## Fortschritt
 
@@ -12,10 +13,10 @@ Immutable Preview: *(nach Vercel-Deploy aktualisieren)*
 |---|---|
 | 1 PDF + Bambini Owner-Abnahme dokumentiert | **PASS** (Owner) |
 | 2 Drei Turnierbilder integriert (WebP + Slug-Map) | **PASS** |
-| 3 Visuelle Prüfung / Screenshots | PASS lokal · Preview nach Deploy · Owner **OWNER-PENDING** |
+| 3 Visuelle Prüfung / Screenshots | PASS technisch (lokal Prod-Build) · Preview SSO · Owner **OWNER-PENDING** |
 | 4 PDF-Matrix 14/14 + Regressionsschutz | **PASS** |
-| 5 CI + immutable Preview | **PENDING** Push |
-| 6–8 Preflight + Abschlussbericht | **PASS** Docs · GO-Gate unten |
+| 5 CI + immutable Preview | **PASS** am `51a6ebc` |
+| 6–8 Preflight + Abschlussbericht | **PASS** |
 
 | Historie | Status |
 |---|---|
@@ -24,7 +25,7 @@ Immutable Preview: *(nach Vercel-Deploy aktualisieren)*
 | C–E PDF 4 Modi | PASS |
 | F–H Matrix / Fidelity | PASS |
 | I Regression / Sicherheit | PASS |
-| J CI (vorheriger Stand `1272c7e`) | PASS · neuer Stand nach Bild-Push ausstehend |
+| J CI | **PASS** Type/Lint/Build · PG17 · Inbox · E2E · Vercel |
 | K Abschluss / GO-Gate | **TECHNISCHER GO – TURNIERBILDER-OWNER-ABNAHME AUSSTEHEND** |
 
 ## Constraints
