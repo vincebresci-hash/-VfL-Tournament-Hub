@@ -92,11 +92,17 @@ export function runRelease711Checks() {
   assert.ok(card.includes("LiveMatchClock"), "cards mount public clock");
   assert.ok(card.includes("LiveScoreFlash"), "score flash wired");
   assert.ok(
-    card.includes("grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"),
+    card.includes('data-live-match-grid="side-by-side"') &&
+      card.includes('gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)"'),
     "cards use compact side-by-side grid",
   );
   assert.ok(card.includes("w-full min-w-0 max-w-full"), "cards constrain width");
   assert.ok(!card.includes("sm:hidden"), "no dual mobile/desktop card layouts");
+  const knockout = read("src/components/tournaments/KnockoutBracket.tsx");
+  assert.ok(
+    knockout.includes("width: 100%; max-width: 100%; min-width: 0"),
+    "KO wrap keeps page width; scroll stays inside column",
+  );
   assert.ok(liveView.includes("serverNowIso"), "live page supplies server now");
   assert.ok(liveView.includes("buildTimePredictionModel"), "live reuses forecast engine");
   assert.ok(

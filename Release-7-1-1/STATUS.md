@@ -2,52 +2,32 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**Tip (pre-fix):** `5ba267a`  
-**PDF-Owner-Gate:** **PASS** (unverändert; PDF nicht angefasst)  
-**Mobile-Owner-Abnahme:** **FAIL** (Owner Android 01:40; bleibt FAIL bis reale Android-Prüfung)  
-**TECHNISCHER GO:** **WIDERRUFEN** — keine vorzeitige GO-Meldung
+**Exact HEAD:** `60a1c1d` (+ contract-test follow-up tip after this pin)  
+**PDF-Owner-Gate:** **PASS** (unverändert)  
+**Mobile-Owner-Abnahme:** **FAIL** bis Owner-Android auf neuem Preview  
+**TECHNISCHER GO:** **WIDERRUFEN**
 
-## Owner 01:40 (direkter Preview-Link)
+## Neues Preview (KO-Containment)
 
-Weiterhin: horizontale Verschiebung, abgeschnittene Inhalte, überbreiter Fortschritt, gestapelte Mannschaften, VS, doppelte Anstoßzeit, Leerflächen.
+| Item | Wert |
+|------|------|
+| Exact HEAD (fix commit) | `60a1c1db4a2791b4f01b63e3c788ce97b22d700e` |
+| Deployment-ID | `dpl_8iHbp7uPj1hjWykABASMBkEC9zUP` |
+| Immutable URL | https://vf-l-tournament-jlydxtfk4-briefscan-s-projects.vercel.app |
+| Branch-Alias | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app |
+| Direct U15 live | https://vf-l-tournament-jlydxtfk4-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d |
+| Alias U15 live (SSO) | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d |
 
-## Deployment-Probe (nachgewiesen)
+Preview HTML (`vercel curl`): **0** `sm:hidden`, **36** `data-live-match-grid`, new `.vflko-wrap` `width:100%;min-width:0`, Badge `Preview · 7.1.1 · …`.
 
-| Fakt | Nachweis |
-|------|----------|
-| Branch-Alias Preview | `vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app` |
-| Tip-Deployment | Vercel Ready für `5ba267a` → Inspect `C9vqx1GVZJJbJ7PeasrdA2tZ8GJ8` |
-| Preview HTML für Agent | **BLOCKED** — HTTP 302 → `vercel.com/sso-api` (Deployment Protection). Browser/curl ohne Auth sehen **kein** Feature-App-HTML. |
-| Production U15 `dpl_8YyuuvsXt18WZUk9gpk98t5W8NH6` | DOM enthält **duales** `sm:hidden` + `hidden sm:grid` LiveMatchCard (main-Code). Featured zeigt Anstoß in Meta **und** erneut unter dem Stack. |
-| Feature-Source `LiveMatchCard` | **kein** `sm:hidden`; ein 3-Spalten-Grid + `data-live-match-card`. |
+## Root cause
 
-Agent behauptet **nicht** ohne Host-Nachweis, dass der Owner auf Production war. Agent kann Preview-HTML ohne SSO nicht lesen.
+Production U15 @390: scrollWidth 792; hide `#live-ko` → 390. Tip `5ba267a` Preview hatte bereits side-by-side Cards, aber alten KO-Wrap → Seiten-Overflow.
 
-## DOM-Overflow auf Production U15 @390 (Android-Profil)
+## Local evidence (Fixture inkl. KO)
 
-| Messwert | Wert |
-|----------|------|
-| visualViewport.width | 390 |
-| documentElement.clientWidth | 390 |
-| documentElement.scrollWidth | **792** |
-| body.scrollWidth | **792** |
-| Viewport-Meta | `width=device-width, initial-scale=1` |
-| matchMedia `(max-width: 639px)` | true (Tailwind `sm` greift) |
-
-**Root cause Seiten-Overflow:** `#live-ko` / `.vflko-bracket` (`min-width: min-content`) dehnt die Hauptspalte. Nach `display:none` auf `#live-ko`: **scrollWidth = 390** (Overflow weg). Fixture-Abnahme hatte bisher **leeren** KO-Baum → False Negative.
-
-## Fix in Arbeit (dieses Tip folgt)
-
-1. `.vflko-wrap`: `width:100%; min-width:0` — Scrollport in der Spalte, nicht Seitenbreite.
-2. Live-Container/`#live-ko`/`progress`/`sponsors`: `min-w-0 max-w-full`, kompaktere Abstände.
-3. LiveMatchCard: inline `gridTemplateColumns`, zentriertes VS, eine Anstoßzeile.
-4. Preview-Badge `Preview · 7.1.1 · {sha}` (`data-live-build`) zur Host-Verifikation.
-5. Abnahme-Fixture inkl. VF/HF/Finale-Bracket.
-
-## Direct Preview U15 (SSO)
-
-https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+360/390/414: overflow **false**; KO nur interner Scroll. Screens under `Release-7-1-1/artifacts/live-fixture-*-after-ko-fix.png`.
 
 ## Grenzen
 
-Kein Merge · kein Prod · keine Prod-Migration · keine vorzeitige GO-Meldung
+Kein Merge · kein Prod · keine vorzeitige GO-Meldung
