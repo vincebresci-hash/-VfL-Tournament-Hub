@@ -48,11 +48,17 @@ Abhängigkeit: Bambini-Migration hängt nicht von `display_name` ab; Reihenfolge
 
 ## Isolierte Tests
 
-Auszuführen gegen disposable PostgreSQL 17 / CI Inbox (nicht Prod):
+Ausgeführt gegen disposable PostgreSQL 17 / CI Inbox (nicht Prod) am Exact HEAD `26d1f7a`:
 
-- Migrationen in Reihenfolge anwenden  
-- Roster-Shape 12 Spalten (CI-Assert aktualisiert)  
-- display_name set/reset / Same-Club / unfinished writes  
-- competition_format=`bambini` speichern & laden; Scoring-Guards  
+| Nachweis | Ergebnis |
+|---|---|
+| Disposable PG17 · 90 Migrationen inkl. beide 7.1.1 | **PASS 170/170** ([47804417223](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47804417223)) |
+| Inbox: apply `…120000` + `…121000` ok · Roster 12-Spalten-Assert | **PASS** ([47804417362](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47804417362)) |
+| Unit display_name / Bambini / Schema-Fallback | **PASS** (`test:display-name-bambini-711` 8/8) |
 
-Ergebnisstand: siehe `TEST-REPORT.md` / CI am finalen HEAD.
+## Prod Dry-Run (2026-12-07, read-only)
+
+`npx supabase db push --dry-run --linked` → würde **nur** die zwei 7.1.1-Dateien pushen · `dryRun=true` · **nichts angewendet**.  
+Remote-Historie endet bei `20261206125000` (Release 7.1). Schema-Probes: keine `applications.display_name*`; CHECK ohne `bambini`.
+
+Vollständiger Preflight: `PRODUCTION-PREFLIGHT-7.1.1.md`.

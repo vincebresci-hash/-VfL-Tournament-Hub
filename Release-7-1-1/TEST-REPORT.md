@@ -1,33 +1,38 @@
 # Release 7.1.1 – TEST-REPORT
 
-**Exact HEAD:** `d0ca75b0f68e529275ed08f33802a5e5288407db`
+**Exact HEAD:** `26d1f7a5333aefe89b0c7fb9787a9ad96b47ac93`  
+**Preflight:** `PRODUCTION-PREFLIGHT-7.1.1.md` · **BEREIT ZUR PRODUKTIONSFREIGABE**
 
-## CI (GitHub Actions am Exact HEAD)
+## CI (Exact HEAD)
 
 | Prüfung | Ergebnis | Run |
 |---|---|---|
-| Type check, lint, build and Node CL tests | **PASS** | [47798552024](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47798552024) |
-| Disposable PostgreSQL 17 | **PASS** | same |
-| Inbox SQL Integration | **PASS** | [47798552128](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47798552128) |
-| Release 7.0 E2E | **PASS** (1× Flake reopen → Re-Run PASS) | [47798551976](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47798551976) |
-| Vercel Preview | **PASS** | Deployment `3a9iE5rviiZnCND4oBwwxZ6mbAjc` |
+| Type/Lint/Build/CL | **PASS** | [47804417223](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47804417223) |
+| Disposable PG17 | **PASS 170/170** · 90 Migrationen | same |
+| Inbox SQL | **PASS** 18/18 · 7.1.1 apply ok | [47804417362](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47804417362) |
+| E2E | **PASS** | [47804417197](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47804417197) |
+| Vercel | **PASS** | tip Preview `l7bklsiyn` |
 
-## Lokal
+## Lokal (Preflight)
 
 | Prüfung | Ergebnis |
 |---|---|
-| `tsc --noEmit` | **PASS** |
-| Lint (0 errors) | **PASS** |
-| Production Build | **PASS** |
-| `npm run test:cl-ko-timetable` (14) | **PASS** |
-| PDF-Matrix 9/9 | **PASS** |
-| Admin-Fidelity U13/U8/U15 | **PASS** 3/2/2 |
+| display-name + Bambini unit | **PASS** 8/8 |
+| team-names | **PASS** 6/6 |
+| live-display-name | **PASS** 1/1 |
+| KO timetable | **PASS** 14/14 |
+| PDF layout | **PASS** 11/11 |
+| Prod migration dry-run | **PASS** (2 pending, not applied) |
+| Prod schema probe | **PASS** (7.1.1 objects absent, expected) |
 
-## Nicht ausgeführt / offen
+## Owner
 
-| Prüfung | Status |
+| Prüfung | Ergebnis |
 |---|---|
-| Owner-Reexport U8/U13/U15 | **NOT RUN** (Owner) |
-| Mobile Android Owner | **NOT RUN** |
-| U13 produktive Feldkorrektur | **NOT RUN** (Freigabe) |
-| Preview-Migration Speichern | **BLOCKED** |
+| PDF Preview | **PASS** |
+| Mobile Preview | **PASS** |
+| Namen/Bambini speichern Preview | **BLOCKED** (Migration) |
+
+## Nach Freigabe / NOT RUN
+
+Prod-Smoke Namen/Bambini · U13 Korrektur · Merge/Deploy.
