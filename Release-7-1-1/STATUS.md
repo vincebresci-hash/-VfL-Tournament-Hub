@@ -6,11 +6,15 @@
 **Exact HEAD:** `26d1f7a5333aefe89b0c7fb9787a9ad96b47ac93`  
 **Feature-Commit:** `d0ca75b0f68e529275ed08f33802a5e5288407db`
 
-**Owner Preview-Abnahme:** **PASS** (PDF + Mobile)  
-**Produktions-Preflight:** **GO – BEREIT ZUR PRODUKTIONSFREIGABE**  
+**Owner Preview-Abnahme:** **PASS** (PDF + Mobile) — GitHub-Gegenprüfung bestätigt  
+**Produktions-Preflight:** **GO – BEREIT ZUR AUSDRÜCKLICHEN PRODUKTIONSENTSCHEIDUNG**  
 → siehe `PRODUCTION-PREFLIGHT-7.1.1.md`
 
-**Merge / Prod-Migration / Prod-Deploy:** **NO-GO** ohne ausdrückliche Owner-Freigabe.
+**Vor Apply zusätzlich:** frischer logischer Dump + Wiederherstellbarkeitsprüfung (PITR=false; physisches Backup 05:01 MEZ).
+
+**Merge / Prod-Migration / Prod-Deploy:** **NO-GO** ohne ausdrückliche Owner-Freigabe.  
+**U13-Korrektur:** nicht Bestandteil dieser Freigabe.  
+**Release 7.1.2:** gestoppt.
 
 ## CI Exact HEAD
 

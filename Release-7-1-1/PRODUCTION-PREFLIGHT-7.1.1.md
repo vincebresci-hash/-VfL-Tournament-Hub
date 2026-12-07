@@ -17,9 +17,36 @@ Kein Restore · keine Migration · kein Merge · kein Deploy · keine produktive
 
 **Preflight GO ≠ Produktionsfreigabe.** STOP — wartet auf ausdrückliche Owner-Produktionsfreigabe.
 
+### Owner-Gegenprüfung (GitHub, 2026-12-07)
+
+Owner hat Preflight-Bericht, Abnahmedoku und Draft PR #150 direkt auf GitHub verifiziert:
+
+| Prüfung | Owner-Ergebnis |
+|---|---|
+| Owner-Abnahme PDF und Mobile | **PASS** |
+| Teilnehmeranzeige | **PASS** |
+| GitHub Actions am Commit `26d1f7a` | **3/3 erfolgreich** |
+| PostgreSQL 17 | **170/170 PASS** laut Preflight |
+| Inbox SQL | **18/18 PASS** laut Preflight |
+| Migration-Dry-Run | Genau 2 ausstehend |
+| Backup | Vorhanden, Stand 07.12. 05:01 MEZ (`2486821465`) |
+| Mannschaftsnamen / Bambini speichern | Nach Migration testen |
+| PR-HEAD nach Docs tip | `eaf8c6c` · Docs-only Drift nach `26d1f7a` |
+| Merge / Prod-Migration / Prod-Deploy | **nicht ausgeführt** |
+| Release 7.1.2 | **gestoppt** |
+| U13-Spielfeldkorrektur | **nicht** Bestandteil dieser Freigabe |
+
+### Zusätzliche Absicherung vor Ausführung (Owner)
+
+PITR ist deaktiviert; physisches Backup von 05:01 MEZ deckt spätere Prod-Änderungen nicht ab. Vor Apply daher verbindlich:
+
+1. Frischen Backup- und Migrationsstand erneut prüfen  
+2. **Frischen logischen Dump** (nativ, ohne Docker) unmittelbar vor Migration erzeugen  
+3. Dump erst nach **Wiederherstellbarkeitsprüfung** als vollständig abgesichert werten  
+
 ### Kurzfazit
 
-- Exact tip / CI HEAD: `26d1f7a5333aefe89b0c7fb9787a9ad96b47ac93` (Docs tip; Feature `d0ca75b`).
+- Exact tip / CI HEAD: `26d1f7a5333aefe89b0c7fb9787a9ad96b47ac93` (Docs tip danach; Feature `d0ca75b`).
 - Draft PR [#150](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150) · OPEN · **Draft** · **MERGEABLE** · **CLEAN**.
 - `origin/main` = Release **7.1** (`48953aa` tip; Merge PR #149 `51f3f45`).
 - CI am Exact HEAD: Type/Lint/Build/CL, Disposable PG17 **170/170**, Inbox SQL, E2E, Vercel — alle **PASS**.
@@ -151,13 +178,15 @@ U13-Spielplan: **keine** automatische Korrektur im Release-Pfad; siehe `U13-KORR
 
 ## Phase 5 – Empfohlene Ausführungsreihenfolge (nach Freigabe)
 
-1. Exact HEAD + Backup `2486821465` erneut bestätigen  
-2. Migration 1 → 2 apply (nur Freigabe; nicht Preview-Test-DB)  
-3. Schema-Probes: Spalten vorhanden, CHECK inkl. `bambini`, Roster 12 OUT  
-4. Draft PR #150 Ready + Merge  
-5. Production-Deploy monitoren  
-6. Smoke (nach Freigabe): Teilnehmer sichtbar; Anzeigename set/reset/reload; Sichtbarkeit Spielplan/PDF/Live; Bambini speichern/laden; keine Regression bestehender Turniere  
-7. U13-Korrektur **separat** nur nach eigener Freigabe  
+Owner-bestätigte Reihenfolge:
+
+1. Frischen Backup- und Migrationsstand prüfen (inkl. frischer logischer Dump + Restore-Check)  
+2. Die beiden Migrationen für Mannschaftsnamen und Bambini anwenden  
+3. Datenbankschema kontrollieren (Spalten, CHECK inkl. `bambini`, Roster 12 OUT)  
+4. PR #150 mergen und Produktion deployen  
+5. Mannschaftsnamen, Bambini, Teilnehmer, Live-Seite und PDF in Produktion testen  
+
+U13-Spielfeldkorrektur bleibt **außerhalb** dieser Freigabe.
 
 ---
 
