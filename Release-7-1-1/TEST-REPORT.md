@@ -1,6 +1,6 @@
 # Release 7.1.1 – TEST-REPORT
 
-**Exact HEAD:** `78faa2f1afb6ee2f792cc555c99cbd35c2903603`  
+**Exact HEAD:** `8ef3e3c23ec61cdbf51d6308eeceb81964fd96f8` (CI green proven on `78faa2f`)  
 **Verdict:** TECHNISCHER GO – bereit zur finalen mobilen Owner-Abnahme
 
 ## PDF-Owner-Gate

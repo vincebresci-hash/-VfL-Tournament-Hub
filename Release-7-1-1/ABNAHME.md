@@ -6,7 +6,7 @@
 
 - PDF-Owner-Gate: **PASS**
 - Feature mobile (Chromium + Android Chrome emu fixture): **0 horizontal overflow**
-- CI Exact HEAD `78faa2f`: **green** (CL, Inbox SQL, E2E, Vercel)
+- CI `78faa2f`: **green** (CL, Inbox SQL, E2E, Vercel); tip `8ef3e3c` = GO docs + screens
 - Mobile Owner smartphone: **OPEN** — bitte Preview-U15-Link prüfen
 - WebKit: **BLOCKED** (local binary) — dokumentiert; Owner-Android entscheidet
 
