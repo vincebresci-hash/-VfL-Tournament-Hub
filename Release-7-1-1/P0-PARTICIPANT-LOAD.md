@@ -1,5 +1,11 @@
 # Release 7.1.1 – P0 Teilnehmer fehlen in Preview
 
+## Owner-Abnahme
+
+**Owner PASS** — bestehende Teilnehmer und Mannschaftsnamen in der Preview wieder korrekt.
+Umbenennen zeigt erwartungsgemäß den Hinweis auf die ausstehende `display_name`-Migration.
+Schema-Fallback-Reads bleiben verbindlich; Speichern weiter migrationsabhängig (**BLOCKED** bis Owner-Freigabe der Migration).
+
 ## Ursache (nachgewiesen)
 
 Preview läuft mit App-Code, der `display_name` / `display_name_manual_override` in

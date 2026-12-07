@@ -169,7 +169,8 @@ const CASES = [
     standings: [{ title: "Liga", rows: teams(18) }],
     knockout: koRows(16),
     cutoff: 16,
-    expectPages: { min: 2, max: 3 },
+    expectPages: { min: 3, max: 3 },
+    critical: true,
   },
   {
     id: "cl-18-3-x8-top16",
@@ -222,6 +223,10 @@ function printCss(orientation, plan) {
     .pdf-pack-secondary-page .pdf-bracket-match { padding: 2px 4px; font-size: 8px; }
     .pdf-pack-secondary-page .pdf-partners-block { margin-top: 6px; padding-top: 4px; }
     .pdf-pack-secondary-page .pdf-partner-logo { height: 42px; }
+    .pdf-tertiary-bracket .pdf-knockout-schedule { break-before: avoid; page-break-before: avoid; break-after: avoid; page-break-after: avoid; }
+    .pdf-tertiary-bracket .pdf-bracket-block { break-before: page; page-break-before: always; margin-top: 6px; }
+    .pdf-tertiary-bracket .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 8px; padding-top: 6px; }
+    .pdf-tertiary-bracket .pdf-partner-logo { height: 48px; }
     .pdf-related-block, .pdf-qualification-hint, .pdf-standings-with-hint { break-inside: avoid; page-break-inside: avoid; }
     .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; font-size: 9.5px; color: #5a6a85; margin: 6px 0 0; }
     .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 10px; border-top: 1px solid ${BORDER}; padding-top: 8px; }
@@ -237,8 +242,18 @@ function printCss(orientation, plan) {
     .pdf-pack-primary-page th { padding-top: 2px; padding-bottom: 2px; font-size: 7.6px; }
     .pdf-pack-primary-page td { padding-top: 1px; padding-bottom: 1px; font-size: 7.7px; line-height: 1.05; }
     .pdf-pack-primary-page .pdf-result-box { width: 18px; height: 13px; }
-    .pdf-pack-primary-page .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
+    .pdf-pack-primary-page:not(.pdf-secondary-at-standings) .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
     .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi th { padding-top: 0; padding-bottom: 0; font-size: 6.5px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi td { padding-top: 0; padding-bottom: 0; font-size: 6.8px; line-height: 1.0; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-content-section { margin-top: 2px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi h2 { margin-bottom: 1px; font-size: 10px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-document-header { gap: 5px; padding-bottom: 2px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-main-sponsor { width: 190px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-main-sponsor .logo { height: 58px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-club-logo { width: 42px; height: 42px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-live-qr { width: 52px; height: 52px; }
+    .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-result-box { width: 10px !important; height: 8px !important; }
     .pdf-document-header { display: flex; align-items: center; gap: 9px; border-bottom: 3px solid ${YELLOW}; padding-bottom: 6px; }
     .pdf-club-logo { width: 62px; height: 62px; background: ${BLUE_ROW}; border: 1px solid ${BORDER}; display:flex; align-items:center; justify-content:center; font-size: 10px; font-weight: 800; color: ${NAVY}; }
     .pdf-main-sponsor { width: 245px; text-align: center; flex: none; }
@@ -281,6 +296,7 @@ function renderCase(entry) {
     packPrimary ? "pdf-pack-primary-page" : "",
     standingsMulti ? "pdf-standings-multi-column" : "",
     plan.packSecondaryPage ? "pdf-pack-secondary-page" : "",
+    plan.tertiaryBracketPage ? "pdf-tertiary-bracket" : "",
     attachHint ? "pdf-hint-with-knockout" : "",
   ]
     .filter(Boolean)
@@ -390,8 +406,10 @@ function renderCase(entry) {
               : ""
           }
           <div class="pdf-knockout-schedule"><h2>Endrunden-Spielplan</h2>${koTable}</div>
-          <div class="pdf-bracket-block"><h2>K.-o.-Runde (Endrunde)</h2>${bracket}</div>
-          ${partners}
+          <div class="pdf-bracket-block"><h2>K.-o.-Runde (Endrunde)</h2>${bracket}${
+            plan.tertiaryBracketPage ? partners : ""
+          }</div>
+          ${plan.tertiaryBracketPage ? "" : partners}
         </section>`
       : partners;
 
@@ -568,9 +586,14 @@ async function main() {
       `${entry.id}: pages ${pages} not in ${entry.expectPages.min}-${entry.expectPages.max}`,
     );
     if (entry.critical) {
-      assert.equal(pages, 2, `${entry.id} must be exactly 2 pages`);
+      assert.equal(
+        pages,
+        entry.expectPages.min,
+        `${entry.id} must be exactly ${entry.expectPages.min} pages`,
+      );
       const page1 = pageTexts[0] ?? "";
       const page2 = pageTexts[1] ?? "";
+      const page3 = pageTexts[2] ?? "";
       if (entry.id === "cl-11-1-top8-u15") {
         assert.equal(built.plan.packPrimaryPage, true, "U15 must pack primary page");
         assert.ok(page1.includes("Gesamttabelle") || page1.includes("Pkt"), "U15 page 1 must include standings");
@@ -594,6 +617,36 @@ async function main() {
           "U8 page 2 must include standings + knockout",
         );
         assert.ok(page2.includes("Partner") || page2.includes("Soccer-Teck"), "U8 page 2 must include partners");
+      } else if (entry.id === "cl-18-3-x5-top16") {
+        assert.equal(built.plan.tertiaryBracketPage, true, "U13 Top16 must use tertiary bracket page");
+        assert.equal(built.plan.secondaryPageStartsAt, "standings", "U13 secondary starts at standings");
+        assert.ok(
+          page1.includes("Spielplan") || page1.includes("Mannschaft 01") || page1.includes("Anstoß"),
+          "U13 page 1 must include league schedule",
+        );
+        assert.ok(page1.includes("#45"), "U13 page 1 must include league match #45");
+        assert.ok(!page2.includes("#45"), "U13 page 2 must not spill leftover league matches");
+        assert.ok(
+          !page1.includes("Gesamttabelle"),
+          "U13 page 1 must not start Gesamttabelle",
+        );
+        assert.ok(
+          page2.includes("Gesamttabelle") || page2.includes("Pkt"),
+          "U13 page 2 must include standings",
+        );
+        assert.ok(
+          page2.includes("Endrunden") || page2.includes("Achtelfinale"),
+          "U13 page 2 must include Endrunde schedule",
+        );
+        assert.ok(
+          !page2.includes("Partner") && !page2.includes("Soccer-Teck"),
+          "U13 page 2 must not isolate partners",
+        );
+        assert.ok(
+          page3.includes("K.-o.") || page3.includes("Achtelfinale") || page3.includes("Finale"),
+          "U13 page 3 must include KO bracket",
+        );
+        assert.ok(page3.includes("Partner") || page3.includes("Soccer-Teck"), "U13 page 3 must include partners");
       }
     }
     assertNoHintOnlyPage(pageTexts, entry.id);

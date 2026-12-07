@@ -108,23 +108,44 @@ test("U8 classic groups pagination opens secondary page at standings with KO", (
   assert.equal(plan.expectedMaxPages, 2);
 });
 
+test("U13 CL 18/3 ×5 Top16 uses tertiary bracket page (exactly 3)", () => {
+  const plan = planPdfPagination({
+    layout: "cl-multi",
+    participantCount: 18,
+    leagueMatchCount: 45,
+    knockoutMatchCount: 16,
+    fieldCount: 3,
+    hasStandings: true,
+  });
+  assert.equal(plan.forceKnockoutPage, true);
+  assert.equal(plan.secondaryPageStartsAt, "standings");
+  assert.equal(plan.attachQualificationHintToKnockout, false);
+  assert.equal(plan.packPrimaryPage, true);
+  assert.equal(plan.packSecondaryPage, true);
+  assert.equal(plan.tertiaryBracketPage, true);
+  assert.equal(plan.expectedMinPages, 3);
+  assert.equal(plan.expectedMaxPages, 3);
+  assert.equal(plan.densityClass, "pdf-density-compact");
+});
+
 test("page-count matrix bands cover mandatory Release 7.1.1 reference cases", () => {
   const cases = [
-    { name: "Bambini", input: { layout: "bambini", participantCount: 8, leagueMatchCount: 12, knockoutMatchCount: 0, fieldCount: 1, hasStandings: false }, min: 1, max: 1, forceKo: false, attach: false, secondary: null },
-    { name: "Classic 2 groups", input: { layout: "groups", participantCount: 8, leagueMatchCount: 12, knockoutMatchCount: 4, fieldCount: 2, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: false, secondary: "standings" },
-    { name: "U8 classic 10/20/4", input: { layout: "groups", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 4, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: false, secondary: "standings" },
-    { name: "CL 10/1 Top4", input: { layout: "cl-single", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 4, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout" },
-    { name: "CL 10/1 Top8", input: { layout: "cl-single", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout" },
-    { name: "CL 11/1 Top8 U15", input: { layout: "cl-single", participantCount: 11, leagueMatchCount: 22, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout" },
-    { name: "CL 16/2 Top8", input: { layout: "cl-multi", participantCount: 16, leagueMatchCount: 64, knockoutMatchCount: 8, fieldCount: 2, hasStandings: true }, min: 3, max: 3, forceKo: true, attach: true, secondary: "knockout" },
-    { name: "CL 18/3 ×5 Top16", input: { layout: "cl-multi", participantCount: 18, leagueMatchCount: 45, knockoutMatchCount: 16, fieldCount: 3, hasStandings: true }, min: 2, max: 3, forceKo: true, attach: true, secondary: "knockout" },
-    { name: "CL 18/3 ×8 Top16", input: { layout: "cl-multi", participantCount: 18, leagueMatchCount: 72, knockoutMatchCount: 16, fieldCount: 3, hasStandings: true }, min: 3, max: 4, forceKo: true, attach: true, secondary: "knockout" },
+    { name: "Bambini", input: { layout: "bambini", participantCount: 8, leagueMatchCount: 12, knockoutMatchCount: 0, fieldCount: 1, hasStandings: false }, min: 1, max: 1, forceKo: false, attach: false, secondary: null, tertiary: false },
+    { name: "Classic 2 groups", input: { layout: "groups", participantCount: 8, leagueMatchCount: 12, knockoutMatchCount: 4, fieldCount: 2, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: false, secondary: "standings", tertiary: false },
+    { name: "U8 classic 10/20/4", input: { layout: "groups", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 4, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: false, secondary: "standings", tertiary: false },
+    { name: "CL 10/1 Top4", input: { layout: "cl-single", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 4, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
+    { name: "CL 10/1 Top8", input: { layout: "cl-single", participantCount: 10, leagueMatchCount: 20, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
+    { name: "CL 11/1 Top8 U15", input: { layout: "cl-single", participantCount: 11, leagueMatchCount: 22, knockoutMatchCount: 8, fieldCount: 1, hasStandings: true }, min: 2, max: 2, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
+    { name: "CL 16/2 Top8", input: { layout: "cl-multi", participantCount: 16, leagueMatchCount: 64, knockoutMatchCount: 8, fieldCount: 2, hasStandings: true }, min: 3, max: 3, forceKo: true, attach: true, secondary: "knockout", tertiary: false },
+    { name: "CL 18/3 ×5 Top16", input: { layout: "cl-multi", participantCount: 18, leagueMatchCount: 45, knockoutMatchCount: 16, fieldCount: 3, hasStandings: true }, min: 3, max: 3, forceKo: true, attach: false, secondary: "standings", tertiary: true },
+    { name: "CL 18/3 ×8 Top16", input: { layout: "cl-multi", participantCount: 18, leagueMatchCount: 72, knockoutMatchCount: 16, fieldCount: 3, hasStandings: true }, min: 3, max: 4, forceKo: true, attach: false, secondary: "standings", tertiary: true },
   ];
   for (const entry of cases) {
     const plan = planPdfPagination(entry.input);
     assert.equal(plan.forceKnockoutPage, entry.forceKo, `${entry.name}: forceKnockoutPage`);
     assert.equal(plan.attachQualificationHintToKnockout, entry.attach, `${entry.name}: attach hint`);
     assert.equal(plan.secondaryPageStartsAt, entry.secondary, `${entry.name}: secondaryPageStartsAt`);
+    assert.equal(plan.tertiaryBracketPage, entry.tertiary, `${entry.name}: tertiaryBracketPage`);
     assert.equal(plan.expectedMinPages, entry.min, `${entry.name}: exact min pages`);
     assert.equal(plan.expectedMaxPages, entry.max, `${entry.name}: exact max pages`);
   }
@@ -151,6 +172,8 @@ test("print stylesheet renders exactly one page counter with total pages", () =>
   assert.match(documentSource, /\.pdf-keep-standings \.pdf-standings-table \{ break-inside: avoid/);
   assert.match(documentSource, /pdf-pack-primary-page/);
   assert.match(documentSource, /packPrimaryPage/);
+  assert.match(documentSource, /pdf-tertiary-bracket/);
+  assert.match(documentSource, /tertiaryBracketPage/);
   assert.match(documentSource, /pdf-standings-multi-column/);
   assert.match(documentSource, /pdf-partners-row/);
   assert.match(documentSource, /gridTemplateColumns: `repeat\(\$\{partnerColumns\}/);

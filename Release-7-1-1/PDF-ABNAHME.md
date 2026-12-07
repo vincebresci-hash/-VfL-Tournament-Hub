@@ -1,12 +1,13 @@
 # Release 7.1.1 – PDF-ABNAHME
 
 ## Status
-**TECHNISCH PASS (Matrix + Admin-Fidelity)** — Owner-Android-Mobile bleibt separat offen; kein Merge / kein GO.
+**TECHNISCH PASS (Matrix inkl. U13 tertiary)** — Owner-Reexport U8/U13/U15 und Android-Mobile bleiben separat offen; kein Merge / kein GO.
 
 | Gate | Ergebnis |
 |---|---|
 | U15 Owner Admin-Export | **PASS** (exakt 2 Seiten, unverändert) |
 | U8 klassisch (Owner-Export-Soll) | **TECHNISCH PASS** (exakt 2 Seiten Matrix + Admin-Fidelity) — Owner-Reexport noch ausstehend |
+| U13 CL 18×3×5 Top16 | **TECHNISCH PASS** (exakt 3 Seiten Matrix: Liga → Tabelle+Endrunde → Bracket+Partner) — Owner-Reexport noch ausstehend |
 | Chromium PDF-Matrix (Admin-Print-CSS) | **PASS** |
 | Admin-Fidelity U15 | **PASS** |
 | Admin-Fidelity U8 classic | **PASS** |
@@ -34,8 +35,9 @@ Vorher: **FAIL** 3 Seiten (isolierte Tabellenüberschriften / Tabellen-only Zwis
 2. CL isolierte Gesamttabelle: `packPrimaryPage` / `pdf-pack-primary-page` (secondary start = knockout).
 3. Classic isolierte Tabellenseite: `secondaryPageStartsAt = "standings"` + `packSecondaryPage` / `pdf-pack-secondary-page` + `standingsMultiColumn`.
 4. Partner 3+1-Wrap: CSS-Grid `repeat(n≤4, 1fr)`.
+5. Large CL Top16 (Owner U13 5 Seiten): `tertiaryBracketPage` — Seite 2 = Gesamttabelle+Endrunde, Seite 3 = Bracket+Partner; denseres `pdf-pack-primary-page` für `cl-multi` hält 45 Liga auf Seite 1; Pack-Primary darf den Standings-Break bei `secondary-at-standings` nicht mehr aufheben.
 
-Keine U8/U15-Sonderhacks — Entscheidungen über Layout, Spielanzahl und Platz.
+Keine U8/U13/U15-Sonderhacks — Bandbreite über Layout, Mannschafts-/Spiel-/KO-Anzahl.
 
 ## Artefakte
 - Owner U15 PASS: `artifacts/owner-u15-admin-export-2pages-PASS.pdf`

@@ -2,45 +2,55 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**Exact HEAD (P0 Fix):** `7ab0297486779e17d343e8cea37791f1af026557`  
-**Vercel Deployment-ID:** `2DKG6JcXWN7Ss5jvMx65RKeCSTxU`  
-**Immutable Preview:** https://vf-l-tournament-rds013c5b-briefscan-s-projects.vercel.app  
+**Feature-Commit (P0 Load):** `7ab0297486779e17d343e8cea37791f1af026557`  
+**Docs tip vor diesem Push:** `f78592c`  
+**Exact HEAD:** nach Push des U13-PDF-/Docs-Commits (siehe Commit-SHA)
 
-**TECHNISCHER GO:** **NEIN** — P0 behoben + CI grün; Owner-Visuell + Migration + Mobile/PDF-Abnahme offen.
+**TECHNISCHER GO:** **NEIN** — offene Abnahmeblocker (siehe unten).
 
-## P0 behoben
+## Erledigt (technisch)
 
-Ursache: SELECTs auf noch nicht migrierte `display_name`-Spalten → Query-Fehler → leere Teilnehmerliste.  
-Fix: Schema-Fallback-Reads; Writes weiterhin migrationsabhängig.  
-Details: `Release-7-1-1/P0-PARTICIPANT-LOAD.md`
+| Thema | Status |
+|---|---|
+| Teilnehmer-P0 Load (Schema-Fallback) | **Owner PASS** |
+| PDF-Matrix U8=2 / U15=2 / U13 CL18 Top16=3 | **PASS** (Chromium Admin-Print-CSS) |
+| Tertiary Bracket Page + cl-multi primary densify | implementiert |
+| PG17 Competition (90 Migrationen inkl. 7.1.1) | **PASS** 170/170 |
+| Unit: pdf-layout + release-7-1-1 | **PASS** |
+| Migrationsdokumentation | `MIGRATIONS.md` |
+| U13-Zeiten Codeanalyse | `U13-ENDRUNDENZEITEN.md` (Daten-ID BLOCKED) |
 
-## CI Exact HEAD `7ab0297`
+## Migrationen
 
-| Check | Result |
-|-------|--------|
-| Type check, lint, build and Node CL tests | PASS |
-| Disposable PostgreSQL 17 | PASS |
-| Inbox SQL | PASS |
-| Release 7.0 E2E | PASS |
-| Vercel Preview | PASS |
+Datei only — **keine** Prod-/Preview-Migration (shared DB).  
+Speichern Anzeigenamen / `bambini` weiter **BLOCKED** bis Owner-Freigabe.  
+Isoliert (disposable PG17): Migrationen angewendet + Regression PASS.
+
+## Preview-DB
+
+Preview teilt voraussichtlich die Produktions-Supabase — daher keine Testmigration und keine Testdaten dort.
+
+## Offene Blocker (kein TECHNISCHER GO)
+
+1. Owner-Reexport Admin-PDF U8 / U13 / U15 nach PDF-Fix  
+2. U13-Turnier-ID + lesender Abgleich der Endrundenzeiten (HF 17:25 / Finale 17:30 / P3 17:35)  
+3. Mannschaftsnamen-Speichern + Bambini vollständige Funktionsabnahme erst nach Migration  
+4. Mobile-Owner-Abnahme auf echtem Android  
+5. Finales CI am Exact HEAD dieses Commits + neues Preview-Deployment  
+6. Produktions-Preflight Backup-Zeitpunkt Owner-bestätigt  
 
 ## Owner-Links (SSO; Vercel Auth)
 
-Base: `https://vf-l-tournament-rds013c5b-briefscan-s-projects.vercel.app`
+Base (älteres Preview bis Redeploy): siehe vorherige Deployment-URL; nach Push neues Immutable Preview bereitstellen.
 
 1. U15-Live: `/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d`
 2. U15-PDF: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf`
 3. U8-PDF: `/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf`
-4. Teilnehmerfeld: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d?bereich=teilnehmer`
-5. Spielplan: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan`
-6. Admin-Dashboard U15: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d`
-
-Soll nach Fix: **11** bestätigte Teilnehmer, echte Mannschaftsnamen, **22** Ligaspiele (nicht 55), keine „inaktive Teams“-Falschwarnung.
-
-## Migrationen
-
-Datei only — **keine** Prod-Migration. Speichern von Anzeigenamen / `bambini` weiter BLOCKED bis Preview-DB-Freigabe.
+4. U13-PDF: **BLOCKED** — Turnier-ID Owner nachreichen
+5. Teilnehmerfeld: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d?bereich=teilnehmer`
+6. Spielplan Schnellbearbeitung: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan`
+7. Bambini-Auswahl / Live / PDF: **BLOCKED** bis Migration + Testturnier (nicht auf Prod-DB)
 
 ## Grenzen
 
-Kein Merge · kein Prod · kein Restore · keine Spielplan-Neugenerierung · kein 7.1.2 · keine vorzeitige GO-Meldung
+Kein Merge · kein Prod · kein Restore · keine Spielplan-Neugenerierung · keine produktiven Zeitänderungen · kein 7.1.2 · keine vorzeitige GO-Meldung

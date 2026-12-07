@@ -403,6 +403,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
   const standingsMultiColumn =
     pagination.standingsMultiColumn && props.standings.length > 1;
   const packSecondaryPage = pagination.packSecondaryPage;
+  const tertiaryBracketPage = pagination.tertiaryBracketPage;
   const showClHint = props.layout.startsWith("cl") && props.showStandings && props.standings.length > 0;
   const partnerCount = props.sponsors?.partners.length ?? 0;
   const partnerColumns = partnerCount > 0 ? Math.min(partnerCount, 4) : 0;
@@ -458,6 +459,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
         packPrimaryPage ? "pdf-pack-primary-page" : "",
         standingsMultiColumn ? "pdf-standings-multi-column" : "",
         packSecondaryPage ? "pdf-pack-secondary-page" : "",
+        tertiaryBracketPage ? "pdf-tertiary-bracket" : "",
         attachHintToKnockout ? "pdf-hint-with-knockout" : "",
       ]
         .filter(Boolean)
@@ -465,6 +467,7 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
       data-pdf-expected-pages={`${pagination.expectedMinPages}-${pagination.expectedMaxPages}`}
       data-pdf-pack-primary={packPrimaryPage ? "1" : "0"}
       data-pdf-secondary-at={secondaryPageStartsAt ?? "none"}
+      data-pdf-tertiary-bracket={tertiaryBracketPage ? "1" : "0"}
       style={{ background: "white", color: "#13223d", fontFamily: "'Segoe UI', Arial, sans-serif" }}
     >
       <style>{`
@@ -533,6 +536,16 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-pack-secondary-page .pdf-bracket-match { padding: 2px 4px !important; }
           .pdf-pack-secondary-page .pdf-partners-block { margin-top: 6px !important; padding-top: 4px !important; }
           .pdf-pack-secondary-page .pdf-partner-logo { height: 42px !important; }
+          /* Large CL Top16: Endrunde schedule stays with Gesamttabelle; bracket+partners on tertiary. */
+          .pdf-tertiary-bracket .pdf-knockout-schedule { break-before: avoid; page-break-before: avoid; break-after: avoid; page-break-after: avoid; }
+          .pdf-tertiary-bracket .pdf-bracket-block { break-before: page; page-break-before: always; margin-top: 6px !important; }
+          .pdf-tertiary-bracket .pdf-partners-block { break-before: avoid; page-break-before: avoid; margin-top: 8px !important; padding-top: 6px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule { margin-top: 6px !important; }
+          .pdf-tertiary-bracket.pdf-pack-secondary-page .pdf-knockout-schedule h2 { margin-bottom: 2px !important; font-size: 10px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-size-large { gap: 10px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-match { padding: 2px 4px !important; }
+          .pdf-tertiary-bracket .pdf-bracket-team { font-size: 8px !important; padding: 2px 32px 2px 0 !important; }
+          .pdf-tertiary-bracket .pdf-partner-logo { height: 48px !important; }
           /* Primary-page pack: fit league + full Gesamttabelle under forced KO split
              even when participantCount > 10 (U15) so keep-together cannot orphan the table. */
           .pdf-pack-primary-page .pdf-document-header { gap: 7px !important; padding-bottom: 4px !important; }
@@ -549,10 +562,28 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           .pdf-pack-primary-page td { padding-top: 1px !important; padding-bottom: 1px !important; font-size: 7.7px !important; line-height: 1.05 !important; }
           .pdf-pack-primary-page .pdf-result-fields > span { width: 18px !important; height: 13px !important; }
           .pdf-pack-primary-page .pdf-result-fields-compact > span { width: 12px !important; height: 10px !important; }
-          .pdf-pack-primary-page .pdf-standings-section { margin-top: 4px !important; break-before: avoid; page-break-before: avoid; }
+          /* Keep standings on page 1 only for CL pack path (secondary=knockout).
+             Large Top16 uses secondary=standings — must not cancel that break. */
+          .pdf-pack-primary-page:not(.pdf-secondary-at-standings) .pdf-standings-section { margin-top: 4px !important; break-before: avoid; page-break-before: avoid; }
           .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
           .pdf-layout-cl-single td { padding-top: 1.8px !important; padding-bottom: 1.8px !important; }
           .pdf-pack-primary-page.pdf-layout-cl-single td { padding-top: 1px !important; padding-bottom: 1px !important; }
+          /* Multi-field Top16: override roomy cl-multi paddings so all league
+             timeline rows stay on page 1 (Owner U13: 45 Liga on Seite 1). */
+          .pdf-pack-primary-page.pdf-layout-cl-multi th { padding-top: 0 !important; padding-bottom: 0 !important; font-size: 6.5px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi td { padding-top: 0 !important; padding-bottom: 0 !important; font-size: 6.8px !important; line-height: 1.0 !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-participant-list { font-size: 7px !important; line-height: 1.0 !important; column-count: 3; margin: 0 !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-content-section { margin-top: 2px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-section-heading,
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-section-heading h2 { margin-bottom: 1px !important; font-size: 10px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-document-header { gap: 5px !important; padding-bottom: 2px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-main-sponsor { width: 190px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-main-sponsor img { height: 58px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-document-header .pdf-club-logo { width: 42px !important; height: 42px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-live-qr svg { width: 52px !important; height: 52px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-document-title { font-size: 14px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-description { margin-top: 2px !important; font-size: 8px !important; }
+          .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-result-fields-compact > span { width: 10px !important; height: 8px !important; }
           .pdf-small-tournament th { padding-top: 2px !important; padding-bottom: 2px !important; }
           .pdf-small-tournament td { padding-top: 1.2px !important; padding-bottom: 1.2px !important; font-size: 7.9px !important; line-height: 1.08 !important; }
           .pdf-small-tournament .pdf-content-section { margin-top: 5px !important; }
@@ -754,11 +785,16 @@ export function SchedulePdfDocument(props: SchedulePdfDocumentProps) {
           <div className="pdf-bracket-block">
             <SectionHeading>{props.knockoutTitle}</SectionHeading>
             <KnockoutBracket matches={props.knockout} />
+            {tertiaryBracketPage && props.finalPlacements && props.finalPlacements.length > 0 ? (
+              <FinalPlacements rows={props.finalPlacements} />
+            ) : null}
+            {/* Partners travel with the bracket on tertiary Top16 sheets. */}
+            {tertiaryBracketPage ? partnerBlock : null}
           </div>
-          {props.finalPlacements && props.finalPlacements.length > 0 ? (
+          {!tertiaryBracketPage && props.finalPlacements && props.finalPlacements.length > 0 ? (
             <FinalPlacements rows={props.finalPlacements} />
           ) : null}
-          {partnerBlock}
+          {!tertiaryBracketPage ? partnerBlock : null}
         </section>
       ) : null}
 

@@ -156,6 +156,12 @@ export type PdfPaginationPlan = {
    * landscape does not spill a third nearly-empty KO page.
    */
   packSecondaryPage: boolean;
+  /**
+   * Large CL Top 16: keep Endrunde-Spielplan with the Gesamttabelle on the
+   * secondary page, then force the KO bracket (+ partners) onto a tertiary
+   * sheet so sponsors are never stranded alone (Owner U13 18×3×5 Top16).
+   */
+  tertiaryBracketPage: boolean;
   /** Expected page-count band for matrix regression (inclusive max). */
   expectedMaxPages: number;
   expectedMinPages: number;
@@ -174,6 +180,16 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
   const hasKo = input.knockoutMatchCount > 0;
   const isCl = input.layout === "cl-single" || input.layout === "cl-multi";
 
+  // Owner U13 (18 / 3 fields / ×5 / Top 16): page1 league, page2 table+Endrunde,
+  // page3 bracket+partners. Detected by Top-16 depth + mid/large league volume.
+  const largeClTop16 =
+    isCl &&
+    hasKo &&
+    input.hasStandings &&
+    input.knockoutMatchCount >= 15 &&
+    input.participantCount >= 16 &&
+    input.leagueMatchCount >= 36;
+
   // A4 portrait ~ league+table fills one page once ~14–40 single-column matches
   // are present (U15 11/1/Top8 = 22 league). Force KO onto the next page so the
   // table can finish cleanly — but only when KO content exists.
@@ -190,17 +206,23 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
 
   const forceKnockoutPage =
     hasKo &&
-    (mediumSingleColumnFillsPage || longLeague || multiFieldNeedsSplit || classicNeedsSplit);
+    (largeClTop16 ||
+      mediumSingleColumnFillsPage ||
+      longLeague ||
+      multiFieldNeedsSplit ||
+      classicNeedsSplit);
 
   // Critical anti-orphan rule: if KO starts a fresh page, the CL qualification
   // hint must not remain as a trailing standings orphan — attach it to KO.
+  // Large Top16 keeps the hint with Endrunde on the secondary sheet instead.
   const attachQualificationHintToKnockout =
-    isCl && hasKo && forceKnockoutPage && input.hasStandings;
+    isCl && hasKo && forceKnockoutPage && input.hasStandings && !largeClTop16;
 
   let densityClass: PdfPaginationPlan["densityClass"] = "pdf-density-normal";
   if (input.layout === "bambini" || (!hasKo && input.leagueMatchCount <= 14)) {
     densityClass = "pdf-density-roomy";
   } else if (
+    largeClTop16 ||
     (input.layout === "cl-single" && input.leagueMatchCount >= 18 && input.leagueMatchCount <= 36) ||
     longLeague ||
     (input.layout === "cl-multi" && input.leagueMatchCount >= 40) ||
@@ -214,19 +236,25 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
   // keep-together standings table no longer fit under the schedule, and Chromium
   // pushed Gesamttabelle alone onto page 2 (page 3 = KO). Pack whenever we force
   // a KO page on a single-field CL sheet in the 2-page matrix band.
+  // Large multi-field Top16 also packs page 1 so 45 timeline rows stay together.
   const packPrimaryPage =
-    forceKnockoutPage &&
-    input.layout === "cl-single" &&
-    input.hasStandings &&
-    input.leagueMatchCount >= 14 &&
-    input.leagueMatchCount <= 36;
+    (forceKnockoutPage &&
+      input.layout === "cl-single" &&
+      input.hasStandings &&
+      input.leagueMatchCount >= 14 &&
+      input.leagueMatchCount <= 36) ||
+    largeClTop16;
 
   // Classic groups+KO (Owner U8): schedule fills page 1; standings must open the
   // secondary page *with* Endrunde — never land alone between schedule and KO.
-  // CL pack path keeps standings on page 1 and breaks at knockout.
+  // Large CL Top16 mirrors that split (standings open page 2 with Endrunde).
+  // Smaller CL pack path keeps standings on page 1 and breaks at knockout.
   let secondaryPageStartsAt: PdfSecondaryPageStart = null;
   if (forceKnockoutPage) {
-    if (input.layout === "groups" && input.hasStandings) {
+    if (
+      (input.layout === "groups" && input.hasStandings) ||
+      largeClTop16
+    ) {
       secondaryPageStartsAt = "standings";
     } else {
       secondaryPageStartsAt = "knockout";
@@ -237,6 +265,7 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
     input.layout === "groups" && input.hasStandings && input.participantCount >= 8;
 
   const packSecondaryPage = secondaryPageStartsAt === "standings";
+  const tertiaryBracketPage = largeClTop16;
 
   // Matrix bands (Release 7.1.1 mandatory page-count targets).
   let expectedMinPages = 1;
@@ -258,8 +287,12 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
       expectedMinPages = 2;
       expectedMaxPages = 4;
     }
+  } else if (largeClTop16) {
+    // Owner U13 18×3×5 Top16 = exactly 3; denser 18×3×8 Top16 ≤ 4.
+    expectedMinPages = 3;
+    expectedMaxPages = input.leagueMatchCount <= 50 ? 3 : 4;
   } else {
-    // cl-multi — matrix: 16/2 Top8 ≤3; 18/3×5 Top16 ≤3; 18/3×8 Top16 ≤4
+    // cl-multi — matrix: 16/2 Top8 ≤3
     if (input.leagueMatchCount <= 50) {
       expectedMinPages = 2;
       expectedMaxPages = 3;
@@ -282,12 +315,14 @@ export function planPdfPagination(input: PdfPaginationInput): PdfPaginationPlan 
     densityClass,
     packPrimaryPage,
     keepStandingsTogether:
+      largeClTop16 ||
       input.layout === "cl-single" ||
       input.layout === "groups" ||
       input.participantCount <= 10 ||
       input.layout === "bambini",
     standingsMultiColumn,
     packSecondaryPage,
+    tertiaryBracketPage,
     expectedMinPages,
     expectedMaxPages,
   };
