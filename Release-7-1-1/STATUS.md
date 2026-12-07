@@ -2,30 +2,45 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**TECHNISCHER GO:** **NEIN**
+**Exact HEAD (P0 Fix):** `7ab0297486779e17d343e8cea37791f1af026557`  
+**Vercel Deployment-ID:** `2DKG6JcXWN7Ss5jvMx65RKeCSTxU`  
+**Immutable Preview:** https://vf-l-tournament-rds013c5b-briefscan-s-projects.vercel.app  
 
-## Aktiver P0
+**TECHNISCHER GO:** **NEIN** — P0 behoben + CI grün; Owner-Visuell + Migration + Mobile/PDF-Abnahme offen.
 
-Teilnehmer fehlten in Preview, weil `display_name`-SELECTs ohne Migration scheiterten und als leere Liste gewertet wurden.
+## P0 behoben
 
+Ursache: SELECTs auf noch nicht migrierte `display_name`-Spalten → Query-Fehler → leere Teilnehmerliste.  
+Fix: Schema-Fallback-Reads; Writes weiterhin migrationsabhängig.  
 Details: `Release-7-1-1/P0-PARTICIPANT-LOAD.md`
 
-Fix (dieser Tip): abwärtskompatible Reads, keine stillen leeren Listen, CL-Fortschritt gegen gespeicherte Fixtures, Konsistenz ohne Falsch-Orphans.
+## CI Exact HEAD `7ab0297`
 
-## Feature-Stand
+| Check | Result |
+|-------|--------|
+| Type check, lint, build and Node CL tests | PASS |
+| Disposable PostgreSQL 17 | PASS |
+| Inbox SQL | PASS |
+| Release 7.0 E2E | PASS |
+| Vercel Preview | PASS |
 
-| Bereich | Stand |
-|---------|--------|
-| Mobile P0 / PDF U15+U8 2 Seiten | erhalten |
-| Mannschaftsnamen-Bearbeitung | Code vorhanden; **Schreiben** braucht Migration; **Lesen** jetzt ohne Migration |
-| Expliziter Bambini-Modus | Code vorhanden; Speichern braucht Migration |
-| Preview-Auth automatisiert | BLOCKED (Vercel Authentication) |
+## Owner-Links (SSO; Vercel Auth)
 
-## Migrationen (Datei only, keine Prod-Ausführung)
+Base: `https://vf-l-tournament-rds013c5b-briefscan-s-projects.vercel.app`
 
-- `20261207120000_release_7_1_1_participant_display_name.sql`
-- `20261207121000_release_7_1_1_bambini_competition_format.sql`
+1. U15-Live: `/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d`
+2. U15-PDF: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf`
+3. U8-PDF: `/admin/turniere/64711cf5-f026-43a5-bd8c-d4b9cbe88e8d/spielplan/pdf`
+4. Teilnehmerfeld: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d?bereich=teilnehmer`
+5. Spielplan: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan`
+6. Admin-Dashboard U15: `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d`
+
+Soll nach Fix: **11** bestätigte Teilnehmer, echte Mannschaftsnamen, **22** Ligaspiele (nicht 55), keine „inaktive Teams“-Falschwarnung.
+
+## Migrationen
+
+Datei only — **keine** Prod-Migration. Speichern von Anzeigenamen / `bambini` weiter BLOCKED bis Preview-DB-Freigabe.
 
 ## Grenzen
 
-Kein Merge · kein Prod · keine Prod-Migration · kein Restore · keine Spielplan-Neugenerierung · kein 7.1.2
+Kein Merge · kein Prod · kein Restore · keine Spielplan-Neugenerierung · kein 7.1.2 · keine vorzeitige GO-Meldung
