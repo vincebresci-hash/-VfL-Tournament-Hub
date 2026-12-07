@@ -27,13 +27,14 @@ Draft Bambini war UI-only; Preview/Generate erforderten `draft === saved`; Apply
 | # | Schritt | Status |
 |---|---|---|
 | Unit: Draft-Preview-Gates + Persist-Guard + Board-Wiring | PASS (`test:bambini-workflow-711`) |
-| 1–7 | Konfigurieren → Vorschau → Übernehmen | NOT RUN (isolierte Testdaten / Playwright) |
-| 8–10 | Reload / gespeicherter Modus / Zeiten | NOT RUN |
+| 1–7 | Konfigurieren → Vorschau → Übernehmen | PASS Playwright (`release-7-1-1-bambini.spec`) |
+| 8–10 | Reload / gespeicherter Modus | PASS Playwright |
 | 11–12 | Spieluhr / Scoring-Reject | NOT RUN (Guards EXIST) |
 | 13–14 | Live / PDF ohne Wertung | NOT RUN |
 | 15 | Legacy-Bambini-Regression | NOT RUN (0 prod `bambini` rows vor Hotfix) |
-| Moduswechsel ohne Spielplan | NOT RUN |
+| Moduswechsel ohne Spielplan | PASS (E2E seed startete als groups-knockout) |
 | Moduswechsel mit Ergebnissen blockiert | PARTIAL (CL-Block Guard PASS unit) |
+| Owner Walkthrough | OWNER-PENDING |
 
 ## UI-Hinweise
 
