@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/cn";
+import { rewriteShareUrlForCurrentHost } from "@/lib/site";
 
 type LiveShareActionsProps = {
   url: string;
@@ -15,14 +16,19 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState(url);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
 
+  useEffect(() => {
+    setShareUrl(rewriteShareUrlForCurrentHost(url, window.location.origin));
+  }, [url]);
+
   const share = useCallback(async () => {
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({ title, url, text: title });
+        await navigator.share({ title, url: shareUrl, text: title });
         return;
       }
     } catch (error) {
@@ -32,19 +38,19 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
     }
 
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
-  }, [title, url]);
+  }, [title, shareUrl]);
 
   const openQr = useCallback(async () => {
     setQrOpen(true);
     setQrError(null);
     try {
-      const dataUrl = await QRCode.toDataURL(url, {
+      const dataUrl = await QRCode.toDataURL(shareUrl, {
         margin: 2,
         width: 280,
         color: { dark: "#070b12", light: "#ffffff" },
@@ -55,7 +61,7 @@ export function LiveShareActions({ url, title, className }: LiveShareActionsProp
       setQrDataUrl(null);
       setQrError("QR-Code konnte nicht erzeugt werden.");
     }
-  }, [url]);
+  }, [shareUrl]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

@@ -183,6 +183,52 @@ async function main() {
   }
 
   const chromiumReport = await runEngine("chromium", chromium);
+
+  // Android Chrome emulation (Owner ground truth device class)
+  const androidReport = {
+    engine: "chromium-android",
+    pages: [],
+    overflows: [],
+    blocked: false,
+  };
+  try {
+    const browser = await chromium.launch({ channel: "chrome", headless: true }).catch(() =>
+      chromium.launch({ headless: true }),
+    );
+    for (const deviceName of ["Pixel 5", "Pixel 7", "Galaxy S8"]) {
+      const device = require("@playwright/test").devices[deviceName];
+      if (!device) continue;
+      const context = await browser.newContext({
+        ...device,
+        locale: "de-DE",
+      });
+      const page = await context.newPage();
+      const entry = { id: `android-${deviceName.replace(/\s+/g, "-").toLowerCase()}`, device: deviceName };
+      try {
+        await page.goto(LIVE_URL, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.waitForSelector("[data-live-match-card]", { timeout: 20_000 });
+        await page.waitForTimeout(400);
+        const measure = await measurePage(page);
+        entry.measure = measure;
+        const shot = `live-detail-android-${deviceName.replace(/\s+/g, "-").toLowerCase()}`;
+        await page.screenshot({ path: join(OUT, `${shot}.png`), fullPage: false });
+        entry.screenshot = `${shot}.png`;
+        if (measure.hasHorizontalOverflow || measure.cards.some((c) => !c.inView)) {
+          androidReport.overflows.push(entry.id);
+        }
+      } catch (error) {
+        entry.error = String(error);
+        androidReport.overflows.push(entry.id);
+      }
+      androidReport.pages.push(entry);
+      await context.close();
+    }
+    await browser.close();
+  } catch (error) {
+    androidReport.blocked = true;
+    androidReport.error = String(error?.message ?? error);
+  }
+
   let webkitReport;
   try {
     webkitReport = await runEngine("webkit", webkit);
@@ -199,6 +245,13 @@ async function main() {
       blocked: chromiumReport.blocked,
       sponsorFailures: chromiumReport.sponsorFailures ?? [],
     },
+    android: {
+      overflowCount: androidReport.overflows.length,
+      overflows: androidReport.overflows,
+      pages: androidReport.pages.length,
+      blocked: androidReport.blocked,
+      error: androidReport.error ?? null,
+    },
     webkit: {
       overflowCount: webkitReport.overflows.length,
       overflows: webkitReport.overflows,
@@ -211,7 +264,7 @@ async function main() {
 
   await writeFile(
     join(OUT, "live-mobile-overflow-report.json"),
-    `${JSON.stringify({ summary, chromiumReport, webkitReport }, null, 2)}\n`,
+    `${JSON.stringify({ summary, chromiumReport, androidReport, webkitReport }, null, 2)}\n`,
   );
   console.log(JSON.stringify(summary, null, 2));
 
@@ -222,6 +275,10 @@ async function main() {
   if (chromiumReport.overflows.length > 0) {
     console.error("Chromium horizontal overflow:", chromiumReport.overflows.join(", "));
     process.exit(2);
+  }
+  if (androidReport.overflows.length > 0) {
+    console.error("Android Chrome overflow:", androidReport.overflows.join(", "));
+    process.exit(5);
   }
   if ((chromiumReport.sponsorFailures ?? []).length > 0) {
     console.error("Chromium sponsor size fail:", chromiumReport.sponsorFailures.join(", "));

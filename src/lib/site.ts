@@ -62,6 +62,31 @@ export function getSiteUrl() {
 }
 
 /**
+ * In-browser share/copy on ephemeral Vercel Preview hosts must keep the Preview
+ * origin. Otherwise Owner Abnahme can silently open Production (stable overflow)
+ * after copying a link from a Preview session. Canonical QR/email/sitemap stay on
+ * {@link getSiteUrl} / production.
+ */
+export function rewriteShareUrlForCurrentHost(
+  canonicalUrl: string,
+  currentOrigin?: string | null,
+) {
+  if (!currentOrigin) {
+    return canonicalUrl;
+  }
+  try {
+    const current = new URL(currentOrigin);
+    if (!isEphemeralVercelHost(current.hostname)) {
+      return canonicalUrl;
+    }
+    const target = new URL(canonicalUrl);
+    return `${current.origin}${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return canonicalUrl;
+  }
+}
+
+/**
  * Stable origin for transactional email links (participation, CTAs).
  * On Vercel always uses the canonical production host so preview/blim URLs
  * never leak into Resend payloads after PR35 URL validation.

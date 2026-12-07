@@ -2,17 +2,30 @@
 
 **Branch:** `feat/release-7-1-1-live-mobile-pdf-polish`  
 **Draft-PR:** https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150  
-**CI-verified tip:** `9f35610` (tsc/build/CL, PG17, Inbox, e2e, Vercel **grün**)  
-**PDF-Owner-Gate:** **PASS** (`artifacts/owner-u15-admin-export-2pages-PASS.pdf`, Count=2)  
-**TECHNISCHER GO:** **JA** — bereit zur visuellen Owner-Abnahme  
+**Exact HEAD:** (nach Push tip)  
+**PDF-Owner-Gate:** **PASS** (unverändert)  
+**Mobile Owner-Abnahme:** **FAIL / OFFEN** (Owner Android sah Prod-Layout)  
+**TECHNISCHER GO:** **NO-GO** bis Owner U15 auf **direktem Preview-Live-Link** bestätigt
+
+## Direct Preview U15 live URL (SSO)
+https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+
+Prod (ohne Fix): https://vf-l-tournament-hub.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
+
+## Phase A – Preview/URL
+| Check | Result |
+|---|---|
+| Preview deploy SHA | matches tip `cbcba0b` (then follow-up commits) |
+| HTTP Preview→Prod redirect | **Nein** (Preview → Vercel SSO login, dann zurück Preview) |
+| Internal nav (`Zum Turnier`, sticky) | relative → bleibt auf Host |
+| Share/copy on Preview | war **Prod-URL** via `getSiteUrl()` → **behoben** (`rewriteShareUrlForCurrentHost`) |
+| QR/canonical/email | bleiben Production (gewollt) |
+
+## Root cause Owner 00:28 Overflow
+Production HTML enthält noch duales Layout (`sm:hidden` Stack + `sm:grid`). Feature-Branch hat side-by-side ohne `sm:hidden`. Owner-Screenshot entspricht **Prod**, nicht Feature.
 
 ## PDF
-Owner-Reexport bestanden; Paginierung beibehalten (`packPrimaryPage`).
-
-## Mobile / Spieluhr
-- Chromium Overflow: **0**
-- Clock tick + Pause freeze: **PASS**
-- WebKit: **BLOCKED** (explizit, kein silent PASS)
+Owner-Gate PASS; Paginierung unverändert.
 
 ## Grenzen
 Kein Merge · kein Prod ohne ausdrückliche Freigabe

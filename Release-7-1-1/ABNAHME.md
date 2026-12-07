@@ -2,30 +2,26 @@
 
 ## Verdict
 
-**RELEASE 7.1.1 – TECHNISCHER GO – BEREIT ZUR VISUELLEN OWNER-ABNAHME**
+**NO-GO** — PDF-Owner-Gate **PASS**. Mobile Owner-Abnahme **offen**: Owner Android Overflow = Production-Layout; Feature-Fix nur auf Preview.
 
-- PDF-Owner-Gate: **PASS** (U15 exakt 2 A4-Seiten)
-- Mobile Chromium: **PASS** (0 Overflow)
-- Spieluhr: **PASS** (Tick + Pause)
-- CI-verified tip: `9f35610` **grün**
-- WebKit: **BLOCKED** (dokumentiert)
+Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Freigabe · **STOP**.
 
-Draft PR #150 bleibt Draft. **Kein** Merge · **keine** Prod-Freigabe ohne ausdrückliche Freigabe · **STOP**.
+### Owner: bitte diesen Link öffnen (Vercel SSO)
+https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d
 
-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/150
+Nicht die Produktions-URL `vf-l-tournament-hub.vercel.app` und nicht „Teilen“ von einer alten Preview-Session vor dem Share-Fix.
 
 ## Phase matrix
 
 | Phase | Status | Notes |
 |---|---|---|
-| A PDF pagination | **PASS** | Owner U15 = 2; keine Zwischenseite |
-| B PDF sponsors + matrix | **PASS** | Hauptsponsor größer; 4 Partner in einer Reihe |
-| C Live header ~380×125 | **PASS** | ~380×119 Desktop |
-| D Mobile viewports | **PASS (Chromium)** | WebKit **BLOCKED** |
-| E Clock / runtime | **PASS** | Tick + Pause freeze |
-| F Regression / CI | **PASS** @ `9f35610` | e2e inkl. |
-| G Docs evidence | **PASS** | Owner PASS-PDF archiviert |
-| H Checklist | **PASS** | WebKit als BLOCKED geführt |
+| A Preview/URL | **PASS (analysiert)** | Kein Preview→Prod HTTP-Redirect; Share zeigte Prod; Fix deployed next tip |
+| B/C Mobile UX (Feature) | **PASS (Code)** | Side-by-side grid; kein `sm:hidden` Stack |
+| D Mobile Owner smartphone | **FAIL / OPEN** | Owner sah Prod; Re-check auf Preview-Link nötig |
+| E PDF protect | **PASS** | Owner 2 Seiten; unverändert |
+| F Clock | **PASS (agent prior)** | Tick/Pause; local retest ohne `.env.local` **BLOCKED** |
+| G Docs | **PASS** | Dieser Stand |
+| H CI | **PENDING tip** | nach Push |
 
 ## Constraints kept
-No merge, no prod deploy/migration/test data, Normannia OOS, no 7.2/7.3, never commit `Release-7-0.3/prod-*`.
+No merge, no prod, Normannia OOS, no 7.2/7.3, PDF pagination unchanged.

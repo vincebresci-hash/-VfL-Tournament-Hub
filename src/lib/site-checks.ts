@@ -8,6 +8,7 @@ import {
   getSiteUrl,
   isEphemeralVercelHost,
   MEIN_TURNIERPLAN_FRAME_SRC_HOSTS,
+  rewriteShareUrlForCurrentHost,
 } from "@/lib/site";
 
 function assert(condition: unknown, message: string) {
@@ -75,6 +76,21 @@ export function runSiteUrlAndCspChecks() {
     assert(
       !isEphemeralVercelHost(new URL(DEFAULT_PRODUCTION_SITE_URL).hostname),
       "canonical production host is not ephemeral",
+    );
+    assert(
+      rewriteShareUrlForCurrentHost(
+        `${DEFAULT_PRODUCTION_SITE_URL}/live/abc`,
+        "https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app",
+      ) ===
+        "https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/abc",
+      "preview share keeps ephemeral origin",
+    );
+    assert(
+      rewriteShareUrlForCurrentHost(
+        `${DEFAULT_PRODUCTION_SITE_URL}/live/abc`,
+        DEFAULT_PRODUCTION_SITE_URL,
+      ) === `${DEFAULT_PRODUCTION_SITE_URL}/live/abc`,
+      "production share stays canonical",
     );
     process.env.NEXT_PUBLIC_SITE_URL = DEFAULT_PRODUCTION_SITE_URL;
     assert(

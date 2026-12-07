@@ -3,7 +3,8 @@
 ## Status
 **PASS** — Owner Admin-Reexport U15 visuell und inhaltlich abgenommen (exakt 2 A4-Seiten).
 
-Paginierung unverändert belassen (`packPrimaryPage` + Partner-Grid).
+Paginierung unverändert belassen (`packPrimaryPage` + Partner-Grid).  
+**2026-12-07 Follow-up:** Mobile/URL-Arbeit hat PDF-Generator **nicht** geändert; Gate bleibt PASS.
 
 ## Owner-Gate
 

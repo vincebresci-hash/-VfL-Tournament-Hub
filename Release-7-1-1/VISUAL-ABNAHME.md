@@ -1,34 +1,32 @@
 # Release 7.1.1 – VISUAL-ABNAHME
 
 ## Status
-PDF-Owner visually **PASS**. Mobile Chromium agent **PASS**. Owner Preview eyes for overall polish still welcome. WebKit **BLOCKED**.
+PDF Owner **PASS**. Mobile Owner **OPEN/FAIL** until Preview re-check.
 
-## PDF (Owner)
-U15 Admin-Export: 2 Seiten, Gesamttabelle auf Seite 1, KO+4 Partner auf Seite 2. Artefakt: `artifacts/owner-u15-admin-export-2pages-PASS.pdf`.
+## Phase A findings
+1. Preview is **SSO-gated**, not auto-redirected to Production.
+2. Production U15 live HTML still ships **old** dual card layout:
+   - `flex flex-col gap-3 sm:hidden` (stacked teams)
+   - `hidden … sm:grid` (desktop-only side-by-side)
+3. Feature branch `LiveMatchCard` has **no** `sm:hidden` — single `grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]`.
+4. In-app Share on Preview previously copied **production** `getSiteUrl()` links → phone opened Prod overflow. Fixed via `rewriteShareUrlForCurrentHost` (QR posters/canonical remain prod).
 
-## Mobile (AFTER)
-| Item | Value |
+## Direct links
+| Surface | URL |
 |---|---|
-| Route | `/live/71171171-7117-4111-8111-711711711711` (`LIVE_ABNAHME_FIXTURE=1`) |
-| Layout | Heim \| Score/VS (+ clock) \| Gast |
-| Chromium overflow | **0** (320–1920 + landscape) |
-| Screenshots | `live-detail-chromium-*.png`, `live-cards-after-*.png` |
-| Report | `live-mobile-overflow-report.json` |
+| **Preview U15 live (use this)** | https://vf-l-tournament-hub-git-feat-releas-d8029c-briefscan-s-projects.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d |
+| Production U15 (old layout) | https://vf-l-tournament-hub.vercel.app/live/0ef66a53-46e4-4bdc-a142-c50f81103f9d |
 
-## Sponsor (real live page)
-| Viewport | Main sponsor |
-|---|---|
-| 1440 | **380 × 119** |
-| 390 | 358 × 117 |
-| 320 | 288 × 117 |
+## Owner before (ground truth)
+`artifacts/screens/owner-before-*` — VS clipped, stacked teams, huge gap (matches Production dual layout).
 
-## Clock UI
-Running Restzeit ticks; paused field frozen (`live-clock-tick-report.json`).
+## Local fixture retest
+**BLOCKED** — no local `.env.local` (Supabase) in this worktree; middleware/SiteHeader require keys.
 
 ## Checklist
-- [x] Owner PDF 2 pages
-- [x] Real `/live/[publicId]` (Chromium)
-- [x] No horizontal overflow (measured)
-- [x] Main sponsor measured
-- [ ] WebKit matrix — **BLOCKED**
-- [ ] Owner Preview SSO eyes — optional after TECHNISCHER GO
+- [x] Preview vs Prod URL analysis
+- [x] Prod HTML layout markers confirmed
+- [x] Share Preview→Prod trap fixed in code
+- [ ] Owner smartphone on **Preview** U15 link
+- [ ] WebKit matrix
+- [x] PDF Owner PASS retained
