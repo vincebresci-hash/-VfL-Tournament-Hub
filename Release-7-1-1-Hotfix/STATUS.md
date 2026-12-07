@@ -1,19 +1,20 @@
 # Release 7.1.1 Hotfix – Status
 
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
-Draft-PR: pending (erstes Commit öffnet PR)
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
+Exact HEAD (letzter dokumentierter Commit): siehe `git rev-parse HEAD`
 
 ## Fortschritt
 
 | Phase | Status |
 |---|---|
-| A Bestandsaufnahme / Root-Cause | IN PROGRESS (ROOT-CAUSE.md) |
-| B Bambini-Workflow | IN PROGRESS (Draft→Preview→Apply verdrahtet) |
-| C–E PDF 4 Modi | IN PROGRESS (`round-robin` Strategie + U15 secondary@standings) |
-| F–H Matrix / Fidelity / Visuell | NOT RUN |
-| I Regression / Sicherheit | NOT RUN |
+| A Bestandsaufnahme / Root-Cause | PASS (ROOT-CAUSE.md, INVENTORY.md) |
+| B Bambini-Workflow verdrahtet | PASS code; E2E NOT RUN |
+| C–E PDF 4 Modi + U15 secondary@standings | PASS planner + synthetische Matrix |
+| F–H Matrix / Fidelity / Visuell | PARTIAL (Matrix PASS; Fidelity/Owner NOT RUN) |
+| I Regression / Sicherheit | NOT RUN (Scoring-Guards EXISTENCE geprüft) |
 | J CI | NOT RUN |
-| K Abschlussbericht / GO-Gate | NOT RUN |
+| K Abschluss / GO-Gate | NOT RUN — **kein TECHNISCHER GO** |
 
 ## Constraints
 

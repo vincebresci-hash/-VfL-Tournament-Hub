@@ -1,29 +1,33 @@
-# Release 7.1.1 Hotfix – PDF-Abnahmematrix (Arbeitsstand)
+# Release 7.1.1 Hotfix – PDF-Abnahmematrix
 
 Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
-## Öffentliche Turnierliste (lesend, `/turniere`)
+## Synthetische Matrix (Chromium, Hotfix HEAD)
 
-Erfasst u. a.: U7–U17 Cups, Sommercups 2027, Sommerspieltage, Juniorinnen, Quali NLZ, Next Generation Cups (U10–U16/U17), Attinger Cup U9, Elektro-Service Schulz U8, Küchen Schüler U7.
+Artefakte: `Release-7-1-1-Hotfix/artifacts/pdf/` · Summary: `matrix-summary.json`
 
-Vollständige SQL-Inventur (gespeicherter Modus, Spiele, Felder) lokal **BLOCKED** (keine Service-Role/DB-URL in `.env.local`).
-
-## Bekannte Referenz-IDs (aus Release 7.1.1)
-
-| Turnier | ID | Soll-Seiten | Owner Ist (vor Hotfix) | Status |
+| Fall | Modus | Soll | Ist | Ergebnis |
 |---|---|---|---|---|
-| U8 nachmittags (klassisch) | `64711cf5-…` | 2 | 3 | OWNER-PENDING (Fix: groups secondary pack) |
-| U13 NGC (CL Top16) | `23050efa-…` | 3 | 3 | PASS erhalten — Regressionsschutz |
-| U15 NGC (CL Top8) | `0ef66a53-…` | 2 | 3 (Gesamttabelle isoliert) | Fix: secondary@standings — OWNER-PENDING Reexport |
-| U9 / U10 | TBD per Inventar | modusabhängig | Owner FAIL gemeldet | NOT RUN (Inventar/Fidelity) |
+| bambini | Bambini | 1 | 1 | PASS |
+| round-robin-small | RR | 1–2 | 1 | PASS |
+| round-robin-medium | RR | 2–3 | 2 | PASS |
+| classic-2-groups | Groups+KO | 2 | 2 | PASS |
+| classic-u8-10-1-ko4 | Groups+KO | 2 | 2 | PASS |
+| cl-10-1-top4 | CL | 2 | 2 | PASS |
+| cl-10-1-top8 | CL | 2 | 2 | PASS |
+| cl-11-1-top8-u15 | CL | 2 | 2 | PASS (secondary@standings) |
+| cl-16-2-top8 | CL | 2–3 | 3 | PASS |
+| cl-18-3-x5-top16 | CL | 3 | 3 | PASS (U13-Ref) |
+| cl-18-3-x8-top16 | CL | 3–4 | 3 | PASS |
 
-## Mode-Matrix (technisch)
+## Produktive Turniere
 
-| Modus | Klein | Mittel | Groß | Unit-Planner | Fidelity | Owner |
-|---|---|---|---|---|---|---|
-| Bambini | NOT RUN | NOT RUN | NOT RUN | PARTIAL | NOT RUN | OWNER-PENDING |
-| Round-robin | NOT RUN | Unit-Band | NOT RUN | PARTIAL | NOT RUN | OWNER-PENDING |
-| Groups+KO | U8-Ref | — | — | PASS planner | NOT RUN hotfix | OWNER-PENDING |
-| Champions League | 10 Top4/8 | U15 | U13 | PASS planner | NOT RUN hotfix | OWNER-PENDING |
+| Turnier | Wettbewerbsmodus | Soll-Seiten | Ist (Owner vor Hotfix) | Hotfix Fidelity | Owner Reexport |
+|---|---|---|---|---|---|
+| U15 NGC | champions-league | 2 | 3 FAIL | NOT RUN | OWNER-PENDING |
+| U13 NGC | champions-league | 3 | 3 PASS | NOT RUN | OWNER-PENDING |
+| U10 NGC | champions-league | modusabhängig | Owner FAIL gemeldet | NOT RUN | OWNER-PENDING |
+| U9 Attinger | (öffentlich unklar; SQL BLOCKED) | modusabhängig | Owner FAIL gemeldet | NOT RUN | OWNER-PENDING |
+| U8 nachmittags | groups-knockout | 2 | 3 | NOT RUN | OWNER-PENDING |
 
-Wird nach Fidelity-/Matrix-Lauf und CI aktualisiert.
+Hinweis: Synthetische Matrix ≠ Owner Admin `window.print()`. Admin-Fidelity und Owner-Reexport bleiben verbindlich.

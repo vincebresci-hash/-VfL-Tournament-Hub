@@ -16,8 +16,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT_PDF = join(ROOT, "Release-7-1-1", "artifacts", "pdf");
-const OUT_PAGES = join(ROOT, "Release-7-1-1", "artifacts", "pdf-pages");
+const OUT_PDF = join(ROOT, "Release-7-1-1-Hotfix", "artifacts", "pdf");
+const OUT_PAGES = join(ROOT, "Release-7-1-1-Hotfix", "artifacts", "pdf-pages");
 
 const NAVY = "#0b2a5e";
 const BLUE = "#0b4aa0";
@@ -78,6 +78,30 @@ const CASES = [
     knockout: [],
     cutoff: null,
     expectPages: { min: 1, max: 1 },
+  },
+  {
+    id: "round-robin-small",
+    title: "Jeder gegen jeden – klein",
+    layout: "round-robin",
+    orientation: "portrait",
+    participants: teams(6),
+    league: leagueRows(15),
+    standings: [{ title: "Gesamttabelle", rows: teams(6) }],
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 1, max: 2 },
+  },
+  {
+    id: "round-robin-medium",
+    title: "Jeder gegen jeden – mittel",
+    layout: "round-robin",
+    orientation: "portrait",
+    participants: teams(12),
+    league: leagueRows(66),
+    standings: [{ title: "Gesamttabelle", rows: teams(12) }],
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 2, max: 3 },
   },
   {
     id: "classic-2-groups",
@@ -251,6 +275,12 @@ function printCss(orientation, plan) {
     .pdf-pack-primary-page .pdf-result-box { width: 18px; height: 13px; }
     .pdf-pack-primary-page:not(.pdf-secondary-at-standings) .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
     .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-standings-table th { padding: 0 2px; font-size: 6.8px; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-standings-table td { padding: 0 2px; font-size: 7.2px; line-height: 1.02; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 0 2px; font-size: 6.8px; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 0 2px; font-size: 7.2px; line-height: 1.02; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-result-box { width: 14px !important; height: 10px !important; }
+    .pdf-layout-round-robin th, .pdf-layout-round-robin td { padding-top: 2px; padding-bottom: 2px; }
     .pdf-pack-primary-page.pdf-layout-cl-multi th { padding-top: 0; padding-bottom: 0; font-size: 6.5px; }
     .pdf-pack-primary-page.pdf-layout-cl-multi td { padding-top: 0; padding-bottom: 0; font-size: 6.8px; line-height: 1.0; }
     .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-content-section { margin-top: 2px; }
@@ -602,8 +632,23 @@ async function main() {
       const page2 = pageTexts[1] ?? "";
       const page3 = pageTexts[2] ?? "";
       if (entry.id === "cl-11-1-top8-u15") {
-        assert.equal(built.plan.packPrimaryPage, true, "U15 must pack primary page");
-        assert.ok(page1.includes("Gesamttabelle") || page1.includes("Pkt"), "U15 page 1 must include standings");
+        // Owner FAIL was schedule | Gesamttabelle alone | KO. Secondary opens at
+        // standings so table + Endrunde + partners share page 2 (exactly 2 pages).
+        assert.equal(built.plan.packPrimaryPage, true, "U15 must densify league on page 1");
+        assert.equal(built.plan.secondaryPageStartsAt, "standings", "U15 secondary starts at standings");
+        assert.equal(built.plan.packSecondaryPage, true, "U15 must pack secondary page");
+        assert.ok(
+          page1.includes("Spielplan") || page1.includes("Mannschaft 01") || page1.includes("Anstoß"),
+          "U15 page 1 must include league schedule",
+        );
+        assert.ok(
+          !page1.includes("Gesamttabelle"),
+          "U15 page 1 must not orphan/start Gesamttabelle when secondary@standings",
+        );
+        assert.ok(
+          page2.includes("Gesamttabelle") || page2.includes("Pkt"),
+          "U15 page 2 must include standings",
+        );
         assert.ok(
           page2.includes("Endrunden") || page2.includes("Viertelfinale") || page2.includes("Finale"),
           "U15 page 2 must include knockout",
