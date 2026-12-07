@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT = join(ROOT, "Release-7-1-1", "artifacts", "admin-fidelity");
+const OUT = join(ROOT, "Release-7-1-1-Hotfix", "artifacts", "admin-fidelity");
 
 const NAVY = "#0b2a5e";
 const BLUE = "#0b4aa0";

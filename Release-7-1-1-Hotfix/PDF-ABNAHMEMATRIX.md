@@ -24,10 +24,10 @@ Artefakte: `Release-7-1-1-Hotfix/artifacts/pdf/` · Summary: `matrix-summary.jso
 
 | Turnier | Wettbewerbsmodus | Soll-Seiten | Ist (Owner vor Hotfix) | Hotfix Fidelity | Owner Reexport |
 |---|---|---|---|---|---|
-| U15 NGC | champions-league | 2 | 3 FAIL | NOT RUN | OWNER-PENDING |
-| U13 NGC | champions-league | 3 | 3 PASS | NOT RUN | OWNER-PENDING |
+| U15 NGC | champions-league | 2 | 3 FAIL | PASS 2 (fidelity) | OWNER-PENDING |
+| U13 NGC | champions-league | 3 | 3 PASS | PASS 3 (fidelity) | OWNER-PENDING |
 | U10 NGC | champions-league | modusabhängig | Owner FAIL gemeldet | NOT RUN | OWNER-PENDING |
 | U9 Attinger | (öffentlich unklar; SQL BLOCKED) | modusabhängig | Owner FAIL gemeldet | NOT RUN | OWNER-PENDING |
-| U8 nachmittags | groups-knockout | 2 | 3 | NOT RUN | OWNER-PENDING |
+| U8 nachmittags | groups-knockout | 2 | 3 | PASS 2 (fidelity) | OWNER-PENDING |
 
 Hinweis: Synthetische Matrix ≠ Owner Admin `window.print()`. Admin-Fidelity und Owner-Reexport bleiben verbindlich.
