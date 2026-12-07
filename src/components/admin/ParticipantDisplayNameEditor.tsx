@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   adminCardShellClass,
   adminCompactPrimaryButtonClass,
@@ -38,15 +38,10 @@ export function ParticipantDisplayNameEditor({
   onCancel,
 }: ParticipantDisplayNameEditorProps) {
   const [pending, startTransition] = useTransition();
-  const [value, setValue] = useState(
-    participant.displayNameOverride ?? participant.displayName,
-  );
+  const initialValue = participant.displayNameOverride ?? participant.displayName;
+  const [value, setValue] = useState(initialValue);
   const [localError, setLocalError] = useState<string | null>(null);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
-
-  useEffect(() => {
-    setValue(participant.displayNameOverride ?? participant.displayName);
-  }, [participant.displayName, participant.displayNameOverride]);
 
   const official = (officialClubName ?? participant.clubName).trim() || "—";
   const original =

@@ -440,6 +440,7 @@ export function TournamentParticipantsPanel({
 
               {displayNameEditingId === participant.id ? (
                 <ParticipantDisplayNameEditor
+                  key={`${participant.id}:${participant.displayNameOverride ?? ""}:${participant.displayName}`}
                   tournamentId={tournamentId}
                   participant={participant}
                   officialClubName={

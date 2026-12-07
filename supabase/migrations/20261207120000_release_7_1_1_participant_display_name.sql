@@ -24,7 +24,9 @@ COMMENT ON COLUMN public.tournament_external_teams.display_name_manual_override 
   'When true, tournament_external_teams.display_name is preferred over automatic name derivation.';
 
 -- Public roster: expose optional display override (applications only; external
--- teams continue to load via app queries). Signature gains display_name.
+-- teams continue to load via app queries). OUT row type changes → DROP first.
+DROP FUNCTION IF EXISTS public.tournament_public_roster(text);
+
 CREATE OR REPLACE FUNCTION public.tournament_public_roster(p_slug text)
 RETURNS TABLE (
   application_id uuid,

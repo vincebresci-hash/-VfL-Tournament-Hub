@@ -72,6 +72,7 @@ export function ScheduleTeamRenameStrip({
       ) : null}
       {editing ? (
         <ParticipantDisplayNameEditor
+          key={`${editing.id}:${editing.displayNameOverride ?? ""}:${editing.displayName}`}
           tournamentId={tournamentId}
           participant={editing}
           compact
