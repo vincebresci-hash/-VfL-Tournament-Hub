@@ -6,7 +6,7 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD `6ed083d` · Preview `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` / `q4vwoepyj`.  
+Exact HEAD `ed290af` · Preview `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` / `c9te2l1os`.  
 Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer-UI Design-Finish + Spiel-Reset. P0 public-client Field-View + fail-closed Issuance unverändert.
 
 | Gate | Status |

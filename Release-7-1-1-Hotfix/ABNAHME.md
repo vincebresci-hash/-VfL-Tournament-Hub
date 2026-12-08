@@ -4,10 +4,10 @@
 
 PDF/Bambini/Turnierbilder Owner-PASS bleiben. P0-Helfer-Fix bleibt. Zentral behoben: globale Design-Regression (Public + Admin + Club). Helfer-UI Design-Finish (scoped) + Spiel zurücksetzen. Details: `HELPER-P0-ABNAHME.md`.
 
-Exact HEAD: `6ed083ddf7e48d8fe0498a6f9bf2e40f86a82283`  
+Exact HEAD: `ed290af2b0700623bbe5f83454934e40cbd84398`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview: https://vf-l-tournament-q4vwoepyj-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` · Commit `6ed083d` · Preview Ready  
+Immutable Preview: https://vf-l-tournament-c9te2l1os-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` · Commit `ed290af` · Preview Ready  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 (Vercel SSO aktiv — nicht deaktiviert.)
 
@@ -36,8 +36,8 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 |---|---|---|
 | PDF 14/14 | **PASS** |
 | Globale Design-Regression Fix | **PASS** |
-| CI Exact HEAD `6ed083d` | **PASS** |
-| Immutable Preview | **PASS** `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` |
+| CI Exact HEAD `ed290af` | **PASS** |
+| Immutable Preview | **PASS** `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` |
 | Helper-Reset Preview | **BLOCKED** (Migration Freigabe) |
 | Owner Design + Reset | **OWNER-PENDING** |
 
