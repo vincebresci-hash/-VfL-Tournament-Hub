@@ -1,14 +1,18 @@
 ﻿# Release 7.1.1 Hotfix – Production Preflight
 
-Stand: 2026-12-08 · kein Merge · kein Prod-Deploy
+Stand: 2026-12-09 · kein Merge · kein Prod-Deploy
 
 ## Verdict
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
+Exact HEAD: `c78cf308809da3973eee7780f76395137aa394cc`  
+Preview: https://vf-l-tournament-jfkn4i05n-briefscan-s-projects.vercel.app  
+Deployment: `dpl_8p2hjZadkxLLWntJjSQZ7U4eqnsg` · READY
+
 Session-Bind (`…190000`) und Extra-Time (`…200000`) sind auf der shared DB `ogopebvpojuvheimzged` angewendet und verifiziert.  
 Reset (`…160000`) unverändert erhalten.  
-Owner-Korrekturen (QR-Reveal, Kontrast, Weitere Spiele) **ohne** weitere Migration.
+Owner-Korrekturen (QR-Reveal, Kontrast, Weitere Spiele) **ohne** weitere Migration und **ohne** neue Production-Secrets.
 
 ## Datenbank-Änderungen
 
@@ -26,16 +30,20 @@ Owner-Korrekturen (QR-Reveal, Kontrast, Weitere Spiele) **ohne** weitere Migrati
 - Extra-Time backup SHA: `29AD5446FE3C2AD531E4CFDE24A0AB7D90D0BB80D4237FB7D5E96816282F6D21`
 - Beide mit `pg_restore -l` verifiziert.
 
-## Sicherheits-/Kompatibilitätsstatus
+## QR-Sicherheitsbewertung (Owner-Korrektur)
 
-- SECURITY DEFINER + `search_path=public` verifiziert
-- RPC-Signaturen Session-Bind/Reset/Extra-Time unverändert
-- Temporäre QR-Anzeige: AES-GCM HttpOnly Cookie `path=/admin`, gebunden an Admin-User; Logout/Widerruf/Erneuerung invalidieren
-- Keine Klartext-Tokens in DB / Browser-Storage / Logs
-- Keine neuen Tabellen-Grants für anon/authenticated/service_role
-- Session-Bind-Logik und Token-Ablaufzeiten unverändert
+| Punkt | Bewertung |
+|---|---|
+| Speicherort Klartext | Nur React-State während Anzeige + AES-256-GCM HttpOnly Cookie `path=/admin` |
+| DB | weiterhin nur `token_hash` |
+| Browser-Storage | kein localStorage/sessionStorage für Tokens |
+| Bindung | Cookie-Payload an Admin-`userId`; Reveal-Action prüft RBAC + aktive Token-Zeile |
+| Invalidierung | Widerruf / Erneuern / Alle deaktivieren / Logout |
+| Absolute Frist | `createdAt + 30 Min`, Reload verlängert nicht |
+| Multi-Entry | Upsert behält Geschwister-Zugänge; Cap 8; Soft-Budget-Test |
+| Secrets | nutzt vorhandenes `SUPABASE_SERVICE_ROLE_KEY` (oder optional `HELPER_TOKEN_REVEAL_SECRET`); keine neuen Prod-Secrets gesetzt |
+| Logs | keine Klartext-Token-Logs in Actions/Reveal |
 
 ## Noch ausstehend
 
-- CI/Preview-Pin am Owner-Korrektur-HEAD
-- Owner-Browser-Abnahme
+- Owner-Browser-Abnahme (inkl. authentifizierte Visuals Light/Dark Device)
