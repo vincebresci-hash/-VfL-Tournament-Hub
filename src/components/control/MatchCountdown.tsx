@@ -4,14 +4,16 @@ import { useEffect, useState } from "react";
 import {
   computeMatchCountdown,
   formatCountdown,
+  formatRegulationClock,
   serverClockOffsetMs,
 } from "@/lib/control/match-countdown";
 import { cn } from "@/lib/cn";
 
 /**
- * Release 7.1C — live countdown derived from SERVER timestamps.
+ * Release 7.1C / 7.1.1 — live countdown derived from SERVER timestamps.
  * The client only ticks a display clock (server now + local elapsed). It never
- * finishes the match: at 00:00 it switches to an overtime display ("+mm:ss").
+ * finishes the match. Helper variant freezes at 00:00 with decision-pending copy;
+ * admin compact strip still shows +mm:ss overtime for operators.
  */
 
 type MatchCountdownProps = {
@@ -66,7 +68,7 @@ export function MatchCountdown({
     : Math.min(1, Math.max(0, countdown.elapsedSeconds / totalSeconds));
 
   const label = countdown.isOvertime
-    ? "Nachspielzeit / Überzeit"
+    ? "Reguläre Spielzeit abgelaufen"
     : countdown.isPaused
       ? "Pausiert · Restzeit"
       : "Restzeit";
@@ -76,6 +78,7 @@ export function MatchCountdown({
       <div
         className={cn("flex flex-col items-center gap-3", className)}
         data-match-countdown={countdown.state}
+        data-regulation-expired={countdown.isOvertime ? "true" : undefined}
         aria-live="off"
       >
         <p className="text-[11px] font-semibold tracking-[0.16em] text-helper-panel-muted uppercase">
@@ -91,7 +94,7 @@ export function MatchCountdown({
                 : "text-helper-panel-ink",
           )}
         >
-          {formatCountdown(countdown)}
+          {formatRegulationClock(countdown)}
         </p>
         <div
           className="h-2 w-full max-w-sm overflow-hidden rounded-full bg-white/10"
@@ -102,16 +105,14 @@ export function MatchCountdown({
           aria-label="Spielzeit-Fortschritt"
         >
           <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-1000 ease-linear",
-              countdown.isOvertime ? "bg-brand-yellow" : "bg-brand-yellow",
-            )}
+            className="h-full rounded-full bg-brand-yellow transition-[width] duration-1000 ease-linear"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>
         {countdown.isOvertime ? (
-          <p className="text-center text-[12px] text-helper-panel-muted">
-            Spiel wird nicht automatisch beendet.
+          <p className="text-center text-[13px] font-semibold text-brand-yellow">
+            Entscheidung ausstehend · kein automatisches Spielende · nächstes Spiel
+            startet nicht automatisch
           </p>
         ) : null}
       </div>

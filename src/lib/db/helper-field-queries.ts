@@ -202,6 +202,8 @@ export type HelperMatchView = {
   actualStartedAt: string | null;
   pauseTotalSeconds: number;
   decidedBy: "regular" | "penalties";
+  homePenalties: number | null;
+  awayPenalties: number | null;
 };
 
 export type HelperFieldView = {
@@ -584,6 +586,10 @@ export async function loadHelperFieldView(
         actualStartedAt: row.actual_started_at ?? null,
         pauseTotalSeconds: row.pause_total_seconds ?? 0,
         decidedBy: row.decided_by === "penalties" ? "penalties" : "regular",
+        homePenalties:
+          typeof row.home_penalties === "number" ? row.home_penalties : null,
+        awayPenalties:
+          typeof row.away_penalties === "number" ? row.away_penalties : null,
       };
     },
   );

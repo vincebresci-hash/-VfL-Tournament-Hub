@@ -81,7 +81,7 @@ export function computeMatchCountdown(
   };
 }
 
-/** "08:05" for remaining, "+01:12" for overtime. */
+/** "08:05" for remaining, "+01:12" for overtime (admin compact strip). */
 export function formatCountdown(countdown: MatchCountdown): string {
   if (!countdown.hasTimestamps) return "–";
   const seconds = countdown.isOvertime
@@ -90,6 +90,18 @@ export function formatCountdown(countdown: MatchCountdown): string {
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   return `${countdown.isOvertime ? "+" : ""}${mm}:${ss}`;
+}
+
+/**
+ * Helper + public regulation clock: freeze at 00:00 once regular time ends.
+ * Does not auto-finish the match; overtimeSeconds remain available for diagnostics.
+ */
+export function formatRegulationClock(countdown: MatchCountdown): string {
+  if (!countdown.hasTimestamps) return "–";
+  if (countdown.isOvertime) return "00:00";
+  const mm = String(Math.floor(countdown.remainingSeconds / 60)).padStart(2, "0");
+  const ss = String(countdown.remainingSeconds % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
 }
 
 /** Offset (ms) to add to the client clock so it matches the server timestamp. */

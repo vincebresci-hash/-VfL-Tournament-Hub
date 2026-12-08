@@ -215,11 +215,20 @@ export function runHelperTokenContractChecks() {
     "exchange aligns cookie/window to token.expires_at (table or RPC)",
   );
   assert(
-    read("Release-7-1-1-Hotfix/PREPARED-20261208190000_helper_token_session_bind.sql").includes(
-      "v_expires := v_token.expires_at",
-    ) &&
-      !existsSync(join(root, "supabase/migrations/20261208190000_helper_token_session_bind.sql")),
-    "prepared session-bind SQL exists outside migrations/ (Owner Freigabe required)",
+    (() => {
+      const prepared = read(
+        "Release-7-1-1-Hotfix/PREPARED-20261208190000_helper_token_session_bind.sql",
+      );
+      return (
+        prepared.includes("v_expires := v_token.expires_at") &&
+        prepared.includes("token_expires_at") &&
+        !/GRANT\s+(SELECT|UPDATE).*tournament_helper_/i.test(prepared) &&
+        !existsSync(
+          join(root, "supabase/migrations/20261208190000_helper_token_session_bind.sql"),
+        )
+      );
+    })(),
+    "prepared session-bind SQL is RPC-only (no table grants) outside migrations/",
   );
   assert(exchangeSrc.includes("/helper/feld/") || exchangeSrc.includes("helperFieldPath"), "exchange redirects to field");
   assert(!/console\.(log|info|warn|error|debug)/.test(exchangeSrc), "exchange never logs");

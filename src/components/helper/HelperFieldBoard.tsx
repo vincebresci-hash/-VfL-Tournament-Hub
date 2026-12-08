@@ -15,6 +15,10 @@ import {
 import { HELPER_LIVE_MATCH_RESET_CONFIRM } from "@/lib/control/live-match-reset";
 import { helperAccessRemainingMs } from "@/lib/control/helper-access-lifetime";
 import { MatchCountdown } from "@/components/control/MatchCountdown";
+import {
+  computeMatchCountdown,
+  serverClockOffsetMs,
+} from "@/lib/control/match-countdown";
 import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
@@ -53,10 +57,13 @@ type LocalState = {
 const touchBase =
   "inline-flex items-center justify-center font-semibold tracking-[0.06em] uppercase transition-[transform,background-color,border-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45";
 const yellowButton = `${touchBase} min-h-16 border border-brand-yellow bg-brand-yellow px-5 text-navy hover:brightness-95`;
-const quietButton = `${touchBase} min-h-16 border border-helper-line bg-helper-card px-5 text-helper-ink hover:border-helper-ink/40`;
+/** On dark live panels use light ink — never global dark helper-ink on navy. */
+const quietButton = `${touchBase} min-h-16 border border-white/25 bg-white/10 px-5 text-white hover:border-white/50 hover:bg-white/15`;
+const quietButtonLight = `${touchBase} min-h-16 border border-helper-line bg-helper-card px-5 text-helper-ink hover:border-helper-ink/40`;
 const dangerButton = `${touchBase} min-h-16 border border-brand-yellow bg-navy px-5 text-brand-yellow hover:bg-navy-soft`;
-/** Quiet outline — clearly distinct from Pause (quiet) and Spielende (danger). */
-const resetButton = `${touchBase} min-h-16 border border-helper-ink/35 bg-transparent px-5 text-helper-ink hover:border-helper-ink hover:bg-helper-ink/5`;
+/** Reset on dark live surface: white label + icon, visible border (Owner mobile FAIL). */
+const resetButton = `${touchBase} min-h-16 border border-white/55 bg-transparent px-5 text-white hover:border-brand-yellow hover:bg-white/10 focus-visible:outline-brand-yellow`;
+const resetButtonLight = `${touchBase} min-h-16 border border-helper-ink/35 bg-transparent px-5 text-helper-ink hover:border-helper-ink hover:bg-helper-ink/5`;
 
 function ResetIcon({ className }: { className?: string }) {
   return (
@@ -256,6 +263,15 @@ function MatchPanel({
   const [confirmReset, setConfirmReset] = useState(false);
   const [penHome, setPenHome] = useState(0);
   const [penAway, setPenAway] = useState(0);
+  const [clockNowMs, setClockNowMs] = useState(() => Date.parse(serverNowIso));
+
+  useEffect(() => {
+    const offset = serverClockOffsetMs(serverNowIso, Date.now());
+    const tick = () => setClockNowMs(Date.now() + offset);
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [serverNowIso, match.actualStartedAt, match.pausedAt, match.pauseTotalSeconds]);
 
   const current: LocalState =
     local && local.rowVersion >= match.rowVersion
@@ -268,8 +284,23 @@ function MatchPanel({
 
   const paused = match.pausedAt != null;
   const isLive = match.status === "live";
+  const regulationExpired =
+    isLive &&
+    match.actualStartedAt != null &&
+    computeMatchCountdown(
+      {
+        actualStartedAt: match.actualStartedAt,
+        durationMinutes: match.durationMinutes,
+        pauseTotalSeconds: match.pauseTotalSeconds,
+        pausedAt: match.pausedAt,
+      },
+      clockNowMs,
+    ).isOvertime;
   const needsPenalties =
     match.phase === "knockout" && current.home === current.away;
+  // KO draw: finish only with explicit unequal penalty scores.
+  const finishBlockedByKoDraw =
+    scoringEnabled && needsPenalties && penHome === penAway;
   const disabled = pending || !online || accessExpired;
   const clock = formatBerlinClock(match.scheduledAt);
   const started = formatBerlinClock(match.actualStartedAt);
@@ -374,8 +405,12 @@ function MatchPanel({
         </span>
         {isLive ? (
           <span className="inline-flex h-8 items-center rounded-full border border-brand-yellow bg-brand-yellow px-3 text-[12px] font-semibold tracking-[0.1em] text-navy uppercase">
-            {paused ? "Pausiert" : "Läuft"}
-            {started ? ` · seit ${started}` : ""}
+            {regulationExpired
+              ? "Entscheidung ausstehend"
+              : paused
+                ? "Pausiert"
+                : "Läuft"}
+            {!regulationExpired && started ? ` · seit ${started}` : ""}
           </span>
         ) : match.status === "scheduled" && !canStart ? (
           <span className="inline-flex h-8 items-center rounded-full border border-helper-line bg-helper-card px-3 text-[11px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
@@ -455,10 +490,26 @@ function MatchPanel({
           </p>
         ) : null}
 
+        {isLive && regulationExpired ? (
+          <div
+            className="rounded-xl border border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3 text-center"
+            data-helper-decision-panel="true"
+          >
+            <p className="text-[14px] font-semibold text-brand-yellow">
+              Reguläre Spielzeit abgelaufen – Entscheidung ausstehend
+            </p>
+            <p className="mt-1 text-[12px] text-helper-panel-muted">
+              Kein automatisches Spielende, keine automatische Verlängerung, kein
+              automatischer Start des nächsten Spiels.
+            </p>
+          </div>
+        ) : null}
+
         {isLive && scoringEnabled && needsPenalties ? (
           <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/20 p-4">
             <p className="text-[13px] font-semibold text-helper-panel-ink">
               Unentschieden im K.-o.-Spiel – Elfmeterschießen eintragen
+              {regulationExpired ? " (Sieger erforderlich)" : ""}
             </p>
             <div className="flex items-center justify-center gap-6">
               <PenaltyCounter
@@ -474,6 +525,12 @@ function MatchPanel({
                 onChange={setPenAway}
               />
             </div>
+            {finishBlockedByKoDraw ? (
+              <p className="text-center text-[12px] text-helper-panel-muted">
+                Bitte ungleiches Elfmeterschießen-Ergebnis eintragen, bevor das Spiel
+                offiziell beendet wird.
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -518,7 +575,7 @@ function MatchPanel({
                 <>
                   <button
                     type="button"
-                    disabled={disabled}
+                    disabled={disabled || finishBlockedByKoDraw}
                     onClick={finish}
                     className={cn(dangerButton, "min-h-16 w-full flex-1")}
                   >
@@ -536,7 +593,7 @@ function MatchPanel({
               ) : confirmReset ? null : (
                 <button
                   type="button"
-                  disabled={disabled}
+                  disabled={disabled || finishBlockedByKoDraw}
                   onClick={() => {
                     setConfirmReset(false);
                     setConfirmFinish(true);
@@ -571,7 +628,7 @@ function MatchPanel({
                       type="button"
                       disabled={pending}
                       onClick={() => setConfirmReset(false)}
-                      className={cn(quietButton, "min-h-16 w-full flex-1")}
+                      className={cn(quietButtonLight, "min-h-16 w-full flex-1")}
                     >
                       Abbrechen
                     </button>
@@ -579,7 +636,7 @@ function MatchPanel({
                       type="button"
                       disabled={disabled}
                       onClick={resetLive}
-                      className={cn(resetButton, "min-h-16 w-full flex-1 gap-2")}
+                      className={cn(resetButtonLight, "min-h-16 w-full flex-1 gap-2")}
                       data-helper-reset-confirm-action="true"
                     >
                       <ResetIcon className="h-5 w-5 shrink-0" />
@@ -599,7 +656,7 @@ function MatchPanel({
                   data-helper-reset="true"
                   aria-label="Spiel zurücksetzen"
                 >
-                  <ResetIcon className="h-5 w-5 shrink-0" />
+                  <ResetIcon className="h-5 w-5 shrink-0" aria-hidden />
                   Spiel zurücksetzen
                 </button>
               )}
@@ -734,65 +791,31 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
     return () => window.clearInterval(id);
   }, [router]);
 
+  const [showAllFurther, setShowAllFurther] = useState(false);
+
   const live = view.matches.filter((match) => match.status === "live");
   const scheduled = view.matches.filter((match) => match.status === "scheduled");
-  const completed = view.matches
-    .filter((match) => match.status === "completed")
-    .slice(-3)
-    .reverse();
+  const completedAll = view.matches.filter((match) => match.status === "completed");
+  const lastCompleted = completedAll.length > 0 ? completedAll[completedAll.length - 1]! : null;
   const nextScheduled = scheduled[0] ?? null;
   const laterScheduled = scheduled.slice(1);
+  const previewFurther = laterScheduled.slice(0, 4);
+  const furtherVisible = showAllFurther ? laterScheduled : previewFurther;
+  const furtherHiddenCount = Math.max(0, laterScheduled.length - previewFurther.length);
   const accessExpired =
     helperAccessRemainingMs(view.accessExpiresAt, Date.parse(view.serverNowIso)) <= 0;
 
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 pb-24" data-helper-board="true">
-      <header className="overflow-hidden rounded-[1.35rem] border border-helper-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-yellow uppercase">
-              VfL Tournament Hub · Helfer
-            </p>
-            <p className="mt-1 truncate text-[13px] text-helper-panel-muted">
-              {view.tournamentName}
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-helper-panel-ink uppercase">
-              {view.fieldName}
-            </h1>
-          </div>
-          {now ? (
-            <p className="shrink-0 rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[12px] font-semibold tabular-nums text-helper-panel-muted">
-              {formatBerlinClock(now.toISOString()) ?? ""}
-            </p>
-          ) : null}
-        </div>
-        <div className="border-b border-white/10 px-4 py-3 sm:px-5">
-          <HelperAccessValidity
-            createdAt={view.accessCreatedAt}
-            expiresAt={view.accessExpiresAt}
-            serverNowIso={view.serverNowIso}
-            online={online}
-          />
-        </div>
-        <div
-          className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
-          data-connection-panel
-        >
-          <LiveAutoRefresh enabled tournamentId={view.tournamentId} intervalMs={15_000} />
-        </div>
-      </header>
+  const totalMatches = view.matches.length;
+  const completedCount = completedAll.length;
+  const liveCount = live.length;
+  const openCount = scheduled.length;
+  const fieldProgress = totalMatches > 0 ? completedCount / totalMatches : 0;
+  const nextKickoff = nextScheduled?.scheduledAt
+    ? formatBerlinClock(nextScheduled.scheduledAt)
+    : null;
 
-      {!online ? (
-        <p
-          role="alert"
-          data-helper-offline="true"
-          className="rounded-[1.1rem] border border-helper-danger-border bg-helper-danger-bg px-4 py-4 text-[15px] font-semibold text-helper-danger-ink"
-        >
-          Keine Internetverbindung. Eingaben werden jetzt NICHT gespeichert und gehen nicht
-          automatisch nach. Bitte Verbindung prüfen und danach erneut eintragen.
-        </p>
-      ) : null}
-
+  const liveAndNext = (
+    <>
       {live.length > 0 ? (
         <div className="flex flex-col gap-3">
           <h2 className="font-display text-xl font-bold tracking-wide text-helper-heading uppercase">
@@ -843,39 +866,161 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
           Keine offenen Spiele auf diesem Feld.
         </p>
       ) : null}
+    </>
+  );
 
+  const furtherAndLast = (
+    <>
       {laterScheduled.length > 0 ? (
-        <section className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-4">
+        <section
+          className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-4"
+          data-helper-further-matches="true"
+        >
           <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
-            Danach
+            Weitere Spiele
           </h2>
           <ul className="grid gap-2">
-            {laterScheduled.map((match) => (
+            {furtherVisible.map((match) => (
               <UpcomingRow key={match.id} match={match} />
             ))}
           </ul>
+          {furtherHiddenCount > 0 || showAllFurther ? (
+            <button
+              type="button"
+              className="mt-3 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
+              onClick={() => setShowAllFurther((open) => !open)}
+              data-helper-further-toggle={showAllFurther ? "collapse" : "expand"}
+            >
+              {showAllFurther
+                ? "Weniger anzeigen"
+                : `Alle weiteren Spiele anzeigen (${furtherHiddenCount})`}
+            </button>
+          ) : null}
         </section>
       ) : null}
 
-      {completed.length > 0 ? (
-        <section className="rounded-[1.25rem] border border-helper-line bg-helper-card p-4">
-          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
-            Zuletzt beendet
-          </h2>
-          <ul className="grid gap-2 text-[14px]">
-            {completed.map((match) => (
-              <li key={match.id} className="flex items-center justify-between gap-3">
-                <span className="min-w-0 break-words">
-                  {match.homeLabel} <span className="text-helper-muted">vs</span> {match.awayLabel}
-                </span>
-                <span className="shrink-0 font-semibold tabular-nums text-helper-ink">
-                  {view.scoringEnabled ? officialLabel(match) : "Beendet"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <section
+        className="rounded-[1.25rem] border border-helper-line bg-helper-card p-4"
+        data-helper-last-completed="true"
+      >
+        <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
+          Zuletzt beendet
+        </h2>
+        {lastCompleted ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              {lastCompleted.roundLabel ? (
+                <p className="text-[10px] font-semibold tracking-[0.1em] text-helper-muted uppercase">
+                  {lastCompleted.roundLabel}
+                </p>
+              ) : null}
+              <p className="text-[14px] font-semibold break-words text-helper-ink">
+                {lastCompleted.homeLabel}{" "}
+                <span className="text-helper-muted">vs</span> {lastCompleted.awayLabel}
+              </p>
+              <p className="text-[12px] text-helper-muted">Beendet</p>
+            </div>
+            <p className="shrink-0 font-display text-xl font-bold tabular-nums text-helper-ink">
+              {view.scoringEnabled
+                ? lastCompleted.decidedBy === "penalties" &&
+                  lastCompleted.homePenalties != null &&
+                  lastCompleted.awayPenalties != null
+                  ? `${officialLabel(lastCompleted)} – ${lastCompleted.homePenalties}:${lastCompleted.awayPenalties} i. E.`
+                  : officialLabel(lastCompleted)
+                : "Beendet"}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[13px] text-helper-muted">Noch kein Spiel auf diesem Feld beendet.</p>
+        )}
+      </section>
+    </>
+  );
+
+  return (
+    <div
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-24"
+      data-helper-board="true"
+    >
+      <header className="overflow-hidden rounded-[1.35rem] border border-helper-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-yellow uppercase">
+              VfL Tournament Hub · Helfer
+            </p>
+            <p className="mt-1 truncate text-[13px] text-helper-panel-muted">
+              {view.tournamentName}
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-white uppercase">
+              {view.fieldName}
+            </h1>
+          </div>
+          {now ? (
+            <p className="shrink-0 rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[12px] font-semibold tabular-nums text-helper-panel-muted">
+              {formatBerlinClock(now.toISOString()) ?? ""}
+            </p>
+          ) : null}
+        </div>
+        <div className="border-b border-white/10 px-4 py-3 sm:px-5">
+          <HelperAccessValidity
+            createdAt={view.accessCreatedAt}
+            expiresAt={view.accessExpiresAt}
+            serverNowIso={view.serverNowIso}
+            online={online}
+          />
+        </div>
+        <div
+          className="border-b border-white/10 px-4 py-3 sm:px-5"
+          data-helper-field-progress="true"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-[11px] font-semibold tracking-[0.12em] text-helper-panel-muted uppercase">
+              Feldfortschritt
+            </p>
+            <p className="text-[12px] tabular-nums text-helper-panel-ink">
+              {completedCount}/{totalMatches} beendet
+              {liveCount > 0 ? ` · ${liveCount} läuft` : ""}
+              {openCount > 0 ? ` · ${openCount} offen` : ""}
+              {nextKickoff ? ` · nächster Anstoß ${nextKickoff}` : ""}
+            </p>
+          </div>
+          <div
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(fieldProgress * 100)}
+            aria-label="Feldfortschritt"
+          >
+            <div
+              className="h-full rounded-full bg-brand-yellow"
+              style={{ width: `${Math.round(fieldProgress * 100)}%` }}
+            />
+          </div>
+        </div>
+        <div
+          className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
+          data-connection-panel
+        >
+          <LiveAutoRefresh enabled tournamentId={view.tournamentId} intervalMs={15_000} />
+        </div>
+      </header>
+
+      {!online ? (
+        <p
+          role="alert"
+          data-helper-offline="true"
+          className="rounded-[1.1rem] border border-helper-danger-border bg-helper-danger-bg px-4 py-4 text-[15px] font-semibold text-helper-danger-ink"
+        >
+          Keine Internetverbindung. Eingaben werden jetzt NICHT gespeichert und gehen nicht
+          automatisch nach. Bitte Verbindung prüfen und danach erneut eintragen.
+        </p>
       ) : null}
+
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="flex flex-col gap-5">{liveAndNext}</div>
+        <div className="flex flex-col gap-5">{furtherAndLast}</div>
+      </div>
     </div>
   );
 }

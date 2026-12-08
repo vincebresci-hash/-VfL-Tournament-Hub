@@ -6,16 +6,17 @@
 --   exchange_tournament_helper_token sets session.expires_at = now()+TTL
 --   (RPC clamp 300..86400), independent of tournament_helper_tokens.expires_at.
 --   service_role has EXECUTE on helper RPCs but no table SELECT/UPDATE grants
---   on helper tokens/sessions, so app-side alignment via PostgREST UPDATE cannot
---   bind the session row. Cookie maxAge previously also capped below the admin
---   window. Token itself is NOT single-use; stripping ?token= after exchange makes
+--   on helper tokens/sessions, so app-side PostgREST alignment cannot bind the
+--   session row. Cookie maxAge previously also capped below the admin window.
+--   Token itself is NOT single-use; stripping ?token= after exchange makes
 --   cookie loss look like one-shot access.
 --
--- This migration:
+-- This migration (RPC-only — no pauschale table SELECT/UPDATE for service_role):
 --   1) Binds session.expires_at := token.expires_at at exchange (never extends).
---   2) Returns token_created_at / token_expires_at from exchange + resolve.
---   3) Grants minimal service_role SELECT/UPDATE for optional app alignment.
---   4) Keeps EXECUTE service_role-only; no anon/authenticated write path.
+--   2) Returns token_created_at / token_expires_at from exchange + resolve
+--      so the app can set cookie maxAge and countdown without table SELECT.
+--   3) Keeps EXECUTE service_role-only; no anon/authenticated write path.
+--   4) Does NOT GRANT table SELECT/UPDATE to service_role.
 
 CREATE OR REPLACE FUNCTION public.exchange_tournament_helper_token(
   p_token_hash text,
@@ -60,6 +61,7 @@ BEGIN
   PERFORM public.assert_tournament_editable_for_control(v_token.tournament_id);
 
   -- Authoritative window = absolute token.expires_at (admin-chosen).
+  -- p_session_ttl_seconds is ignored for expiry binding (kept for signature compat).
   -- Reopen / idle / re-exchange never extends past this instant.
   v_expires := v_token.expires_at;
 
@@ -169,13 +171,8 @@ REVOKE ALL ON FUNCTION public.resolve_helper_session(text) FROM anon;
 REVOKE ALL ON FUNCTION public.resolve_helper_session(text) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_helper_session(text) TO service_role;
 
--- Minimal table grants so optional app-side session alignment can UPDATE expires_at
--- and read token windows without opening anon/authenticated write paths.
-GRANT SELECT ON TABLE public.tournament_helper_tokens TO service_role;
-GRANT SELECT, UPDATE ON TABLE public.tournament_helper_sessions TO service_role;
-
 COMMENT ON FUNCTION public.exchange_tournament_helper_token(text, text, integer) IS
-  'R7.1.1: reusable helper token exchange; session.expires_at bound to token.expires_at; service_role only.';
+  'R7.1.1: reusable helper token exchange; session.expires_at bound to token.expires_at; service_role only; no table grants.';
 
 COMMENT ON FUNCTION public.resolve_helper_session(text) IS
-  'R7.1.1: resolve helper session; returns token_created_at/token_expires_at; service_role only.';
+  'R7.1.1: resolve helper session; returns token_created_at/token_expires_at; service_role only; no table grants.';
