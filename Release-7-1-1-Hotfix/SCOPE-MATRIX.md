@@ -1,8 +1,10 @@
 # Release 7.1.1 Hotfix – Scope-Matrix (verbindlich)
 
 **Branch:** `fix/release-7-1-1-hotfix-bambini-pdf-modes` · **PR #151** (Draft)  
+**Exact HEAD:** `3f0324e9d292014f01c5f1042adc667c07713477`  
+**Immutable Preview:** `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` / `1bju5et1v` READY  
 **Gesamtstatus:** **BLOCKED – Extra-Time Apply auf shared DB ausstehend**  
-**Feature-Freeze:** aktiv · Exact HEAD nach Push in ABNAHME
+**Feature-Freeze:** aktiv
 
 Legende: PASS / FAIL / OPEN / BLOCKED
 
@@ -31,7 +33,7 @@ Legende: PASS / FAIL / OPEN / BLOCKED
 | Desktop 2-Spalten | PASS | `lg:grid-cols-2` | Code | – | Preview |
 | 4 Wettbewerbsmodi | PARTIAL | Bambini/RR/KO/CL; ET gated bis Apply | E2E | – | – |
 | PDF 14/14 + Owner-Abnahmen | PASS | erhalten | Owner | – | – |
-| CI / Immutable Preview | PENDING | nach Push | – | – | – |
+| CI / Immutable Preview | PASS | CL+Inbox+E2E+Vercel `48160093*` | `3f0324e` | – | – |
 | Reset-Migration verify | PASS | tip vor Apply `…160000` | migration list | applied | – |
 | Session-Bind Apply verify | PASS | tip `…190000`; inventory/U7/U15 unchanged | `SESSION-BIND-MIGRATION-APPLY.md` | applied | – |
 

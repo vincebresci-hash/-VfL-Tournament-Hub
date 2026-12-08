@@ -8,8 +8,9 @@ Stand: 2026-12-08 · **kein Merge · kein Prod-Deploy · kein Restore · kein Do
 
 Blocker: Formale Verlängerung erfordert Apply von  
 `PREPARED-20261208200000_helper_extra_time_period.sql` (nicht freigegeben).  
-Session-Bind `20261208190000` **applied** (bedingte Freigabe; `SESSION-BIND-MIGRATION-APPLY.md`).  
+Session-Bind `20261208190000` **applied** (`SESSION-BIND-MIGRATION-APPLY.md`).  
 Reset `20261208160000` **applied** (nicht erneut).  
+Exact HEAD / CI / Preview: `3f0324e` · `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` · `1bju5et1v` READY.  
 Kein Merge / kein Prod-Deploy. Feature-Freeze 7.1.1.  
 PDF/Bambini/Bilder Owner **PASS**. U7/U15 **nicht** auto-reset.  
 Details: `SCOPE-MATRIX.md`, `EXTRA-TIME-MIGRATIONS-PREFLIGHT.md`, `HELPER-ACCESS-VALIDITY.md`.
@@ -39,8 +40,8 @@ Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `470cc47` |
-| 9 | Immutable Preview | **PASS** `3is1u5sq1` / `dpl_5kpKtKdgin8rjQH265hR4RoFTDEW` |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `3f0324e` |
+| 9 | Immutable Preview | **PASS** `1bju5et1v` / `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` |
 | 9b | Helfer Session↔Token Bindung (shared DB) | **PASS** applied `…190000` |
 | 9c | Formale Verlängerung Extra-Time (shared DB) | **BLOCKED** prepared `…200000` Freigabe |
 | 10 | Produktions-Preflight | **PASS** (aktualisiert) |
