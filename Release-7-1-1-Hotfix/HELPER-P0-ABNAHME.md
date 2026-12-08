@@ -4,18 +4,19 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 ## Verdict (aktuell)
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO PENDING CI/PREVIEW – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Nach Owner-Meldung **globale Design-Regression** (Admin **und** öffentliche Turnierkarten / Website): Ursache und zentraler Fix dokumentiert. Helfer-UI Design-Finish + Spiel-Reset bleiben. P0 public-client Field-View + fail-closed Issuance unverändert.
+Exact HEAD `6ed083d` · Preview `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` / `q4vwoepyj`.  
+Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer-UI Design-Finish + Spiel-Reset. P0 public-client Field-View + fail-closed Issuance unverändert.
 
 | Gate | Status |
 |---|---|
 | P0 Helfer Crash-Fix (public client) | **PASS** |
-| Globale Design-Regression (Public + Admin + Club) | **PASS** (Fix; CI/Preview nach Push) |
-| Helfer-UI Design-Finish (scoped tokens) | **PASS** (Code) |
-| Spiel zurücksetzen Helfer + Admin | **PASS** (Code + Postgres Contract + prior E2E on `ada27f0`) |
-| Helper Browser-E2E am Exact HEAD | **PENDING** (nach Design-Fix-Push) |
-| Immutable Preview ID-verifiziert | **PENDING** |
+| Globale Design-Regression (Public + Admin + Club) | **PASS** |
+| Helfer-UI Design-Finish (scoped tokens) | **PASS** |
+| Spiel zurücksetzen Helfer + Admin | **PASS** (Code + Postgres + Helper E2E) |
+| Helper Browser-E2E am Exact HEAD | **PASS** |
+| Immutable Preview ID-verifiziert | **PASS** |
 | Owner-Abnahme Design + Reset | **OWNER-PENDING** |
 | Helper-Reset auf Preview-DB | **BLOCKED** bis Migrations-Freigabe |
 

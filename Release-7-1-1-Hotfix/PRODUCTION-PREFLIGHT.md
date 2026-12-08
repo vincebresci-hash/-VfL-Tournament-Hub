@@ -4,11 +4,11 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO PENDING – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Nicht produktionsbereit, bis Owner-Abnahme Admin-Lesbarkeit + Design-Finish + Spiel-Reset **PASS** ist.  
-Exact HEAD / Preview: siehe `STATUS.md`. PDF/Bambini/Bilder Owner **PASS**. Helfer-P0-Fix erhalten.  
-Admin-Design-Regression (globale Dark-`:root` aus `77fa58a`) behoben — Helper-Dark scoped.  
+Nicht produktionsbereit, bis Owner-Abnahme Public/Admin/Club-Design + Helfer-UI + Spiel-Reset **PASS** ist.  
+Exact HEAD `6ed083d` · Preview `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` / `q4vwoepyj`. PDF/Bambini/Bilder Owner **PASS**. Helfer-P0-Fix erhalten.  
+Globale Design-Regression (Dark-`:root` aus `77fa58a`) zentral behoben — Helper-Dark scoped.  
 Neue Migration `helper_reset_live_match_to_unplayed` **nur lokal/CI** — **kein Prod-Apply ohne Freigabe**.  
 Details: `HELPER-P0-ABNAHME.md`.
 
@@ -37,8 +37,8 @@ Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `857cd6a` |
-| 9 | Immutable Preview | **PASS** `85wkswpf9` / `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `6ed083d` |
+| 9 | Immutable Preview | **PASS** `q4vwoepyj` / `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` |
 | 10 | Produktions-Preflight | **PASS** |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (0 Live-Spiele) |
 | 12 | Migrationsbedarf geklärt | **PASS** – neue Helper-Reset-Migration lokal/CI; **Prod-Apply nur mit Freigabe** |

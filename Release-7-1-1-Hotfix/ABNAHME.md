@@ -1,12 +1,15 @@
 # Release 7.1.1 Hotfix – Abnahme
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO PENDING CI – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-PDF/Bambini/Turnierbilder Owner-PASS bleiben. P0-Helfer-Fix bleibt. Neu auf dem Branch: Admin-Design-Regression-Fix, Helfer-UI Design-Finish (scoped), Spiel zurücksetzen. Details: `HELPER-P0-ABNAHME.md`, `STATUS.md`.
+PDF/Bambini/Turnierbilder Owner-PASS bleiben. P0-Helfer-Fix bleibt. Zentral behoben: globale Design-Regression (Public + Admin + Club). Helfer-UI Design-Finish (scoped) + Spiel zurücksetzen. Details: `HELPER-P0-ABNAHME.md`.
 
+Exact HEAD: `6ed083ddf7e48d8fe0498a6f9bf2e40f86a82283`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
+Immutable Preview: https://vf-l-tournament-q4vwoepyj-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` · Commit `6ed083d` · Preview Ready  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
-Exact HEAD / Immutable Preview: nach finalem Push in `STATUS.md`.
+(Vercel SSO aktiv — nicht deaktiviert.)
 
 ## Owner-Abnahmen
 
@@ -16,18 +19,26 @@ Exact HEAD / Immutable Preview: nach finalem Push in `STATUS.md`.
 | Bambini-Workflow | **PASS** |
 | Turnierbilder | **PASS** |
 | Helfer-P0 Crash-Fix | **PASS** (technisch) |
-| Public + Admin + Club Design (OS Dark) | **OWNER-PENDING** (zentraler Fix bereit) |
+| Public + Admin + Club Design (OS Dark) | **OWNER-PENDING** |
 | Helfer-UI Design-Finish | **OWNER-PENDING** |
 | Spiel zurücksetzen | **OWNER-PENDING** (Preview-RPC **BLOCKED** ohne Migration) |
+
+## Owner-Testfokus
+
+1. Öffentliche `/turniere` + Turnierkarten bei OS Dark Mode: ursprüngliches helles Design.
+2. Admin Bewerbungen/Dashboard/Turniere: lesbar; Theme/Nav Admin↔Helfer↔Reload: Public/Admin bleiben hell.
+3. Helfer-Board Design + Reset (isoliertes Testturnier; Reset-RPC erst nach Migrations-Freigabe).
+4. Admin-Schnellsteuerung Reset auf aktivem Spiel (bestehende 7.1G-RPC, falls in DB vorhanden).
 
 ## Gate-Checkliste
 
 | # | Gate | Status |
 |---|---|---|
 | PDF 14/14 | **PASS** |
-| Admin-Design-Regression Fix | **PASS** Code / **PENDING** CI+Owner |
-| CI Exact HEAD | **PENDING** |
-| Immutable Preview | **PENDING** |
+| Globale Design-Regression Fix | **PASS** |
+| CI Exact HEAD `6ed083d` | **PASS** |
+| Immutable Preview | **PASS** `dpl_G3jm9zyPSDfyXsza4JMd2HQruNaq` |
 | Helper-Reset Preview | **BLOCKED** (Migration Freigabe) |
+| Owner Design + Reset | **OWNER-PENDING** |
 
 Kein Merge / kein Prod-Deploy / **keine Migration ohne Freigabe** / keine Prod-Datenänderungen / kein 7.1.2.
