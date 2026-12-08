@@ -153,31 +153,29 @@ export function runRelease711ExtraTimeChecks() {
   assert.equal(classifyHelperProgressMatch(edge, T0 + 600_000), "live");
   assert.equal(classifyHelperProgressMatch(edge, T0 + 601_000), "decision");
 
-  // --- Prepared SQL stays outside migrations; additive; RPC-only grants.
+  // --- Prepared SQL is archived and migration copy is applied; both stay RPC-only.
   assert.ok(existsSync(join(process.cwd(), PREPARED)), "prepared extra-time SQL exists");
   assert.ok(
-    !existsSync(
+    existsSync(
       join(process.cwd(), "supabase/migrations/20261208200000_helper_extra_time_period.sql"),
     ),
-    "extra-time SQL is NOT a migration",
+    "extra-time SQL migration file exists",
   );
   const prepared = read(PREPARED);
+  const migration = read("supabase/migrations/20261208200000_helper_extra_time_period.sql");
+  const rpcOnlyNoTableGrants = (sql: string) =>
+    sql.includes(
+      "GRANT EXECUTE ON FUNCTION public.helper_start_extra_time(text, uuid, integer) TO service_role",
+    ) &&
+    !/GRANT\s+(SELECT|INSERT|UPDATE|DELETE|ALL)[^;]*ON\s+(TABLE\s+)?public\./i.test(sql);
   assert.ok(prepared.includes("PREPARED ONLY"), "prepared header");
   assert.ok(prepared.includes("ADD COLUMN IF NOT EXISTS extra_time_minutes integer"), "tournament config column");
   assert.ok(prepared.includes("extra_time_started_at timestamptz"), "match period column");
   assert.ok(prepared.includes("trg_clear_match_extra_time_on_reset"), "reset clears extra time");
   assert.ok(prepared.includes("'Extra time not configured'"), "config + Bambini guard");
   assert.ok(prepared.includes("competition_format = 'bambini'"), "explicit Bambini guard");
-  assert.ok(
-    prepared.includes(
-      "GRANT EXECUTE ON FUNCTION public.helper_start_extra_time(text, uuid, integer) TO service_role",
-    ),
-    "service_role EXECUTE",
-  );
-  assert.ok(
-    !/GRANT\s+(SELECT|INSERT|UPDATE|DELETE|ALL)[^;]*ON\s+(TABLE\s+)?public\./i.test(prepared),
-    "no table grants in prepared SQL",
-  );
+  assert.ok(rpcOnlyNoTableGrants(prepared), "prepared SQL is RPC-only");
+  assert.ok(rpcOnlyNoTableGrants(migration), "migration SQL is RPC-only");
   assert.ok(
     !/GRANT EXECUTE[^;]*helper_start_extra_time[^;]*TO (anon|authenticated)/i.test(prepared),
     "never anon/authenticated",
