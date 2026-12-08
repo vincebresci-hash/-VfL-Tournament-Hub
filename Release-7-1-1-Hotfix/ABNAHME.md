@@ -1,41 +1,32 @@
-# Release 7.1.1 Hotfix – Abnahme
+﻿# Release 7.1.1 Hotfix – Abnahme
 
-**RELEASE 7.1.1 HOTFIX – BLOCKED – ZUSÄTZLICHE MIGRATIONSFREIGABE ERFORDERLICH**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Session-Bind **applied**. Gesamtturnierfortschritt **shipped**. Formale Verlängerung App gated / Prepared **nicht** applied.  
-CI am Exact HEAD **grün**. Feature-Freeze aktiv.
+Session-Bind und Extra-Time Migrationen sind angewendet und verifiziert.  
+Gesamtturnierfortschritt ist integriert. Feature-Freeze bleibt aktiv.
 
-Exact HEAD: `3f0324e9d292014f01c5f1042adc667c07713477`  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151 (Draft, MERGEABLE)  
-Immutable Preview: https://vf-l-tournament-1bju5et1v-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` · Commit `3f0324e` · READY  
-Branch alias: https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
+Exact HEAD: *(nach finalem Push pinnen)*  
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151 (Draft, MERGEABLE)
 
 ## Owner-Abnahmen
 
 | Thema | Status |
 |---|---|
-| PDF 14/14 · Bambini · Turnierbilder | **PASS** |
-| Session-Bind Schema | **PASS** applied |
-| Helfer-Zugang Browser 12h / Multi-Device | **OWNER-PENDING** |
-| Gesamtturnierfortschritt UI | **OWNER-PENDING** |
-| Formale Verlängerung produktiv | **BLOCKED** (`…200000`) |
-| U7/U15 | **OWNER-PENDING** (nicht auto-reset) |
-
-## Owner-Testanleitung (Preview `1bju5et1v` / HEAD `3f0324e`)
-
-1. Helfer Light/Dark: Feld weiß, Reset lesbar, Countdown, Mein Spielfeld + Gesamtturnier.  
-2. Zugang 12h: Link/QR mehrfach, Idle/Sperre/Reconnect → Countdown = Admin-Ablauf.  
-3. 00:00 Entscheidung; Verlängerung-Button nur wenn `extra_time_minutes` gesetzt (nach Freigabe).  
-4. Reset nur Testturnier; U7/U15 unangetastet.  
+| PDF 14/14 · Bambini · Turnierbilder | PASS |
+| Session-Bind Schema | PASS |
+| Extra-Time Schema + RPC + Sicherheit | PASS |
+| Helfer-Zugang Browser 12h / Multi-Device | OWNER-PENDING |
+| Verlängerung-Ende-zu-Ende im Browser | OWNER-PENDING |
+| U7/U15 unverändert | PASS (lesend verifiziert, nicht reset) |
 
 ## Gate-Checkliste
 
 | Gate | Status |
 |---|---|
-| Session-Bind Apply + Verify | **PASS** |
-| CI = Preview = HEAD | **PASS** `3f0324e` = `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` |
-| Extra-Time Apply | **BLOCKED** |
-| Owner Browser-Abnahme | **OWNER-PENDING** |
+| Session-Bind Apply + Verify | PASS |
+| Extra-Time Apply + Verify | PASS |
+| PG17 contracts 205/205 | PASS |
+| CI = Preview = HEAD | PENDING (neuer Push ausstehend) |
+| Owner Browser-Abnahme | OWNER-PENDING |
 
-**STOP – Extra-Time-Freigabe bzw. finale Owner-Abnahme abwarten.**
+**STOP – finale Owner-Abnahme abwarten.**

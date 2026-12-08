@@ -1,4 +1,4 @@
-# Release 7.1.1 Hotfix – Helfer-Zugang Gültigkeit / Wiederverwendung
+﻿# Release 7.1.1 Hotfix – Helfer-Zugang Gültigkeit / Wiederverwendung
 
 **Stand:** 2026-12-08  
 **Acceptance code HEAD:** *(nach Push in ABNAHME)*  
@@ -62,7 +62,7 @@ Remote tip: `20261208190000`.
 | Check | Ergebnis |
 |---|---|
 | Reset-Migration `20261208160000` local=remote | **PASS** (nicht erneut angewendet) |
-| PG17 disposable contract suite inkl. Session-Bind | **PASS** 180/180 |
+| PG17 disposable contract suite inkl. Session-Bind | **PASS** 205/205 |
 | Helper token contract + lifetime unit | **PASS** |
 | Vollständige Token-Fenster-Bindung auf shared DB | **PASS** (applied + body verify) |
 | Browser-E2E Zugang 12h Idle / Multi-Device | **OWNER-PENDING** auf Immutable Preview |
@@ -71,3 +71,4 @@ Remote tip: `20261208190000`.
 
 1. Preview: Zugang 12h erstellen → Link/QR mehrfach → Idle/Sperre/Reconnect → Countdown = Admin-Ablauf.  
 2. Separat: Extra-Time Freigabe prüfen (`EXTRA-TIME-MIGRATIONS-PREFLIGHT.md`) falls Verlängerung produktiv nötig.
+

@@ -1,164 +1,38 @@
-# Release 7.1.1 Hotfix – Production Preflight
+﻿# Release 7.1.1 Hotfix – Production Preflight
 
-Stand: 2026-12-08 · **kein Merge · kein Prod-Deploy · kein Restore · kein Docker · keine weiteren Migrationen**
+Stand: 2026-12-08 · kein Merge · kein Prod-Deploy
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – BLOCKED – ZUSÄTZLICHE MIGRATIONSFREIGABE ERFORDERLICH**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Blocker: Formale Verlängerung erfordert Apply von  
-`PREPARED-20261208200000_helper_extra_time_period.sql` (nicht freigegeben).  
-Session-Bind `20261208190000` **applied** (`SESSION-BIND-MIGRATION-APPLY.md`).  
-Reset `20261208160000` **applied** (nicht erneut).  
-Exact HEAD / CI / Preview: `3f0324e` · `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` · `1bju5et1v` READY.  
-Kein Merge / kein Prod-Deploy. Feature-Freeze 7.1.1.  
-PDF/Bambini/Bilder Owner **PASS**. U7/U15 **nicht** auto-reset.  
-Details: `SCOPE-MATRIX.md`, `EXTRA-TIME-MIGRATIONS-PREFLIGHT.md`, `HELPER-ACCESS-VALIDITY.md`.
+Session-Bind (`…190000`) und Extra-Time (`…200000`) sind auf der shared DB `ogopebvpojuvheimzged` angewendet und verifiziert.  
+Reset (`…160000`) unverändert erhalten.  
+Keine zusätzlichen öffentlichen Schreibrechte / keine pauschalen Tabellen-Grants.
 
-## Freigegebener Umfang (ausschließlich)
+## Datenbank-Änderungen
 
-1. Bambini-Workflow-Korrektur  
-2. Vier wettbewerbsmodusabhängige PDF-Layoutstrategien  
-3. Dynamische PDF-Seitenplanung  
-4. Zugehörige Regressionstests  
-5. Drei neue Turnierbilder (statische WebP + Slug-Zuordnung)  
-6. Abnahme- und Release-Dokumentation  
-7. Helfer-P0 public-client Field-View + fail-closed Issuance  
-8. Helfer-UI Design-Finish (Smart Live Control)  
-9. Spiel zurücksetzen (Helfer live/paused + Admin via 7.1G Reset-Reuse; Migration Freigabe-pflichtig)
-
-Kein Start 7.1.2 / 7.2 / 7.3.
-
-## Gate-Checkliste
-
-| # | Voraussetzung | Status |
-|---|---|---|
-| 1 | PDF-Owner-Abnahme 6/6 | **PASS** |
-| 2 | Bambini-Workflow-Owner-Abnahme | **PASS** |
-| 3 | Drei Originalbilder korrekt integriert | **PASS** |
-| 4 | Bestehende Turnierbilder unverändert | **PASS** |
-| 5 | Technische Bildabnahme | **PASS** |
-| 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
-| 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `3f0324e` |
-| 9 | Immutable Preview | **PASS** `1bju5et1v` / `dpl_AuVP7gPkyfKFuLxVwUwyChaP1JUb` |
-| 9b | Helfer Session↔Token Bindung (shared DB) | **PASS** applied `…190000` |
-| 9c | Formale Verlängerung Extra-Time (shared DB) | **BLOCKED** prepared `…200000` Freigabe |
-| 10 | Produktions-Preflight | **PASS** (aktualisiert) |
-| 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** mit Hinweis: 2 versehentliche Live-Spiele (U7/U15) Owner-Korrektur pending |
-| 12 | Migrationsbedarf geklärt | **PASS** – `20261208160000` **applied**; keine weiteren Migrationen |
-| 13 | Rollback-Strategie dokumentiert | **PASS** (`DROP FUNCTION` + Dump SHA) |
-| 14 | Visuelle Turnierbilder Owner | **PASS** |
-| 15 | PR #151 mergeable | **PASS** (Draft · MERGEABLE) |
-
-## GitHub / Release-Umfang
-
-| Item | Wert |
+| Migration | Status |
 |---|---|
-| Branch | `fix/release-7-1-1-hotfix-bambini-pdf-modes` |
-| Draft-PR | [#151](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151) OPEN / Draft / **MERGEABLE** |
-| Base | `main` |
-| Prod main (stabil 7.1.1) | `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` |
-| Merge-Commit 7.1.1 Feature | `e226b6c9b7a78d8022a9b5157af2a71bd4f5b1ea` (PR #150) |
-| Hotfix Exact HEAD | `857cd6abecf1aa9b6a930254557eff3d7ebc600c` (Bild-Integration `51a6ebc`) |
-| Immutable Preview | https://vf-l-tournament-85wkswpf9-briefscan-s-projects.vercel.app |
-| Vercel Deployment-ID | `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` (Commit `857cd6a`, Ready) |
-| CI note | Inbox SQL zunächst Port-Konflikt `54322` (Runner) → Re-run **PASS** |`n| CI | CL [47928929345](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47928929345) · Inbox [47928929348](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47928929348) · E2E [47928929657](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/47928929657) · Vercel SUCCESS |
+| `20261208160000_release_7_1_1_helper_reset_live_match.sql` | applied |
+| `20261208190000_helper_token_session_bind.sql` | applied |
+| `20261208200000_helper_extra_time_period.sql` | applied |
 
-## Datenbank und Migrationen
+## Backups (vor Applies)
 
-Produktionsprojekt: `ogopebvpojuvheimzged`
+- Session-Bind backup SHA: `AFAB57BFB53C6748D8E3945C5FEA71F3007B511EC7FDEDC28543A6E3A4B76DC8`
+- Extra-Time backup SHA: `29AD5446FE3C2AD531E4CFDE24A0AB7D90D0BB80D4237FB7D5E96816282F6D21`
+- Beide mit `pg_restore -l` verifiziert.
 
-| Prüfung | Ergebnis |
-|---|---|
-| Remote tip | `20261207121000` (Bambini) · davor `20261207120000` (Mannschaftsnamen) |
-| Local == Remote | **PASS** (erneut 2026-12-07) |
-| Hotfix benötigt neue Migration | **Nein** |
-| Schema-Kompatibilität | **PASS** |
-| Migration ausgeführt | **Nein** |
+## Sicherheits-/Kompatibilitätsstatus
 
-## Produktionsinventar (lesend, erneut 2026-12-07)
+- SECURITY DEFINER + `search_path=public` verifiziert
+- RPC-Signaturen Session-Bind/Reset unverändert
+- `helper_start_extra_time` nur `service_role` EXECUTE
+- Keine neuen Tabellen-Grants für anon/authenticated/service_role
+- Laufende Spiele/U7/U15 lesend unverändert bestätigt
 
-Quelle: `supabase db query --remote --read-only` (CLI-Login-Rolle) · Projekt `ogopebvpojuvheimzged`
+## Noch ausstehend
 
-| Daten | Status | Ist |
-|---|---|---|
-| Turniere (nicht archiviert) | PASS | **25** |
-| Spiele gesamt | PASS | **559** (487 `scheduled` + 72 `completed`) |
-| Laufende / Live-Spiele | PASS | **0** (keine `live`/`in_progress`) |
-| Bewerbungen | PASS (CLI) | **290** |
-| Tournament-Partner-Zuordnungen | PASS (CLI) | **110** |
-| Gruppen / Felder | PASS | Felder **34** (Zählung bestätigt) |
-| Public-REST ohne CLI | teilweise | Sponsor-Cup-IDs/Slugs in INVENTORY.md |
-| Helfer-Tokens / Secrets | nicht offengelegt | — |
-
-### Verbleibende Einschränkungen
-
-| Lücke | Warum | Risiko für diesen Hotfix |
-|---|---|---|
-| Publishable-Key-only ohne CLI: Applications/Sponsoren | RLS | **Niedrig** – CLI-Inventar deckt Counts ab |
-| E2E volle Live-Steuerung (Start/Pause/Ende) | Seed ohne startbares Match | **Niedrig** – Priority-2 Units PASS |
-| Unauth. Preview-`.webp`-Fetch | Vercel SSO | **Keins** – Owner visuell PASS |
-| PITR aus | Plattform-Limit | abgefedert durch Pro-Backup + frischen Dump vor Rollout |
-
-## Backup-Status und Rollout-Vorbereitung
-
-### Vorhandener Stand (nicht überschreiben)
-
-| Item | Wert |
-|---|---|
-| Logischer Dump 7.1.1 (nicht überschreiben) | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-logical-20261207-123227.dump` · SHA `BE1C2C8C…D5C6F8` |
-| Logischer Dump pre Reset-Mig | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-reset-mig-20261208-183522.dump` |
-| Größe / SHA-256 (Reset-Mig) | 1 306 574 B · `8F114CD3C2EAC8EE8A3F6770492EB2189E315FFA2219DFB91B74304615C5CC97` |
-| Physisches Pro-Backup (pre-apply) | `2496737812` @ `2026-12-08T04:01:32.388Z` |
-| PITR | **false** |
-| Restore / Docker | **Nicht ausgeführt** |
-
-### Native Backup-Vorbereitung für späteren Prod-Rollout (noch nicht ausführen)
-
-Gleicher Prozess wie Release 7.1.1 (`PRODUCTION-RELEASE-7.1.1.md`):
-
-1. Frischen physischen Pro-Backup-Zeitpunkt im Dashboard notieren.  
-2. Native `pg_dump` 17.x custom, `--role=postgres`, `--schema=public`, **kein Docker**.  
-3. Zielpfad neu datieren, z. B. `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-logical-YYYYMMDD-HHMMSS.dump` (7.1.1-Dump **nicht** überschreiben).  
-4. `pg_restore -l` List-Verify + SHA-256 dokumentieren.  
-5. Erst danach Merge/Deploy nach ausdrücklicher Owner-Freigabe.
-
-## Rollback-Strategie
-
-| Item | Wert |
-|---|---|
-| Stabiler Prod-Stand | Release **7.1.1** · main `537ea3e` / Feature-Merge `e226b6c` |
-| Prod Domain | https://vf-l-tournament-hub.vercel.app |
-| Prod Deploy (7.1.1) | `8346547357` / `7eVtUHH3EyKGxvBLd58Er7zvtHcz` |
-| Bevorzugt | **App-Rollback** auf dieses Production Deployment |
-| DB-Spalten / Konfigurationen löschen | **Nein** |
-| Hard Restore | nur mit separater Owner-Freigabe |
-
-### Auswirkungen App-Rollback auf 7.1.1
-
-| Bereich | Wirkung |
-|---|---|
-| Mannschaftsnamen / Bambini-Schema | bleiben in DB; 7.1.1-App kompatibel |
-| Neue Turnierbilder | UI fällt auf gespeicherte `/ksk-u*` zurück |
-| Spielpläne / Ergebnisse | unverändert |
-
-## Geplante Produktions-Smoke-Tests (nach Freigabe; noch nicht ausführen)
-
-### Turnierbilder
-- U7 / U8 / U9 inkl. Vormittag+Nachmittag · KSK/Sommercup · Mobile  
-
-### PDF
-- Vier Modi; U8=2 · U9v=2 · U9n=2 · U10=3 · U13=3 · U15=2  
-
-### Bambini
-- Auswählen → Vorschau → Übernehmen → Speichern; keine Wertung  
-
-### Bestand
-- Mannschaftsnamen · Live · Helfer · Endrunde · RLS/RBAC  
-
-Schreibende Tests nur in ausdrücklich autorisiertem Testturnier.
-
-## Constraints (eingehalten)
-
-Kein neuer Branch/PR · kein Merge · kein Prod-Deploy · keine Migration · keine Prod-Daten-/Storage-Änderung · keine U13-Feldkorrektur · Vercel-Auth nicht deaktiviert · keine Secrets offengelegt · kein Start 7.1.2.
+- Finale CI/Preview-Pin am letzten Commit
+- Owner-Browser-Abnahme
