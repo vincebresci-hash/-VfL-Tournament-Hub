@@ -187,6 +187,8 @@ export function runHelpChatChecks() {
   assert(isHelpWidgetPathAllowed("/turniere/vfl-cup"), "widget allowed on tournament page");
   assert(!isHelpWidgetPathAllowed("/admin"), "widget excluded on admin");
   assert(!isHelpWidgetPathAllowed("/admin/kommunikation"), "widget excluded on admin subpath");
+  assert(!isHelpWidgetPathAllowed("/helper"), "widget excluded on helper entry");
+  assert(!isHelpWidgetPathAllowed("/helper/feld/x"), "widget excluded on helper field board");
   assert(!isHelpWidgetPathAllowed("/verein/dashboard"), "widget excluded on club dashboard");
   assert(!isHelpWidgetPathAllowed("/teilnahme/token"), "widget excluded on participation token");
   assert(!isHelpWidgetPathAllowed("/mitteilung/token"), "widget excluded on receipt token");

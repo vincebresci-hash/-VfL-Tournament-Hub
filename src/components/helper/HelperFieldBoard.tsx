@@ -13,7 +13,9 @@ import {
   type HelperActionResult,
 } from "@/lib/db/helper-live-actions";
 import { HELPER_LIVE_MATCH_RESET_CONFIRM } from "@/lib/control/live-match-reset";
+import { helperAccessRemainingMs } from "@/lib/control/helper-access-lifetime";
 import { MatchCountdown } from "@/components/control/MatchCountdown";
+import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
 import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
@@ -75,8 +77,34 @@ function ResetIcon({ className }: { className?: string }) {
   );
 }
 
-function phaseLabel(phase: HelperMatchView["phase"]) {
-  return phase === "knockout" ? "K.-o.-Runde" : "Gruppenphase";
+function phaseLabel(match: HelperMatchView) {
+  if (match.phase === "knockout") {
+    return match.roundLabel ?? "K.-o.-Runde";
+  }
+  return "Gruppenphase";
+}
+
+function NeutralLogoPlaceholder({
+  compact = false,
+  onDark = false,
+}: {
+  compact?: boolean;
+  onDark?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex items-center justify-center rounded-full border border-dashed font-semibold tracking-[0.08em] uppercase",
+        compact ? "h-10 w-10 text-[9px]" : "h-14 w-14 text-[10px]",
+        onDark
+          ? "border-white/25 bg-white/10 text-helper-panel-muted"
+          : "border-helper-line bg-helper-surface text-helper-muted",
+      )}
+    >
+      TBD
+    </span>
+  );
 }
 
 function TeamBlock({
@@ -86,6 +114,7 @@ function TeamBlock({
   align,
   compact = false,
   onDark = false,
+  isPlaceholder = false,
 }: {
   label: string;
   clubName: string;
@@ -93,6 +122,7 @@ function TeamBlock({
   align: "start" | "end" | "center";
   compact?: boolean;
   onDark?: boolean;
+  isPlaceholder?: boolean;
 }) {
   return (
     <div
@@ -103,19 +133,25 @@ function TeamBlock({
         align === "center" && "items-center text-center",
       )}
     >
-      <ParticipantClubLogo
-        logoUrl={logoUrl}
-        clubName={clubName}
-        size={compact ? "md" : "lg"}
-        className={cn(
-          "bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]",
-          onDark ? "border border-white/15" : "border border-helper-line",
-        )}
-      />
+      {isPlaceholder || !logoUrl ? (
+        <NeutralLogoPlaceholder compact={compact} onDark={onDark} />
+      ) : (
+        <ParticipantClubLogo
+          logoUrl={logoUrl}
+          clubName={clubName}
+          size={compact ? "md" : "lg"}
+          className={cn(
+            "bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]",
+            onDark ? "border border-white/15" : "border border-helper-line",
+          )}
+        />
+      )}
       <p
         className={cn(
           "w-full max-w-[11rem] text-balance break-words font-semibold leading-snug sm:max-w-[14rem]",
+          // Always helper ink tokens — never global text-ink (dark-on-dark risk).
           onDark ? "text-helper-panel-ink" : "text-helper-ink",
+          isPlaceholder && "italic opacity-90",
           compact ? "text-[13px]" : "text-[15px] sm:text-base",
         )}
       >
@@ -201,6 +237,7 @@ function MatchPanel({
   online,
   canStart,
   serverNowIso,
+  accessExpired,
   emphasis,
   onMutated,
 }: {
@@ -209,6 +246,7 @@ function MatchPanel({
   online: boolean;
   canStart: boolean;
   serverNowIso: string;
+  accessExpired: boolean;
   emphasis: "live" | "next" | "queue";
   onMutated: () => void;
 }) {
@@ -233,7 +271,7 @@ function MatchPanel({
   const isLive = match.status === "live";
   const needsPenalties =
     match.phase === "knockout" && current.home === current.away;
-  const disabled = pending || !online;
+  const disabled = pending || !online || accessExpired;
   const clock = formatBerlinClock(match.scheduledAt);
   const started = formatBerlinClock(match.actualStartedAt);
 
@@ -331,7 +369,7 @@ function MatchPanel({
         )}
       >
         <span className="text-[12px] font-semibold tracking-[0.1em] uppercase">
-          {phaseLabel(match.phase)}
+          {phaseLabel(match)}
           {clock ? ` · Anstoß ${clock}` : ""}
           {` · ${match.durationMinutes} Min`}
         </span>
@@ -355,6 +393,7 @@ function MatchPanel({
             logoUrl={match.homeLogoUrl}
             align="center"
             onDark={isLive || emphasis === "live"}
+            isPlaceholder={match.homeIsPlaceholder}
           />
           <div className="pt-3 text-center">
             <p className={cn("font-display text-xl font-bold", isLive || emphasis === "live" ? "text-helper-panel-muted" : "text-helper-muted")}>
@@ -367,8 +406,18 @@ function MatchPanel({
             logoUrl={match.awayLogoUrl}
             align="center"
             onDark={isLive || emphasis === "live"}
+            isPlaceholder={match.awayIsPlaceholder}
           />
         </div>
+        {accessExpired ? (
+          <p
+            role="status"
+            className="rounded-xl border border-helper-danger-border bg-helper-danger-bg px-4 py-3 text-center text-[14px] font-semibold text-helper-danger-ink"
+            data-helper-access-locked="true"
+          >
+            Zugang abgelaufen — Steuerung gesperrt. Spielstand und Uhr bleiben unverändert.
+          </p>
+        ) : null}
 
         {isLive && match.actualStartedAt ? (
           <MatchCountdown
@@ -619,24 +668,43 @@ function UpcomingRow({ match }: { match: HelperMatchView }) {
       <span className="w-12 shrink-0 text-[13px] font-semibold tabular-nums text-helper-muted">
         {formatBerlinClock(match.scheduledAt) ?? "–"}
       </span>
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <ParticipantClubLogo
-          logoUrl={match.homeLogoUrl}
-          clubName={match.homeClubName}
-          size="sm"
-          className="border border-helper-line bg-white"
-        />
-        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-helper-ink">
-          <span className="break-words">{match.homeLabel}</span>
-          <span className="text-helper-muted"> vs </span>
-          <span className="break-words">{match.awayLabel}</span>
-        </p>
-        <ParticipantClubLogo
-          logoUrl={match.awayLogoUrl}
-          clubName={match.awayClubName}
-          size="sm"
-          className="border border-helper-line bg-white"
-        />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {match.roundLabel ? (
+          <span className="text-[10px] font-semibold tracking-[0.1em] text-helper-muted uppercase">
+            {match.roundLabel}
+          </span>
+        ) : null}
+        <div className="flex min-w-0 items-center gap-2">
+          {match.homeIsPlaceholder || !match.homeLogoUrl ? (
+            <NeutralLogoPlaceholder compact />
+          ) : (
+            <ParticipantClubLogo
+              logoUrl={match.homeLogoUrl}
+              clubName={match.homeClubName}
+              size="sm"
+              className="border border-helper-line bg-white"
+            />
+          )}
+          <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-helper-ink">
+            <span className={cn("break-words", match.homeIsPlaceholder && "italic")}>
+              {match.homeLabel}
+            </span>
+            <span className="text-helper-muted"> vs </span>
+            <span className={cn("break-words", match.awayIsPlaceholder && "italic")}>
+              {match.awayLabel}
+            </span>
+          </p>
+          {match.awayIsPlaceholder || !match.awayLogoUrl ? (
+            <NeutralLogoPlaceholder compact />
+          ) : (
+            <ParticipantClubLogo
+              logoUrl={match.awayLogoUrl}
+              clubName={match.awayClubName}
+              size="sm"
+              className="border border-helper-line bg-white"
+            />
+          )}
+        </div>
       </div>
     </li>
   );
@@ -675,9 +743,11 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
     .reverse();
   const nextScheduled = scheduled[0] ?? null;
   const laterScheduled = scheduled.slice(1);
+  const accessExpired =
+    helperAccessRemainingMs(view.accessExpiresAt, Date.parse(view.serverNowIso)) <= 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-helper-board="true">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 pb-24" data-helper-board="true">
       <header className="overflow-hidden rounded-[1.35rem] border border-helper-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
           <div className="min-w-0">
@@ -696,6 +766,14 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
               {formatBerlinClock(now.toISOString()) ?? ""}
             </p>
           ) : null}
+        </div>
+        <div className="border-b border-white/10 px-4 py-3 sm:px-5">
+          <HelperAccessValidity
+            createdAt={view.accessCreatedAt}
+            expiresAt={view.accessExpiresAt}
+            serverNowIso={view.serverNowIso}
+            online={online}
+          />
         </div>
         <div
           className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
@@ -729,6 +807,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
               online={online}
               canStart={false}
               serverNowIso={view.serverNowIso}
+              accessExpired={accessExpired}
               emphasis="live"
               onMutated={refresh}
             />
@@ -748,6 +827,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             online={online}
             canStart={live.length === 0}
             serverNowIso={view.serverNowIso}
+            accessExpired={accessExpired}
             emphasis="next"
             onMutated={refresh}
           />

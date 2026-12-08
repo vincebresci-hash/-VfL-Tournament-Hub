@@ -22,8 +22,12 @@ export const HELPER_DEFAULT_EXPIRY_HOURS = 12;
 export const HELPER_MIN_EXPIRY_HOURS = 1;
 export const HELPER_MAX_EXPIRY_HOURS = 72;
 
-/** Session lifetime requested from exchange RPC (seconds); RPC clamps 300..86400. */
-export const HELPER_SESSION_TTL_SECONDS = 12 * 60 * 60;
+/**
+ * Session TTL requested from exchange RPC (seconds). The remote RPC still clamps
+ * to 300..86400; app code then aligns the session row + cookie to the token's
+ * absolute `expires_at` so the admin-chosen access window is authoritative.
+ */
+export const HELPER_SESSION_TTL_SECONDS = 24 * 60 * 60;
 
 export const HELPER_LABEL_MAX_LENGTH = 80;
 

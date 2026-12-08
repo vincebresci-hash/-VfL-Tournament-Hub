@@ -57,9 +57,26 @@ const danger = `${button} border-red-300 bg-white text-red-800 hover:bg-red-50`;
 
 const stateLabel: Record<HelperTokenSummary["state"], string> = {
   active: "Aktiv",
+  expiring: "Bald ablaufend",
   expired: "Abgelaufen",
   revoked: "Widerrufen",
 };
+
+function formatRemaining(expiresAt: string) {
+  const ms = Math.max(0, Date.parse(expiresAt) - Date.now());
+  if (ms <= 0) return "0:00:00";
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function chosenDurationHours(createdAt: string, expiresAt: string) {
+  const ms = Date.parse(expiresAt) - Date.parse(createdAt);
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return Math.round(ms / (60 * 60 * 1000));
+}
 
 function formatDateTime(iso: string | null) {
   if (!iso) return "–";
@@ -211,7 +228,9 @@ export function HelperTokenPanel({
     }
   }
 
-  const activeCount = tokens.filter((token) => token.state === "active").length;
+  const activeCount = tokens.filter(
+    (token) => token.state === "active" || token.state === "expiring",
+  ).length;
   const canIssue =
     !locked && helperServiceAvailable && fields.length > 0 && !pending;
 
@@ -337,8 +356,9 @@ export function HelperTokenPanel({
               {issued.fieldName} · {issued.label}
             </p>
             <p className="mt-1 text-[13px] text-muted">
-              Gültig bis {formatDateTime(issued.expiresAt)}. Dieser Link wird nur einmal
-              angezeigt.
+              Gültig bis {formatDateTime(issued.expiresAt)}. Link und QR bleiben bis dahin
+              mehrfach nutzbar (Browser schließen, Smartphone sperren, erneut scannen). Der
+              Klartext-Link wird hier nur einmal angezeigt — bitte speichern oder drucken.
             </p>
             <p className="mt-2 break-all border border-line bg-white px-3 py-2 text-[12px] text-ink">
               {issued.url}
@@ -371,7 +391,9 @@ export function HelperTokenPanel({
                 key={token.id}
                 className={cn(
                   "flex flex-col gap-2 border px-3 py-3 sm:flex-row sm:items-center sm:justify-between",
-                  token.state === "active" ? "border-line bg-white" : "border-line bg-surface text-muted",
+                  token.state === "active" || token.state === "expiring"
+                    ? "border-line bg-white"
+                    : "border-line bg-surface text-muted",
                 )}
                 data-helper-token-state={token.state}
               >
@@ -380,8 +402,16 @@ export function HelperTokenPanel({
                     {fieldName(token.fieldId)} · {token.label}
                   </p>
                   <p className="text-[12px] text-muted">
-                    {stateLabel[token.state]} · gültig bis {formatDateTime(token.expiresAt)} ·
-                    zuletzt genutzt {formatDateTime(token.lastUsedAt)}
+                    {stateLabel[token.state]}
+                    {chosenDurationHours(token.createdAt, token.expiresAt) != null
+                      ? ` · gewählt ${chosenDurationHours(token.createdAt, token.expiresAt)} h`
+                      : ""}
+                    {" · "}erstellt {formatDateTime(token.createdAt)}
+                    {" · "}gültig bis {formatDateTime(token.expiresAt)}
+                    {token.state === "active" || token.state === "expiring"
+                      ? ` · verbleibend ${formatRemaining(token.expiresAt)}`
+                      : ""}
+                    {" · "}zuletzt genutzt {formatDateTime(token.lastUsedAt)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
@@ -395,7 +425,7 @@ export function HelperTokenPanel({
                       Erneuern
                     </button>
                   ) : null}
-                  {token.state === "active" ? (
+                  {token.state === "active" || token.state === "expiring" ? (
                     <button
                       type="button"
                       disabled={pending}

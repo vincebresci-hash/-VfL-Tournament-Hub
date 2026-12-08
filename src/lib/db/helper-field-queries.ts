@@ -1,13 +1,19 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role";
 import { readHelperSessionHash } from "@/lib/control/helper-session";
+import {
+  alignHelperSessionToTokenExpiry,
+  loadHelperTokenAccessWindow,
+} from "@/lib/control/helper-session-align";
 import {
   tournamentScoringEnabled,
 } from "@/lib/schedule/tournament-navigation";
 import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
 import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
+import { knockoutRoundLabel, type KnockoutRound } from "@/lib/schedule/knockout";
 import {
   HELPER_EXTERNAL_BASE_COLUMNS,
   HELPER_EXTERNAL_DISPLAY_COLUMNS,
@@ -37,6 +43,8 @@ export type HelperContext = {
   fieldId: string;
   tokenId: string;
   sessionHash: string;
+  accessCreatedAt: string;
+  accessExpiresAt: string;
 };
 
 export type HelperContextResult =
@@ -57,6 +65,11 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
     return { ok: false, reason: "unavailable" };
   }
 
+  // If the short-lived session row expired while the token is still valid,
+  // extend session.expires_at to the token window before resolve (cookie still
+  // present). Never extends past token.expires_at; never helps revoked tokens.
+  await recoverHelperSessionIfTokenStillValid(admin, sessionHash);
+
   const { data, error } = await admin.rpc("resolve_helper_session", {
     p_session_hash: sessionHash,
   });
@@ -68,10 +81,51 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
     tournament_id?: string;
     field_id?: string;
     token_id?: string;
+    expires_at?: string;
+    token_expires_at?: string;
+    token_created_at?: string;
   };
   if (!payload.tournament_id || !payload.field_id || !payload.token_id) {
     return { ok: false, reason: "invalid" };
   }
+
+  const access = await loadHelperTokenAccessWindow(admin, payload.token_id);
+  if (access) {
+    if (access.revokedAt || Date.parse(access.expiresAt) <= Date.now()) {
+      return { ok: false, reason: "invalid" };
+    }
+    // Best-effort bind; prepared migration makes exchange authoritative when applied.
+    await alignHelperSessionToTokenExpiry(admin, sessionHash, access);
+    return {
+      ok: true,
+      context: {
+        tournamentId: payload.tournament_id,
+        fieldId: payload.field_id,
+        tokenId: payload.token_id,
+        sessionHash,
+        accessCreatedAt: access.createdAt,
+        accessExpiresAt: access.expiresAt,
+      },
+    };
+  }
+
+  // No table SELECT for service_role yet: prefer token_* fields from resolve RPC
+  // (shipped by prepared migration). Else fall back to session expires_at.
+  const rpcExpires =
+    typeof payload.token_expires_at === "string" &&
+    Date.parse(payload.token_expires_at) > 0
+      ? payload.token_expires_at
+      : typeof payload.expires_at === "string" && Date.parse(payload.expires_at) > 0
+        ? payload.expires_at
+        : null;
+  if (!rpcExpires) {
+    return { ok: false, reason: "invalid" };
+  }
+  const rpcCreated =
+    typeof payload.token_created_at === "string" &&
+    Date.parse(payload.token_created_at) > 0
+      ? payload.token_created_at
+      : new Date(Date.parse(rpcExpires) - 12 * 60 * 60 * 1000).toISOString();
 
   return {
     ok: true,
@@ -80,8 +134,27 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
       fieldId: payload.field_id,
       tokenId: payload.token_id,
       sessionHash,
+      accessCreatedAt: rpcCreated,
+      accessExpiresAt: rpcExpires,
     },
   };
+}
+
+async function recoverHelperSessionIfTokenStillValid(
+  admin: SupabaseClient,
+  sessionHash: string,
+) {
+  const { data: session } = await admin
+    .from("tournament_helper_sessions")
+    .select("token_id, revoked_at, expires_at")
+    .eq("session_hash", sessionHash)
+    .maybeSingle();
+  if (!session || session.revoked_at) return;
+
+  const access = await loadHelperTokenAccessWindow(admin, String(session.token_id));
+  if (!access) return;
+
+  await alignHelperSessionToTokenExpiry(admin, sessionHash, access);
 }
 
 export type HelperTeamSide = {
@@ -94,12 +167,19 @@ export type HelperMatchView = {
   id: string;
   status: "scheduled" | "live" | "completed" | "cancelled";
   phase: "group" | "knockout";
+  /** KO round key when phase=knockout; null for group matches. */
+  round: KnockoutRound | null;
+  /** German KO round label (Viertelfinale, Halbfinale, …). */
+  roundLabel: string | null;
   homeLabel: string;
   awayLabel: string;
   homeClubName: string;
   awayClubName: string;
   homeLogoUrl: string | null;
   awayLogoUrl: string | null;
+  /** True when the side is a placeholder (seed / open slot), not a real team. */
+  homeIsPlaceholder: boolean;
+  awayIsPlaceholder: boolean;
   scheduledAt: string | null;
   durationMinutes: number;
   sortOrder: number;
@@ -122,6 +202,9 @@ export type HelperFieldView = {
   scoringEnabled: boolean;
   /** Server timestamp at load time (Release 7.1C countdown base). */
   serverNowIso: string;
+  /** Absolute helper-token window (admin-chosen); countdown source of truth. */
+  accessCreatedAt: string;
+  accessExpiresAt: string;
   matches: HelperMatchView[];
 };
 
@@ -137,19 +220,123 @@ function asPhase(value: MatchPhaseRow): HelperMatchView["phase"] {
 
 type HelperTeamIdentity = HelperTeamSide;
 
+type HelperSideResolved = HelperTeamIdentity & { isPlaceholder: boolean };
+
 function sideIdentity(
   identities: Record<string, HelperTeamIdentity>,
   applicationId: string | null,
   externalId: string | null | undefined,
   seed: number | null | undefined,
-  fallback: string,
-): HelperTeamIdentity {
-  if (applicationId && identities[applicationId]) return identities[applicationId];
-  if (externalId && identities[externalId]) return identities[externalId];
-  if (typeof seed === "number") {
-    return { label: `Platz ${seed}`, clubName: `Platz ${seed}`, logoUrl: null };
+  feederLabel: string | null,
+): HelperSideResolved {
+  if (applicationId && identities[applicationId]) {
+    return { ...identities[applicationId], isPlaceholder: false };
   }
-  return { label: fallback, clubName: fallback, logoUrl: null };
+  if (externalId && identities[externalId]) {
+    return { ...identities[externalId], isPlaceholder: false };
+  }
+  if (typeof seed === "number") {
+    return {
+      label: `Platz ${seed}`,
+      clubName: `Platz ${seed}`,
+      logoUrl: null,
+      isPlaceholder: true,
+    };
+  }
+  if (feederLabel) {
+    return {
+      label: feederLabel,
+      clubName: feederLabel,
+      logoUrl: null,
+      isPlaceholder: true,
+    };
+  }
+  return {
+    label: "steht noch nicht fest",
+    clubName: "steht noch nicht fest",
+    logoUrl: null,
+    isPlaceholder: true,
+  };
+}
+
+function asKnockoutRound(value: string | null | undefined): KnockoutRound | null {
+  if (
+    value === "round-of-16" ||
+    value === "quarterfinal" ||
+    value === "semifinal" ||
+    value === "third-place" ||
+    value === "final" ||
+    value === "placement-5" ||
+    value === "placement-7"
+  ) {
+    return value;
+  }
+  return null;
+}
+
+const ROUND_ABBREV: Partial<Record<KnockoutRound, string>> = {
+  "round-of-16": "AF",
+  quarterfinal: "VF",
+  semifinal: "HF",
+  final: "Finale",
+  "third-place": "Pl. 3",
+  "placement-5": "Pl. 5/6",
+  "placement-7": "Pl. 7/8",
+};
+
+type FeederRow = {
+  id: string;
+  round: KnockoutRound | null;
+  sort_order: number;
+  next_match_id: string | null;
+  next_match_slot: string | null;
+  loser_next_match_id: string | null;
+  loser_next_match_slot: string | null;
+};
+
+function buildFeederLabels(rows: FeederRow[]): Map<string, { home: string | null; away: string | null }> {
+  const byRound = new Map<KnockoutRound, FeederRow[]>();
+  for (const row of rows) {
+    if (!row.round) continue;
+    const list = byRound.get(row.round) ?? [];
+    list.push(row);
+    byRound.set(row.round, list);
+  }
+  for (const list of byRound.values()) {
+    list.sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  const indexInRound = new Map<string, number>();
+  for (const list of byRound.values()) {
+    list.forEach((row, index) => indexInRound.set(row.id, index + 1));
+  }
+
+  const labels = new Map<string, { home: string | null; away: string | null }>();
+  const ensure = (matchId: string) => {
+    const current = labels.get(matchId) ?? { home: null, away: null };
+    labels.set(matchId, current);
+    return current;
+  };
+
+  for (const row of rows) {
+    if (!row.round) continue;
+    const abbrev = ROUND_ABBREV[row.round] ?? knockoutRoundLabel[row.round];
+    const idx = indexInRound.get(row.id) ?? 1;
+    const winnerLabel = row.round === "final" ? "Sieger Finale" : `Sieger ${abbrev} ${idx}`;
+    const loserLabel = row.round === "final" ? "Verlierer Finale" : `Verlierer ${abbrev} ${idx}`;
+
+    if (row.next_match_id) {
+      const target = ensure(row.next_match_id);
+      if (row.next_match_slot === "away") target.away = winnerLabel;
+      else target.home = winnerLabel;
+    }
+    if (row.loser_next_match_id) {
+      const target = ensure(row.loser_next_match_id);
+      if (row.loser_next_match_slot === "away") target.away = loserLabel;
+      else target.home = loserLabel;
+    }
+  }
+  return labels;
 }
 
 async function loadClubLogoMap(
@@ -284,26 +471,34 @@ export async function loadHelperFieldView(
   // Public client: matches production GRANTs (anon/authenticated), not service_role.
   const supabase = await createClient();
 
-  const [tournamentResult, fieldResult, matchesResult] = await Promise.all([
-    supabase
-      .from("tournaments")
-      .select("id, name, slug, age_group, play_format, competition_format")
-      .eq("id", context.tournamentId)
-      .maybeSingle(),
-    supabase
-      .from("tournament_fields")
-      .select("id, name")
-      .eq("id", context.fieldId)
-      .eq("tournament_id", context.tournamentId)
-      .maybeSingle(),
-    supabase
-      .from("tournament_matches")
-      .select("*")
-      .eq("tournament_id", context.tournamentId)
-      .eq("field_id", context.fieldId)
-      .order("scheduled_at", { ascending: true, nullsFirst: false })
-      .order("sort_order", { ascending: true }),
-  ]);
+  const [tournamentResult, fieldResult, matchesResult, koFeedersResult] =
+    await Promise.all([
+      supabase
+        .from("tournaments")
+        .select("id, name, slug, age_group, play_format, competition_format")
+        .eq("id", context.tournamentId)
+        .maybeSingle(),
+      supabase
+        .from("tournament_fields")
+        .select("id, name")
+        .eq("id", context.fieldId)
+        .eq("tournament_id", context.tournamentId)
+        .maybeSingle(),
+      supabase
+        .from("tournament_matches")
+        .select("*")
+        .eq("tournament_id", context.tournamentId)
+        .eq("field_id", context.fieldId)
+        .order("scheduled_at", { ascending: true, nullsFirst: false })
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("tournament_matches")
+        .select(
+          "id, round, sort_order, next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot",
+        )
+        .eq("tournament_id", context.tournamentId)
+        .eq("phase", "knockout"),
+    ]);
 
   if (
     tournamentResult.error ||
@@ -320,32 +515,53 @@ export async function loadHelperFieldView(
     ? await loadHelperTeamIdentities(supabase, context.tournamentId, slug)
     : {};
 
+  const feederRows: FeederRow[] = (koFeedersResult.data ?? []).map((row) => ({
+    id: String(row.id),
+    round: asKnockoutRound(row.round ? String(row.round) : null),
+    sort_order: Number(row.sort_order ?? 0),
+    next_match_id: row.next_match_id ? String(row.next_match_id) : null,
+    next_match_slot: row.next_match_slot ? String(row.next_match_slot) : null,
+    loser_next_match_id: row.loser_next_match_id
+      ? String(row.loser_next_match_id)
+      : null,
+    loser_next_match_slot: row.loser_next_match_slot
+      ? String(row.loser_next_match_slot)
+      : null,
+  }));
+  const feederLabels = buildFeederLabels(feederRows);
+
   const matches = ((matchesResult.data ?? []) as TournamentMatchRow[]).map(
     (row): HelperMatchView => {
+      const round = asKnockoutRound(row.round);
+      const feeders = feederLabels.get(row.id);
       const home = sideIdentity(
         identities,
         row.home_application_id,
         row.home_external_team_id,
         row.home_seed,
-        "Heim",
+        feeders?.home ?? null,
       );
       const away = sideIdentity(
         identities,
         row.away_application_id,
         row.away_external_team_id,
         row.away_seed,
-        "Gast",
+        feeders?.away ?? null,
       );
       return {
         id: row.id,
         status: asStatus(row.status),
         phase: asPhase(row.phase),
+        round,
+        roundLabel: round ? knockoutRoundLabel[round] : null,
         homeLabel: home.label,
         awayLabel: away.label,
         homeClubName: home.clubName,
         awayClubName: away.clubName,
         homeLogoUrl: home.logoUrl,
         awayLogoUrl: away.logoUrl,
+        homeIsPlaceholder: home.isPlaceholder,
+        awayIsPlaceholder: away.isPlaceholder,
         scheduledAt: row.scheduled_at,
         durationMinutes: row.duration_minutes,
         sortOrder: row.sort_order,
@@ -369,6 +585,8 @@ export async function loadHelperFieldView(
     fieldName: String(fieldResult.data.name),
     scoringEnabled: scoringEnabledFromTournamentRow(tournamentResult.data),
     serverNowIso: new Date().toISOString(),
+    accessCreatedAt: context.accessCreatedAt,
+    accessExpiresAt: context.accessExpiresAt,
     matches,
   };
 }

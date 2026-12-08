@@ -40,8 +40,8 @@ export type HelperTokenSummary = {
   lastUsedAt: string | null;
   revokedAt: string | null;
   createdAt: string;
-  /** active | expired | revoked — derived server-side at read time. */
-  state: "active" | "expired" | "revoked";
+  /** active | expiring (<60m) | expired | revoked — derived at read time. */
+  state: "active" | "expiring" | "expired" | "revoked";
 };
 
 export type HelperTokenIssueResult = {
@@ -338,14 +338,18 @@ export async function listHelperTokens(
   }
 
   const now = Date.now();
+  const warnMs = 60 * 60 * 1000;
   const tokens = (data ?? []).map((row) => {
     const expiresAt = String(row.expires_at);
     const revokedAt = row.revoked_at ? String(row.revoked_at) : null;
+    const expiresMs = Date.parse(expiresAt);
     const state: HelperTokenSummary["state"] = revokedAt
       ? "revoked"
-      : new Date(expiresAt).getTime() <= now
+      : expiresMs <= now
         ? "expired"
-        : "active";
+        : expiresMs - now <= warnMs
+          ? "expiring"
+          : "active";
     return {
       id: String(row.id),
       fieldId: String(row.field_id),

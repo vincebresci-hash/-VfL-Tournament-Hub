@@ -207,8 +207,30 @@ export function runHelperTokenContractChecks() {
       exchangeSrc.includes("createServiceRoleClientIfConfigured"),
     "exchange uses service-role RPC",
   );
+  assert(
+    exchangeSrc.includes("alignHelperSessionToTokenExpiry") &&
+      exchangeSrc.includes("loadHelperTokenAccessWindow") &&
+      exchangeSrc.includes("token_expires_at") &&
+      exchangeSrc.includes("secondsUntilHelperExpiry"),
+    "exchange aligns cookie/window to token.expires_at (table or RPC)",
+  );
+  assert(
+    read("Release-7-1-1-Hotfix/PREPARED-20261208190000_helper_token_session_bind.sql").includes(
+      "v_expires := v_token.expires_at",
+    ) &&
+      !existsSync(join(root, "supabase/migrations/20261208190000_helper_token_session_bind.sql")),
+    "prepared session-bind SQL exists outside migrations/ (Owner Freigabe required)",
+  );
   assert(exchangeSrc.includes("/helper/feld/") || exchangeSrc.includes("helperFieldPath"), "exchange redirects to field");
   assert(!/console\.(log|info|warn|error|debug)/.test(exchangeSrc), "exchange never logs");
+  assert(
+    read("src/lib/control/helper-session-align.ts").includes("expires_at: access.expiresAt"),
+    "session align never exceeds token.expires_at",
+  );
+  assert(
+    read("src/components/helper/HelperAccessValidity.tsx").includes("formatHelperCountdown"),
+    "helper validity countdown UI present",
+  );
 
   const adminActions = read("src/lib/db/helper-token-actions.ts");
   assert(adminActions.startsWith('"use server"'), "token actions are server actions");

@@ -4,12 +4,14 @@ Stand: 2026-12-08 · **kein Merge · kein Prod-Deploy · kein Restore · kein Do
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – BLOCKED**
 
-Nicht produktionsbereit, bis Owner-Abnahme Public/Admin/Club-Design + Helfer-UI + Spiel-Reset **PASS** ist.  
-PDF/Bambini/Bilder Owner **PASS** (erhalten). Helfer-P0-Fix erhalten. Globale Design-Regression behoben; Helper-Dark-Polish scoped.  
-Reset-Migration `20261208160000` nach bedingter Freigabe **applied** (shared DB). U7/U15 Fehlstarts **nicht** auto-reset.  
-Details: `RESET-MIGRATION-APPLY.md`, `HELPER-P0-ABNAHME.md`.
+Blocker: Helfer-Zugangsgültigkeit (Session/Cookie an Admin-`token.expires_at`) erfordert prepared Migration  
+`PREPARED-20261208190000_helper_token_session_bind.sql` auf shared Preview≡Prod-DB.  
+Nicht produktionsbereit. Kein Merge / kein Prod-Deploy.  
+PDF/Bambini/Bilder Owner **PASS** (erhalten). Reset-Migration `20261208160000` **applied** (nicht erneut).  
+U7/U15 Fehlstarts **nicht** auto-reset.  
+Details: `HELPER-ACCESS-VALIDITY.md`, `RESET-MIGRATION-APPLY.md`, `HELPER-P0-ABNAHME.md`.
 
 ## Freigegebener Umfang (ausschließlich)
 

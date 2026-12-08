@@ -108,3 +108,41 @@ body {
   background: var(--helper-page-bg);
   color: var(--helper-ink);
 }
+
+/* Harden contrast on helper surfaces: never inherit global dark ink. */
+[data-helper-theme] h1,
+[data-helper-theme] h2,
+[data-helper-theme] h3 {
+  color: var(--helper-heading);
+}
+
+[data-helper-theme] .bg-helper-card,
+[data-helper-theme] [class*="bg-helper-card"],
+[data-helper-theme] .bg-helper-surface,
+[data-helper-theme] [class*="bg-helper-surface"] {
+  color: var(--helper-ink);
+}
+
+[data-helper-theme] .bg-helper-panel,
+[data-helper-theme] [class*="bg-helper-panel"] {
+  color: var(--helper-panel-ink);
+}
+
+/* Desktop dark: force readable team/status text even if a utility leaks global ink. */
+@media (prefers-color-scheme: dark) {
+  [data-helper-theme] .text-helper-ink {
+    color: var(--helper-ink) !important;
+  }
+  [data-helper-theme] .text-helper-heading {
+    color: var(--helper-heading) !important;
+  }
+  [data-helper-theme] .text-helper-muted {
+    color: var(--helper-muted) !important;
+  }
+  [data-helper-theme] .text-helper-panel-ink {
+    color: var(--helper-panel-ink) !important;
+  }
+  [data-helper-theme] .text-helper-panel-muted {
+    color: var(--helper-panel-muted) !important;
+  }
+}
