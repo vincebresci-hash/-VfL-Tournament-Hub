@@ -23,13 +23,22 @@ import {
   normalizeHelperExpiryHours,
   normalizeHelperLabel,
 } from "@/lib/control/helper-tokens";
+import {
+  invalidateHelperTokenReveals,
+  listHelperTokenRevealSummaries,
+  readHelperTokenRevealPlaintext,
+  upsertHelperTokenReveal,
+  type HelperTokenRevealSummary,
+} from "@/lib/control/helper-token-reveal";
 
 /**
  * Release 7.1B — admin helper-token management (server actions).
  *
- * The plaintext token is generated here, returned ONCE to the calling admin
- * (as part of the access URL) and never stored or logged. Only the SHA-256
- * hash reaches the database via SECURITY DEFINER RPCs, which re-check RBAC.
+ * The plaintext token is generated here and returned to the calling admin as
+ * part of the access URL. Only the SHA-256 hash reaches the database via
+ * SECURITY DEFINER RPCs (RBAC re-checked inside). For up to 30 minutes the
+ * plaintext may also live in an HttpOnly AES-GCM cookie bound to the issuing
+ * admin session — never in the DB, never in localStorage, never logged.
  */
 
 export type HelperTokenSummary = {
@@ -44,14 +53,18 @@ export type HelperTokenSummary = {
   state: "active" | "expiring" | "expired" | "revoked";
 };
 
+export type { HelperTokenRevealSummary };
+
 export type HelperTokenIssueResult = {
   error: string | null;
-  /** Present only in the response of issue/renew; never retrievable later. */
+  /** Present after issue/renew, and again via reveal while the 30m window is open. */
   accessUrl?: string;
   tokenId?: string;
   fieldId?: string;
   label?: string;
   expiresAt?: string;
+  /** Absolute end of the temporary admin QR/link redisplay window. */
+  revealExpiresAt?: string;
 };
 
 export type HelperTokenSimpleResult = {
@@ -159,6 +172,7 @@ export async function issueHelperTokenAction(
 
   const plaintext = generateHelperToken();
   const expiresAt = helperExpiryDate(normalizeHelperExpiryHours(expiresInHours));
+  const accessExpiresAt = expiresAt.toISOString();
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("issue_tournament_helper_token", {
@@ -166,7 +180,7 @@ export async function issueHelperTokenAction(
     p_field_id: fieldId,
     p_label: normalizedLabel,
     p_token_hash: hashHelperToken(plaintext),
-    p_expires_at: expiresAt.toISOString(),
+    p_expires_at: accessExpiresAt,
   });
 
   if (error) {
@@ -176,15 +190,32 @@ export async function issueHelperTokenAction(
   }
 
   const payload = (data ?? {}) as { token_id?: string };
+  const tokenId = payload.token_id;
+  let revealExpiresAt: string | undefined;
+  if (tokenId && access.session?.user.id) {
+    const sealed = await upsertHelperTokenReveal({
+      userId: access.session.user.id,
+      tokenId,
+      tournamentId,
+      fieldId,
+      label: normalizedLabel,
+      plaintext,
+      accessExpiresAt,
+    });
+    if ("revealExpiresAt" in sealed) {
+      revealExpiresAt = sealed.revealExpiresAt;
+    }
+  }
   revalidateControl(tournamentId);
 
   return {
     error: null,
     accessUrl: buildHelperAccessUrl(await requestOrigin(), plaintext),
-    tokenId: payload.token_id,
+    tokenId,
     fieldId,
     label: normalizedLabel,
-    expiresAt: expiresAt.toISOString(),
+    expiresAt: accessExpiresAt,
+    revealExpiresAt,
   };
 }
 
@@ -214,12 +245,13 @@ export async function renewHelperTokenAction(
 
   const plaintext = generateHelperToken();
   const expiresAt = helperExpiryDate(normalizeHelperExpiryHours(expiresInHours));
+  const accessExpiresAt = expiresAt.toISOString();
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("renew_tournament_helper_token", {
     p_token_id: tokenId,
     p_new_token_hash: hashHelperToken(plaintext),
-    p_expires_at: expiresAt.toISOString(),
+    p_expires_at: accessExpiresAt,
   });
 
   if (error) {
@@ -233,15 +265,38 @@ export async function renewHelperTokenAction(
     field_id?: string;
     label?: string;
   };
+  const newTokenId = payload.token_id;
+  let revealExpiresAt: string | undefined;
+  if (newTokenId && payload.field_id && payload.label && access.session?.user.id) {
+    const sealed = await upsertHelperTokenReveal({
+      userId: access.session.user.id,
+      tokenId: newTokenId,
+      tournamentId,
+      fieldId: payload.field_id,
+      label: payload.label,
+      plaintext,
+      accessExpiresAt,
+      invalidateTokenIds: [tokenId],
+    });
+    if ("revealExpiresAt" in sealed) {
+      revealExpiresAt = sealed.revealExpiresAt;
+    }
+  } else if (access.session?.user.id) {
+    await invalidateHelperTokenReveals({
+      userId: access.session.user.id,
+      tokenIds: [tokenId],
+    });
+  }
   revalidateControl(tournamentId);
 
   return {
     error: null,
     accessUrl: buildHelperAccessUrl(await requestOrigin(), plaintext),
-    tokenId: payload.token_id,
+    tokenId: newTokenId,
     fieldId: payload.field_id,
     label: payload.label,
-    expiresAt: expiresAt.toISOString(),
+    expiresAt: accessExpiresAt,
+    revealExpiresAt,
   };
 }
 
@@ -267,6 +322,13 @@ export async function revokeHelperTokenAction(
     return {
       error: rpcErrorMessage(error, "Der Helfer-Zugang konnte nicht widerrufen werden."),
     };
+  }
+
+  if (access.session?.user.id) {
+    await invalidateHelperTokenReveals({
+      userId: access.session.user.id,
+      tokenIds: [tokenId],
+    });
   }
 
   revalidateControl(tournamentId);
@@ -297,6 +359,12 @@ export async function revokeAllHelperTokensAction(
   }
 
   const payload = (data ?? {}) as { revoked_tokens?: number };
+  if (access.session?.user.id) {
+    await invalidateHelperTokenReveals({
+      userId: access.session.user.id,
+      tournamentId,
+    });
+  }
   revalidateControl(tournamentId);
   return { error: null, revokedTokens: payload.revoked_tokens ?? 0 };
 }
@@ -363,4 +431,96 @@ export async function listHelperTokens(
   });
 
   return { tokens, error: null };
+}
+
+/**
+ * Metadata-only list of tokens that still have a temporary admin redisplay
+ * window in the sealed HttpOnly cookie (no plaintext returned).
+ */
+export async function listHelperTokenRevealsAction(
+  tournamentId: string,
+): Promise<{ reveals: HelperTokenRevealSummary[]; error: string | null }> {
+  const access = await requireControlAccess();
+  if (access.error || !access.session) {
+    return { reveals: [], error: access.error ?? "Bitte zuerst anmelden." };
+  }
+  if (!isUuid(tournamentId)) {
+    return { reveals: [], error: "Ungültiges Turnier." };
+  }
+  const reveals = await listHelperTokenRevealSummaries({
+    userId: access.session.user.id,
+    tournamentId,
+  });
+  return { reveals, error: null };
+}
+
+/**
+ * Re-display QR/link for an issued token while the absolute 30-minute window
+ * is open. Re-checks RBAC and that the DB token is still active. Does not mint
+ * a new token and does not extend the reveal deadline.
+ */
+export async function revealHelperTokenAccessAction(
+  tournamentId: string,
+  tokenId: string,
+): Promise<HelperTokenIssueResult> {
+  const access = await requireControlAccess();
+  if (access.error || !access.session) {
+    return { error: access.error ?? "Bitte zuerst anmelden." };
+  }
+  if (!isUuid(tournamentId) || !isUuid(tokenId)) {
+    return { error: "Ungültiger Helfer-Zugang." };
+  }
+
+  const sealed = await readHelperTokenRevealPlaintext({
+    userId: access.session.user.id,
+    tournamentId,
+    tokenId,
+  });
+  if (!sealed) {
+    return {
+      error:
+        "Die temporäre QR-Anzeige ist abgelaufen oder nicht mehr verfügbar. Bitte den Zugang erneuern, um einen neuen Link zu erzeugen.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tournament_helper_tokens")
+    .select("id, field_id, label, expires_at, revoked_at")
+    .eq("id", tokenId)
+    .eq("tournament_id", tournamentId)
+    .maybeSingle();
+
+  if (error) {
+    return {
+      error: toUserFacingDbError(
+        "Der Helfer-Zugang konnte nicht geprüft werden.",
+        error,
+      ),
+    };
+  }
+  if (!data || data.revoked_at) {
+    await invalidateHelperTokenReveals({
+      userId: access.session.user.id,
+      tokenIds: [tokenId],
+    });
+    return { error: "Der Helfer-Zugang wurde widerrufen." };
+  }
+  if (Date.parse(String(data.expires_at)) <= Date.now()) {
+    await invalidateHelperTokenReveals({
+      userId: access.session.user.id,
+      tokenIds: [tokenId],
+    });
+    return { error: "Der Helfer-Zugang ist abgelaufen." };
+  }
+
+  return {
+    error: null,
+    accessUrl: buildHelperAccessUrl(await requestOrigin(), sealed.plaintext),
+    tokenId: sealed.tokenId,
+    fieldId: String(data.field_id),
+    label: String(data.label),
+    expiresAt: String(data.expires_at),
+    revealExpiresAt: sealed.revealExpiresAt,
+  };
 }

@@ -32,8 +32,17 @@
 | Countdown + Urgency + Progress + Offline | `HelperAccessValidity.tsx` |
 | Schreibsperre bei Ablauf ohne Spiel-Auto-Ende | `HelperFieldBoard.tsx` |
 | Admin: Dauer/Erstellt/Ablauf/Verbleibend + Mehrfachnutzungs-Hinweis | `HelperTokenPanel.tsx` |
+| Admin: 30-Minuten QR/Link-Wiederanzeige (AES-GCM HttpOnly Cookie, absolut) | `helper-token-reveal.ts`, `HelperTokenPanel.tsx` |
 | Hilfe-FAB nicht auf `/helper` | `help-chat-paths.ts` |
 | Cookie-Refresh nur in Exchange-Route (kein SSR `cookies().set`) | `ea72938` |
+
+## Temporäre Admin-QR-Anzeige (ohne Migration)
+
+- Nach Erstellen/Erneuern: QR + Link **30 Minuten** erneut abrufbar (absolute Frist, Reload verlängert nicht).
+- Speicherort: versiegeltes **HttpOnly**-Cookie `vfl_helper_token_reveal` (AES-256-GCM), gebunden an Admin-`userId`, `path=/admin`.
+- **Kein** Klartext in DB, **kein** Browser-Storage, **keine** Session-Bind-/Token-Ablauf-Änderung.
+- Ausblenden widerruft den Zugang nicht; Widerruf/Erneuern/Logout invalidieren die Abrufmöglichkeit sofort.
+- Helfer-Gültigkeit (6/12/24/48 h bzw. Admin-Fenster) bleibt unabhängig.
 
 ## Session-Bind Migration (**APPLIED**)
 

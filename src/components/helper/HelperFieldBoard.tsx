@@ -831,8 +831,8 @@ function officialLabel(match: HelperMatchView) {
 
 function UpcomingRow({ match }: { match: HelperMatchView }) {
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-helper-line bg-helper-card px-3 py-3">
-      <span className="w-12 shrink-0 text-[13px] font-semibold tabular-nums text-helper-muted">
+    <li className="flex items-start gap-3 rounded-xl border border-helper-line bg-helper-card px-3 py-3">
+      <span className="w-[4.75rem] shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums text-helper-muted">
         {formatBerlinClock(match.scheduledAt) ?? "–"}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -841,36 +841,50 @@ function UpcomingRow({ match }: { match: HelperMatchView }) {
             {match.roundLabel}
           </span>
         ) : null}
-        <div className="flex min-w-0 items-center gap-2">
-          {match.homeIsPlaceholder || !match.homeLogoUrl ? (
-            <NeutralLogoPlaceholder compact />
-          ) : (
-            <ParticipantClubLogo
-              logoUrl={match.homeLogoUrl}
-              clubName={match.homeClubName}
-              size="sm"
-              className="border border-helper-line bg-white"
-            />
-          )}
-          <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-helper-ink">
-            <span className={cn("break-words", match.homeIsPlaceholder && "italic")}>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
+          <div className="flex min-w-0 items-center justify-self-start gap-2">
+            {match.homeIsPlaceholder || !match.homeLogoUrl ? (
+              <NeutralLogoPlaceholder compact />
+            ) : (
+              <ParticipantClubLogo
+                logoUrl={match.homeLogoUrl}
+                clubName={match.homeClubName}
+                size="sm"
+                className="shrink-0 border border-helper-line bg-white"
+              />
+            )}
+            <span
+              className={cn(
+                "min-w-0 text-left text-[13px] font-semibold leading-snug break-words text-helper-ink",
+                match.homeIsPlaceholder && "italic",
+              )}
+            >
               {match.homeLabel}
             </span>
-            <span className="text-helper-muted"> vs </span>
-            <span className={cn("break-words", match.awayIsPlaceholder && "italic")}>
+          </div>
+          <span className="shrink-0 text-[11px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
+            VS
+          </span>
+          <div className="flex min-w-0 items-center justify-self-end gap-2">
+            <span
+              className={cn(
+                "min-w-0 text-right text-[13px] font-semibold leading-snug break-words text-helper-ink",
+                match.awayIsPlaceholder && "italic",
+              )}
+            >
               {match.awayLabel}
             </span>
-          </p>
-          {match.awayIsPlaceholder || !match.awayLogoUrl ? (
-            <NeutralLogoPlaceholder compact />
-          ) : (
-            <ParticipantClubLogo
-              logoUrl={match.awayLogoUrl}
-              clubName={match.awayClubName}
-              size="sm"
-              className="border border-helper-line bg-white"
-            />
-          )}
+            {match.awayIsPlaceholder || !match.awayLogoUrl ? (
+              <NeutralLogoPlaceholder compact />
+            ) : (
+              <ParticipantClubLogo
+                logoUrl={match.awayLogoUrl}
+                clubName={match.awayClubName}
+                size="sm"
+                className="shrink-0 border border-helper-line bg-white"
+              />
+            )}
+          </div>
         </div>
       </div>
     </li>
@@ -1084,7 +1098,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
           {furtherHiddenCount > 0 || showAllFurther ? (
             <button
               type="button"
-              className="mt-3 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
+              className="relative z-10 mt-3 mb-2 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
               onClick={() => setShowAllFurther((open) => !open)}
               data-helper-further-toggle={showAllFurther ? "collapse" : "expand"}
             >
@@ -1136,7 +1150,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-24"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-[max(6rem,env(safe-area-inset-bottom,0px))]"
       data-helper-board="true"
     >
       <header className="overflow-hidden rounded-[1.35rem] border border-helper-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
@@ -1148,7 +1162,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             <p className="mt-1 truncate text-[13px] text-helper-panel-muted">
               {view.tournamentName}
             </p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-white uppercase">
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-helper-panel-ink uppercase">
               {view.fieldName}
             </h1>
           </div>

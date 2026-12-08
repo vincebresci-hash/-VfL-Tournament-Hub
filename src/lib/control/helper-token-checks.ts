@@ -443,7 +443,77 @@ export function runHelperTokenContractChecks() {
     panel.includes('data-helper-service-unavailable="true"'),
     "panel shows unavailable banner when service missing",
   );
-  for (const label of ["Zugang erstellen", "Erneuern", "Widerrufen", "Alle deaktivieren", "Drucken"]) {
+  for (const label of [
+    "Zugang erstellen",
+    "Erneuern",
+    "Widerrufen",
+    "Alle deaktivieren",
+    "Drucken",
+    "Ausblenden",
+    "QR erneut anzeigen",
+  ]) {
     assert(panel.includes(label), `panel UI: ${label}`);
   }
+  assert(
+    panel.includes("HELPER_TOKEN_REVEAL_MINUTES") &&
+      panel.includes("formatHelperRevealCountdown") &&
+      panel.includes("revealHelperTokenAccessAction") &&
+      panel.includes('data-helper-reveal-countdown="true"'),
+    "panel wires 30-minute temporary QR reveal countdown",
+  );
+  assert(
+    !/\blocalStorage\b/.test(panel) && !/\bsessionStorage\b/.test(panel),
+    "panel never stores tokens in web storage",
+  );
+
+  const revealConstants = read("src/lib/control/helper-token-reveal-constants.ts");
+  assert(
+    revealConstants.includes("HELPER_TOKEN_REVEAL_MINUTES = 30") &&
+      revealConstants.includes("formatHelperRevealCountdown"),
+    "reveal constants expose 30-minute absolute window helpers",
+  );
+  const revealSrc = read("src/lib/control/helper-token-reveal.ts");
+  const revealCrypto = read("src/lib/control/helper-token-reveal-crypto.ts");
+  assert(revealSrc.startsWith('import "server-only"'), "reveal store is server-only");
+  assert(
+    revealCrypto.includes("aes-256-gcm") &&
+      revealCrypto.includes("upsertHelperTokenRevealEntries") &&
+      revealSrc.includes("httpOnly: true") &&
+      revealSrc.includes('path: "/admin"') &&
+      revealSrc.includes("HELPER_TOKEN_REVEAL_COOKIE") &&
+      revealSrc.includes("upsertHelperTokenRevealEntries"),
+    "reveal uses sealed HttpOnly admin cookie (AES-GCM) with multi-entry upsert",
+  );
+  assert(
+    !/\blocalStorage\b/.test(revealSrc) &&
+      !revealSrc.includes('.from("tournament_helper_tokens")'),
+    "reveal never persists plaintext via DB table writes or browser storage",
+  );
+  assert(
+    adminActions.includes("upsertHelperTokenReveal") &&
+      adminActions.includes("revealHelperTokenAccessAction") &&
+      adminActions.includes("invalidateHelperTokenReveals") &&
+      adminActions.includes("listHelperTokenRevealsAction"),
+    "admin actions seal/reveal/invalidate temporary QR access",
+  );
+  assert(
+    read("src/lib/auth/actions.ts").includes("clearHelperTokenRevealCookie"),
+    "logout clears temporary helper QR reveal cookie",
+  );
+  assert(
+    control.includes("listHelperTokenRevealsAction") &&
+      control.includes("initialReveals="),
+    "steuerung passes sealed reveal metadata into HelperTokenPanel",
+  );
+  assert(
+    globalsCss.includes(".bg-helper-panel h1") &&
+      globalsCss.includes("-webkit-text-fill-color: var(--helper-panel-ink)"),
+    "helper panel headings force light ink on dark header (mobile contrast)",
+  );
+  assert(
+    board.includes("grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]") &&
+      board.includes("whitespace-nowrap") &&
+      board.includes("data-helper-further-toggle"),
+    "Weitere Spiele row keeps clock+VS layout without horizontal overflow traps",
+  );
 }

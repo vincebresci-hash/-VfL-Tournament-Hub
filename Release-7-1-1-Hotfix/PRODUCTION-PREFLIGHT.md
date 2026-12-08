@@ -8,15 +8,17 @@ Stand: 2026-12-08 · kein Merge · kein Prod-Deploy
 
 Session-Bind (`…190000`) und Extra-Time (`…200000`) sind auf der shared DB `ogopebvpojuvheimzged` angewendet und verifiziert.  
 Reset (`…160000`) unverändert erhalten.  
-Keine zusätzlichen öffentlichen Schreibrechte / keine pauschalen Tabellen-Grants.
+Owner-Korrekturen (QR-Reveal, Kontrast, Weitere Spiele) **ohne** weitere Migration.
 
 ## Datenbank-Änderungen
 
 | Migration | Status |
 |---|---|
-| `20261208160000_release_7_1_1_helper_reset_live_match.sql` | applied |
-| `20261208190000_helper_token_session_bind.sql` | applied |
-| `20261208200000_helper_extra_time_period.sql` | applied |
+| `20261208160000_release_7_1_1_helper_reset_live_match.sql` | applied (unverändert) |
+| `20261208190000_helper_token_session_bind.sql` | applied (unverändert) |
+| `20261208200000_helper_extra_time_period.sql` | applied (unverändert) |
+
+**Keine weitere produktive Migration freigegeben oder angewendet.**
 
 ## Backups (vor Applies)
 
@@ -27,13 +29,13 @@ Keine zusätzlichen öffentlichen Schreibrechte / keine pauschalen Tabellen-Gran
 ## Sicherheits-/Kompatibilitätsstatus
 
 - SECURITY DEFINER + `search_path=public` verifiziert
-- RPC-Signaturen Session-Bind/Reset unverändert
-- `helper_start_extra_time` nur `service_role` EXECUTE
+- RPC-Signaturen Session-Bind/Reset/Extra-Time unverändert
+- Temporäre QR-Anzeige: AES-GCM HttpOnly Cookie `path=/admin`, gebunden an Admin-User; Logout/Widerruf/Erneuerung invalidieren
+- Keine Klartext-Tokens in DB / Browser-Storage / Logs
 - Keine neuen Tabellen-Grants für anon/authenticated/service_role
-- Laufende Spiele/U7/U15 lesend unverändert bestätigt
+- Session-Bind-Logik und Token-Ablaufzeiten unverändert
 
 ## Noch ausstehend
 
-- Finale CI/Preview-Pin am letzten Commit: PASS (80010f2, dpl_BGGAAaAJosasrTCnP1HZsshEd2Fc)
+- CI/Preview-Pin am Owner-Korrektur-HEAD
 - Owner-Browser-Abnahme
-

@@ -23,7 +23,10 @@ import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { buildControlHqModel } from "@/lib/control/control-hq-model";
 import { isHelperServiceConfigured } from "@/lib/control/helper-service-config";
-import { listHelperTokens } from "@/lib/db/helper-token-actions";
+import {
+  listHelperTokenRevealsAction,
+  listHelperTokens,
+} from "@/lib/db/helper-token-actions";
 import { CONTROL_HQ_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
@@ -71,6 +74,9 @@ export default async function AdminTournamentControlPage({
   const helperTokens = stage.ready
     ? await listHelperTokens(tournament.id)
     : { tokens: [], error: null };
+  const helperReveals = stage.ready
+    ? await listHelperTokenRevealsAction(tournament.id)
+    : { reveals: [], error: null };
   const liveMessages = stage.ready
     ? await listForAdmin(tournament.id)
     : { messages: [], error: null, ready: true };
@@ -173,7 +179,8 @@ export default async function AdminTournamentControlPage({
             tournamentId={tournament.id}
             fields={stage.fields.map((field) => ({ id: field.id, name: field.name }))}
             tokens={helperTokens.tokens}
-            loadError={helperTokens.error}
+            initialReveals={helperReveals.reveals}
+            loadError={helperTokens.error ?? helperReveals.error}
             locked={!realtimeEnabled}
             helperServiceAvailable={isHelperServiceConfigured()}
           />

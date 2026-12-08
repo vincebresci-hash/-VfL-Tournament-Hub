@@ -2,8 +2,9 @@
  * Release 7.1B — helper token primitives (server-safe, no secrets).
  *
  * Reuses the cancellation/secure-access crypto: 256-bit base64url plaintext,
- * SHA-256 hex hash. Only the hash is ever persisted; the plaintext is shown to
- * the admin exactly once (QR / link) and exchanged for a session cookie.
+ * SHA-256 hex hash. Only the hash is ever persisted in the DB; plaintext is
+ * shown to the admin as QR/link and may be sealed briefly in an admin HttpOnly
+ * cookie for temporary redisplay, then exchanged for a helper session cookie.
  *
  * Do not import this module from client components (node:crypto).
  */

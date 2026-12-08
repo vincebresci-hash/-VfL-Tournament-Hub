@@ -128,6 +128,23 @@ body {
   color: var(--helper-panel-ink);
 }
 
+/* Field title on navy helper header must stay light (mobile light-mode + Samsung dark auto). */
+[data-helper-theme] .bg-helper-panel h1,
+[data-helper-theme] [class*="bg-helper-panel"] h1,
+[data-helper-theme] .bg-helper-panel h2,
+[data-helper-theme] [class*="bg-helper-panel"] h2,
+[data-helper-theme] .bg-helper-panel h3,
+[data-helper-theme] [class*="bg-helper-panel"] h3 {
+  color: var(--helper-panel-ink);
+  -webkit-text-fill-color: var(--helper-panel-ink);
+}
+
+[data-helper-theme] .bg-helper-panel [data-helper-reset="true"],
+[data-helper-theme] [class*="bg-helper-panel"] [data-helper-reset="true"] {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+
 /* Desktop dark: force readable team/status text even if a utility leaks global ink. */
 @media (prefers-color-scheme: dark) {
   [data-helper-theme] .text-helper-ink {

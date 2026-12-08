@@ -444,7 +444,10 @@ for (const scenario of SCENARIOS) {
       await panel.locator("label").filter({ hasText: /^Gültigkeit/ }).locator("select").selectOption({ label: "6 Stunden" });
       await issueButton.click();
 
-      await expect(panel.getByText("Helfer-Zugang erstellt. Der Link wird nur jetzt angezeigt.")).toBeVisible();
+      await expect(
+        panel.getByText(/Helfer-Zugang erstellt\. QR und Link sind 30 Minuten erneut abrufbar\./),
+      ).toBeVisible();
+      await expect(panel.locator('[data-helper-reveal-countdown="true"]')).toBeVisible();
       const issued = panel.locator('[data-helper-issued="true"]');
       await expect(issued).toBeVisible();
       await expect(issued.getByAltText(`Helfer-QR für ${field1.name}`)).toBeVisible();
