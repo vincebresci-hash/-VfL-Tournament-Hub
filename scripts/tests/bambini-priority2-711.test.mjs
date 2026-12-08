@@ -227,6 +227,12 @@ test("server/API scoring mutations reject Bambini (admin, helper, schedule)", ()
   assert.match(adminLive, /adminFinishLiveMatchAction/);
   assert.match(helperActions, /code: HelperActionCode[\s\S]*"bambini"/);
   assert.match(helperActions, /Bei diesem Turnier wird kein Ergebnis erfasst/);
+  assert.match(helperActions, /helperResetLiveMatchAction/);
+  assert.doesNotMatch(
+    helperActions,
+    /helperResetLiveMatchAction[\s\S]{0,800}helperTournamentScoringEnabled/,
+    "helper live reset must not gate on scoring (Bambini-safe)",
+  );
 });
 
 test("legacy Bambini: null format + age/playFormat regex (stored CL never demoted)", () => {

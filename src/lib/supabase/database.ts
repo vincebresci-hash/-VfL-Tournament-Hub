@@ -1476,6 +1476,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      helper_reset_live_match_to_unplayed: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+        };
+        Returns: Json;
+      };
       admin_start_match: {
         Args: {
           p_match_id: string;

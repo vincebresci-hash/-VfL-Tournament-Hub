@@ -1,13 +1,11 @@
 # Release 7.1.1 Hotfix – Abnahme
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Helfer-P0: siehe `HELPER-P0-ABNAHME.md`. Erster Owner-Helfer-Lauf **FAIL** (Digest `333169255`) – behoben. PDF/Bambini/Turnierbilder Owner-PASS bleiben erhalten. Produktionsfreigabe wartet auf erfolgreiche zweite Helfer-Owner-Abnahme.
+PDF/Bambini/Turnierbilder Owner-PASS bleiben erhalten. P0-Helfer-Fix bleibt. Neu: Helfer-UI Design-Finish + Owner-Wunsch **Spiel zurücksetzen** (siehe `HELPER-P0-ABNAHME.md`).
 
-Exact HEAD: `2208ebb3cffd9c54fe4aedb62c5be76cfcedceb6`  
+Exact HEAD / Immutable Preview: siehe `STATUS.md` (nach finalem Push + CI).  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview: https://vf-l-tournament-2unik3rcu-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_QF6GuynT15odrP9Zs7yMp6mqVA9A` · Commit `2208ebb` · Preview Ready  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 (Vercel SSO aktiv — nicht deaktiviert.)
 
@@ -18,31 +16,26 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | Admin-PDF Exporte 6/6 | **PASS** |
 | Bambini-Workflow | **PASS** |
 | Visuelle Abnahme drei Turnierbilder | **PASS** |
-| Helfer-P0 (erster Lauf Desktop/Mobile) | **FAIL** → Fix `4d56b02` |
-| Helfer-P0 (technischer Fix + CI Browser-E2E) | **TECHNISCHER GO** |
-| Helfer-P0 (zweiter Owner-Lauf) | **OWNER-PENDING** |
+| Helfer-P0 Crash-Fix | **TECHNISCHER GO** |
+| Helfer-UI Design-Finish | **OWNER-PENDING** |
+| Spiel zurücksetzen (Helfer + Admin) | **OWNER-PENDING** |
 
-## Direkte Owner-Testlinks
+## Owner-Testfokus (isoliertes Testturnier)
 
-Basis: `https://vf-l-tournament-2unik3rcu-briefscan-s-projects.vercel.app`
-
-| Zweck | Pfad |
-|---|---|
-| Öffentliche Übersicht | `/turniere` |
-| U15 KSK (Regression / Crash-Feld nur lesen) | `/turniere/u15-kreissparkassen-next-generation-cup` |
-| Admin Steuerung U15 | `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/steuerung` |
-| Helfer-Retest | Admin → **isoliertes Testturnier** → Steuerung → Helfer-Zugänge |
-
-Schreibende Helfer-Tests **nur** isoliertes Testturnier.
+1. Helfer-Board Design (Logos, Live, Upcoming, Bambini ohne Scoring).
+2. Live → **Spiel zurücksetzen** (Confirm-Text, Abbrechen, Bestätigen → geplant, kein Auto-Start).
+3. Admin-Schnellsteuerung: gleicher Reset auf aktivem Spiel.
+4. Beendetes Spiel: kein Helfer-Reset.
+5. Fremdes Feld / Widerruf unverändert.
 
 ## Gate-Checkliste (Kurz)
 
 | # | Gate | Status |
 |---|---|---|
-| PDF 6/6 + Matrix 14/14 | **PASS** |
+| PDF Matrix 14/14 | **PASS** (bestehend) |
 | Bambini + Turnierbilder Owner | **PASS** |
-| CI Exact HEAD `2208ebb` | **PASS** (inkl. Helper Browser-E2E) |
-| Immutable Preview | **PASS** `dpl_QF6GuynT15odrP9Zs7yMp6mqVA9A` |
-| Helfer Owner Retest | **OWNER-PENDING** |
+| CI Exact HEAD | **PENDING** |
+| Immutable Preview | **PENDING** |
+| Owner Design + Reset | **OWNER-PENDING** |
 
-Kein Merge / kein Prod-Deploy / keine Migration / keine Prod-Datenänderungen / kein 7.1.2.
+Kein Merge / kein Prod-Deploy / **keine Migration ohne Freigabe** / keine Prod-Datenänderungen / kein 7.1.2.

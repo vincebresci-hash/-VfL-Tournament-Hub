@@ -4,10 +4,11 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Nicht produktionsbereit, bis die zweite Helfer-Owner-Abnahme **PASS** ist.  
-Exact HEAD `2208ebb3cffd9c54fe4aedb62c5be76cfcedceb6` · Preview `dpl_QF6GuynT15odrP9Zs7yMp6mqVA9A` · CI grün · PDF/Bambini/Bilder Owner **PASS** · Helfer Owner Retest **OWNER-PENDING**.  
+Nicht produktionsbereit, bis Owner-Abnahme Design-Finish + Spiel-Reset **PASS** ist.  
+Exact HEAD / Preview: siehe `STATUS.md`. PDF/Bambini/Bilder Owner **PASS**. Helfer-P0-Fix erhalten.  
+Neue Migration `helper_reset_live_match_to_unplayed` **nur lokal/CI** — **kein Prod-Apply ohne Freigabe**.  
 Details: `HELPER-P0-ABNAHME.md`.
 
 ## Freigegebener Umfang (ausschließlich)
@@ -18,8 +19,11 @@ Details: `HELPER-P0-ABNAHME.md`.
 4. Zugehörige Regressionstests  
 5. Drei neue Turnierbilder (statische WebP + Slug-Zuordnung)  
 6. Abnahme- und Release-Dokumentation  
+7. Helfer-P0 public-client Field-View + fail-closed Issuance  
+8. Helfer-UI Design-Finish (Smart Live Control)  
+9. Spiel zurücksetzen (Helfer live/paused + Admin via 7.1G Reset-Reuse; Migration Freigabe-pflichtig)
 
-Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
+Kein Start 7.1.2 / 7.2 / 7.3.
 
 ## Gate-Checkliste
 
@@ -36,7 +40,7 @@ Keine zusätzlichen Features. Kein Start 7.1.2 / 7.2 / 7.3.
 | 9 | Immutable Preview | **PASS** `85wkswpf9` / `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` |
 | 10 | Produktions-Preflight | **PASS** |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (0 Live-Spiele) |
-| 12 | Migrationsbedarf geklärt | **PASS** – keine neuen Migrationen |
+| 12 | Migrationsbedarf geklärt | **PASS** – neue Helper-Reset-Migration lokal/CI; **Prod-Apply nur mit Freigabe** |
 | 13 | Rollback-Strategie dokumentiert | **PASS** |
 | 14 | Visuelle Turnierbilder Owner | **PASS** |
 | 15 | PR #151 mergeable | **PASS** (Draft · MERGEABLE) |

@@ -569,6 +569,39 @@ for (const scenario of SCENARIOS) {
       await matchPanel.getByRole("button", { name: "Fortsetzen", exact: true }).click();
       await expect(matchPanel.locator('[data-match-countdown="running"]')).toBeVisible();
 
+      // ---- 9b. Spiel zurücksetzen (confirm / cancel / accept) → scheduled, no auto-start ----
+      await matchPanel.getByRole("button", { name: "Spiel zurücksetzen" }).click();
+      const resetConfirm = matchPanel.locator('[data-helper-reset-confirm="true"]');
+      await expect(resetConfirm).toBeVisible();
+      await expect(resetConfirm).toContainText("Paarung, Zeit und Feld bleiben erhalten");
+      await expect(resetConfirm).toContainText("Das nächste Spiel startet nicht automatisch");
+      await resetConfirm.getByRole("button", { name: "Abbrechen" }).click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
+      await matchPanel.getByRole("button", { name: "Spiel zurücksetzen" }).click();
+      await matchPanel
+        .locator('[data-helper-reset-confirm-action="true"]')
+        .getByRole("button", { name: "Spiel zurücksetzen" })
+        .click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "scheduled");
+      await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
+      await expect(helper.getByRole("heading", { name: "Aktuelles Spiel" })).toHaveCount(0);
+      const resetRow = await readMatchRow(matchId!);
+      if (resetRow) {
+        expect(resetRow.status).toBe("scheduled");
+        expect(resetRow.live_home_score).toBeNull();
+        expect(resetRow.live_away_score).toBeNull();
+        expect(resetRow.actual_started_at).toBeNull();
+        expect(resetRow.home_score).toBeNull();
+        expect(resetRow.away_score).toBeNull();
+      }
+      await shot(helper, tag, "09b-helper-after-reset");
+
+      // Restart + restore interim 1:0 so the finish path stays unchanged.
+      await helper.getByRole("button", { name: "Spiel starten" }).click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
+      await matchPanel.getByRole("button", { name: /Tor \+1$/ }).first().click();
+      await expect(matchPanel.locator('[aria-label="Heim: 1"]')).toBeVisible();
+
       // ---- 10. finish (explicit confirmation) -> official result ----
       await matchPanel.getByRole("button", { name: "Spiel beenden", exact: true }).click();
       await expect(matchPanel.getByRole("button", { name: "Ja, Spiel beenden" })).toBeVisible();

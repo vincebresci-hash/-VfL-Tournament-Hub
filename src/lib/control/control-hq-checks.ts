@@ -79,6 +79,13 @@ export function runControlHqContractChecks() {
   assert(quickSrc.includes('data-tournament-quick-control="true"'), "quick control marker");
   assert(quickSrc.includes("adminStartMatchAction"), "quick control starts matches");
   assert(quickSrc.includes("nextStartableMatchForField"), "quick control uses next-startable");
+  assert(
+    quickSrc.includes("resetMatchResultAction") &&
+      quickSrc.includes("Spiel zurücksetzen") &&
+      quickSrc.includes('data-quick-control-reset="true"') &&
+      quickSrc.includes("ADMIN_LIVE_MATCH_RESET_CONFIRM"),
+    "quick control reuses admin result-reset for live Spiel zurücksetzen",
+  );
 
   const adminLiveMig = read(
     "supabase/migrations/20261206124000_release_7_1_admin_live_control.sql",

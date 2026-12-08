@@ -7,10 +7,12 @@ import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLog
 import {
   helperFinishMatchAction,
   helperPauseResumeAction,
+  helperResetLiveMatchAction,
   helperSetLiveScoreAction,
   helperStartMatchAction,
   type HelperActionResult,
 } from "@/lib/db/helper-live-actions";
+import { HELPER_LIVE_MATCH_RESET_CONFIRM } from "@/lib/control/live-match-reset";
 import { MatchCountdown } from "@/components/control/MatchCountdown";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
@@ -52,6 +54,26 @@ const primaryButton = `${touchBase} min-h-16 border border-navy bg-navy px-5 tex
 const yellowButton = `${touchBase} min-h-16 border border-brand-yellow bg-brand-yellow px-5 text-navy hover:brightness-95`;
 const quietButton = `${touchBase} min-h-16 border border-line bg-helper-card px-5 text-ink hover:border-navy/30`;
 const dangerButton = `${touchBase} min-h-16 border border-brand-yellow bg-navy px-5 text-brand-yellow hover:bg-navy-soft`;
+/** Quiet outline — clearly distinct from Pause (quiet) and Spielende (danger). */
+const resetButton = `${touchBase} min-h-16 border border-navy/35 bg-transparent px-5 text-navy hover:border-navy hover:bg-navy/5`;
+
+function ResetIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
 
 function phaseLabel(phase: HelperMatchView["phase"]) {
   return phase === "knockout" ? "K.-o.-Runde" : "Gruppenphase";
@@ -188,6 +210,7 @@ function MatchPanel({
   const [error, setError] = useState<string | null>(null);
   const [local, setLocal] = useState<LocalState | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [penHome, setPenHome] = useState(0);
   const [penAway, setPenAway] = useState(0);
 
@@ -266,6 +289,20 @@ function MatchPanel({
       return helperFinishMatchAction(match.id, version);
     });
     setConfirmFinish(false);
+  };
+
+  const resetLive = () => {
+    setConfirmReset(false);
+    setConfirmFinish(false);
+    run(
+      () => helperResetLiveMatchAction(match.id, current.rowVersion),
+      (result) =>
+        setLocal({
+          rowVersion: result.rowVersion ?? current.rowVersion + 1,
+          home: 0,
+          away: 0,
+        }),
+    );
   };
 
   return (
@@ -406,7 +443,7 @@ function MatchPanel({
             <>
               <button
                 type="button"
-                disabled={disabled}
+                disabled={disabled || confirmReset || confirmFinish}
                 onClick={() =>
                   run(() =>
                     helperPauseResumeAction(match.id, current.rowVersion, !paused),
@@ -435,14 +472,74 @@ function MatchPanel({
                     Abbrechen
                   </button>
                 </>
-              ) : (
+              ) : confirmReset ? null : (
                 <button
                   type="button"
                   disabled={disabled}
-                  onClick={() => setConfirmFinish(true)}
+                  onClick={() => {
+                    setConfirmReset(false);
+                    setConfirmFinish(true);
+                  }}
                   className={cn(dangerButton, "min-h-16 w-full flex-1 ring-2 ring-brand-yellow/40")}
                 >
                   Spiel beenden
+                </button>
+              )}
+              {confirmReset ? (
+                <div
+                  className="flex w-full flex-col gap-3 rounded-xl border border-navy/25 bg-white/90 p-4 text-navy"
+                  role="alertdialog"
+                  aria-labelledby={`helper-reset-title-${match.id}`}
+                  aria-describedby={`helper-reset-desc-${match.id}`}
+                  data-helper-reset-confirm="true"
+                >
+                  <p
+                    id={`helper-reset-title-${match.id}`}
+                    className="text-[15px] font-semibold tracking-wide uppercase"
+                  >
+                    Spiel zurücksetzen?
+                  </p>
+                  <p
+                    id={`helper-reset-desc-${match.id}`}
+                    className="text-[14px] leading-relaxed whitespace-pre-line"
+                  >
+                    {HELPER_LIVE_MATCH_RESET_CONFIRM}
+                  </p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setConfirmReset(false)}
+                      className={cn(quietButton, "min-h-16 w-full flex-1 text-navy")}
+                    >
+                      Abbrechen
+                    </button>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={resetLive}
+                      className={cn(resetButton, "min-h-16 w-full flex-1 gap-2")}
+                      data-helper-reset-confirm-action="true"
+                    >
+                      <ResetIcon className="h-5 w-5 shrink-0" />
+                      Spiel zurücksetzen
+                    </button>
+                  </div>
+                </div>
+              ) : confirmFinish ? null : (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    setConfirmFinish(false);
+                    setConfirmReset(true);
+                  }}
+                  className={cn(resetButton, "min-h-16 w-full flex-1 gap-2")}
+                  data-helper-reset="true"
+                  aria-label="Spiel zurücksetzen"
+                >
+                  <ResetIcon className="h-5 w-5 shrink-0" />
+                  Spiel zurücksetzen
                 </button>
               )}
             </>

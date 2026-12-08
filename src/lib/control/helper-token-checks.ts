@@ -125,6 +125,36 @@ export function runHelperTokenContractChecks() {
       `${fn} NOT granted to anon/authenticated`,
     );
   }
+  const resetMigration = read(
+    "supabase/migrations/20261208160000_release_7_1_1_helper_reset_live_match.sql",
+  );
+  const resetFn = "helper_reset_live_match_to_unplayed(text, uuid, integer)";
+  assert(
+    resetMigration.includes(`REVOKE ALL ON FUNCTION public.${resetFn} FROM PUBLIC`),
+    `${resetFn} revoked from PUBLIC`,
+  );
+  assert(
+    resetMigration.includes(`GRANT EXECUTE ON FUNCTION public.${resetFn} TO service_role`),
+    `${resetFn} granted to service_role`,
+  );
+  assert(
+    !/GRANT EXECUTE ON FUNCTION public\.helper_reset_live_match_to_unplayed[^;]*TO (anon|authenticated)/i.test(
+      resetMigration,
+    ),
+    `${resetFn} NOT granted to anon/authenticated`,
+  );
+  assert(
+    resetMigration.includes("status IS DISTINCT FROM 'live'") &&
+      resetMigration.includes("status = 'scheduled'") &&
+      resetMigration.includes("Field scope violation") &&
+      resetMigration.includes("helper.reset.live_match"),
+    "helper live reset: live-only, scheduled clear, field scope, audit",
+  );
+  assert(
+    !resetMigration.includes("home_application_id = NULL") &&
+      !resetMigration.includes("p_clear_knockout_participants"),
+    "helper live reset never clears KO participants",
+  );
   for (const fn of [
     "issue_tournament_helper_token(uuid, uuid, text, text, timestamptz)",
     "revoke_tournament_helper_token(uuid)",
@@ -229,6 +259,7 @@ export function runHelperTokenContractChecks() {
     "helperSetLiveScoreAction",
     "helperPauseResumeAction",
     "helperFinishMatchAction",
+    "helperResetLiveMatchAction",
   ]) {
     assert(liveActions.includes(`export async function ${name}`), `${name} exported`);
   }
@@ -237,6 +268,7 @@ export function runHelperTokenContractChecks() {
     "helper_set_live_score",
     "helper_pause_resume_match",
     "helper_finish_match",
+    "helper_reset_live_match_to_unplayed",
   ]) {
     assert(liveActions.includes(`"${rpc}"`), `${rpc} called`);
   }
@@ -319,6 +351,19 @@ export function runHelperTokenContractChecks() {
   assert(
     fieldQueries.includes("club_logo_urls") && fieldQueries.includes("homeLogoUrl"),
     "helper field view loads logos via club_logo_urls / roster",
+  );
+  assert(
+    board.includes("helperResetLiveMatchAction") &&
+      board.includes("Spiel zurücksetzen") &&
+      board.includes('data-helper-reset="true"') &&
+      board.includes("HELPER_LIVE_MATCH_RESET_CONFIRM"),
+    "board wires live match reset with Owner confirm copy",
+  );
+  const resetCopy = read("src/lib/control/live-match-reset.ts");
+  assert(
+    resetCopy.includes("Das nächste Spiel startet nicht automatisch") &&
+      resetCopy.includes("Paarung, Zeit und Feld bleiben erhalten"),
+    "shared live-reset confirm copy documents Owner semantics",
   );
 
   // --- admin wiring --------------------------------------------------------
