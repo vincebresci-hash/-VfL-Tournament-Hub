@@ -9,6 +9,7 @@ Stand: 2026-12-08 · **kein Merge · kein Prod-Deploy · kein Restore · kein Do
 Blocker: Helfer-Zugangsgültigkeit (Session/Cookie an Admin-`token.expires_at`) erfordert prepared Migration  
 `PREPARED-20261208190000_helper_token_session_bind.sql` auf shared Preview≡Prod-DB.  
 Nicht produktionsbereit. Kein Merge / kein Prod-Deploy.  
+Exact HEAD / CI / Preview: `ea72938` · `dpl_3Tc67PrC3ukts1Wyz2uWWLcZ5ww6` · `hnv6l42tc` READY.  
 PDF/Bambini/Bilder Owner **PASS** (erhalten). Reset-Migration `20261208160000` **applied** (nicht erneut).  
 U7/U15 Fehlstarts **nicht** auto-reset.  
 Details: `HELPER-ACCESS-VALIDITY.md`, `RESET-MIGRATION-APPLY.md`, `HELPER-P0-ABNAHME.md`.
@@ -38,8 +39,9 @@ Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `cb74b63` |
-| 9 | Immutable Preview | **PASS** `2thwzyfk8` / `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `ea72938` |
+| 9 | Immutable Preview | **PASS** `hnv6l42tc` / `dpl_3Tc67PrC3ukts1Wyz2uWWLcZ5ww6` |
+| 9b | Helfer Session↔Token Bindung (shared DB) | **BLOCKED** prepared SQL Freigabe |
 | 10 | Produktions-Preflight | **PASS** (aktualisiert) |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** mit Hinweis: 2 versehentliche Live-Spiele (U7/U15) Owner-Korrektur pending |
 | 12 | Migrationsbedarf geklärt | **PASS** – `20261208160000` **applied**; keine weiteren Migrationen |

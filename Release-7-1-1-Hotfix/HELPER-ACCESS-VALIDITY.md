@@ -1,8 +1,9 @@
 # Release 7.1.1 Hotfix – Helfer-Zugang Gültigkeit / Wiederverwendung
 
 **Stand:** 2026-12-08  
+**Acceptance code HEAD:** `ea72938` · Preview `dpl_3Tc67PrC3ukts1Wyz2uWWLcZ5ww6` / `hnv6l42tc`  
 **Status Zugangsgültigkeit (vollständig):** **BLOCKED** – separate Owner-Freigabe für prepared Migration erforderlich  
-**App-seitige Teillieferung:** shipped (Cookie-Fenster, Countdown-UI, Soft-Align, Mehrfach-Exchange-Copy)
+**App-seitige Teillieferung:** shipped (Cookie-Fenster, Countdown-UI, Soft-Align ohne SSR-Cookie-Write, Mehrfach-Exchange-Copy)
 
 ---
 
