@@ -578,10 +578,8 @@ for (const scenario of SCENARIOS) {
       await resetConfirm.getByRole("button", { name: "Abbrechen" }).click();
       await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
       await matchPanel.getByRole("button", { name: "Spiel zurücksetzen" }).click();
-      await matchPanel
-        .locator('[data-helper-reset-confirm-action="true"]')
-        .getByRole("button", { name: "Spiel zurücksetzen" })
-        .click();
+      await expect(matchPanel.locator('[data-helper-reset-confirm="true"]')).toBeVisible();
+      await matchPanel.locator('[data-helper-reset-confirm-action="true"]').click();
       await expect(matchPanel).toHaveAttribute("data-helper-status", "scheduled");
       await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
       await expect(helper.getByRole("heading", { name: "Aktuelles Spiel" })).toHaveCount(0);
