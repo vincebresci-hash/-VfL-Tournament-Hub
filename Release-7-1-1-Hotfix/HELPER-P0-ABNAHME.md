@@ -6,12 +6,12 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO PENDING CI/PREVIEW – OWNER-ABNAHME AUSSTEHEND**
 
-Nach Owner-Meldung **Admin-Design-Regression** (dunkler Hintergrund / unlesbare Admin-UI): Ursache und Fix dokumentiert. Helfer-UI Design-Finish + Spiel-Reset bleiben auf dem Branch. P0 public-client Field-View + fail-closed Issuance unverändert.
+Nach Owner-Meldung **globale Design-Regression** (Admin **und** öffentliche Turnierkarten / Website): Ursache und zentraler Fix dokumentiert. Helfer-UI Design-Finish + Spiel-Reset bleiben. P0 public-client Field-View + fail-closed Issuance unverändert.
 
 | Gate | Status |
 |---|---|
 | P0 Helfer Crash-Fix (public client) | **PASS** |
-| Admin-Design-Regression (globals dark `:root`) | **PASS** (Fix lokal; CI/Preview nach Push) |
+| Globale Design-Regression (Public + Admin + Club) | **PASS** (Fix; CI/Preview nach Push) |
 | Helfer-UI Design-Finish (scoped tokens) | **PASS** (Code) |
 | Spiel zurücksetzen Helfer + Admin | **PASS** (Code + Postgres Contract + prior E2E on `ada27f0`) |
 | Helper Browser-E2E am Exact HEAD | **PENDING** (nach Design-Fix-Push) |
@@ -21,24 +21,26 @@ Nach Owner-Meldung **Admin-Design-Regression** (dunkler Hintergrund / unlesbare 
 
 Kein Merge · kein Prod-Deploy · **keine produktive Migration ohne Freigabe** · keine produktiven Datenänderungen · kein Start 7.1.2.
 
-## Phase 1 – Admin-Design-Regression (Ursache)
+## Phase 1 – Globale Design-Regression Public + Admin + Club (Ursache)
 
-**Commit:** `77fa58a` (Helfer-UI Design-Finish)  
-**Datei:** `src/app/globals.css`
+**Referenzstand vor Regression:** `3c69fc7` (globals.css ohne Dark-`:root`)  
+**Regressions-Commit:** `77fa58a` (Helfer-UI Design-Finish)  
+**Datei:** `src/app/globals.css` (zentral — keine Seiten-Workarounds)
 
 Geändert wurde:
 
 1. `@media (prefers-color-scheme: dark) { :root { --surface / --ink / --muted / --line / --background / --foreground … } }`  
-   → OS-Dark-Mode überschrieb **globale** Admin-/Public-Tokens (helle Schrift auf weißen Karten, dunkle Flächen, unlesbare Tabellen/Filter).
+   → OS-Dark-Mode überschrieb **globale** Tokens für **öffentliche Turnierkarten**, Admin, Club, Live, Login (helle Schrift auf weiß, dunkle Flächen, unlesbare Tabellen/Filter/Inputs).
 2. `html { color-scheme: light dark; }` statt `light`  
    → Browser-Form-Controls/native UI folgten Dark Scheme global.
 
-**Fix:**
+**Fix (zentral):**
 
-- Globale Dark-`:root`-Overrides entfernt; `html { color-scheme: light; }` wiederhergestellt.
-- Helper-Tokens bleiben; Dark-Anpassung nur unter `[data-helper-theme]` (via `src/app/helper/layout.tsx`).
-- Helper-Seitenhintergrund nutzt `--helper-page-bg` / `--helper-page-surface` statt globaler `--background`/`--surface`.
-- Contract-Guard in `helper-token-checks.ts` verhindert erneute globale Dark-Regression.
+- Globale Dark-`:root`-Overrides entfernt; Design-Tokens wieder wie vor `77fa58a`.
+- `html { color-scheme: light; }` wiederhergestellt.
+- Helper-Tokens + Dark-Anpassung nur unter `[data-helper-theme]` (`src/app/helper/layout.tsx`).
+- Helper-Seitenhintergrund: `--helper-page-bg` / `--helper-page-surface` (nicht globale `--background`/`--surface`).
+- Contract-Guards verhindern erneute globale Dark-Regression.
 
 ## Phase 2 – Helfer-UI Design-Finish
 

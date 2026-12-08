@@ -361,15 +361,21 @@ export function runHelperTokenContractChecks() {
   );
   const globalsCss = read("src/app/globals.css");
   assert(
-    globalsCss.includes('color-scheme: light') &&
+    globalsCss.includes("color-scheme: light") &&
       !/html\s*\{\s*color-scheme:\s*light dark/i.test(globalsCss),
-    "html color-scheme stays light (Admin must not inherit dark scheme)",
+    "html color-scheme stays light (Public/Admin/Club must not inherit dark scheme)",
   );
   assert(
-    !/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[^}]*--surface:/s.test(
+    !/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[\s\S]*?--surface:/.test(
       globalsCss,
     ),
-    "dark mode must not override global :root --surface (Admin regression guard)",
+    "dark mode must not override global :root --surface (Public/Admin regression guard)",
+  );
+  assert(
+    !/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[\s\S]*?--background:/.test(
+      globalsCss,
+    ),
+    "dark mode must not override global :root --background",
   );
   assert(
     globalsCss.includes("[data-helper-theme]") &&

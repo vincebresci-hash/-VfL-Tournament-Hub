@@ -21,9 +21,10 @@
 }
 
 /*
- * IMPORTANT: Do NOT override global --surface/--ink/--background here.
- * Admin, Public, Live and Club stay light-scheme. Helper dark polish is
- * confined to [data-helper-theme] so OS dark mode cannot break Admin UI.
+ * IMPORTANT: Do NOT override global --surface/--ink/--background/--line here.
+ * Public (Turnierkarten), Admin, Club, Live and Login stay on the light
+ * design tokens from before the Helfer-UI polish. Helper dark polish is
+ * confined to [data-helper-theme] so OS dark mode cannot break the app.
  */
 @media (prefers-color-scheme: dark) {
   [data-helper-theme] {

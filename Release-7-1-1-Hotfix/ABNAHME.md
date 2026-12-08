@@ -16,7 +16,7 @@ Exact HEAD / Immutable Preview: nach finalem Push in `STATUS.md`.
 | Bambini-Workflow | **PASS** |
 | Turnierbilder | **PASS** |
 | Helfer-P0 Crash-Fix | **PASS** (technisch) |
-| Admin Light/Dark Lesbarkeit | **OWNER-PENDING** (Fix bereit) |
+| Public + Admin + Club Design (OS Dark) | **OWNER-PENDING** (zentraler Fix bereit) |
 | Helfer-UI Design-Finish | **OWNER-PENDING** |
 | Spiel zurücksetzen | **OWNER-PENDING** (Preview-RPC **BLOCKED** ohne Migration) |
 
