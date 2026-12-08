@@ -1,8 +1,8 @@
 # Release 7.1.1 Hotfix – Abnahme
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER NO-GO – P0 HELFER-ZUGANG**
 
-Helfer-P0: siehe `HELPER-P0-ABNAHME.md`. PDF/Bambini/Turnierbilder Owner-PASS bleiben erhalten. Produktionsfreigabe wartet auf interaktive Helfer-Owner-Abnahme auf isoliertem Testturnier.
+Helfer-P0: siehe `HELPER-P0-ABNAHME.md`. Owner Desktop/Mobile FAIL (SSR Digest `333169255`). PDF/Bambini/Turnierbilder Owner-PASS bleiben erhalten; Produktionsfreigabe aufgehoben bis gültiger Helfer-Zugang im Browser nachgewiesen und Owner bestätigt.
 
 Exact HEAD: `5aa1bc030267d3438769116c9591613b67258ba9`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  

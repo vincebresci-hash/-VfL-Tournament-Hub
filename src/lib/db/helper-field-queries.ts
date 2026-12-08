@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role";
 import { readHelperSessionHash } from "@/lib/control/helper-session";
 import {
@@ -8,8 +9,6 @@ import {
 import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
 import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
 import {
-  HELPER_APPLICATION_BASE_COLUMNS,
-  HELPER_APPLICATION_DISPLAY_COLUMNS,
   HELPER_EXTERNAL_BASE_COLUMNS,
   HELPER_EXTERNAL_DISPLAY_COLUMNS,
   selectWithOptionalDisplayNameColumns,
@@ -18,14 +17,18 @@ import type {
   MatchPhaseRow,
   MatchStatusRow,
   TournamentMatchRow,
+  TournamentPublicRosterRow,
 } from "@/lib/supabase/database";
 
 /**
  * Release 7.1B — server-only reads for the field-scoped helper page.
  *
- * Service role is used ONLY here and in helper-live-actions / the exchange
- * route; every read is scoped by the tournament + field resolved from a valid
- * helper session (hash lookup via `resolve_helper_session`).
+ * Session resolve uses service_role RPCs only (`resolve_helper_session`).
+ * Tournament / field / match / roster reads use the public Supabase client:
+ * production grants table SELECT / `tournament_public_roster` to anon /
+ * authenticated, not to service_role. Direct service_role SELECTs on
+ * `applications` / `tournament_external_teams` throw permission denied and
+ * crash SSR (Owner digest 333169255).
  */
 
 export type HelperContext = {
@@ -134,103 +137,110 @@ function sideLabel(
   return fallback;
 }
 
-/** Field-scoped view for a validated helper session. Service role, read only. */
-export async function loadHelperFieldView(
-  context: HelperContext,
-): Promise<HelperFieldView | null> {
-  const admin = createServiceRoleClientIfConfigured();
-  if (!admin) {
-    return null;
-  }
-
-  const [tournamentResult, fieldResult, matchesResult, appsCompat, externalCompat] =
-    await Promise.all([
-      admin
-        .from("tournaments")
-        .select("id, name, age_group, play_format, competition_format")
-        .eq("id", context.tournamentId)
-        .maybeSingle(),
-      admin
-        .from("tournament_fields")
-        .select("id, name")
-        .eq("id", context.fieldId)
-        .eq("tournament_id", context.tournamentId)
-        .maybeSingle(),
-      admin
-        .from("tournament_matches")
-        .select("*")
-        .eq("tournament_id", context.tournamentId)
-        .eq("field_id", context.fieldId)
-        .order("scheduled_at", { ascending: true, nullsFirst: false })
-        .order("sort_order", { ascending: true }),
-      selectWithOptionalDisplayNameColumns({
-        label: "Helfer-Bewerbungen",
-        withDisplayName: () =>
-          admin
-            .from("applications")
-            .select(HELPER_APPLICATION_DISPLAY_COLUMNS)
-            .eq("tournament_id", context.tournamentId)
-            .eq("status", "accepted"),
-        withoutDisplayName: () =>
-          admin
-            .from("applications")
-            .select(HELPER_APPLICATION_BASE_COLUMNS)
-            .eq("tournament_id", context.tournamentId)
-            .eq("status", "accepted"),
-      }),
+async function loadHelperTeamLabels(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tournamentId: string,
+  slug: string,
+): Promise<Record<string, string>> {
+  try {
+    const [rosterResult, externalCompat] = await Promise.all([
+      supabase.rpc("tournament_public_roster", { p_slug: slug }),
       selectWithOptionalDisplayNameColumns({
         label: "Helfer-Externe",
         withDisplayName: () =>
-          admin
+          supabase
             .from("tournament_external_teams")
             .select(HELPER_EXTERNAL_DISPLAY_COLUMNS)
-            .eq("tournament_id", context.tournamentId),
+            .eq("tournament_id", tournamentId),
         withoutDisplayName: () =>
-          admin
+          supabase
             .from("tournament_external_teams")
             .select(HELPER_EXTERNAL_BASE_COLUMNS)
-            .eq("tournament_id", context.tournamentId),
+            .eq("tournament_id", tournamentId),
       }),
     ]);
 
-  if (!tournamentResult.data || !fieldResult.data || matchesResult.error) {
+    if (rosterResult.error) {
+      // Labels are display-only; never crash the helper board on roster errors.
+      return {};
+    }
+
+    const roster = (rosterResult.data ?? []) as TournamentPublicRosterRow[];
+    return assignTeamDisplayNames([
+      ...roster.map((row) => ({
+        participantId: String(row.application_id),
+        clubId: row.club_id ? String(row.club_id) : null,
+        clubName: row.club_name ? String(row.club_name) : null,
+        teamName: row.team_name ? String(row.team_name) : null,
+        override:
+          row.display_name_manual_override && row.display_name
+            ? String(row.display_name).trim()
+            : null,
+      })),
+      ...externalCompat.rows.map((row) => {
+        const typed = row as typeof row & {
+          display_name?: string | null;
+          display_name_manual_override?: boolean | null;
+        };
+        return {
+          participantId: String(typed.id),
+          clubId: typed.club_id ? String(typed.club_id) : null,
+          clubName: typed.club_name ? String(typed.club_name) : null,
+          teamName: typed.team_name ? String(typed.team_name) : String(typed.name ?? ""),
+          override:
+            typed.display_name_manual_override && typed.display_name
+              ? String(typed.display_name).trim()
+              : null,
+        };
+      }),
+    ]);
+  } catch {
+    return {};
+  }
+}
+
+/** Field-scoped view for a validated helper session. Public reads + session RPC. */
+export async function loadHelperFieldView(
+  context: HelperContext,
+): Promise<HelperFieldView | null> {
+  // Public client: matches production GRANTs (anon/authenticated), not service_role.
+  const supabase = await createClient();
+
+  const [tournamentResult, fieldResult, matchesResult] = await Promise.all([
+    supabase
+      .from("tournaments")
+      .select("id, name, slug, age_group, play_format, competition_format")
+      .eq("id", context.tournamentId)
+      .maybeSingle(),
+    supabase
+      .from("tournament_fields")
+      .select("id, name")
+      .eq("id", context.fieldId)
+      .eq("tournament_id", context.tournamentId)
+      .maybeSingle(),
+    supabase
+      .from("tournament_matches")
+      .select("*")
+      .eq("tournament_id", context.tournamentId)
+      .eq("field_id", context.fieldId)
+      .order("scheduled_at", { ascending: true, nullsFirst: false })
+      .order("sort_order", { ascending: true }),
+  ]);
+
+  if (
+    tournamentResult.error ||
+    fieldResult.error ||
+    !tournamentResult.data ||
+    !fieldResult.data ||
+    matchesResult.error
+  ) {
     return null;
   }
 
-  const labels = assignTeamDisplayNames([
-    ...appsCompat.rows.map((row) => {
-      const typed = row as typeof row & {
-        display_name?: string | null;
-        display_name_manual_override?: boolean | null;
-      };
-      return {
-        participantId: String(typed.id),
-        clubId: typed.club_id ? String(typed.club_id) : null,
-        clubName: typed.club_name ? String(typed.club_name) : null,
-        teamName: typed.team_name ? String(typed.team_name) : null,
-        override:
-          typed.display_name_manual_override && typed.display_name
-            ? String(typed.display_name).trim()
-            : null,
-      };
-    }),
-    ...externalCompat.rows.map((row) => {
-      const typed = row as typeof row & {
-        display_name?: string | null;
-        display_name_manual_override?: boolean | null;
-      };
-      return {
-        participantId: String(typed.id),
-        clubId: typed.club_id ? String(typed.club_id) : null,
-        clubName: typed.club_name ? String(typed.club_name) : null,
-        teamName: typed.team_name ? String(typed.team_name) : String(typed.name ?? ""),
-        override:
-          typed.display_name_manual_override && typed.display_name
-            ? String(typed.display_name).trim()
-            : null,
-      };
-    }),
-  ]);
+  const slug = String(tournamentResult.data.slug ?? "");
+  const labels = slug
+    ? await loadHelperTeamLabels(supabase, context.tournamentId, slug)
+    : {};
 
   const matches = ((matchesResult.data ?? []) as TournamentMatchRow[]).map(
     (row): HelperMatchView => ({
@@ -294,16 +304,13 @@ function scoringEnabledFromTournamentRow(row: {
 export async function helperTournamentScoringEnabled(
   tournamentId: string,
 ): Promise<boolean> {
-  const admin = createServiceRoleClientIfConfigured();
-  if (!admin) {
-    return false;
-  }
-  const { data } = await admin
+  const supabase = await createClient();
+  const { data, error } = await supabase
     .from("tournaments")
     .select("age_group, play_format, competition_format")
     .eq("id", tournamentId)
     .maybeSingle();
-  if (!data) {
+  if (error || !data) {
     return false;
   }
   return scoringEnabledFromTournamentRow(data);

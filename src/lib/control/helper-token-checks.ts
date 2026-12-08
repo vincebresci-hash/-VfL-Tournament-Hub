@@ -288,6 +288,23 @@ export function runHelperTokenContractChecks() {
   );
   assert(!/console\./.test(exchangeClient), "exchange client never logs");
 
+  const fieldQueries = read("src/lib/db/helper-field-queries.ts");
+  assert(
+    fieldQueries.includes('from "@/lib/supabase/server"') &&
+      fieldQueries.includes("createClient") &&
+      fieldQueries.includes("tournament_public_roster"),
+    "helper field view reads via public client + tournament_public_roster",
+  );
+  assert(
+    !fieldQueries.includes('.from("applications")'),
+    "helper field view never SELECTs applications via service_role (prod GRANT gap)",
+  );
+  assert(
+    fieldQueries.includes("resolve_helper_session") &&
+      fieldQueries.includes("createServiceRoleClientIfConfigured"),
+    "session resolve stays on service_role RPC",
+  );
+
   const fieldPage = read("src/app/helper/feld/[fieldId]/page.tsx");
   assert(fieldPage.includes("resolveHelperContext"), "field page requires helper session");
   assert(fieldPage.includes("context.fieldId !== fieldId"), "field page enforces field scope");

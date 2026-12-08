@@ -159,22 +159,38 @@ export async function listForHelper(context: {
     return [];
   }
 
-  const admin = createServiceRoleClientIfConfigured();
-  if (!admin) {
-    return [];
-  }
-
+  // Prefer service_role (bypasses RLS for helpers/fields audiences) when the
+  // table is granted; fall back to the public client (anon SELECT + public RLS).
+  // Never throw — missing messages must not crash the helper board.
   try {
-    const { data, error } = await admin
+    const admin = createServiceRoleClientIfConfigured();
+    if (admin) {
+      const privileged = await admin
+        .from("tournament_live_messages")
+        .select("*")
+        .eq("tournament_id", context.tournamentId)
+        .eq("status", "published")
+        .is("withdrawn_at", null)
+        .or(
+          `audience.in.(public,helpers),and(audience.eq.fields,field_id.eq.${context.fieldId})`,
+        );
+      if (!privileged.error) {
+        return selectHelperMessages(
+          ((privileged.data ?? []) as TournamentLiveMessageRow[]).map(mapLiveMessageRow),
+          context,
+          new Date(),
+        );
+      }
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase
       .from("tournament_live_messages")
       .select("*")
       .eq("tournament_id", context.tournamentId)
       .eq("status", "published")
       .is("withdrawn_at", null)
-      // fieldId was validated as UUID above, so interpolation is injection-safe.
-      .or(
-        `audience.in.(public,helpers),and(audience.eq.fields,field_id.eq.${context.fieldId})`,
-      );
+      .eq("audience", "public");
 
     if (error) {
       return [];

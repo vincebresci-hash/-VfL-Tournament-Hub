@@ -17,7 +17,7 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | 4 PDF-Matrix + Regressionsschutz | **PASS** (14/14 lokal erneut) |
 | 5 CI + immutable Preview | **PASS** am `5aa1bc0` (Node/Inbox/PG/Vercel/E2E inkl. Helfer) |
 | 6–8 Preflight + Abschluss | **PASS** (Stand vor Helfer-P0) |
-| P0 Helfer-Zugang | **TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND** |
+| P0 Helfer-Zugang | **TECHNISCHER NO-GO** · Owner FAIL Digest `333169255` · Fix in Arbeit |
 
 ## Constraints
 

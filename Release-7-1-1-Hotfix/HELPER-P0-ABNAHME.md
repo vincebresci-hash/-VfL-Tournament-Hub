@@ -4,96 +4,53 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 ## Verdict (aktuell)
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER NO-GO – P0 HELFER-ZUGANG**
 
 | Gate | Status |
 |---|---|
-| Ursache nachgewiesen | **PASS** |
-| Branch-Scope CLI technisch möglich | **PASS** (`vercel env add/list --environment preview --git-branch …`) |
-| Branchspezifisches Preview-Secret hinterlegt | **PASS** (nur `Preview (fix/release-7-1-1-hotfix-bambini-pdf-modes)` + unverändertes Production; kein unscoped Preview) |
-| Fail-closed Issue/Renew | **PASS** (Code; Sync-Readiness außerhalb `"use server"`) |
-| Admin-Hinweis Dienst nicht verfügbar | **PASS** (Code) |
-| Immutable Preview mit Secret | **PASS** · `dpl_CZ9rBbzA9FL4pLZy77rVDuj3La4A` · Commit `5aa1bc0` · Preview Ready |
-| Exchange-Readiness-Probe | **PASS** · Fake/unknown Token → App-JSON 401 „ungültig…“ (nicht 503 „nicht verfügbar“) |
-| Helfer-Unit/Security (lokal/CI) | **PASS** (`test:release7-1-helper` + CI E2E Helper) |
-| Vollständige CI am `5aa1bc0` | **PASS** |
-| Helfer-Workflow Owner (isoliertes Testturnier) | **OWNER-PENDING** |
-| Helfer-Owner-Abnahme | **OWNER-PENDING** |
+| Owner Desktop/Mobile Helfer-Zugang | **FAIL** („This page couldn’t load…“, Digest `333169255`) |
+| Tatsächliches Owner-Deployment identifiziert | **PASS** · `jjtg2zabc` / `dpl_HJiLuSRQvbTDQimGgGhSzrnRm9T9` |
+| Runtime-Ursache nachgewiesen | **PASS** (siehe Phase 1) |
+| Fix + Browser-Nachweis gültiger Zugang | **IN PROGRESS** |
+| Helfer-Owner-Abnahme | **FAIL** → erneut nach Fix |
 
 Kein Merge · kein Prod-Deploy · keine Migration · keine produktiven Datenänderungen · kein Start 7.1.2.
 
-## Identifizierte Hotfix-Preview (kein Regex-First-URL)
+## Phase 1 – Owner-Runtime (nachgewiesen)
 
-Ermittlung per `vercel ls … --meta githubCommitSha=<Exact HEAD>`, danach `vercel inspect` der konkreten Deployment-ID:
+### Deployment-Abweichung `55q23z2tc` → `jjtg2zabc`
 
-| Feld | Wert |
-|---|---|
-| Project | `vf-l-tournament-hub` (`briefscan-s-projects`) |
-| Deployment ID | `dpl_CZ9rBbzA9FL4pLZy77rVDuj3La4A` |
-| Environment | **Preview** (`target=preview`) |
-| Branch | `fix/release-7-1-1-hotfix-bambini-pdf-modes` |
-| Commit | `5aa1bc030267d3438769116c9591613b67258ba9` (`5aa1bc0`) |
-| Status | Ready |
-| Immutable URL | https://vf-l-tournament-55q23z2tc-briefscan-s-projects.vercel.app |
-| Branch alias | https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app |
+| | Früher bereitgestellte Immutable | Tatsächlich vom Owner genutzt |
+|---|---|---|
+| URL-Bestandteil | `55q23z2tc` | `jjtg2zabc` (`vf-l-tournament-jjtg2zabc-…`) |
+| Deployment ID | `dpl_CZ9rBbzA9FL4pLZy77rVDuj3La4A` | `dpl_HJiLuSRQvbTDQimGgGhSzrnRm9T9` |
+| Commit | `5aa1bc0` (Build-Fix) | `c2d8618` (Docs-Tip, ~7 min vor Owner-Fail) |
+| Environment | Preview | Preview |
+| Branch | `fix/release-7-1-1-hotfix-bambini-pdf-modes` | gleich |
+| Project | `vf-l-tournament-hub` | gleich |
 
-Vorgänger Exact HEAD `ffe5670` (`dpl_GmpuJ3PQddpNZCM5vjckbf2N7RzT`) war eindeutig Hotfix-Preview, aber **Build Error** (Turbopack: Sync-Export in `"use server"`). Fix-Commit `5aa1bc0` verschiebt Readiness nach `src/lib/control/helper-service-config.ts`.
+Ursache der Abweichung: Branch-Alias `…-git-fix-release-3ca0e1-…` und neu erzeugte Helfer-Links zeigen auf den **aktuellen Tip**. Docs-Push `c2d8618` erzeugte neues Tip-Deployment `jjtg2zabc`; Owner hat Tip/Alias genutzt, nicht die ältere Immutable `55q23z2tc`.
 
-## Root Cause
+### Error Digest `333169255`
 
-1. Admin-Issue nutzt `authenticated` + `issue_tournament_helper_token` (ohne Service-Role) → QR/Link erscheinen aktiv.  
-2. Exchange/Resolve/Mutations brauchen `SUPABASE_SERVICE_ROLE_KEY` (GRANT nur `service_role`).  
-3. Vercel: Key nur **Production**; Preview (allgemein) **ohne** Key.  
-4. Owner auf Preview (nach SSO) → Exchange → „Der Helfer-Dienst ist derzeit nicht verfügbar.“  
-5. Production-Exchange mit Fake-Token → **401** ungültig → Service-Role dort **wirksam**.
-
-Shared DB: `NEXT_PUBLIC_SUPABASE_URL` Scope Preview+Production · Projekt `ogopebvpojuvheimzged`.
-
-## Branch-Scope (Option A) – verifiziert
+Vercel Runtime Logs (`dpl_HJiLuSRQvbTDQimGgGhSzrnRm9T9`, Pfad `/helper/feld/97b198ef-…`):
 
 ```text
-vercel env ls | SERVICE_ROLE
-→ SUPABASE_SERVICE_ROLE_KEY  Preview (fix/release-7-1-1-hotfix-bambini-pdf-modes)
-→ SUPABASE_SERVICE_ROLE_KEY  Production
-→ kein unscoped Preview-SERVICE_ROLE
+Error: Helfer-Externe konnten nicht geladen werden: permission denied for table tournament_external_teams
+  digest: '333169255'
+
+Error: Helfer-Bewerbungen konnten nicht geladen werden: permission denied for table applications
+  digest: '721769344'
 ```
 
-## Fail-closed (implementiert)
+Ablauf bis zum Crash:
 
-- `isHelperServiceConfigured()` in `helper-service-config.ts` prüft nur Präsenz (nie Wert loggen).  
-- `issueHelperTokenAction` / `renewHelperTokenAction` brechen ohne Key ab → kein scheinbarer Zugang.  
-- Admin-Panel: Banner `data-helper-service-unavailable`, Create/Renew disabled.  
-- Widerruf bleibt möglich (kein Exchange nötig).
+1. Helfer-Zugang erstellen + Link/QR → **OK** (Owner erreichte Feld-URL).
+2. Token-Exchange + Session-Cookie → **OK** (sonst kein `/helper/feld/…` mit Session).
+3. `resolve_helper_session` (service_role RPC) → **OK**.
+4. `loadHelperFieldView` → service_role `.from("applications")` / `.from("tournament_external_teams")`.
+5. `selectWithOptionalDisplayNameColumns` wirft bei Permission-Denied → **SSR Exception** → Error Boundary.
 
-## Owner-Test (isoliertes Testturnier)
+Kontext: Production-DB vergibt Table-SELECT auf Teilnehmer-Tabellen an `anon`/`authenticated`, nicht an `service_role`. Helfer-Mutationen laufen bewusst über SECURITY DEFINER RPCs; die Feld-Ansicht las fälschlich Tabellen mit service_role.
 
-Schreibend **nur** autorisiertes Testturnier. Keine Prod-Turnier-Schreibtests ohne Freigabe.
-
-1. Preview-Admin (SSO) → Steuerung → Helfer-Zugänge.  
-2. Kein Unavailable-Banner.  
-3. Zugang erstellen → Link/QR.  
-4. Separater Browser (ohne Admin) → Link öffnen → Feld-Board.  
-5. Start / Pause / Fortsetzen / Ende (nicht Bambini: Zwischenstand).  
-6. Live-Ansicht synchron.  
-7. Widerruf → Link tot.  
-8. Bambini-Testturnier: Steuerung ohne Scoring.
-
-**Keine vollständigen Tokens** in Docs/CI/Chat.
-
-### Owner-Links (aktueller Tip)
-
-Basis (immutable `5aa1bc0`): `https://vf-l-tournament-55q23z2tc-briefscan-s-projects.vercel.app`  
-Steuerung: `/admin/turniere/<testturnier-id>/steuerung` (nur isoliertes Testturnier)
-
-## Secret-Entfernung nach Abnahme (vorbereitet)
-
-| Schritt | Aktion |
-|---|---|
-| 1 | `vercel env remove SUPABASE_SERVICE_ROLE_KEY --environment preview --git-branch fix/release-7-1-1-hotfix-bambini-pdf-modes` (oder Dashboard Delete) |
-| 2 | `vercel env list --environment preview --git-branch …` → leer bzgl. SERVICE_ROLE |
-| 3 | Production-SERVICE_ROLE unverändert lassen |
-| 4 | Alte Preview-Deployments mit privilegiertem Key nicht länger als Abnahme-Nachweis nutzen; Alias/Docs auf Post-Removal-Stand |
-
-## Constraints
-
-Keine globale Preview-Freigabe · kein Production-Env-Change · kein Merge · kein Prod-Deploy · keine Migration · kein Docker-Restore · kein 7.1.2 · Vercel SSO nicht deaktivieren.
+HTTP-401 gegen ungültigen Token bleibt gültig für Exchange-Key-Präsenz, **beweist aber keinen vollständigen gültigen Helfer-Pfad**.
