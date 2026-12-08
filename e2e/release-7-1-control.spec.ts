@@ -489,7 +489,7 @@ for (const scenario of SCENARIOS) {
       await expect(helper.getByRole("heading", { level: 1, name: field1.name })).toBeVisible();
 
       await expect(helper.getByRole("heading", { name: "Nächstes Spiel" })).toBeVisible();
-      await expect(helper.getByRole("heading", { name: "Danach" })).toBeVisible();
+      await expect(helper.getByRole("heading", { name: "Weitere Spiele" })).toBeVisible();
       await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
       if (scenario.key !== "desktop") await expectNoHorizontalOverflow(helper);
       await shot(helper, tag, "06-helper-board-ready");
