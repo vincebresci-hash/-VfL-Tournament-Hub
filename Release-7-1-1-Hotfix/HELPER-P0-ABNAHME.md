@@ -18,9 +18,9 @@ Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer-UI Des
 | Helper Browser-E2E am Exact HEAD | **PASS** |
 | Immutable Preview ID-verifiziert | **PASS** |
 | Owner-Abnahme Design + Reset | **OWNER-PENDING** |
-| Helper-Reset auf Preview-DB | **BLOCKED** bis Migrations-Freigabe |
+| Helper-Reset auf Preview-DB | **READY** (`20261208160000` applied; Owner-Test pending) |
 
-Kein Merge · kein Prod-Deploy · **keine produktive Migration ohne Freigabe** · keine produktiven Datenänderungen · kein Start 7.1.2.
+Kein Merge · kein Prod-Deploy · keine weiteren Migrationen · keine U7/U15 Auto-Resets · kein Start 7.1.2.
 
 ## Phase 1 – Globale Design-Regression Public + Admin + Club (Ursache)
 
@@ -67,11 +67,11 @@ Geändert wurde:
 - Completed: nur Admin-Reset.
 - Bambini: Reset ohne Scoring-Gate.
 
-### Migration (Freigabe)
+### Migration (bedingt freigegeben · applied)
 
 - Datei: `supabase/migrations/20261208160000_release_7_1_1_helper_reset_live_match.sql`
-- Lokal/CI angewendet; **Preview/Prod nicht ohne Owner-Freigabe**.
-- Bis Apply: Helper-Reset Action → Systemaktualisierungs-Hinweis.
+- Remote shared DB **applied** 2026-12-08 nach Phase-1-Backup (SHA `8F114CD3…C5CC97`).
+- Log: `RESET-MIGRATION-APPLY.md` · Owner-Prep: `RESET-OWNER-ABNAHME-PREP.md`.
 
 ## Owner-Retest
 

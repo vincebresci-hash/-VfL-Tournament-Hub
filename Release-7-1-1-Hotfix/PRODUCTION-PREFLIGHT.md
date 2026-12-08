@@ -1,16 +1,15 @@
 # Release 7.1.1 Hotfix – Production Preflight
 
-Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migration · kein Restore · kein Docker**
+Stand: 2026-12-08 · **kein Merge · kein Prod-Deploy · kein Restore · kein Docker · keine weiteren Migrationen**
 
 ## Verdict
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
 Nicht produktionsbereit, bis Owner-Abnahme Public/Admin/Club-Design + Helfer-UI + Spiel-Reset **PASS** ist.  
-Exact HEAD `ed290af` · Preview `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` / `c9te2l1os`. PDF/Bambini/Bilder Owner **PASS**. Helfer-P0-Fix erhalten.  
-Globale Design-Regression (Dark-`:root` aus `77fa58a`) zentral behoben — Helper-Dark scoped.  
-Neue Migration `helper_reset_live_match_to_unplayed` **nur lokal/CI** — **kein Prod-Apply ohne Freigabe**.  
-Details: `HELPER-P0-ABNAHME.md`.
+PDF/Bambini/Bilder Owner **PASS** (erhalten). Helfer-P0-Fix erhalten. Globale Design-Regression behoben; Helper-Dark-Polish scoped.  
+Reset-Migration `20261208160000` nach bedingter Freigabe **applied** (shared DB). U7/U15 Fehlstarts **nicht** auto-reset.  
+Details: `RESET-MIGRATION-APPLY.md`, `HELPER-P0-ABNAHME.md`.
 
 ## Freigegebener Umfang (ausschließlich)
 
@@ -37,12 +36,12 @@ Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `ed290af` |
-| 9 | Immutable Preview | **PASS** `c9te2l1os` / `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` |
-| 10 | Produktions-Preflight | **PASS** |
-| 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** (0 Live-Spiele) |
-| 12 | Migrationsbedarf geklärt | **PASS** – neue Helper-Reset-Migration lokal/CI; **Prod-Apply nur mit Freigabe** |
-| 13 | Rollback-Strategie dokumentiert | **PASS** |
+| 8 | Vollständige CI am finalen HEAD | **PENDING** (Helper-Dark-Polish Tip) |
+| 9 | Immutable Preview | **PENDING** (nach Push) |
+| 10 | Produktions-Preflight | **PASS** (aktualisiert) |
+| 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** mit Hinweis: 2 versehentliche Live-Spiele (U7/U15) Owner-Korrektur pending |
+| 12 | Migrationsbedarf geklärt | **PASS** – `20261208160000` **applied**; keine weiteren Migrationen |
+| 13 | Rollback-Strategie dokumentiert | **PASS** (`DROP FUNCTION` + Dump SHA) |
 | 14 | Visuelle Turnierbilder Owner | **PASS** |
 | 15 | PR #151 mergeable | **PASS** (Draft · MERGEABLE) |
 
@@ -102,11 +101,12 @@ Quelle: `supabase db query --remote --read-only` (CLI-Login-Rolle) · Projekt `o
 
 | Item | Wert |
 |---|---|
-| Logischer Dump 7.1.1 | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-logical-20261207-123227.dump` |
-| Größe / SHA-256 | 1 223 688 B · `BE1C2C8CE55A400CF101BBFEB5CD1EA3FF7D6C02617B77CBA763AC4628D5C6F8` |
-| Physisches Pro-Backup (Stand 7.1.1) | `2486821465` @ `2026-12-07T04:01:29.728Z` |
+| Logischer Dump 7.1.1 (nicht überschreiben) | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-logical-20261207-123227.dump` · SHA `BE1C2C8C…D5C6F8` |
+| Logischer Dump pre Reset-Mig | `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-reset-mig-20261208-183522.dump` |
+| Größe / SHA-256 (Reset-Mig) | 1 306 574 B · `8F114CD3C2EAC8EE8A3F6770492EB2189E315FFA2219DFB91B74304615C5CC97` |
+| Physisches Pro-Backup (pre-apply) | `2496737812` @ `2026-12-08T04:01:32.388Z` |
 | PITR | **false** |
-| Restore / Docker in diesem Preflight | **Nicht ausgeführt** |
+| Restore / Docker | **Nicht ausgeführt** |
 
 ### Native Backup-Vorbereitung für späteren Prod-Rollout (noch nicht ausführen)
 

@@ -21,7 +21,7 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | Helfer-P0 Crash-Fix | **PASS** (technisch) |
 | Public + Admin + Club Design (OS Dark) | **OWNER-PENDING** |
 | Helfer-UI Design-Finish | **OWNER-PENDING** |
-| Spiel zurücksetzen | **OWNER-PENDING** (Preview-RPC **BLOCKED** ohne Migration) |
+| Spiel zurücksetzen | **OWNER-PENDING** (Migration **applied**; Prep `RESET-OWNER-ABNAHME-PREP.md`) |
 
 ## Owner-Testfokus
 
@@ -38,7 +38,8 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | Globale Design-Regression Fix | **PASS** |
 | CI Exact HEAD `ed290af` | **PASS** |
 | Immutable Preview | **PASS** `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` |
-| Helper-Reset Preview | **BLOCKED** (Migration Freigabe) |
+| Helper-Reset Preview | **READY** (RPC remote; Owner-Test pending) |
 | Owner Design + Reset | **OWNER-PENDING** |
+| U7/U15 Fehlstart-Korrektur | **OWNER-PENDING** (nicht auto-reset) |
 
-Kein Merge / kein Prod-Deploy / **keine Migration ohne Freigabe** / keine Prod-Datenänderungen / kein 7.1.2.
+Kein Merge / kein Prod-Deploy / keine weiteren Migrationen / keine sonstigen Prod-Datenänderungen / kein 7.1.2.

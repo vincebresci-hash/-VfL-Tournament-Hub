@@ -23,10 +23,10 @@ export default async function HelperEntryPage({ searchParams }: HelperPageProps)
   if (rawToken && isValidHelperTokenFormat(rawToken)) {
     return (
       <main id="inhalt" className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-5 py-10">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
+        <p className="text-[10px] font-semibold tracking-[0.14em] text-helper-accent uppercase">
           VfL Tournament Hub · Helfer
         </p>
-        <h1 className="font-display text-3xl font-bold tracking-wide text-navy uppercase">
+        <h1 className="font-display text-3xl font-bold tracking-wide text-helper-heading uppercase">
           Helfer-Zugang
         </h1>
         <HelperTokenExchange token={rawToken} />
@@ -42,13 +42,13 @@ export default async function HelperEntryPage({ searchParams }: HelperPageProps)
 
   return (
     <main id="inhalt" className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-5 py-10">
-      <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
+      <p className="text-[10px] font-semibold tracking-[0.14em] text-helper-accent uppercase">
         VfL Tournament Hub · Helfer
       </p>
-      <h1 className="font-display text-3xl font-bold tracking-wide text-navy uppercase">
+      <h1 className="font-display text-3xl font-bold tracking-wide text-helper-heading uppercase">
         Helfer-Zugang
       </h1>
-      <p className="border border-line bg-white px-4 py-4 text-[15px] leading-6 text-ink">
+      <p className="border border-helper-line bg-helper-card px-4 py-4 text-[15px] leading-6 text-helper-ink">
         {rawToken
           ? "Der Helfer-Link ist ungültig. "
           : "Kein aktiver Helfer-Zugang. "}

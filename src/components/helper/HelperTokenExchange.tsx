@@ -57,7 +57,7 @@ export function HelperTokenExchange({ token }: { token: string }) {
     return (
       <p
         role="alert"
-        className="border border-red-300 bg-red-50 px-4 py-4 text-[15px] font-semibold text-red-800"
+        className="border border-helper-danger-border bg-helper-danger-bg px-4 py-4 text-[15px] font-semibold text-helper-danger-ink"
       >
         {error}
       </p>
@@ -65,7 +65,7 @@ export function HelperTokenExchange({ token }: { token: string }) {
   }
 
   return (
-    <p className="text-[15px] text-muted" aria-live="polite">
+    <p className="text-[15px] text-helper-muted" aria-live="polite">
       Zugang wird geprüft …
     </p>
   );

@@ -52,10 +52,10 @@ const touchBase =
   "inline-flex items-center justify-center font-semibold tracking-[0.06em] uppercase transition-[transform,background-color,border-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45";
 const primaryButton = `${touchBase} min-h-16 border border-navy bg-navy px-5 text-white hover:bg-navy-soft`;
 const yellowButton = `${touchBase} min-h-16 border border-brand-yellow bg-brand-yellow px-5 text-navy hover:brightness-95`;
-const quietButton = `${touchBase} min-h-16 border border-line bg-helper-card px-5 text-ink hover:border-navy/30`;
+const quietButton = `${touchBase} min-h-16 border border-helper-line bg-helper-card px-5 text-helper-ink hover:border-helper-ink/40`;
 const dangerButton = `${touchBase} min-h-16 border border-brand-yellow bg-navy px-5 text-brand-yellow hover:bg-navy-soft`;
 /** Quiet outline — clearly distinct from Pause (quiet) and Spielende (danger). */
-const resetButton = `${touchBase} min-h-16 border border-navy/35 bg-transparent px-5 text-navy hover:border-navy hover:bg-navy/5`;
+const resetButton = `${touchBase} min-h-16 border border-helper-ink/35 bg-transparent px-5 text-helper-ink hover:border-helper-ink hover:bg-helper-ink/5`;
 
 function ResetIcon({ className }: { className?: string }) {
   return (
@@ -109,13 +109,13 @@ function TeamBlock({
         size={compact ? "md" : "lg"}
         className={cn(
           "bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]",
-          onDark ? "border border-white/15" : "border border-line",
+          onDark ? "border border-white/15" : "border border-helper-line",
         )}
       />
       <p
         className={cn(
           "w-full max-w-[11rem] text-balance break-words font-semibold leading-snug sm:max-w-[14rem]",
-          onDark ? "text-helper-panel-ink" : "text-ink",
+          onDark ? "text-helper-panel-ink" : "text-helper-ink",
           compact ? "text-[13px]" : "text-[15px] sm:text-base",
         )}
       >
@@ -158,7 +158,7 @@ function ScoreControls({
             type="button"
             disabled={disabled || home <= 0}
             onClick={() => onChange(home - 1, away)}
-            className={cn(quietButton, "min-h-20 w-16 text-2xl text-navy")}
+            className={cn(quietButton, "min-h-20 w-16 text-2xl")}
             aria-label={`${match.homeLabel}: Tor −1`}
           >
             −1
@@ -184,7 +184,7 @@ function ScoreControls({
             type="button"
             disabled={disabled || away <= 0}
             onClick={() => onChange(home, away - 1)}
-            className={cn(quietButton, "min-h-20 w-16 text-2xl text-navy")}
+            className={cn(quietButton, "min-h-20 w-16 text-2xl")}
             aria-label={`${match.awayLabel}: Tor −1`}
           >
             −1
@@ -317,7 +317,7 @@ function MatchPanel({
         "overflow-hidden rounded-[1.35rem] border shadow-[0_18px_48px_rgba(7,11,18,0.14)]",
         isLive || emphasis === "live"
           ? "border-brand-yellow/70 bg-helper-panel"
-          : "border-line bg-helper-card",
+          : "border-helper-line bg-helper-card",
       )}
       data-helper-match={match.id}
       data-helper-status={match.status}
@@ -327,7 +327,7 @@ function MatchPanel({
           "flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5",
           isLive || emphasis === "live"
             ? "bg-black/25 text-helper-panel-muted"
-            : "bg-surface/80 text-muted",
+            : "bg-helper-surface/80 text-helper-muted",
         )}
       >
         <span className="text-[12px] font-semibold tracking-[0.1em] uppercase">
@@ -341,7 +341,7 @@ function MatchPanel({
             {started ? ` · seit ${started}` : ""}
           </span>
         ) : match.status === "scheduled" && !canStart ? (
-          <span className="inline-flex h-8 items-center rounded-full border border-line bg-white/70 px-3 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+          <span className="inline-flex h-8 items-center rounded-full border border-helper-line bg-helper-card px-3 text-[11px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
             Warte auf Spielende
           </span>
         ) : null}
@@ -357,7 +357,7 @@ function MatchPanel({
             onDark={isLive || emphasis === "live"}
           />
           <div className="pt-3 text-center">
-            <p className={cn("font-display text-xl font-bold", isLive || emphasis === "live" ? "text-helper-panel-muted" : "text-muted")}>
+            <p className={cn("font-display text-xl font-bold", isLive || emphasis === "live" ? "text-helper-panel-muted" : "text-helper-muted")}>
               vs
             </p>
           </div>
@@ -397,13 +397,18 @@ function MatchPanel({
         ) : null}
 
         {!scoringEnabled ? (
-          <p className="rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-4 py-3 text-center text-[14px] font-semibold text-brand-yellow">
+          <p
+            className={cn(
+              "rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-4 py-3 text-center text-[14px] font-semibold",
+              isLive || emphasis === "live" ? "text-brand-yellow" : "text-helper-ink",
+            )}
+          >
             Bambini-Modus: nur Status und Zeit, kein Ergebnis.
           </p>
         ) : null}
 
         {isLive && scoringEnabled && needsPenalties ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-line/40 bg-black/20 p-4">
+          <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/20 p-4">
             <p className="text-[13px] font-semibold text-helper-panel-ink">
               Unentschieden im K.-o.-Spiel – Elfmeterschießen eintragen
             </p>
@@ -427,7 +432,7 @@ function MatchPanel({
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[14px] font-semibold text-red-800"
+            className="rounded-xl border border-helper-danger-border bg-helper-danger-bg px-4 py-3 text-[14px] font-semibold text-helper-danger-ink"
           >
             {error}
           </p>
@@ -457,7 +462,7 @@ function MatchPanel({
                     helperPauseResumeAction(match.id, current.rowVersion, !paused),
                   )
                 }
-                className={cn(quietButton, "min-h-16 w-full flex-1 text-navy")}
+                className={cn(quietButton, "min-h-16 w-full flex-1")}
               >
                 {paused ? "Fortsetzen" : "Pause"}
               </button>
@@ -475,7 +480,7 @@ function MatchPanel({
                     type="button"
                     disabled={pending}
                     onClick={() => setConfirmFinish(false)}
-                    className={cn(quietButton, "min-h-16 w-full text-navy sm:w-auto")}
+                    className={cn(quietButton, "min-h-16 w-full sm:w-auto")}
                   >
                     Abbrechen
                   </button>
@@ -495,7 +500,7 @@ function MatchPanel({
               )}
               {confirmReset ? (
                 <div
-                  className="flex w-full flex-col gap-3 rounded-xl border border-navy/25 bg-white/90 p-4 text-navy"
+                  className="flex w-full flex-col gap-3 rounded-xl border border-helper-line bg-helper-card p-4 text-helper-ink"
                   role="alertdialog"
                   aria-labelledby={`helper-reset-title-${match.id}`}
                   aria-describedby={`helper-reset-desc-${match.id}`}
@@ -518,7 +523,7 @@ function MatchPanel({
                       type="button"
                       disabled={pending}
                       onClick={() => setConfirmReset(false)}
-                      className={cn(quietButton, "min-h-16 w-full flex-1 text-navy")}
+                      className={cn(quietButton, "min-h-16 w-full flex-1")}
                     >
                       Abbrechen
                     </button>
@@ -579,7 +584,7 @@ function PenaltyCounter({
           type="button"
           disabled={disabled || value <= 0}
           onClick={() => onChange(value - 1)}
-          className={cn(quietButton, "h-14 min-h-14 w-14 min-w-14 px-0 text-2xl text-navy")}
+          className={cn(quietButton, "h-14 min-h-14 w-14 min-w-14 px-0 text-2xl")}
           aria-label={`${label} −1`}
         >
           −
@@ -610,8 +615,8 @@ function officialLabel(match: HelperMatchView) {
 
 function UpcomingRow({ match }: { match: HelperMatchView }) {
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-line bg-helper-card px-3 py-3">
-      <span className="w-12 shrink-0 text-[13px] font-semibold tabular-nums text-muted">
+    <li className="flex items-center gap-3 rounded-xl border border-helper-line bg-helper-card px-3 py-3">
+      <span className="w-12 shrink-0 text-[13px] font-semibold tabular-nums text-helper-muted">
         {formatBerlinClock(match.scheduledAt) ?? "–"}
       </span>
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -619,18 +624,18 @@ function UpcomingRow({ match }: { match: HelperMatchView }) {
           logoUrl={match.homeLogoUrl}
           clubName={match.homeClubName}
           size="sm"
-          className="border border-line bg-white"
+          className="border border-helper-line bg-white"
         />
-        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-ink">
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-helper-ink">
           <span className="break-words">{match.homeLabel}</span>
-          <span className="text-muted"> vs </span>
+          <span className="text-helper-muted"> vs </span>
           <span className="break-words">{match.awayLabel}</span>
         </p>
         <ParticipantClubLogo
           logoUrl={match.awayLogoUrl}
           clubName={match.awayClubName}
           size="sm"
-          className="border border-line bg-white"
+          className="border border-helper-line bg-white"
         />
       </div>
     </li>
@@ -673,7 +678,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-helper-board="true">
-      <header className="overflow-hidden rounded-[1.35rem] border border-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
+      <header className="overflow-hidden rounded-[1.35rem] border border-helper-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-yellow uppercase">
@@ -704,7 +709,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
         <p
           role="alert"
           data-helper-offline="true"
-          className="rounded-[1.1rem] border border-red-300 bg-red-50 px-4 py-4 text-[15px] font-semibold text-red-800"
+          className="rounded-[1.1rem] border border-helper-danger-border bg-helper-danger-bg px-4 py-4 text-[15px] font-semibold text-helper-danger-ink"
         >
           Keine Internetverbindung. Eingaben werden jetzt NICHT gespeichert und gehen nicht
           automatisch nach. Bitte Verbindung prüfen und danach erneut eintragen.
@@ -713,7 +718,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
       {live.length > 0 ? (
         <div className="flex flex-col gap-3">
-          <h2 className="font-display text-xl font-bold tracking-wide text-navy uppercase">
+          <h2 className="font-display text-xl font-bold tracking-wide text-helper-heading uppercase">
             Aktuelles Spiel
           </h2>
           {live.map((match) => (
@@ -733,7 +738,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
       {nextScheduled ? (
         <div className="flex flex-col gap-3">
-          <h2 className="font-display text-xl font-bold tracking-wide text-navy uppercase">
+          <h2 className="font-display text-xl font-bold tracking-wide text-helper-heading uppercase">
             {live.length > 0 ? "Als Nächstes" : "Nächstes Spiel"}
           </h2>
           <MatchPanel
@@ -747,7 +752,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             onMutated={refresh}
           />
           {live.length > 0 ? (
-            <p className="text-[13px] text-muted">
+            <p className="text-[13px] text-helper-muted">
               Das nächste Spiel kann gestartet werden, sobald das aktuelle beendet ist.
             </p>
           ) : null}
@@ -755,14 +760,14 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
       ) : null}
 
       {live.length === 0 && !nextScheduled ? (
-        <p className="rounded-[1.1rem] border border-dashed border-line bg-helper-card px-4 py-8 text-center text-[15px] text-muted">
+        <p className="rounded-[1.1rem] border border-dashed border-helper-line bg-helper-card px-4 py-8 text-center text-[15px] text-helper-muted">
           Keine offenen Spiele auf diesem Feld.
         </p>
       ) : null}
 
       {laterScheduled.length > 0 ? (
-        <section className="rounded-[1.25rem] border border-line bg-surface/70 p-4">
-          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+        <section className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-4">
+          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
             Danach
           </h2>
           <ul className="grid gap-2">
@@ -774,17 +779,17 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
       ) : null}
 
       {completed.length > 0 ? (
-        <section className="rounded-[1.25rem] border border-line bg-helper-card p-4">
-          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+        <section className="rounded-[1.25rem] border border-helper-line bg-helper-card p-4">
+          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
             Zuletzt beendet
           </h2>
           <ul className="grid gap-2 text-[14px]">
             {completed.map((match) => (
               <li key={match.id} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 break-words">
-                  {match.homeLabel} <span className="text-muted">vs</span> {match.awayLabel}
+                  {match.homeLabel} <span className="text-helper-muted">vs</span> {match.awayLabel}
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums text-navy">
+                <span className="shrink-0 font-semibold tabular-nums text-helper-ink">
                   {view.scoringEnabled ? officialLabel(match) : "Beendet"}
                 </span>
               </li>
