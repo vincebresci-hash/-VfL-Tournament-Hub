@@ -1,13 +1,13 @@
 # Release 7.1.1 Hotfix – Abnahme
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER NO-GO – P0 HELFER-ZUGANG**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND**
 
-Helfer-P0: siehe `HELPER-P0-ABNAHME.md`. PDF/Bambini/Turnierbilder Owner-PASS bleiben erhalten; Produktionsfreigabe vorübergehend aufgehoben bis Helfer-Dienst auf branchspezifischer Preview verifiziert und Owner bestätigt.
+Helfer-P0: siehe `HELPER-P0-ABNAHME.md`. PDF/Bambini/Turnierbilder Owner-PASS bleiben erhalten. Produktionsfreigabe wartet auf interaktive Helfer-Owner-Abnahme auf isoliertem Testturnier.
 
-Exact HEAD: `857cd6abecf1aa9b6a930254557eff3d7ebc600c`  
+Exact HEAD: `5aa1bc030267d3438769116c9591613b67258ba9`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview (SHA): https://vf-l-tournament-85wkswpf9-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_DNWEUVvmvgUvxvGkCpDsWLYGdJh4` · Commit `857cd6a` · Ready  
+Immutable Preview (SHA): https://vf-l-tournament-55q23z2tc-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_CZ9rBbzA9FL4pLZy77rVDuj3La4A` · Commit `5aa1bc0` · Preview Ready  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 (Vercel SSO kann Preview schützen — Auth nicht deaktiviert.)
 
@@ -18,10 +18,12 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | Admin-PDF Exporte 6/6 | **PASS** |
 | Bambini-Workflow (wählen → Vorschau → Übernehmen → Speichern) | **PASS** |
 | Visuelle Abnahme drei neue Turnierbilder (inkl. Vormittag/Nachmittag) | **PASS** |
+| Helfer-P0 (technische Readiness + Fail-closed + branch-scoped Preview) | **TECHNISCHER GO** |
+| Helfer-Workflow interaktiv (isoliertes Testturnier) | **OWNER-PENDING** |
 
 ## Direkte Owner-Testlinks
 
-Basis (immutable): `https://vf-l-tournament-85wkswpf9-briefscan-s-projects.vercel.app`
+Basis (immutable Tip): `https://vf-l-tournament-55q23z2tc-briefscan-s-projects.vercel.app`
 
 | Zweck | Pfad |
 |---|---|
@@ -41,6 +43,7 @@ Basis (immutable): `https://vf-l-tournament-85wkswpf9-briefscan-s-projects.verce
 | U13 PDF | `/admin/turniere/23050efa-5b9a-442b-bd73-5210c696beb4/spielplan/pdf` |
 | U15 PDF | `/admin/turniere/0ef66a53-46e4-4bdc-a142-c50f81103f9d/spielplan/pdf` |
 | Bambini | Admin → Wettbewerbsmodus Bambini → Vorschau → Übernehmen · Live ohne Scores |
+| Helfer-P0 | Admin → Steuerung → Helfer-Zugänge · **nur isoliertes Testturnier** |
 
 ## Gate-Checkliste
 
@@ -50,17 +53,20 @@ Basis (immutable): `https://vf-l-tournament-85wkswpf9-briefscan-s-projects.verce
 | 2 | Bambini ohne Wertung (technisch) | PASS (Priority-2) |
 | 3–6 | PDF-Konzepte 4 Modi | PASS |
 | 7 | Klein/mittel/groß je Modus | PASS (14 Matrix) |
-| 8 | Turniere inventarisiert | PASS (CLI login role + Public REST); siehe Preflight |
+| 8 | Turniere inventarisiert | PASS |
 | 9 | U9/U10/U15 Owner PDF | **PASS** |
 | 10 | U13 = 3 Seiten Owner | **PASS** |
 | 11 | Referenzkonfigurationen | PASS Matrix + Fidelity |
 | 12 | Keine Regression U8/U13/U15 PDF | PASS |
 | 13 | Drei Turnierbilder integriert | **PASS** |
 | 14 | Bestehende Turnierbilder geschützt | PASS |
-| 15 | Vollständige CI am HEAD `857cd6a` | **PASS** |
-| 16 | Immutable Preview | **PASS** (`85wkswpf9`, Deploy enthält `857cd6a`) |
-| 17 | Produktions-Preflight | **PASS** |
+| 15 | CI am HEAD `5aa1bc0` | **PASS** (Node/Inbox/PG/Vercel/E2E inkl. Helfer) |
+| 16 | Immutable Preview | **PASS** (`dpl_CZ9rBbzA9FL4pLZy77rVDuj3La4A`, Commit `5aa1bc0`) |
+| 17 | Produktions-Preflight | **PASS** (Stand vor Helfer-P0; unverändert gültig bis Owner-Helfer) |
 | 18 | Visuelle Turnierbilder Owner | **PASS** |
-| 19 | PR #151 mergeable | **PASS** (Draft · MERGEABLE) |
+| 19 | PR #151 mergeable | Draft · MERGEABLE (kein Merge) |
+| 20 | Helfer branch-scoped SERVICE_ROLE | **PASS** |
+| 21 | Helfer Exchange-Readiness Preview | **PASS** (App-401, nicht 503) |
+| 22 | Helfer Owner interaktiv | **OWNER-PENDING** |
 
 Kein Merge / kein Prod-Deploy / keine Prod-Migration / keine Änderung bestehender Turnierdaten / kein Start 7.1.2 ohne ausdrückliche Produktionsfreigabe.
