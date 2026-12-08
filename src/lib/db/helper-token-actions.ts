@@ -12,6 +12,10 @@ import {
 } from "@/lib/control/migration-unavailable";
 import { getSiteUrl } from "@/lib/site";
 import {
+  HELPER_SERVICE_UNAVAILABLE_ADMIN_MESSAGE,
+  isHelperServiceConfigured,
+} from "@/lib/control/helper-service-config";
+import {
   buildHelperAccessUrl,
   generateHelperToken,
   hashHelperToken,
@@ -56,18 +60,6 @@ export type HelperTokenSimpleResult = {
 };
 
 const CONTROL_PERMISSIONS = ["results.manage", "schedule.manage"] as const;
-
-/** User-facing copy when this deployment cannot serve helper exchange/mutations. */
-export const HELPER_SERVICE_UNAVAILABLE_ADMIN_MESSAGE =
-  "Der Helfer-Dienst ist auf dieser Umgebung nicht verfügbar. Es wird kein neuer Zugang erstellt. Bitte die Turnierleitung / den Betrieb informieren (serverseitige Dienstkonfiguration fehlt).";
-
-/**
- * Fail-closed readiness: helper link exchange and field mutations require a
- * server-only service-role client. Never expose the key; only test presence.
- */
-export function isHelperServiceConfigured() {
-  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
-}
 
 async function requireControlAccess() {
   return requireAnyPermissionAccess([...CONTROL_PERMISSIONS]);

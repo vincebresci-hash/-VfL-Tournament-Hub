@@ -204,8 +204,16 @@ export function runHelperTokenContractChecks() {
   assert(
     adminActions.includes("isHelperServiceConfigured") &&
       adminActions.includes("HELPER_SERVICE_UNAVAILABLE_ADMIN_MESSAGE") &&
-      adminActions.includes("requireHelperServiceForIssuance"),
+      adminActions.includes("requireHelperServiceForIssuance") &&
+      adminActions.includes("helper-service-config"),
     "issue/renew fail closed without service-role configuration",
+  );
+  const helperServiceConfig = read("src/lib/control/helper-service-config.ts");
+  assert(
+    helperServiceConfig.includes("export function isHelperServiceConfigured") &&
+      helperServiceConfig.includes("HELPER_SERVICE_UNAVAILABLE_ADMIN_MESSAGE") &&
+      helperServiceConfig.includes("SUPABASE_SERVICE_ROLE_KEY"),
+    "helper service readiness lives outside use-server exports",
   );
   assert(
     !/\.select\([^)]*token_hash/.test(adminActions),
@@ -298,7 +306,8 @@ export function runHelperTokenContractChecks() {
   );
   assert(
     control.includes("isHelperServiceConfigured") &&
-      control.includes("helperServiceAvailable="),
+      control.includes("helperServiceAvailable=") &&
+      control.includes("helper-service-config"),
     "steuerung passes helper service readiness to panel",
   );
   const panel = read("src/components/admin/control/HelperTokenPanel.tsx");

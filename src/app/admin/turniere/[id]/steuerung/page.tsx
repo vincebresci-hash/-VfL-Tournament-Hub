@@ -22,10 +22,8 @@ import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import { buildControlHqModel } from "@/lib/control/control-hq-model";
-import {
-  isHelperServiceConfigured,
-  listHelperTokens,
-} from "@/lib/db/helper-token-actions";
+import { isHelperServiceConfigured } from "@/lib/control/helper-service-config";
+import { listHelperTokens } from "@/lib/db/helper-token-actions";
 import { CONTROL_HQ_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
