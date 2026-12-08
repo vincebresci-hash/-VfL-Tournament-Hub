@@ -54,6 +54,8 @@ Siehe `RESET-OWNER-ABNAHME-PREP.md`. Owner-Ausführung **OWNER-PENDING**. U7/U15
 
 ---
 
-## Phase 4 – Abschluss
+## Phase 4 – Abschluss · **PASS**
 
-Siehe `RESET-MIGRATION-ABSCHLUSS.md` (Design-Fix, CI, Preview, Preflight).
+Siehe `RESET-MIGRATION-ABSCHLUSS.md`.
+
+Exact HEAD `cb74b63` · Preview `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` / `2thwzyfk8` · CI **PASS** (inkl. e2e).

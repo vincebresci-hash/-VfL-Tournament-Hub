@@ -36,8 +36,8 @@ Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PENDING** (Helper-Dark-Polish Tip) |
-| 9 | Immutable Preview | **PENDING** (nach Push) |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `cb74b63` |
+| 9 | Immutable Preview | **PASS** `2thwzyfk8` / `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` |
 | 10 | Produktions-Preflight | **PASS** (aktualisiert) |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** mit Hinweis: 2 versehentliche Live-Spiele (U7/U15) Owner-Korrektur pending |
 | 12 | Migrationsbedarf geklärt | **PASS** – `20261208160000` **applied**; keine weiteren Migrationen |

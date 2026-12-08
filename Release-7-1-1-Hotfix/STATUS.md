@@ -2,8 +2,10 @@
 
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Exact HEAD: *(wird nach CI/Preview-Pin gesetzt)*  
-Immutable Preview: *(pending redeploy nach Helper-Dark-Polish)*
+Exact HEAD: `cb74b63e17ae7e2a90bfb65c438e301942c9d2b6` (`cb74b63`)  
+Immutable Preview: https://vf-l-tournament-2thwzyfk8-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` (Commit `cb74b63`, Preview Ready)  
+Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app
 
 ## Fortschritt
 
@@ -15,17 +17,17 @@ Immutable Preview: *(pending redeploy nach Helper-Dark-Polish)*
 | Helfer-UI Dark-Polish (scoped `--helper-*`) | **PASS** (Code; Owner-Visual pending) |
 | Reset-Migration Apply (bedingt freigegeben) | **PASS** `20261208160000` remote |
 | Spiel zurücksetzen Prep | **PASS** Prep · Owner **OWNER-PENDING** |
-| PDF-Matrix 14/14 | **PASS** (bestätigt) |
-| CI Exact HEAD | **PENDING** (dieser Tip) |
-| Immutable Preview | **PENDING** |
+| PDF-Matrix 14/14 | **PASS** |
+| CI Exact HEAD `cb74b63` | **PASS** |
+| Immutable Preview ID-verify | **PASS** `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` / `2thwzyfk8` |
 | Owner-Abnahme Design + Reset | **OWNER-PENDING** |
 | U7/U15 Fehlstart-Korrektur | **OWNER-PENDING** (nicht auto-reset) |
 
 ## Migration
 
-`20261208160000_release_7_1_1_helper_reset_live_match.sql` — **applied** auf shared DB `ogopebvpojuvheimzged` nach bedingter Freigabe.  
-Backup: `release-7-1-1-hotfix-reset-mig-20261208-183522.dump` · SHA-256 `8F114CD3…C5CC97`.  
-Details: `RESET-MIGRATION-APPLY.md`.
+`20261208160000_release_7_1_1_helper_reset_live_match.sql` — **applied** auf shared DB.  
+Backup SHA-256 `8F114CD3C2EAC8EE8A3F6770492EB2189E315FFA2219DFB91B74304615C5CC97`.  
+Details: `RESET-MIGRATION-APPLY.md` · Abschluss: `RESET-MIGRATION-ABSCHLUSS.md`.
 
 ## Constraints
 

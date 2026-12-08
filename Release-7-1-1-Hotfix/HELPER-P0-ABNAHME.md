@@ -6,8 +6,8 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD `ed290af` · Preview `dpl_2ExrScoyrR8B4aBGH4NgLGWhuETa` / `c9te2l1os`.  
-Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer-UI Design-Finish + Spiel-Reset. P0 public-client Field-View + fail-closed Issuance unverändert.
+Exact HEAD `cb74b63` · Preview `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` / `2thwzyfk8`.  
+Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer Dark-Polish scoped. Reset-Migration applied. P0 public-client Field-View + fail-closed Issuance unverändert.
 
 | Gate | Status |
 |---|---|
@@ -15,8 +15,8 @@ Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer-UI Des
 | Globale Design-Regression (Public + Admin + Club) | **PASS** |
 | Helfer-UI Design-Finish (scoped tokens) | **PASS** |
 | Spiel zurücksetzen Helfer + Admin | **PASS** (Code + Postgres + Helper E2E) |
-| Helper Browser-E2E am Exact HEAD | **PASS** |
-| Immutable Preview ID-verifiziert | **PASS** |
+| Helper Browser-E2E am Exact HEAD | **PASS** (`cb74b63`) |
+| Immutable Preview ID-verifiziert | **PASS** `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` |
 | Owner-Abnahme Design + Reset | **OWNER-PENDING** |
 | Helper-Reset auf Preview-DB | **READY** (`20261208160000` applied; Owner-Test pending) |
 
