@@ -4,9 +4,11 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – BEREIT ZUR PRODUKTIONSFREIGABE**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – HELFER-OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD `857cd6abecf1aa9b6a930254557eff3d7ebc600c` · Immutable Preview Ready · CI grün · alle Owner-Abnahmen **PASS**.
+Nicht produktionsbereit, bis die zweite Helfer-Owner-Abnahme **PASS** ist.  
+Exact HEAD `2208ebb3cffd9c54fe4aedb62c5be76cfcedceb6` · Preview `dpl_QF6GuynT15odrP9Zs7yMp6mqVA9A` · CI grün · PDF/Bambini/Bilder Owner **PASS** · Helfer Owner Retest **OWNER-PENDING**.  
+Details: `HELPER-P0-ABNAHME.md`.
 
 ## Freigegebener Umfang (ausschließlich)
 
