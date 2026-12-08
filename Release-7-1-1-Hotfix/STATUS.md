@@ -16,7 +16,8 @@ Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-brief
 | 3 Visuelle Owner-Abnahme Turnierbilder | **PASS** |
 | 4 PDF-Matrix + Regressionsschutz | **PASS** |
 | 5 CI + immutable Preview | **PASS** am `857cd6a` |
-| 6–8 Preflight + Abschluss | **PASS** · **BEREIT ZUR PRODUKTIONSFREIGABE** |
+| 6–8 Preflight + Abschluss | **PASS** (Stand vor Helfer-P0) |
+| P0 Helfer-Zugang | **NO-GO** · Fail-closed Code PASS · Preview-Secret OWNER-PENDING (Dashboard branch-scoped) |
 
 ## Constraints
 

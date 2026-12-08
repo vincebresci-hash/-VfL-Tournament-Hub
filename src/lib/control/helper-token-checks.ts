@@ -197,8 +197,15 @@ export function runHelperTokenContractChecks() {
     "admin actions require schedule/results manage",
   );
   assert(
-    !adminActions.includes("createServiceRoleClient"),
-    "admin token actions use the user-scoped client, not service role",
+    !adminActions.includes("createServiceRoleClient(") &&
+      !adminActions.includes("createServiceRoleClientIfConfigured"),
+    "admin token actions use the user-scoped client, not service role client",
+  );
+  assert(
+    adminActions.includes("isHelperServiceConfigured") &&
+      adminActions.includes("HELPER_SERVICE_UNAVAILABLE_ADMIN_MESSAGE") &&
+      adminActions.includes("requireHelperServiceForIssuance"),
+    "issue/renew fail closed without service-role configuration",
   );
   assert(
     !/\.select\([^)]*token_hash/.test(adminActions),
@@ -289,8 +296,17 @@ export function runHelperTokenContractChecks() {
     control.includes("HelperTokenPanel") && control.includes("listHelperTokens"),
     "steuerung page wires HelperTokenPanel",
   );
+  assert(
+    control.includes("isHelperServiceConfigured") &&
+      control.includes("helperServiceAvailable="),
+    "steuerung passes helper service readiness to panel",
+  );
   const panel = read("src/components/admin/control/HelperTokenPanel.tsx");
   assert(panel.includes('from "qrcode"'), "panel renders QR via qrcode package");
+  assert(
+    panel.includes('data-helper-service-unavailable="true"'),
+    "panel shows unavailable banner when service missing",
+  );
   for (const label of ["Zugang erstellen", "Erneuern", "Widerrufen", "Alle deaktivieren", "Drucken"]) {
     assert(panel.includes(label), `panel UI: ${label}`);
   }

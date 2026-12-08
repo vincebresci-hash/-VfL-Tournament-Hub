@@ -30,6 +30,8 @@ type HelperTokenPanelProps = {
   tokens: HelperTokenSummary[];
   loadError?: string | null;
   locked?: boolean;
+  /** Server-computed: exchange/mutations available on this deployment. */
+  helperServiceAvailable?: boolean;
 };
 
 type IssuedAccess = {
@@ -101,6 +103,7 @@ export function HelperTokenPanel({
   tokens,
   loadError = null,
   locked = false,
+  helperServiceAvailable = true,
 }: HelperTokenPanelProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -209,7 +212,8 @@ export function HelperTokenPanel({
   }
 
   const activeCount = tokens.filter((token) => token.state === "active").length;
-  const canIssue = !locked && fields.length > 0 && !pending;
+  const canIssue =
+    !locked && helperServiceAvailable && fields.length > 0 && !pending;
 
   return (
     <ControlCollapsibleFrame
@@ -229,6 +233,18 @@ export function HelperTokenPanel({
         </button>
       }
     >
+      {!helperServiceAvailable ? (
+        <p
+          role="alert"
+          data-helper-service-unavailable="true"
+          className="mt-3 border border-red-300 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-800"
+        >
+          Der Helfer-Dienst ist auf dieser Umgebung nicht verfügbar. Neue Zugänge
+          werden nicht erstellt. Bitte eine Umgebung mit konfiguriertem
+          Helfer-Dienst nutzen oder den Betrieb informieren.
+        </p>
+      ) : null}
+
       {locked ? (
         <p className="mt-3 border border-line bg-surface px-3 py-2 text-[13px] font-semibold text-navy">
           Das Turnier ist abgeschlossen. Steuerung ist gesperrt.
@@ -372,7 +388,7 @@ export function HelperTokenPanel({
                   {token.state !== "revoked" ? (
                     <button
                       type="button"
-                      disabled={pending || locked}
+                      disabled={pending || locked || !helperServiceAvailable}
                       onClick={() => renew(token)}
                       className={secondary}
                     >
