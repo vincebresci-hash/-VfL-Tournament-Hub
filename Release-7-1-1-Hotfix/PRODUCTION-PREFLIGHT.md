@@ -4,15 +4,16 @@ Stand: 2026-12-08 · **kein Merge · kein Prod-Deploy · kein Restore · kein Do
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – BLOCKED**
+**RELEASE 7.1.1 HOTFIX – BLOCKED – ZUSÄTZLICHE MIGRATIONSFREIGABE ERFORDERLICH**
 
 Blocker: Helfer-Zugangsgültigkeit (Session/Cookie an Admin-`token.expires_at`) erfordert prepared Migration  
 `PREPARED-20261208190000_helper_token_session_bind.sql` auf shared Preview≡Prod-DB.  
 Nicht produktionsbereit. Kein Merge / kein Prod-Deploy.  
-Exact HEAD / CI / Preview: `ea72938` · `dpl_3Tc67PrC3ukts1Wyz2uWWLcZ5ww6` · `hnv6l42tc` READY.  
+Exact HEAD / CI / Preview: `470cc471815e52a2ace3de204f40faeb6b90e702` · `dpl_5kpKtKdgin8rjQH265hR4RoFTDEW` · `3is1u5sq1` READY.  
+CI: CL `48147675422` · Inbox `48147675516` · E2E `48147675676` · Vercel SUCCESS.  
 PDF/Bambini/Bilder Owner **PASS** (erhalten). Reset-Migration `20261208160000` **applied** (nicht erneut).  
-U7/U15 Fehlstarts **nicht** auto-reset.  
-Details: `HELPER-ACCESS-VALIDITY.md`, `RESET-MIGRATION-APPLY.md`, `HELPER-P0-ABNAHME.md`.
+U7/U15 Fehlstarts **nicht** auto-reset. Feature-Freeze 7.1.1.  
+Details: `HELPER-ACCESS-VALIDITY.md`, `SESSION-BIND-MIGRATIONS-PREFLIGHT.md`, `SCOPE-MATRIX.md`.
 
 ## Freigegebener Umfang (ausschließlich)
 
@@ -39,8 +40,8 @@ Kein Start 7.1.2 / 7.2 / 7.3.
 | 5 | Technische Bildabnahme | **PASS** |
 | 6 | PDF-Regressionsmatrix 14/14 | **PASS** |
 | 7 | Keine Regression Bestandsfunktionen | **PASS** |
-| 8 | Vollständige CI am finalen HEAD | **PASS** `ea72938` |
-| 9 | Immutable Preview | **PASS** `hnv6l42tc` / `dpl_3Tc67PrC3ukts1Wyz2uWWLcZ5ww6` |
+| 8 | Vollständige CI am finalen HEAD | **PASS** `470cc47` |
+| 9 | Immutable Preview | **PASS** `3is1u5sq1` / `dpl_5kpKtKdgin8rjQH265hR4RoFTDEW` |
 | 9b | Helfer Session↔Token Bindung (shared DB) | **BLOCKED** prepared SQL Freigabe |
 | 10 | Produktions-Preflight | **PASS** (aktualisiert) |
 | 11 | Keine ungeklärten kritischen Prod-Risiken | **PASS** mit Hinweis: 2 versehentliche Live-Spiele (U7/U15) Owner-Korrektur pending |

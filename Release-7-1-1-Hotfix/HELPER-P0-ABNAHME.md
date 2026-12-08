@@ -4,10 +4,11 @@ Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 ## Verdict (aktuell)
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – BLOCKED – ZUSÄTZLICHE MIGRATIONSFREIGABE ERFORDERLICH**
 
-Exact HEAD `cb74b63` · Preview `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` / `2thwzyfk8`.  
-Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer Dark-Polish scoped. Reset-Migration applied. P0 public-client Field-View + fail-closed Issuance unverändert.
+Exact HEAD `470cc47` · Preview `dpl_5kpKtKdgin8rjQH265hR4RoFTDEW` / `3is1u5sq1`.  
+P0 public-client Field-View + fail-closed Issuance, globale Design-Isolation und Reset bleiben erhalten.  
+Session-Bind Apply auf shared DB blockiert vollständigen Zugangsgültigkeits-Nachweis.
 
 | Gate | Status |
 |---|---|
@@ -15,9 +16,10 @@ Globale Design-Regression (Public + Admin + Club) zentral behoben. Helfer Dark-P
 | Globale Design-Regression (Public + Admin + Club) | **PASS** |
 | Helfer-UI Design-Finish (scoped tokens) | **PASS** |
 | Spiel zurücksetzen Helfer + Admin | **PASS** (Code + Postgres + Helper E2E) |
-| Helper Browser-E2E am Exact HEAD | **PASS** (`cb74b63`) |
-| Immutable Preview ID-verifiziert | **PASS** `dpl_HmXgQTtZFKc7sM9TnfMnBsU4iXcZ` |
-| Owner-Abnahme Design + Reset | **OWNER-PENDING** |
+| Helper Browser-E2E am Exact HEAD | **PASS** (`470cc47`) |
+| Immutable Preview ID-verifiziert | **PASS** `dpl_5kpKtKdgin8rjQH265hR4RoFTDEW` |
+| Session-Bind shared DB | **BLOCKED** |
+| Owner-Abnahme Design + Reset + Zugang | **OWNER-PENDING** |
 | Helper-Reset auf Preview-DB | **READY** (`20261208160000` applied; Owner-Test pending) |
 
 Kein Merge · kein Prod-Deploy · keine weiteren Migrationen · keine U7/U15 Auto-Resets · kein Start 7.1.2.

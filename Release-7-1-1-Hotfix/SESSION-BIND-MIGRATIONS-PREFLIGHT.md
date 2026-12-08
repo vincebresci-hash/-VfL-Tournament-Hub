@@ -1,9 +1,10 @@
 # Release 7.1.1 Hotfix – Session-Bind Migrations-Preflight
 
 **Stand:** 2026-12-08  
-**Prepared SQL Commit-Bezug:** Branch `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
+**Prepared SQL Commit-Bezug:** Branch `fix/release-7-1-1-hotfix-bambini-pdf-modes` · Acceptance HEAD `470cc471815e52a2ace3de204f40faeb6b90e702` (SQL eingeführt/geprüft ab `3ddb6cf`)  
 **Datei:** `Release-7-1-1-Hotfix/PREPARED-20261208190000_helper_token_session_bind.sql`  
-**Status:** **PREPARED ONLY – nicht auf shared Preview/Production DB angewendet**
+**Status:** **PREPARED ONLY – nicht auf shared Preview/Production DB angewendet**  
+**Remote tip (shared DB):** `20261208160000` (Reset) · Session-Bind **ausstehend**
 
 ---
 
@@ -50,7 +51,8 @@
 ## 5. Isolierte Tests
 
 Disposable PG17 Suite lädt prepared SQL und prüft Bind/Re-Exchange/Expired/keine Table-Grants  
-(`supabase/tests/release_7_1_1_helper_session_bind.sql`).
+(`supabase/tests/release_7_1_1_helper_session_bind.sql`).  
+CI Exact HEAD `470cc47`: **180/180 PASS** (Champions League / Disposable PostgreSQL 17).
 
 ## 6. Backup / Rollback (für spätere Freigabe)
 
