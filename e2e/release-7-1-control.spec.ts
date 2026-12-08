@@ -108,6 +108,7 @@ type MatchRow = {
   away_score: number | null;
   live_home_score: number | null;
   live_away_score: number | null;
+  actual_started_at: string | null;
 };
 
 async function readMatchRow(matchId: string): Promise<MatchRow | null> {
@@ -115,7 +116,9 @@ async function readMatchRow(matchId: string): Promise<MatchRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("tournament_matches")
-    .select("status, home_score, away_score, live_home_score, live_away_score")
+    .select(
+      "status, home_score, away_score, live_home_score, live_away_score, actual_started_at",
+    )
     .eq("id", matchId)
     .maybeSingle();
   if (error) throw new Error(`match probe failed: ${error.message}`);
