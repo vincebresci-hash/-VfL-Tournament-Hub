@@ -204,11 +204,15 @@ test("30-Spiele-Komplettdurchlauf: 22 Liga + Auto-Qualifikation + 8 Endrunde + A
   const confirmReopen = page.getByRole("button", { name: "Wieder öffnen", exact: true });
   await expect(confirmReopen).toBeVisible({ timeout: 10_000 });
   await saveAndWait(page, confirmReopen);
-  // Wiedereröffnung wirksam: der Wieder-öffnen-Button verschwindet.
+  // Wiedereröffnung wirksam: der Wieder-öffnen-Button und der Abschluss-Hinweis
+  // verschwinden auf der aktuellen Ansicht, bevor wir navigieren (vermeidet
+  // RSC-/Cache-Races nach dem Lifecycle-Write).
   await expect(reopenButton).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.getByText(completedBanner)).toHaveCount(0, { timeout: 20_000 });
   await shot(page, "D4-reopened");
   // 4) Nach Wiedereröffnung ist die Bearbeitung wieder frei (kein Hinweis mehr).
   await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  await page.reload({ waitUntil: "networkidle" });
   await expect(page.getByText(completedBanner)).toHaveCount(0, { timeout: 15_000 });
   await shot(page, "D5-editable-after-reopen");
   // 5) Erneut abschließen (Planung-Ansicht des KO-Boards). Auf die Hydration
