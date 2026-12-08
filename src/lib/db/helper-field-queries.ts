@@ -13,6 +13,7 @@ import {
   HELPER_EXTERNAL_DISPLAY_COLUMNS,
   selectWithOptionalDisplayNameColumns,
 } from "@/lib/db/participant-display-name-compat";
+import { resolveParticipantLogoUrl } from "@/lib/tournament-participants";
 import type {
   MatchPhaseRow,
   MatchStatusRow,
@@ -83,12 +84,22 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
   };
 }
 
+export type HelperTeamSide = {
+  label: string;
+  clubName: string;
+  logoUrl: string | null;
+};
+
 export type HelperMatchView = {
   id: string;
   status: "scheduled" | "live" | "completed" | "cancelled";
   phase: "group" | "knockout";
   homeLabel: string;
   awayLabel: string;
+  homeClubName: string;
+  awayClubName: string;
+  homeLogoUrl: string | null;
+  awayLogoUrl: string | null;
   scheduledAt: string | null;
   durationMinutes: number;
   sortOrder: number;
@@ -124,24 +135,50 @@ function asPhase(value: MatchPhaseRow): HelperMatchView["phase"] {
   return value === "knockout" ? "knockout" : "group";
 }
 
-function sideLabel(
-  labels: Record<string, string>,
+type HelperTeamIdentity = HelperTeamSide;
+
+function sideIdentity(
+  identities: Record<string, HelperTeamIdentity>,
   applicationId: string | null,
   externalId: string | null | undefined,
   seed: number | null | undefined,
   fallback: string,
-) {
-  if (applicationId && labels[applicationId]) return labels[applicationId];
-  if (externalId && labels[externalId]) return labels[externalId];
-  if (typeof seed === "number") return `Platz ${seed}`;
-  return fallback;
+): HelperTeamIdentity {
+  if (applicationId && identities[applicationId]) return identities[applicationId];
+  if (externalId && identities[externalId]) return identities[externalId];
+  if (typeof seed === "number") {
+    return { label: `Platz ${seed}`, clubName: `Platz ${seed}`, logoUrl: null };
+  }
+  return { label: fallback, clubName: fallback, logoUrl: null };
 }
 
-async function loadHelperTeamLabels(
+async function loadClubLogoMap(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  clubIds: string[],
+) {
+  const unique = [...new Set(clubIds.filter(Boolean))];
+  if (unique.length === 0) {
+    return new Map<string, string | null>();
+  }
+  const { data, error } = await supabase.rpc("club_logo_urls", {
+    p_club_ids: unique,
+  });
+  if (error || !data) {
+    return new Map<string, string | null>();
+  }
+  return new Map(
+    (data as Array<{ id: string; logo_url: string | null }>).map((row) => [
+      String(row.id),
+      row.logo_url ? String(row.logo_url) : null,
+    ]),
+  );
+}
+
+async function loadHelperTeamIdentities(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tournamentId: string,
   slug: string,
-): Promise<Record<string, string>> {
+): Promise<Record<string, HelperTeamIdentity>> {
   try {
     const [rosterResult, externalCompat] = await Promise.all([
       supabase.rpc("tournament_public_roster", { p_slug: slug }),
@@ -161,12 +198,28 @@ async function loadHelperTeamLabels(
     ]);
 
     if (rosterResult.error) {
-      // Labels are display-only; never crash the helper board on roster errors.
+      // Identities are display-only; never crash the helper board on roster errors.
       return {};
     }
 
     const roster = (rosterResult.data ?? []) as TournamentPublicRosterRow[];
-    return assignTeamDisplayNames([
+    const externalRows = externalCompat.rows.map((row) => {
+      const typed = row as typeof row & {
+        display_name?: string | null;
+        display_name_manual_override?: boolean | null;
+        logo_url?: string | null;
+        logo_manual_override?: boolean | null;
+      };
+      return typed;
+    });
+
+    const clubIds = [
+      ...roster.map((row) => (row.club_id ? String(row.club_id) : "")),
+      ...externalRows.map((row) => (row.club_id ? String(row.club_id) : "")),
+    ].filter(Boolean);
+    const clubLogos = await loadClubLogoMap(supabase, clubIds);
+
+    const labels = assignTeamDisplayNames([
       ...roster.map((row) => ({
         participantId: String(row.application_id),
         clubId: row.club_id ? String(row.club_id) : null,
@@ -177,23 +230,48 @@ async function loadHelperTeamLabels(
             ? String(row.display_name).trim()
             : null,
       })),
-      ...externalCompat.rows.map((row) => {
-        const typed = row as typeof row & {
-          display_name?: string | null;
-          display_name_manual_override?: boolean | null;
-        };
-        return {
-          participantId: String(typed.id),
-          clubId: typed.club_id ? String(typed.club_id) : null,
-          clubName: typed.club_name ? String(typed.club_name) : null,
-          teamName: typed.team_name ? String(typed.team_name) : String(typed.name ?? ""),
-          override:
-            typed.display_name_manual_override && typed.display_name
-              ? String(typed.display_name).trim()
-              : null,
-        };
-      }),
+      ...externalRows.map((row) => ({
+        participantId: String(row.id),
+        clubId: row.club_id ? String(row.club_id) : null,
+        clubName: row.club_name ? String(row.club_name) : null,
+        teamName: row.team_name ? String(row.team_name) : String(row.name ?? ""),
+        override:
+          row.display_name_manual_override && row.display_name
+            ? String(row.display_name).trim()
+            : null,
+      })),
     ]);
+
+    const identities: Record<string, HelperTeamIdentity> = {};
+    for (const row of roster) {
+      const id = String(row.application_id);
+      const clubId = row.club_id ? String(row.club_id) : null;
+      const clubName = row.club_name ? String(row.club_name) : labels[id] ?? "Heim";
+      // tournament_public_roster already embeds the preferred club/application logo.
+      identities[id] = {
+        label: labels[id] ?? clubName,
+        clubName,
+        logoUrl: resolveParticipantLogoUrl({
+          hubClubLogoUrl: clubId ? clubLogos.get(clubId) ?? null : null,
+          storedLogoUrl: row.logo_url ? String(row.logo_url) : null,
+        }),
+      };
+    }
+    for (const row of externalRows) {
+      const id = String(row.id);
+      const clubId = row.club_id ? String(row.club_id) : null;
+      const clubName =
+        row.club_name ? String(row.club_name) : labels[id] ?? String(row.name ?? "Gast");
+      identities[id] = {
+        label: labels[id] ?? clubName,
+        clubName,
+        logoUrl: resolveParticipantLogoUrl({
+          hubClubLogoUrl: clubId ? clubLogos.get(clubId) ?? null : null,
+          storedLogoUrl: row.logo_url ? String(row.logo_url) : null,
+        }),
+      };
+    }
+    return identities;
   } catch {
     return {};
   }
@@ -238,42 +316,50 @@ export async function loadHelperFieldView(
   }
 
   const slug = String(tournamentResult.data.slug ?? "");
-  const labels = slug
-    ? await loadHelperTeamLabels(supabase, context.tournamentId, slug)
+  const identities = slug
+    ? await loadHelperTeamIdentities(supabase, context.tournamentId, slug)
     : {};
 
   const matches = ((matchesResult.data ?? []) as TournamentMatchRow[]).map(
-    (row): HelperMatchView => ({
-      id: row.id,
-      status: asStatus(row.status),
-      phase: asPhase(row.phase),
-      homeLabel: sideLabel(
-        labels,
+    (row): HelperMatchView => {
+      const home = sideIdentity(
+        identities,
         row.home_application_id,
         row.home_external_team_id,
         row.home_seed,
         "Heim",
-      ),
-      awayLabel: sideLabel(
-        labels,
+      );
+      const away = sideIdentity(
+        identities,
         row.away_application_id,
         row.away_external_team_id,
         row.away_seed,
         "Gast",
-      ),
-      scheduledAt: row.scheduled_at,
-      durationMinutes: row.duration_minutes,
-      sortOrder: row.sort_order,
-      rowVersion: row.row_version ?? 1,
-      liveHomeScore: row.live_home_score ?? null,
-      liveAwayScore: row.live_away_score ?? null,
-      officialHomeScore: row.home_score,
-      officialAwayScore: row.away_score,
-      pausedAt: row.paused_at ?? null,
-      actualStartedAt: row.actual_started_at ?? null,
-      pauseTotalSeconds: row.pause_total_seconds ?? 0,
-      decidedBy: row.decided_by === "penalties" ? "penalties" : "regular",
-    }),
+      );
+      return {
+        id: row.id,
+        status: asStatus(row.status),
+        phase: asPhase(row.phase),
+        homeLabel: home.label,
+        awayLabel: away.label,
+        homeClubName: home.clubName,
+        awayClubName: away.clubName,
+        homeLogoUrl: home.logoUrl,
+        awayLogoUrl: away.logoUrl,
+        scheduledAt: row.scheduled_at,
+        durationMinutes: row.duration_minutes,
+        sortOrder: row.sort_order,
+        rowVersion: row.row_version ?? 1,
+        liveHomeScore: row.live_home_score ?? null,
+        liveAwayScore: row.live_away_score ?? null,
+        officialHomeScore: row.home_score,
+        officialAwayScore: row.away_score,
+        pausedAt: row.paused_at ?? null,
+        actualStartedAt: row.actual_started_at ?? null,
+        pauseTotalSeconds: row.pause_total_seconds ?? 0,
+        decidedBy: row.decided_by === "penalties" ? "penalties" : "regular",
+      };
+    },
   );
 
   return {

@@ -314,6 +314,12 @@ export function runHelperTokenContractChecks() {
   assert(board.includes("NICHT gespeichert"), "offline message is honest");
   assert(board.includes("min-h-16") || board.includes("min-h-20"), "big touch targets");
   assert(board.includes("brand-yellow") && board.includes("text-navy"), "VfL tokens");
+  assert(board.includes("ParticipantClubLogo"), "board shows club logos from shared identity");
+  assert(board.includes('variant="helper"'), "board uses helper countdown with progress");
+  assert(
+    fieldQueries.includes("club_logo_urls") && fieldQueries.includes("homeLogoUrl"),
+    "helper field view loads logos via club_logo_urls / roster",
+  );
 
   // --- admin wiring --------------------------------------------------------
   const control = read("src/app/admin/turniere/[id]/steuerung/page.tsx");

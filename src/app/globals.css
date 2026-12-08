@@ -11,6 +11,25 @@
   --line: #e6e8ec;
   --background: #f7f7f8;
   --foreground: #14181f;
+  --helper-card: #ffffff;
+  --helper-panel: #0b1220;
+  --helper-panel-ink: #f5f7fb;
+  --helper-panel-muted: #a8b0bd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #121926;
+    --ink: #f2f4f7;
+    --muted: #a8b0bd;
+    --line: #2a3344;
+    --background: #070b12;
+    --foreground: #f2f4f7;
+    --helper-card: #121926;
+    --helper-panel: #0a101b;
+    --helper-panel-ink: #f5f7fb;
+    --helper-panel-muted: #9aa3b2;
+  }
 }
 
 @theme inline {
@@ -24,12 +43,16 @@
   --color-line: var(--line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-helper-card: var(--helper-card);
+  --color-helper-panel: var(--helper-panel);
+  --color-helper-panel-ink: var(--helper-panel-ink);
+  --color-helper-panel-muted: var(--helper-panel-muted);
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-barlow);
 }
 
 html {
-  color-scheme: light;
+  color-scheme: light dark;
 }
 
 body {

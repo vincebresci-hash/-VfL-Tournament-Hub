@@ -22,6 +22,8 @@ type MatchCountdownProps = {
   /** Server "now" at render time; keeps client clock skew out of the math. */
   serverNowIso: string;
   className?: string;
+  /** Compact admin strip (default) or large helper Smart-Live clock. */
+  variant?: "default" | "helper";
 };
 
 export function MatchCountdown({
@@ -31,6 +33,7 @@ export function MatchCountdown({
   pausedAt = null,
   serverNowIso,
   className,
+  variant = "default",
 }: MatchCountdownProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.parse(serverNowIso));
 
@@ -57,11 +60,63 @@ export function MatchCountdown({
     return null;
   }
 
+  const totalSeconds = Math.max(1, durationMinutes * 60);
+  const progress = countdown.isOvertime
+    ? 1
+    : Math.min(1, Math.max(0, countdown.elapsedSeconds / totalSeconds));
+
   const label = countdown.isOvertime
     ? "Nachspielzeit / Überzeit"
     : countdown.isPaused
       ? "Pausiert · Restzeit"
       : "Restzeit";
+
+  if (variant === "helper") {
+    return (
+      <div
+        className={cn("flex flex-col items-center gap-3", className)}
+        data-match-countdown={countdown.state}
+        aria-live="off"
+      >
+        <p className="text-[11px] font-semibold tracking-[0.16em] text-helper-panel-muted uppercase">
+          {label}
+        </p>
+        <p
+          className={cn(
+            "font-display text-6xl font-bold tabular-nums tracking-tight sm:text-7xl",
+            countdown.isOvertime
+              ? "text-brand-yellow"
+              : countdown.isPaused
+                ? "text-helper-panel-muted"
+                : "text-helper-panel-ink",
+          )}
+        >
+          {formatCountdown(countdown)}
+        </p>
+        <div
+          className="h-2 w-full max-w-sm overflow-hidden rounded-full bg-white/10"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          aria-label="Spielzeit-Fortschritt"
+        >
+          <div
+            className={cn(
+              "h-full rounded-full transition-[width] duration-1000 ease-linear",
+              countdown.isOvertime ? "bg-brand-yellow" : "bg-brand-yellow",
+            )}
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+        {countdown.isOvertime ? (
+          <p className="text-center text-[12px] text-helper-panel-muted">
+            Spiel wird nicht automatisch beendet.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div

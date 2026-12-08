@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
+import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import {
   helperFinishMatchAction,
   helperPauseResumeAction,
@@ -16,7 +17,7 @@ import { cn } from "@/lib/cn";
 import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
 
 /**
- * Release 7.1B — touch scoring board for ONE field.
+ * Release 7.1B / 7.1.1 — touch scoring board for ONE field (Smart Live Control).
  *
  * Client component: it only calls server actions. Service role never reaches
  * the browser. Interim scores are display-only until "Spiel beenden".
@@ -45,55 +46,122 @@ type LocalState = {
   away: number;
 };
 
-const bigButton =
-  "inline-flex min-h-16 min-w-16 items-center justify-center border text-[15px] font-semibold tracking-[0.06em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:cursor-not-allowed disabled:opacity-50";
-const primaryButton = `${bigButton} border-navy bg-navy px-5 text-white hover:bg-navy-soft`;
-const yellowButton = `${bigButton} border-brand-yellow bg-brand-yellow px-5 text-navy hover:brightness-95`;
-const quietButton = `${bigButton} border-line bg-white px-5 text-ink hover:border-navy/25`;
+const touchBase =
+  "inline-flex items-center justify-center font-semibold tracking-[0.06em] uppercase transition-[transform,background-color,border-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45";
+const primaryButton = `${touchBase} min-h-16 border border-navy bg-navy px-5 text-white hover:bg-navy-soft`;
+const yellowButton = `${touchBase} min-h-16 border border-brand-yellow bg-brand-yellow px-5 text-navy hover:brightness-95`;
+const quietButton = `${touchBase} min-h-16 border border-line bg-helper-card px-5 text-ink hover:border-navy/30`;
+const dangerButton = `${touchBase} min-h-16 border border-brand-yellow bg-navy px-5 text-brand-yellow hover:bg-navy-soft`;
 
-function ScoreStepper({
+function phaseLabel(phase: HelperMatchView["phase"]) {
+  return phase === "knockout" ? "K.-o.-Runde" : "Gruppenphase";
+}
+
+function TeamBlock({
   label,
-  value,
-  disabled,
-  onChange,
-  teamLabel,
+  clubName,
+  logoUrl,
+  align,
+  compact = false,
 }: {
   label: string;
-  value: number;
-  disabled: boolean;
-  onChange: (next: number) => void;
-  teamLabel: string;
+  clubName: string;
+  logoUrl: string | null;
+  align: "start" | "end" | "center";
+  compact?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-3">
-      <p className="w-full break-words text-center text-base font-semibold text-ink">
-        {teamLabel}
-      </p>
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 flex-col gap-2",
+        align === "end" && "items-end text-right",
+        align === "start" && "items-start text-left",
+        align === "center" && "items-center text-center",
+      )}
+    >
+      <ParticipantClubLogo
+        logoUrl={logoUrl}
+        clubName={clubName}
+        size={compact ? "md" : "lg"}
+        className="border border-white/15 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+      />
       <p
-        className="font-display text-7xl font-bold tabular-nums text-navy"
-        aria-label={`${label}: ${value}`}
+        className={cn(
+          "w-full max-w-[11rem] text-balance break-words font-semibold leading-snug text-helper-panel-ink sm:max-w-[14rem]",
+          compact ? "text-[13px]" : "text-[15px] sm:text-base",
+        )}
       >
-        {value}
+        {label}
       </p>
-      <div className="flex w-full gap-2">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onChange(value + 1)}
-          className={cn(yellowButton, "min-h-20 flex-1 text-3xl")}
-          aria-label={`${teamLabel}: Tor +1`}
-        >
-          +1
-        </button>
-        <button
-          type="button"
-          disabled={disabled || value <= 0}
-          onClick={() => onChange(value - 1)}
-          className={cn(quietButton, "min-h-20 w-20 text-3xl")}
-          aria-label={`${teamLabel}: Tor −1`}
-        >
-          −1
-        </button>
+    </div>
+  );
+}
+
+function ScoreControls({
+  match,
+  home,
+  away,
+  disabled,
+  onChange,
+}: {
+  match: HelperMatchView;
+  home: number;
+  away: number;
+  disabled: boolean;
+  onChange: (home: number, away: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3 sm:gap-5">
+      <div className="flex flex-col items-center gap-3">
+        <p className="font-display text-6xl font-bold tabular-nums text-helper-panel-ink sm:text-7xl" aria-label={`Heim: ${home}`}>
+          {home}
+        </p>
+        <div className="flex w-full max-w-[9.5rem] gap-2">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(home + 1, away)}
+            className={cn(yellowButton, "min-h-20 flex-1 text-3xl")}
+            aria-label={`${match.homeLabel}: Tor +1`}
+          >
+            +1
+          </button>
+          <button
+            type="button"
+            disabled={disabled || home <= 0}
+            onClick={() => onChange(home - 1, away)}
+            className={cn(quietButton, "min-h-20 w-16 text-2xl text-navy")}
+            aria-label={`${match.homeLabel}: Tor −1`}
+          >
+            −1
+          </button>
+        </div>
+      </div>
+      <p className="pb-14 font-display text-4xl font-bold text-helper-panel-muted">:</p>
+      <div className="flex flex-col items-center gap-3">
+        <p className="font-display text-6xl font-bold tabular-nums text-helper-panel-ink sm:text-7xl" aria-label={`Gast: ${away}`}>
+          {away}
+        </p>
+        <div className="flex w-full max-w-[9.5rem] gap-2">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(home, away + 1)}
+            className={cn(yellowButton, "min-h-20 flex-1 text-3xl")}
+            aria-label={`${match.awayLabel}: Tor +1`}
+          >
+            +1
+          </button>
+          <button
+            type="button"
+            disabled={disabled || away <= 0}
+            onClick={() => onChange(home, away - 1)}
+            className={cn(quietButton, "min-h-20 w-16 text-2xl text-navy")}
+            aria-label={`${match.awayLabel}: Tor −1`}
+          >
+            −1
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -105,6 +173,7 @@ function MatchPanel({
   online,
   canStart,
   serverNowIso,
+  emphasis,
   onMutated,
 }: {
   match: HelperMatchView;
@@ -112,6 +181,7 @@ function MatchPanel({
   online: boolean;
   canStart: boolean;
   serverNowIso: string;
+  emphasis: "live" | "next" | "queue";
   onMutated: () => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -121,7 +191,6 @@ function MatchPanel({
   const [penHome, setPenHome] = useState(0);
   const [penAway, setPenAway] = useState(0);
 
-  // Server data wins as soon as it has caught up with local optimistic version.
   const current: LocalState =
     local && local.rowVersion >= match.rowVersion
       ? local
@@ -136,6 +205,8 @@ function MatchPanel({
   const needsPenalties =
     match.phase === "knockout" && current.home === current.away;
   const disabled = pending || !online;
+  const clock = formatBerlinClock(match.scheduledAt);
+  const started = formatBerlinClock(match.actualStartedAt);
 
   const run = useCallback(
     (
@@ -197,168 +268,186 @@ function MatchPanel({
     setConfirmFinish(false);
   };
 
-  const clock = formatBerlinClock(match.scheduledAt);
-  const started = formatBerlinClock(match.actualStartedAt);
-
   return (
     <section
       className={cn(
-        "flex flex-col gap-5 border bg-white p-4 sm:p-6",
-        isLive ? "border-brand-yellow" : "border-line",
+        "overflow-hidden rounded-[1.35rem] border shadow-[0_18px_48px_rgba(7,11,18,0.14)]",
+        isLive || emphasis === "live"
+          ? "border-brand-yellow/70 bg-helper-panel"
+          : "border-line bg-helper-card",
       )}
       data-helper-match={match.id}
       data-helper-status={match.status}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
-        <span className="font-semibold tracking-[0.08em] uppercase">
-          {match.phase === "knockout" ? "K.-o.-Runde" : "Gruppenphase"}
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5",
+          isLive || emphasis === "live"
+            ? "bg-black/25 text-helper-panel-muted"
+            : "bg-surface/80 text-muted",
+        )}
+      >
+        <span className="text-[12px] font-semibold tracking-[0.1em] uppercase">
+          {phaseLabel(match.phase)}
           {clock ? ` · Anstoß ${clock}` : ""}
           {` · ${match.durationMinutes} Min`}
         </span>
         {isLive ? (
-          <span className="inline-flex h-8 items-center border border-brand-yellow bg-brand-yellow px-3 text-[12px] font-semibold tracking-[0.1em] text-navy uppercase">
+          <span className="inline-flex h-8 items-center rounded-full border border-brand-yellow bg-brand-yellow px-3 text-[12px] font-semibold tracking-[0.1em] text-navy uppercase">
             {paused ? "Pausiert" : "Läuft"}
             {started ? ` · seit ${started}` : ""}
           </span>
+        ) : match.status === "scheduled" && !canStart ? (
+          <span className="inline-flex h-8 items-center rounded-full border border-line bg-white/70 px-3 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+            Warte auf Spielende
+          </span>
         ) : null}
-      </header>
+      </div>
 
-      {isLive && match.actualStartedAt ? (
-        <MatchCountdown
-          actualStartedAt={match.actualStartedAt}
-          durationMinutes={match.durationMinutes}
-          pauseTotalSeconds={match.pauseTotalSeconds}
-          pausedAt={match.pausedAt}
-          serverNowIso={serverNowIso}
-        />
-      ) : null}
-
-      {isLive && scoringEnabled ? (
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-          <ScoreStepper
-            label="Heim"
-            teamLabel={match.homeLabel}
-            value={current.home}
-            disabled={disabled}
-            onChange={(next) => setScore(next, current.away)}
+      <div className={cn("flex flex-col gap-5 p-4 sm:p-6", (isLive || emphasis === "live") && "text-helper-panel-ink")}>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
+          <TeamBlock
+            label={match.homeLabel}
+            clubName={match.homeClubName}
+            logoUrl={match.homeLogoUrl}
+            align="center"
           />
-          <p className="self-center font-display text-4xl font-bold text-muted">:</p>
-          <ScoreStepper
-            label="Gast"
-            teamLabel={match.awayLabel}
-            value={current.away}
-            disabled={disabled}
-            onChange={(next) => setScore(current.home, next)}
-          />
-        </div>
-      ) : (
-        <p className="text-center font-display text-3xl font-bold text-navy sm:text-4xl">
-          {match.homeLabel} <span className="text-muted">vs</span> {match.awayLabel}
-        </p>
-      )}
-
-      {isLive && scoringEnabled ? (
-        <p className="text-center text-[13px] text-muted">
-          Zwischenstand – wird erst mit „Spiel beenden“ offiziell gewertet.
-        </p>
-      ) : null}
-
-      {!scoringEnabled ? (
-        <p className="border border-line bg-surface px-4 py-3 text-center text-[14px] font-semibold text-navy">
-          Bambini-Modus: nur Status und Zeit, kein Ergebnis.
-        </p>
-      ) : null}
-
-      {isLive && scoringEnabled && needsPenalties ? (
-        <div className="flex flex-col gap-3 border border-line bg-surface p-4">
-          <p className="text-[13px] font-semibold text-navy">
-            Unentschieden im K.-o.-Spiel – Elfmeterschießen eintragen
-          </p>
-          <div className="flex items-center justify-center gap-6">
-            <PenaltyCounter
-              label={`${match.homeLabel} (n. E.)`}
-              value={penHome}
-              disabled={disabled}
-              onChange={setPenHome}
-            />
-            <PenaltyCounter
-              label={`${match.awayLabel} (n. E.)`}
-              value={penAway}
-              disabled={disabled}
-              onChange={setPenAway}
-            />
+          <div className="pt-3 text-center">
+            <p className={cn("font-display text-xl font-bold", isLive || emphasis === "live" ? "text-helper-panel-muted" : "text-muted")}>
+              vs
+            </p>
           </div>
+          <TeamBlock
+            label={match.awayLabel}
+            clubName={match.awayClubName}
+            logoUrl={match.awayLogoUrl}
+            align="center"
+          />
         </div>
-      ) : null}
 
-      {error ? (
-        <p
-          role="alert"
-          className="border border-red-300 bg-red-50 px-4 py-3 text-[14px] font-semibold text-red-800"
-        >
-          {error}
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap gap-3">
-        {match.status === "scheduled" ? (
-          <button
-            type="button"
-            disabled={disabled || !canStart}
-            onClick={() =>
-              run(() => helperStartMatchAction(match.id, current.rowVersion))
-            }
-            className={cn(yellowButton, "min-h-20 flex-1 text-lg")}
-          >
-            Spiel starten
-          </button>
+        {isLive && match.actualStartedAt ? (
+          <MatchCountdown
+            variant="helper"
+            actualStartedAt={match.actualStartedAt}
+            durationMinutes={match.durationMinutes}
+            pauseTotalSeconds={match.pauseTotalSeconds}
+            pausedAt={match.pausedAt}
+            serverNowIso={serverNowIso}
+          />
         ) : null}
 
-        {isLive ? (
+        {isLive && scoringEnabled ? (
           <>
+            <ScoreControls
+              match={match}
+              home={current.home}
+              away={current.away}
+              disabled={disabled}
+              onChange={setScore}
+            />
+            <p className="text-center text-[13px] text-helper-panel-muted">
+              Zwischenstand – wird erst mit „Spiel beenden“ offiziell gewertet.
+            </p>
+          </>
+        ) : null}
+
+        {!scoringEnabled ? (
+          <p className="rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-4 py-3 text-center text-[14px] font-semibold text-brand-yellow">
+            Bambini-Modus: nur Status und Zeit, kein Ergebnis.
+          </p>
+        ) : null}
+
+        {isLive && scoringEnabled && needsPenalties ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-line/40 bg-black/20 p-4">
+            <p className="text-[13px] font-semibold text-helper-panel-ink">
+              Unentschieden im K.-o.-Spiel – Elfmeterschießen eintragen
+            </p>
+            <div className="flex items-center justify-center gap-6">
+              <PenaltyCounter
+                label={`${match.homeLabel} (n. E.)`}
+                value={penHome}
+                disabled={disabled}
+                onChange={setPenHome}
+              />
+              <PenaltyCounter
+                label={`${match.awayLabel} (n. E.)`}
+                value={penAway}
+                disabled={disabled}
+                onChange={setPenAway}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[14px] font-semibold text-red-800"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          {match.status === "scheduled" ? (
             <button
               type="button"
-              disabled={disabled}
+              disabled={disabled || !canStart}
               onClick={() =>
-                run(() =>
-                  helperPauseResumeAction(match.id, current.rowVersion, !paused),
-                )
+                run(() => helperStartMatchAction(match.id, current.rowVersion))
               }
-              className={cn(quietButton, "min-h-16 flex-1")}
+              className={cn(yellowButton, "min-h-20 w-full flex-1 text-lg")}
             >
-              {paused ? "Fortsetzen" : "Pause"}
+              Spiel starten
             </button>
-            {confirmFinish ? (
-              <>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={finish}
-                  className={cn(primaryButton, "min-h-16 flex-1")}
-                >
-                  Ja, Spiel beenden
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => setConfirmFinish(false)}
-                  className={cn(quietButton, "min-h-16")}
-                >
-                  Abbrechen
-                </button>
-              </>
-            ) : (
+          ) : null}
+
+          {isLive ? (
+            <>
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => setConfirmFinish(true)}
-                className={cn(primaryButton, "min-h-16 flex-1")}
+                onClick={() =>
+                  run(() =>
+                    helperPauseResumeAction(match.id, current.rowVersion, !paused),
+                  )
+                }
+                className={cn(quietButton, "min-h-16 w-full flex-1 text-navy")}
               >
-                Spiel beenden
+                {paused ? "Fortsetzen" : "Pause"}
               </button>
-            )}
-          </>
-        ) : null}
+              {confirmFinish ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={finish}
+                    className={cn(dangerButton, "min-h-16 w-full flex-1")}
+                  >
+                    Ja, Spiel beenden
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setConfirmFinish(false)}
+                    className={cn(quietButton, "min-h-16 w-full text-navy sm:w-auto")}
+                  >
+                    Abbrechen
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setConfirmFinish(true)}
+                  className={cn(dangerButton, "min-h-16 w-full flex-1 ring-2 ring-brand-yellow/40")}
+                >
+                  Spiel beenden
+                </button>
+              )}
+            </>
+          ) : null}
+        </div>
       </div>
     </section>
   );
@@ -377,18 +466,20 @@ function PenaltyCounter({
 }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <p className="text-center text-[12px] font-semibold text-ink">{label}</p>
+      <p className="max-w-[9rem] text-center text-[12px] font-semibold text-helper-panel-ink">
+        {label}
+      </p>
       <div className="flex items-center gap-3">
         <button
           type="button"
           disabled={disabled || value <= 0}
           onClick={() => onChange(value - 1)}
-          className={cn(quietButton, "h-14 min-h-14 w-14 min-w-14 px-0 text-2xl")}
+          className={cn(quietButton, "h-14 min-h-14 w-14 min-w-14 px-0 text-2xl text-navy")}
           aria-label={`${label} −1`}
         >
           −
         </button>
-        <span className="min-w-10 text-center font-display text-4xl font-bold tabular-nums text-navy">
+        <span className="min-w-10 text-center font-display text-4xl font-bold tabular-nums text-helper-panel-ink">
           {value}
         </span>
         <button
@@ -412,6 +503,35 @@ function officialLabel(match: HelperMatchView) {
   return `${match.officialHomeScore} : ${match.officialAwayScore}`;
 }
 
+function UpcomingRow({ match }: { match: HelperMatchView }) {
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-line bg-helper-card px-3 py-3">
+      <span className="w-12 shrink-0 text-[13px] font-semibold tabular-nums text-muted">
+        {formatBerlinClock(match.scheduledAt) ?? "–"}
+      </span>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <ParticipantClubLogo
+          logoUrl={match.homeLogoUrl}
+          clubName={match.homeClubName}
+          size="sm"
+          className="border border-line bg-white"
+        />
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-ink">
+          <span className="break-words">{match.homeLabel}</span>
+          <span className="text-muted"> vs </span>
+          <span className="break-words">{match.awayLabel}</span>
+        </p>
+        <ParticipantClubLogo
+          logoUrl={match.awayLogoUrl}
+          clubName={match.awayClubName}
+          size="sm"
+          className="border border-line bg-white"
+        />
+      </div>
+    </li>
+  );
+}
+
 export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
   const router = useRouter();
   const online = useBrowserOnline();
@@ -428,8 +548,6 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
   const refresh = useCallback(() => router.refresh(), [router]);
 
-  // Release 7.1E: helper/field messages never reach anon Realtime, so the board
-  // re-reads them (server-side, session-scoped) every 30 s while visible + online.
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible" && navigator.onLine) {
@@ -446,32 +564,42 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
     .slice(-3)
     .reverse();
   const nextScheduled = scheduled[0] ?? null;
-  const laterScheduled = scheduled.slice(1, 4);
+  const laterScheduled = scheduled.slice(1);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-helper-board="true">
-      <header className="border border-line bg-white p-4 sm:p-5">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
-          Helfer · {view.tournamentName}
-        </p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-navy uppercase">
-          {view.fieldName}
-        </h1>
-        <div className="mt-3" data-connection-panel>
+      <header className="overflow-hidden rounded-[1.35rem] border border-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-yellow uppercase">
+              VfL Tournament Hub · Helfer
+            </p>
+            <p className="mt-1 truncate text-[13px] text-helper-panel-muted">
+              {view.tournamentName}
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-helper-panel-ink uppercase">
+              {view.fieldName}
+            </h1>
+          </div>
+          {now ? (
+            <p className="shrink-0 rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[12px] font-semibold tabular-nums text-helper-panel-muted">
+              {formatBerlinClock(now.toISOString()) ?? ""}
+            </p>
+          ) : null}
+        </div>
+        <div
+          className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
+          data-connection-panel
+        >
           <LiveAutoRefresh enabled tournamentId={view.tournamentId} intervalMs={15_000} />
         </div>
-        {now ? (
-          <p className="mt-2 text-[12px] text-muted">
-            Uhrzeit {formatBerlinClock(now.toISOString()) ?? ""}
-          </p>
-        ) : null}
       </header>
 
       {!online ? (
         <p
           role="alert"
           data-helper-offline="true"
-          className="border border-red-300 bg-red-50 px-4 py-4 text-[15px] font-semibold text-red-800"
+          className="rounded-[1.1rem] border border-red-300 bg-red-50 px-4 py-4 text-[15px] font-semibold text-red-800"
         >
           Keine Internetverbindung. Eingaben werden jetzt NICHT gespeichert und gehen nicht
           automatisch nach. Bitte Verbindung prüfen und danach erneut eintragen.
@@ -479,7 +607,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
       ) : null}
 
       {live.length > 0 ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <h2 className="font-display text-xl font-bold tracking-wide text-navy uppercase">
             Aktuelles Spiel
           </h2>
@@ -491,6 +619,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
               online={online}
               canStart={false}
               serverNowIso={view.serverNowIso}
+              emphasis="live"
               onMutated={refresh}
             />
           ))}
@@ -498,7 +627,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
       ) : null}
 
       {nextScheduled ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <h2 className="font-display text-xl font-bold tracking-wide text-navy uppercase">
             {live.length > 0 ? "Als Nächstes" : "Nächstes Spiel"}
           </h2>
@@ -509,6 +638,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             online={online}
             canStart={live.length === 0}
             serverNowIso={view.serverNowIso}
+            emphasis="next"
             onMutated={refresh}
           />
           {live.length > 0 ? (
@@ -520,43 +650,36 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
       ) : null}
 
       {live.length === 0 && !nextScheduled ? (
-        <p className="border border-dashed border-line bg-white px-4 py-6 text-center text-[15px] text-muted">
+        <p className="rounded-[1.1rem] border border-dashed border-line bg-helper-card px-4 py-8 text-center text-[15px] text-muted">
           Keine offenen Spiele auf diesem Feld.
         </p>
       ) : null}
 
       {laterScheduled.length > 0 ? (
-        <section className="border border-line bg-white p-4">
-          <h2 className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+        <section className="rounded-[1.25rem] border border-line bg-surface/70 p-4">
+          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
             Danach
           </h2>
-          <ul className="grid gap-2 text-[14px]">
+          <ul className="grid gap-2">
             {laterScheduled.map((match) => (
-              <li key={match.id} className="flex justify-between gap-3">
-                <span className="min-w-0 truncate">
-                  {match.homeLabel} <span className="text-muted">vs</span> {match.awayLabel}
-                </span>
-                <span className="shrink-0 tabular-nums text-muted">
-                  {formatBerlinClock(match.scheduledAt) ?? "–"}
-                </span>
-              </li>
+              <UpcomingRow key={match.id} match={match} />
             ))}
           </ul>
         </section>
       ) : null}
 
       {completed.length > 0 ? (
-        <section className="border border-line bg-surface p-4">
-          <h2 className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+        <section className="rounded-[1.25rem] border border-line bg-helper-card p-4">
+          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
             Zuletzt beendet
           </h2>
           <ul className="grid gap-2 text-[14px]">
             {completed.map((match) => (
-              <li key={match.id} className="flex justify-between gap-3">
-                <span className="min-w-0 truncate">
+              <li key={match.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 break-words">
                   {match.homeLabel} <span className="text-muted">vs</span> {match.awayLabel}
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums">
+                <span className="shrink-0 font-semibold tabular-nums text-navy">
                   {view.scoringEnabled ? officialLabel(match) : "Beendet"}
                 </span>
               </li>

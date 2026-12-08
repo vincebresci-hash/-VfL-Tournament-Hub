@@ -24,7 +24,8 @@ export const EXTERNAL_PARTICIPANT_DISPLAY_COLUMNS =
 export const HELPER_APPLICATION_BASE_COLUMNS = "id, club_id, club_name, team_name";
 export const HELPER_APPLICATION_DISPLAY_COLUMNS =
   `${HELPER_APPLICATION_BASE_COLUMNS}, display_name, display_name_manual_override`;
-export const HELPER_EXTERNAL_BASE_COLUMNS = "id, club_id, club_name, team_name, name";
+export const HELPER_EXTERNAL_BASE_COLUMNS =
+  "id, club_id, club_name, team_name, name, logo_url, logo_manual_override";
 export const HELPER_EXTERNAL_DISPLAY_COLUMNS =
   `${HELPER_EXTERNAL_BASE_COLUMNS}, display_name, display_name_manual_override`;
 
