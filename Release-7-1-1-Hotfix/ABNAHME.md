@@ -5,8 +5,10 @@
 Session-Bind und Extra-Time Migrationen sind angewendet und verifiziert.  
 Gesamtturnierfortschritt ist integriert. Feature-Freeze bleibt aktiv.
 
-Exact HEAD: *(nach finalem Push pinnen)*  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151 (Draft, MERGEABLE)
+Exact HEAD: `80010f2f035baa2e1dd0b7480f16a15757e5fce6`  
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151 (Draft, MERGEABLE)  
+Immutable Preview: https://vf-l-tournament-kei0og4jy-briefscan-s-projects.vercel.app  
+Vercel Deployment: `dpl_BGGAAaAJosasrTCnP1HZsshEd2Fc` · READY
 
 ## Owner-Abnahmen
 
@@ -26,7 +28,7 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151 (Draf
 | Session-Bind Apply + Verify | PASS |
 | Extra-Time Apply + Verify | PASS |
 | PG17 contracts 205/205 | PASS |
-| CI = Preview = HEAD | PENDING (neuer Push ausstehend) |
+| CI = Preview = HEAD | PASS |
 | Owner Browser-Abnahme | OWNER-PENDING |
 
 **STOP – finale Owner-Abnahme abwarten.**

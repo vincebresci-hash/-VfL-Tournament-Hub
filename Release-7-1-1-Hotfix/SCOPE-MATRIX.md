@@ -24,9 +24,10 @@ Legende: PASS / FAIL / OPEN / BLOCKED
 | Responsive 2-Spalten | PASS | helper layout + E2E | – |
 | Alle 4 Wettbewerbsmodi | PASS/Teilabhängig Regeln | Bambini/RR/KO/CL flows + ET nur KO | – |
 | PDF-Matrix 14/14 | PASS | Owner-PASS erhalten | – |
-| CI + Preview | PENDING | nach finalem Push | – |
+| CI + Preview | PASS | CL+Inbox+E2E+Vercel am HEAD 80010f2 | – |
 
 ## Offen (nicht technisch blockierend)
 
 - Owner-Browser-Abnahme für Zugang/Verlängerung/Visuals
 - Merge/Prod-Deploy explizit nicht freigegeben
+

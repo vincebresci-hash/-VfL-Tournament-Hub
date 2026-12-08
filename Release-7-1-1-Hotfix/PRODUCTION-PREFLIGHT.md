@@ -34,5 +34,6 @@ Keine zusätzlichen öffentlichen Schreibrechte / keine pauschalen Tabellen-Gran
 
 ## Noch ausstehend
 
-- Finale CI/Preview-Pin am letzten Commit
+- Finale CI/Preview-Pin am letzten Commit: PASS (80010f2, dpl_BGGAAaAJosasrTCnP1HZsshEd2Fc)
 - Owner-Browser-Abnahme
+
