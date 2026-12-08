@@ -79,7 +79,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
   return (
     <main
       id="inhalt"
-      className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(11,74,160,0.16),_transparent_34%),linear-gradient(180deg,var(--background),var(--surface))] px-3 py-4 sm:px-6 sm:py-8"
+      className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(11,74,160,0.16),_transparent_34%),linear-gradient(180deg,var(--helper-page-bg),var(--helper-page-surface))] px-3 py-4 sm:px-6 sm:py-8"
     >
       <div className="mx-auto mb-5 w-full max-w-3xl">
         <HelperMessages messages={messages} />

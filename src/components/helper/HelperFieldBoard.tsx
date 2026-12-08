@@ -85,12 +85,14 @@ function TeamBlock({
   logoUrl,
   align,
   compact = false,
+  onDark = false,
 }: {
   label: string;
   clubName: string;
   logoUrl: string | null;
   align: "start" | "end" | "center";
   compact?: boolean;
+  onDark?: boolean;
 }) {
   return (
     <div
@@ -105,11 +107,15 @@ function TeamBlock({
         logoUrl={logoUrl}
         clubName={clubName}
         size={compact ? "md" : "lg"}
-        className="border border-white/15 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+        className={cn(
+          "bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]",
+          onDark ? "border border-white/15" : "border border-line",
+        )}
       />
       <p
         className={cn(
-          "w-full max-w-[11rem] text-balance break-words font-semibold leading-snug text-helper-panel-ink sm:max-w-[14rem]",
+          "w-full max-w-[11rem] text-balance break-words font-semibold leading-snug sm:max-w-[14rem]",
+          onDark ? "text-helper-panel-ink" : "text-ink",
           compact ? "text-[13px]" : "text-[15px] sm:text-base",
         )}
       >
@@ -348,6 +354,7 @@ function MatchPanel({
             clubName={match.homeClubName}
             logoUrl={match.homeLogoUrl}
             align="center"
+            onDark={isLive || emphasis === "live"}
           />
           <div className="pt-3 text-center">
             <p className={cn("font-display text-xl font-bold", isLive || emphasis === "live" ? "text-helper-panel-muted" : "text-muted")}>
@@ -359,6 +366,7 @@ function MatchPanel({
             clubName={match.awayClubName}
             logoUrl={match.awayLogoUrl}
             align="center"
+            onDark={isLive || emphasis === "live"}
           />
         </div>
 

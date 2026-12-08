@@ -1,68 +1,90 @@
-# Release 7.1.1 Hotfix – Helfer-P0 Abnahme
+# Release 7.1.1 Hotfix – Helfer-P0 / Design / Reset Abnahme
 
 Legende: **PASS** · **FAIL** · **BLOCKED** · **NOT RUN** · **OWNER-PENDING**
 
 ## Verdict (aktuell)
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO PENDING CI/PREVIEW – OWNER-ABNAHME AUSSTEHEND**
 
-Umfang nach Owner-Wunsch erweitert: Helfer-UI Design-Finish **plus** „Spiel zurücksetzen“ (live/paused) für alle Wettbewerbsmodi. P0 public-client Field-View + fail-closed Issuance bleiben erhalten.
+Nach Owner-Meldung **Admin-Design-Regression** (dunkler Hintergrund / unlesbare Admin-UI): Ursache und Fix dokumentiert. Helfer-UI Design-Finish + Spiel-Reset bleiben auf dem Branch. P0 public-client Field-View + fail-closed Issuance unverändert.
 
 | Gate | Status |
 |---|---|
-| Owner Desktop/Mobile (erster Lauf Digest) | **FAIL** → behoben |
-| Runtime-Ursache nachgewiesen | **PASS** |
-| Fix ohne Security-Lockerung | **PASS** |
-| Public-Grant-Nachweis (Owner-Feld) | **PASS** |
-| Preview Feld-SSR ohne Session | **PASS** |
-| Helfer-UI Design-Finish (Logos, Live-Card, Countdown, Upcoming) | **PASS** (Code) |
-| Spiel zurücksetzen Helfer + Admin (Reuse 7.1G Reset) | **PASS** (Code + Contract) |
-| Helper Browser-E2E inkl. Reset / Negativ | **OWNER-PENDING** bis CI am finalen HEAD |
-| CI am Exact HEAD | **OWNER-PENDING** (siehe `STATUS.md`) |
-| Immutable Preview ID-verifiziert | **OWNER-PENDING** (siehe `STATUS.md`) |
-| Owner-Abnahme (Design + Reset) | **OWNER-PENDING** |
+| P0 Helfer Crash-Fix (public client) | **PASS** |
+| Admin-Design-Regression (globals dark `:root`) | **PASS** (Fix lokal; CI/Preview nach Push) |
+| Helfer-UI Design-Finish (scoped tokens) | **PASS** (Code) |
+| Spiel zurücksetzen Helfer + Admin | **PASS** (Code + Postgres Contract + prior E2E on `ada27f0`) |
+| Helper Browser-E2E am Exact HEAD | **PENDING** (nach Design-Fix-Push) |
+| Immutable Preview ID-verifiziert | **PENDING** |
+| Owner-Abnahme Design + Reset | **OWNER-PENDING** |
+| Helper-Reset auf Preview-DB | **BLOCKED** bis Migrations-Freigabe |
 
 Kein Merge · kein Prod-Deploy · **keine produktive Migration ohne Freigabe** · keine produktiven Datenänderungen · kein Start 7.1.2.
 
-## Spiel zurücksetzen (Owner-Wunsch)
+## Phase 1 – Admin-Design-Regression (Ursache)
+
+**Commit:** `77fa58a` (Helfer-UI Design-Finish)  
+**Datei:** `src/app/globals.css`
+
+Geändert wurde:
+
+1. `@media (prefers-color-scheme: dark) { :root { --surface / --ink / --muted / --line / --background / --foreground … } }`  
+   → OS-Dark-Mode überschrieb **globale** Admin-/Public-Tokens (helle Schrift auf weißen Karten, dunkle Flächen, unlesbare Tabellen/Filter).
+2. `html { color-scheme: light dark; }` statt `light`  
+   → Browser-Form-Controls/native UI folgten Dark Scheme global.
+
+**Fix:**
+
+- Globale Dark-`:root`-Overrides entfernt; `html { color-scheme: light; }` wiederhergestellt.
+- Helper-Tokens bleiben; Dark-Anpassung nur unter `[data-helper-theme]` (via `src/app/helper/layout.tsx`).
+- Helper-Seitenhintergrund nutzt `--helper-page-bg` / `--helper-page-surface` statt globaler `--background`/`--surface`.
+- Contract-Guard in `helper-token-checks.ts` verhindert erneute globale Dark-Regression.
+
+## Phase 2 – Helfer-UI Design-Finish
+
+- Logos aus zentraler Identität, Live-Card navy/gelb, große Uhr+Progress (`MatchCountdown` variant helper), Upcoming, Bambini ohne Scoring-UI.
+- Team-Labels auf hellen Karten: `text-ink` (nicht Panel-Ink).
+- Styles/Tokens helper-scoped; Admin/Public/Live/Club unberührt.
+
+## Phase 3 – Spiel zurücksetzen
+
+### Architektur (Reuse, keine Parallel-Stack)
+
+| Pfad | Mechanismus |
+|---|---|
+| Admin Schnellsteuerung | `resetMatchResultAction` → RPC `reset_match_result_to_unplayed` (7.1G) |
+| Helfer live/paused | Action `helperResetLiveMatchAction` → RPC `helper_reset_live_match_to_unplayed` |
+| Admin Ergebnisse (completed) | bestehende Ergebnis-Reset-UI unverändert |
 
 ### Verhalten
 
-- Helfer: Button **Spiel zurücksetzen** nur bei `live` (inkl. Pause), klar getrennt von Pause / Spielende, Icon, Bestätigung:
-  - Text: Zwischenstand, Spieluhr und Pause werden gelöscht. Das Spiel wird wieder auf geplant gesetzt. Paarung, Zeit und Feld bleiben erhalten. Das nächste Spiel startet nicht automatisch.
-  - Buttons: **Abbrechen** / **Spiel zurücksetzen**
-  - Pending-Guard gegen Doppelklick
-- Admin-Schnellsteuerung: dieselbe Funktion pro aktivem Spiel; ruft **`resetMatchResultAction` → `reset_match_result_to_unplayed`** (bestehende 7.1G-Architektur, keine Parallel-Stack)
-- Technisch: Status → `scheduled`; actual start/end, pause, live scores, temp results clear; Feld frei; kein Auto-Start nächstes Spiel
-- Unverändert: Match-ID, Teams, Logos, geplante Zeit, Dauer, Feld, Gruppen/KO/Quali/Config, andere Spiele, Sponsoren, Helfer-Tokens
-- Beendete Spiele: **nicht** via Helfer-Reset (nur Admin-Ergebnisreset)
-- Bambini: Reset ohne Scoring-Nebenwirkungen (kein Scoring-Gate auf dem Reset-Pfad)
+- Clear: status→`scheduled`, actual start/end, pause, live scores, temps; Feld frei; kein Auto-Start.
+- Unverändert: Match-ID, Teams, Logos, geplante Zeit, Dauer, Feld, Struktur, Tokens, Sponsoren.
+- Helfer: Confirm-Text (shared `HELPER_LIVE_MATCH_RESET_CONFIRM`), Abbrechen / Spiel zurücksetzen, pending-guard.
+- Completed: nur Admin-Reset.
+- Bambini: Reset ohne Scoring-Gate.
 
-### Security / RPC
+### Migration (Freigabe)
 
-- Neu (lokal/CI): `helper_reset_live_match_to_unplayed` — SECURITY DEFINER, `service_role` EXECUTE only, Session + Field-Scope + live-only + row_version + Audit `helper.reset.live_match`
-- Migration: `supabase/migrations/20261208160000_release_7_1_1_helper_reset_live_match.sql`
-- **Produktion / Preview-DB: Migration nicht apply ohne ausdrückliche Freigabe.** Bis dahin liefert die Action den Systemaktualisierungs-Hinweis.
+- Datei: `supabase/migrations/20261208160000_release_7_1_1_helper_reset_live_match.sql`
+- Lokal/CI angewendet; **Preview/Prod nicht ohne Owner-Freigabe**.
+- Bis Apply: Helper-Reset Action → Systemaktualisierungs-Hinweis.
 
-## P0 Fix (unverändert gültig)
-
-- Session resolve: `service_role` + `resolve_helper_session`
-- Feldansicht: public `createClient()` + `tournament_public_roster`
-- Fail-closed Issuance ohne Service-Role-Config
-
-## Owner-Retest (Design + Reset)
+## Owner-Retest
 
 **Nur isoliertes Testturnier** für Schreibaktionen.
 
-1. SSO → Admin → Steuerung → Helfer-Zugänge (kein Unavailable-Banner).
-2. Zugang erstellen → Link/QR → separates Gerät.
-3. Feldboard: Logos, aktuelles/nächstes/danach, große Uhr, VfL navy/gelb.
-4. Start → Pause/Fortsetzen → Zwischenstand (nicht Bambini) → **Spiel zurücksetzen** (Abbrechen hält live; Bestätigen → geplant, Feld frei, kein Auto-Start).
-5. Erneut starten → Spiel beenden.
-6. Admin-Schnellsteuerung: Reset auf laufendem Spiel (gleiche Bestätigung).
-7. Bambini: Reset ohne Ergebnis-UI / ohne Scoring-Nebenwirkung.
-8. Fremdes Feld blockiert; Widerruf → Link tot.
-9. Beendetes Spiel: kein Helfer-Reset (nur Admin-Ergebnisse).
+1. Admin Bewerbungen/Dashboard/Turniere bei OS Dark Mode: lesbar, helles VfL-Admin (kein dunkler Global-Override).
+2. Theme/Navigation Admin ↔ Helfer ↔ Reload: Admin bleibt hell.
+3. Helfer-Board Design + Reset (live/paused) Confirm/Abbrechen/Bestätigen.
+4. Admin-Schnellsteuerung Reset auf aktivem Spiel.
+5. Bambini ohne Scoring; beendete Spiele ohne Helfer-Reset.
+6. Fremdes Feld / Widerruf.
+
+## U7 / U15 – lesender Hinweis (keine automatische Korrektur)
+
+Falls Owner-Testturniere versehentlich live gestartet wurden: **keine produktiven Schreib-Resets ohne Freigabe.**  
+Korrekturvorschlag nach Freigabe: Admin → Ergebnisse/Schnellsteuerung → bestehendes Ergebnis-Reset (`reset_match_result_to_unplayed`) pro Spiel bzw. nach Migration Helper-Reset nur auf isolierten Tests. U7/U15 Prod-Daten hier nicht mutieren.
 
 ## Constraints
 

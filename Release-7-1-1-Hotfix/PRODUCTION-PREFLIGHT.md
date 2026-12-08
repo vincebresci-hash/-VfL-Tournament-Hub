@@ -4,10 +4,11 @@ Stand: 2026-12-07 · read-only · **kein Merge · kein Prod-Deploy · keine Migr
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – OWNER-ABNAHME AUSSTEHEND**
+**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO PENDING – OWNER-ABNAHME AUSSTEHEND**
 
-Nicht produktionsbereit, bis Owner-Abnahme Design-Finish + Spiel-Reset **PASS** ist.  
+Nicht produktionsbereit, bis Owner-Abnahme Admin-Lesbarkeit + Design-Finish + Spiel-Reset **PASS** ist.  
 Exact HEAD / Preview: siehe `STATUS.md`. PDF/Bambini/Bilder Owner **PASS**. Helfer-P0-Fix erhalten.  
+Admin-Design-Regression (globale Dark-`:root` aus `77fa58a`) behoben — Helper-Dark scoped.  
 Neue Migration `helper_reset_live_match_to_unplayed` **nur lokal/CI** — **kein Prod-Apply ohne Freigabe**.  
 Details: `HELPER-P0-ABNAHME.md`.
 

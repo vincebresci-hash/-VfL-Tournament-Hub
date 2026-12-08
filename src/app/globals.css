@@ -11,24 +11,29 @@
   --line: #e6e8ec;
   --background: #f7f7f8;
   --foreground: #14181f;
+  /* Helper-only tokens (defaults). Dark adaptation is scoped under [data-helper-theme]. */
   --helper-card: #ffffff;
   --helper-panel: #0b1220;
   --helper-panel-ink: #f5f7fb;
   --helper-panel-muted: #a8b0bd;
+  --helper-page-bg: #f7f7f8;
+  --helper-page-surface: #f4f5f7;
 }
 
+/*
+ * IMPORTANT: Do NOT override global --surface/--ink/--background here.
+ * Admin, Public, Live and Club stay light-scheme. Helper dark polish is
+ * confined to [data-helper-theme] so OS dark mode cannot break Admin UI.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #121926;
-    --ink: #f2f4f7;
-    --muted: #a8b0bd;
-    --line: #2a3344;
-    --background: #070b12;
-    --foreground: #f2f4f7;
+  [data-helper-theme] {
     --helper-card: #121926;
     --helper-panel: #0a101b;
     --helper-panel-ink: #f5f7fb;
     --helper-panel-muted: #9aa3b2;
+    --helper-page-bg: #070b12;
+    --helper-page-surface: #121926;
+    color-scheme: dark;
   }
 }
 
@@ -52,7 +57,7 @@
 }
 
 html {
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 body {

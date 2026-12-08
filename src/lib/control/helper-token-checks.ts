@@ -359,6 +359,23 @@ export function runHelperTokenContractChecks() {
       board.includes("HELPER_LIVE_MATCH_RESET_CONFIRM"),
     "board wires live match reset with Owner confirm copy",
   );
+  const globalsCss = read("src/app/globals.css");
+  assert(
+    globalsCss.includes('color-scheme: light') &&
+      !/html\s*\{\s*color-scheme:\s*light dark/i.test(globalsCss),
+    "html color-scheme stays light (Admin must not inherit dark scheme)",
+  );
+  assert(
+    !/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[^}]*--surface:/s.test(
+      globalsCss,
+    ),
+    "dark mode must not override global :root --surface (Admin regression guard)",
+  );
+  assert(
+    globalsCss.includes("[data-helper-theme]") &&
+      read("src/app/helper/layout.tsx").includes('data-helper-theme="true"'),
+    "helper dark tokens are scoped to [data-helper-theme] / helper layout",
+  );
   const resetCopy = read("src/lib/control/live-match-reset.ts");
   assert(
     resetCopy.includes("Das nächste Spiel startet nicht automatisch") &&

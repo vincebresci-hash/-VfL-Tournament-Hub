@@ -2,28 +2,33 @@
 
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Exact HEAD: *(wird nach Push/CI in diesem Dokument auf den finalen SHA gesetzt)*  
+Exact HEAD: *(nach Design-Fix-Push setzen)*  
 Immutable Preview: *(ID-verifiziert nach Deploy)*  
 Preview (Branch alias): https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app
+
+Vorheriger grüner Stand (vor Admin-CSS-Fix): HEAD `ada27f0` · E2E **PASS** · Preview `dpl_E7AQ3EmyhvLzCNxA1XRuX2YeAaco` / `jjyz79spg`.
 
 ## Fortschritt
 
 | Phase | Status |
 |---|---|
-| 1–4 PDF/Bambini/Bilder | **PASS** |
+| PDF/Bambini/Bilder Owner | **PASS** |
 | P0 Helfer public-client + fail-closed | **PASS** |
-| Helfer-UI Design-Finish | **PASS** (Code `77fa58a`+) |
-| Spiel zurücksetzen (Helfer RPC + Admin Reuse 7.1G) | **PASS** (Code; Migration lokal, **kein Prod-Apply**) |
-| Contract-Tests helper/HQ/Bambini | **PASS** lokal |
-| CI am Exact HEAD + Helper E2E | **PENDING** |
-| Immutable Preview ID-verify | **PENDING** |
-| Owner-Abnahme Design + Reset | **OWNER-PENDING** |
+| Admin-Design-Regression Fix | **PASS** (Code; CI pending) |
+| Helfer-UI Design-Finish (scoped) | **PASS** |
+| Spiel zurücksetzen | **PASS** (Code; Migration Freigabe-pflichtig) |
+| CI Exact HEAD | **PENDING** |
+| Immutable Preview | **PENDING** |
+| Owner-Abnahme | **OWNER-PENDING** |
 
-## Migration (Freigabe erforderlich)
+## Ursache Admin-Regression
 
-- Neu: `20261208160000_release_7_1_1_helper_reset_live_match.sql` (`helper_reset_live_match_to_unplayed`)
-- Lokal/CI anwenden ok; **Preview/Prod nicht ohne Owner-Freigabe**
-- Admin-Reset nutzt bestehende `reset_match_result_to_unplayed` (7.1G)
+`77fa58a` globals.css: globale Dark-Mode-`:root`-Overrides + `color-scheme: light dark`.  
+Fix: Helper-Dark nur unter `[data-helper-theme]`; Admin bleibt light.
+
+## Migration
+
+`20261208160000_release_7_1_1_helper_reset_live_match.sql` — lokal/CI ok, **kein Prod/Preview-Apply ohne Freigabe**.
 
 ## Constraints
 
