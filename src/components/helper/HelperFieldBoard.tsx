@@ -52,7 +52,6 @@ type LocalState = {
 
 const touchBase =
   "inline-flex items-center justify-center font-semibold tracking-[0.06em] uppercase transition-[transform,background-color,border-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45";
-const primaryButton = `${touchBase} min-h-16 border border-navy bg-navy px-5 text-white hover:bg-navy-soft`;
 const yellowButton = `${touchBase} min-h-16 border border-brand-yellow bg-brand-yellow px-5 text-navy hover:brightness-95`;
 const quietButton = `${touchBase} min-h-16 border border-helper-line bg-helper-card px-5 text-helper-ink hover:border-helper-ink/40`;
 const dangerButton = `${touchBase} min-h-16 border border-brand-yellow bg-navy px-5 text-brand-yellow hover:bg-navy-soft`;

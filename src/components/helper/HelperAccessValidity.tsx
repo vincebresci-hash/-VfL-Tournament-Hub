@@ -51,15 +51,22 @@ export function HelperAccessValidity({
   serverNowIso,
   online,
 }: HelperAccessValidityProps) {
-  const serverOffsetMs = Date.parse(serverNowIso) - Date.now();
-  const [nowMs, setNowMs] = useState(() => Date.now() + serverOffsetMs);
+  // Keep Date.now() out of render (react-hooks/purity). Seed from server clock once.
+  const [nowMs, setNowMs] = useState(() => {
+    const parsed = Date.parse(serverNowIso);
+    return Number.isFinite(parsed) ? parsed : 0;
+  });
 
   useEffect(() => {
-    const tick = () => setNowMs(Date.now() + serverOffsetMs);
+    const serverParsed = Date.parse(serverNowIso);
+    const offsetMs = Number.isFinite(serverParsed)
+      ? serverParsed - Date.now()
+      : 0;
+    const tick = () => setNowMs(Date.now() + offsetMs);
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [serverOffsetMs, createdAt, expiresAt]);
+  }, [serverNowIso, createdAt, expiresAt]);
 
   const remainingMs = helperAccessRemainingMs(expiresAt, nowMs);
   const urgency = helperAccessUrgency(remainingMs);

@@ -1,10 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  readHelperSessionSecret,
-  writeHelperSessionCookie,
-} from "@/lib/control/helper-session";
+import { writeHelperSessionCookie } from "@/lib/control/helper-session";
 import { secondsUntilHelperExpiry } from "@/lib/control/helper-access-lifetime";
 
 /**
@@ -14,6 +11,9 @@ import { secondsUntilHelperExpiry } from "@/lib/control/helper-access-lifetime";
  * session.expires_at = now()+TTL (and cookies capped at 12h), independent of
  * the admin-chosen token window. Aligning never extends past token.expires_at
  * and never revives revoked/expired tokens.
+ *
+ * Cookie writes are ONLY safe from Route Handlers / Server Actions — never from
+ * Server Component SSR (Next.js forbids cookies().set during render).
  */
 export type HelperAccessWindow = {
   tokenId: string;
@@ -46,11 +46,16 @@ export async function alignHelperSessionToTokenExpiry(
   admin: SupabaseClient,
   sessionHash: string,
   access: HelperAccessWindow,
-  nowMs: number = Date.now(),
+  options: {
+    nowMs?: number;
+    /** Session secret to refresh cookie maxAge — only from exchange route. */
+    refreshCookieSecret?: string | null;
+  } = {},
 ): Promise<
   | { ok: true; expiresAt: string }
   | { ok: false; reason: "expired" | "revoked" | "update-failed" }
 > {
+  const nowMs = options.nowMs ?? Date.now();
   if (access.revokedAt) {
     return { ok: false, reason: "revoked" };
   }
@@ -68,10 +73,9 @@ export async function alignHelperSessionToTokenExpiry(
     return { ok: false, reason: "update-failed" };
   }
 
-  const secret = await readHelperSessionSecret();
-  if (secret) {
+  if (options.refreshCookieSecret) {
     await writeHelperSessionCookie(
-      secret,
+      options.refreshCookieSecret,
       Math.max(60, secondsUntilHelperExpiry(access.expiresAt, nowMs)),
     );
   }

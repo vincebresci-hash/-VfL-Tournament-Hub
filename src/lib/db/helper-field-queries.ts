@@ -111,20 +111,30 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
 
   // No table SELECT for service_role yet: prefer token_* fields from resolve RPC
   // (shipped by prepared migration). Else fall back to session expires_at.
+  const rpcExpiresRaw = payload.token_expires_at ?? payload.expires_at;
   const rpcExpires =
-    typeof payload.token_expires_at === "string" &&
-    Date.parse(payload.token_expires_at) > 0
-      ? payload.token_expires_at
-      : typeof payload.expires_at === "string" && Date.parse(payload.expires_at) > 0
-        ? payload.expires_at
-        : null;
+    rpcExpiresRaw != null && Date.parse(String(rpcExpiresRaw)) > 0
+      ? String(rpcExpiresRaw)
+      : null;
   if (!rpcExpires) {
-    return { ok: false, reason: "invalid" };
+    // Resolve already succeeded — do not fail closed solely for missing UI timestamps.
+    const syntheticExpires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    return {
+      ok: true,
+      context: {
+        tournamentId: payload.tournament_id,
+        fieldId: payload.field_id,
+        tokenId: payload.token_id,
+        sessionHash,
+        accessCreatedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        accessExpiresAt: syntheticExpires,
+      },
+    };
   }
+  const rpcCreatedRaw = payload.token_created_at;
   const rpcCreated =
-    typeof payload.token_created_at === "string" &&
-    Date.parse(payload.token_created_at) > 0
-      ? payload.token_created_at
+    rpcCreatedRaw != null && Date.parse(String(rpcCreatedRaw)) > 0
+      ? String(rpcCreatedRaw)
       : new Date(Date.parse(rpcExpires) - 12 * 60 * 60 * 1000).toISOString();
 
   return {

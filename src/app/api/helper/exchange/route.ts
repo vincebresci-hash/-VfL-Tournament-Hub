@@ -135,7 +135,9 @@ export async function POST(request: Request) {
   );
 
   if (access && !access.revokedAt) {
-    await alignHelperSessionToTokenExpiry(admin, sessionHash, access);
+    await alignHelperSessionToTokenExpiry(admin, sessionHash, access, {
+      refreshCookieSecret: sessionSecret,
+    });
   }
 
   return NextResponse.json(
