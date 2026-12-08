@@ -87,6 +87,18 @@ function mapRpcError(error: { message?: string; code?: string }): HelperActionRe
   if (message.includes("Penalty scores required")) {
     return fail("invalid", "Bitte das Ergebnis des Elfmeterschießens eintragen.");
   }
+  if (message.includes("Extra time not configured")) {
+    return fail("invalid", "Für dieses Turnier ist keine Verlängerung vorgesehen.");
+  }
+  if (message.includes("Extra time requires knockout draw")) {
+    return fail("invalid", "Verlängerung nur bei Unentschieden im K.-o.-Spiel.");
+  }
+  if (message.includes("Regulation time not over")) {
+    return fail("invalid", "Die reguläre Spielzeit ist noch nicht abgelaufen.");
+  }
+  if (message.includes("Extra time already started")) {
+    return fail("invalid", "Die Verlängerung wurde bereits gestartet.");
+  }
   if (error.code === "22023") {
     return fail("invalid", "Ungültige Eingabe.");
   }
@@ -239,6 +251,38 @@ export async function helperPauseResumeAction(
     p_match_id: matchId,
     p_expected_row_version: expectedRowVersion,
     p_pause: pause,
+  });
+  if (error) return mapRpcError(error);
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
+/**
+ * Start the formal extra-time period (KO draw after regulation time). The RPC
+ * re-validates session, field scope, KO phase, draw, regulation end, tournament
+ * extra-time config and Bambini. Until the prepared Release 7.1.1 SQL is
+ * applied the RPC is missing and this returns "unavailable".
+ */
+export async function helperStartExtraTimeAction(
+  matchId: string,
+  expectedRowVersion: number,
+): Promise<HelperActionResult> {
+  if (!isUuid(matchId) || !isRowVersion(expectedRowVersion)) {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  if (!(await helperTournamentScoringEnabled(helper.context.tournamentId))) {
+    return fail("bambini", "Bei diesem Turnier gibt es keine Verlängerung.");
+  }
+
+  const { data, error } = await helper.admin.rpc("helper_start_extra_time", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
   });
   if (error) return mapRpcError(error);
 

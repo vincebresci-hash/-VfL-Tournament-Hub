@@ -3,8 +3,8 @@
 **Stand:** 2026-12-08  
 **Prepared SQL Commit-Bezug:** Branch `fix/release-7-1-1-hotfix-bambini-pdf-modes` · Acceptance HEAD `470cc471815e52a2ace3de204f40faeb6b90e702` (SQL eingeführt/geprüft ab `3ddb6cf`)  
 **Datei:** `Release-7-1-1-Hotfix/PREPARED-20261208190000_helper_token_session_bind.sql`  
-**Status:** **PREPARED ONLY – nicht auf shared Preview/Production DB angewendet**  
-**Remote tip (shared DB):** `20261208160000` (Reset) · Session-Bind **ausstehend**
+**Status:** **APPLIED** auf shared DB `ogopebvpojuvheimzged` (bedingte Owner-Freigabe) – siehe `SESSION-BIND-MIGRATION-APPLY.md`  
+**Remote tip (shared DB):** `20261208190000` (Session-Bind) · Reset `…160000` erhalten
 
 ---
 
@@ -61,7 +61,9 @@ CI Exact HEAD `470cc47`: **180/180 PASS** (Champions League / Disposable Postgre
 - Vor Apply: neues natives Backup empfohlen
 - Rollback: vorherige Function-Bodies aus `20261206121000_…helper_tokens.sql` wiederherstellen
 
-## 7. Freigabegrenze
+## 7. Freigabegrenze / Apply
 
-**Keine Anwendung** ohne separate ausdrückliche Owner-Freigabe.  
-Shared DB Preview≡Production erneut bestätigt (linked project `ogopebvpojuvheimzged`).
+Bedingte Owner-Freigabe erteilt und Apply ausgeführt (`SESSION-BIND-MIGRATION-APPLY.md`).  
+Backup SHA-256 `AFAB57BFB53C6748D8E3945C5FEA71F3007B511EC7FDEDC28543A6E3A4B76DC8`.  
+Rollback: `ROLLBACK-20261208190000_helper_token_session_bind.sql` (nur auf ausdrückliche Anweisung).  
+Shared DB Preview≡Production bestätigt (`ogopebvpojuvheimzged`).

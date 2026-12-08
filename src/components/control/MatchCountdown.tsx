@@ -26,6 +26,11 @@ type MatchCountdownProps = {
   className?: string;
   /** Compact admin strip (default) or large helper Smart-Live clock. */
   variant?: "default" | "helper";
+  /**
+   * Which period the anchors describe. For "extra-time" pass the extra-time
+   * start / minutes / post-start pause seconds instead of regulation values.
+   */
+  period?: "regulation" | "extra-time";
 };
 
 export function MatchCountdown({
@@ -36,6 +41,7 @@ export function MatchCountdown({
   serverNowIso,
   className,
   variant = "default",
+  period = "regulation",
 }: MatchCountdownProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.parse(serverNowIso));
 
@@ -67,18 +73,27 @@ export function MatchCountdown({
     ? 1
     : Math.min(1, Math.max(0, countdown.elapsedSeconds / totalSeconds));
 
+  const extraTime = period === "extra-time";
   const label = countdown.isOvertime
-    ? "Reguläre Spielzeit abgelaufen"
+    ? extraTime
+      ? "Verlängerung abgelaufen"
+      : "Reguläre Spielzeit abgelaufen"
     : countdown.isPaused
-      ? "Pausiert · Restzeit"
-      : "Restzeit";
+      ? extraTime
+        ? "Verlängerung · pausiert"
+        : "Pausiert · Restzeit"
+      : extraTime
+        ? "Verlängerung · Restzeit"
+        : "Restzeit";
 
   if (variant === "helper") {
     return (
       <div
         className={cn("flex flex-col items-center gap-3", className)}
         data-match-countdown={countdown.state}
-        data-regulation-expired={countdown.isOvertime ? "true" : undefined}
+        data-match-period={period}
+        data-regulation-expired={countdown.isOvertime && !extraTime ? "true" : undefined}
+        data-extra-time-expired={countdown.isOvertime && extraTime ? "true" : undefined}
         aria-live="off"
       >
         <p className="text-[11px] font-semibold tracking-[0.16em] text-helper-panel-muted uppercase">
@@ -102,7 +117,7 @@ export function MatchCountdown({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
-          aria-label="Spielzeit-Fortschritt"
+          aria-label={extraTime ? "Verlängerung-Fortschritt" : "Spielzeit-Fortschritt"}
         >
           <div
             className="h-full rounded-full bg-brand-yellow transition-[width] duration-1000 ease-linear"
@@ -111,8 +126,9 @@ export function MatchCountdown({
         </div>
         {countdown.isOvertime ? (
           <p className="text-center text-[13px] font-semibold text-brand-yellow">
-            Entscheidung ausstehend · kein automatisches Spielende · nächstes Spiel
-            startet nicht automatisch
+            {extraTime
+              ? "Entscheidung ausstehend · Spiel beenden oder Elfmeterschießen · kein automatisches Spielende"
+              : "Entscheidung ausstehend · kein automatisches Spielende · nächstes Spiel startet nicht automatisch"}
           </p>
         ) : null}
       </div>

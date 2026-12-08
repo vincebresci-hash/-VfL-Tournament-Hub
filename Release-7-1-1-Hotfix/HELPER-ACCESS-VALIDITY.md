@@ -1,10 +1,10 @@
 # Release 7.1.1 Hotfix – Helfer-Zugang Gültigkeit / Wiederverwendung
 
 **Stand:** 2026-12-08  
-**Acceptance code HEAD:** `470cc471815e52a2ace3de204f40faeb6b90e702`  
-**Immutable Preview:** `dpl_5kpKtKdgin8rjQH265hR4RoFTDEW` / `3is1u5sq1`  
-**Status Zugangsgültigkeit (vollständig):** **BLOCKED** – separate Owner-Freigabe für prepared Migration erforderlich  
-**App-seitige Teillieferung:** shipped (Cookie-Fenster, Countdown-UI, Soft-Align ohne SSR-Cookie-Write, Mehrfach-Exchange-Copy)
+**Acceptance code HEAD:** *(nach Push in ABNAHME)*  
+**Status Zugangsgültigkeit (Schema):** **PASS** – Session-Bind `20261208190000` **applied** auf shared DB  
+**Status Browser-Abnahme:** **OWNER-PENDING** (Preview nach Deploy)  
+**App-seitige Lieferung:** shipped (Cookie-Fenster, Countdown-UI, Soft-Align ohne SSR-Cookie-Write, Mehrfach-Exchange-Copy)
 
 ---
 
@@ -35,19 +35,19 @@
 | Hilfe-FAB nicht auf `/helper` | `help-chat-paths.ts` |
 | Cookie-Refresh nur in Exchange-Route (kein SSR `cookies().set`) | `ea72938` |
 
-## Prepared Migration (NICHT angewendet)
+## Session-Bind Migration (**APPLIED**)
 
-Datei: `Release-7-1-1-Hotfix/PREPARED-20261208190000_helper_token_session_bind.sql`  
-**Nicht** unter `supabase/migrations/` (kein Auto-Apply).  
-Commit-Bezug Branch tip / Preflight: siehe `SESSION-BIND-MIGRATIONS-PREFLIGHT.md`.
+Datei: `supabase/migrations/20261208190000_helper_token_session_bind.sql`  
+(Quelle/Kopie: `PREPARED-20261208190000_helper_token_session_bind.sql`)  
+Apply-Log: `SESSION-BIND-MIGRATION-APPLY.md`
 
 Inhalt (RPC-only):
 - `session.expires_at := token.expires_at` beim Exchange
 - `token_created_at` / `token_expires_at` in Exchange- + Resolve-Payload
-- **Keine** pauschalen `service_role` Tabellen-SELECT/UPDATE-Grants (Owner-Vorgabe)
-- weiterhin EXECUTE nur `service_role`
+- **Keine** pauschalen `service_role` Tabellen-SELECT/UPDATE-Grants
+- EXECUTE nur `service_role`
 
-**Shared Preview≡Production-DB** → Apply = produktive Schemaänderung → **nur mit neuer Owner-Freigabe**.
+Remote tip: `20261208190000`.
 
 ## Sicherheitswirkung der prepared Migration
 
@@ -64,11 +64,10 @@ Inhalt (RPC-only):
 | Reset-Migration `20261208160000` local=remote | **PASS** (nicht erneut angewendet) |
 | PG17 disposable contract suite inkl. Session-Bind | **PASS** 180/180 |
 | Helper token contract + lifetime unit | **PASS** |
-| Vollständige Token-Fenster-Bindung auf shared DB | **BLOCKED** (prepared pending Freigabe) |
-| Browser-E2E Zugang 12h Idle / Multi-Device | **OWNER-PENDING** nach Migrations-Freigabe |
+| Vollständige Token-Fenster-Bindung auf shared DB | **PASS** (applied + body verify) |
+| Browser-E2E Zugang 12h Idle / Multi-Device | **OWNER-PENDING** auf Immutable Preview |
 
 ## Owner-Nächster Schritt
 
-1. Prepared SQL reviewen (`SESSION-BIND-MIGRATIONS-PREFLIGHT.md`).
-2. Bei Freigabe: neues natives Backup → Apply nur diese Function-Änderung → App-HEAD nutzt `token_expires_at`.
-3. Isolierter Zugangstest (12h gewählt, Link mehrfach, Idle, Countdown = Admin-Ablauf).
+1. Preview: Zugang 12h erstellen → Link/QR mehrfach → Idle/Sperre/Reconnect → Countdown = Admin-Ablauf.  
+2. Separat: Extra-Time Freigabe prüfen (`EXTRA-TIME-MIGRATIONS-PREFLIGHT.md`) falls Verlängerung produktiv nötig.

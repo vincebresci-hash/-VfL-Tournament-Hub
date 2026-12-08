@@ -12,6 +12,8 @@ import {
   tournamentScoringEnabled,
 } from "@/lib/schedule/tournament-navigation";
 import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
+import { normalizeExtraTimeMinutes } from "@/lib/control/extra-time";
+import type { HelperProgressMatch } from "@/lib/control/helper-tournament-progress";
 import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
 import { knockoutRoundLabel, type KnockoutRound } from "@/lib/schedule/knockout";
 import {
@@ -204,6 +206,10 @@ export type HelperMatchView = {
   decidedBy: "regular" | "penalties";
   homePenalties: number | null;
   awayPenalties: number | null;
+  /** Extra-time period; null until started (or until the prepared SQL is applied). */
+  extraTimeStartedAt: string | null;
+  extraTimeMinutes: number | null;
+  extraTimePauseBaseSeconds: number | null;
 };
 
 export type HelperFieldView = {
@@ -217,7 +223,14 @@ export type HelperFieldView = {
   /** Absolute helper-token window (admin-chosen); countdown source of truth. */
   accessCreatedAt: string;
   accessExpiresAt: string;
+  /**
+   * Tournament extra-time minutes for KO draws. null = disabled, Bambini, or
+   * `tournaments.extra_time_minutes` not present (prepared SQL not applied).
+   */
+  extraTimeMinutes: number | null;
   matches: HelperMatchView[];
+  /** Status-only rows for every match of the tournament (Gesamtturnier progress). */
+  tournamentMatches: HelperProgressMatch[];
 };
 
 function asStatus(value: MatchStatusRow): HelperMatchView["status"] {
@@ -483,8 +496,13 @@ export async function loadHelperFieldView(
   // Public client: matches production GRANTs (anon/authenticated), not service_role.
   const supabase = await createClient();
 
-  const [tournamentResult, fieldResult, matchesResult, koFeedersResult] =
-    await Promise.all([
+  const [
+    tournamentResult,
+    fieldResult,
+    matchesResult,
+    tournamentMatchesResult,
+    extraTimeResult,
+  ] = await Promise.all([
       supabase
         .from("tournaments")
         .select("id, name, slug, age_group, play_format, competition_format")
@@ -503,13 +521,21 @@ export async function loadHelperFieldView(
         .eq("field_id", context.fieldId)
         .order("scheduled_at", { ascending: true, nullsFirst: false })
         .order("sort_order", { ascending: true }),
+      // Same public SELECT as before (was KO-only); now all phases so the
+      // board can show Gesamtturnier progress without extra grants or polls.
       supabase
         .from("tournament_matches")
         .select(
-          "id, round, sort_order, next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot",
+          "id, field_id, phase, status, round, sort_order, next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot, paused_at, actual_started_at, duration_minutes, pause_total_seconds",
         )
-        .eq("tournament_id", context.tournamentId)
-        .eq("phase", "knockout"),
+        .eq("tournament_id", context.tournamentId),
+      // Column exists only after the prepared extra-time SQL is applied; an
+      // error here simply means "extra time not configured".
+      supabase
+        .from("tournaments")
+        .select("extra_time_minutes")
+        .eq("id", context.tournamentId)
+        .maybeSingle(),
     ]);
 
   if (
@@ -527,20 +553,59 @@ export async function loadHelperFieldView(
     ? await loadHelperTeamIdentities(supabase, context.tournamentId, slug)
     : {};
 
-  const feederRows: FeederRow[] = (koFeedersResult.data ?? []).map((row) => ({
-    id: String(row.id),
-    round: asKnockoutRound(row.round ? String(row.round) : null),
-    sort_order: Number(row.sort_order ?? 0),
-    next_match_id: row.next_match_id ? String(row.next_match_id) : null,
-    next_match_slot: row.next_match_slot ? String(row.next_match_slot) : null,
-    loser_next_match_id: row.loser_next_match_id
-      ? String(row.loser_next_match_id)
-      : null,
-    loser_next_match_slot: row.loser_next_match_slot
-      ? String(row.loser_next_match_slot)
-      : null,
-  }));
+  type TournamentMatchStatusRow = {
+    id: string;
+    field_id: string | null;
+    phase: string | null;
+    status: string;
+    round: string | null;
+    sort_order: number | null;
+    next_match_id: string | null;
+    next_match_slot: string | null;
+    loser_next_match_id: string | null;
+    loser_next_match_slot: string | null;
+    paused_at: string | null;
+    actual_started_at: string | null;
+    duration_minutes: number | null;
+    pause_total_seconds: number | null;
+  };
+  const tournamentRows = (tournamentMatchesResult.data ?? []) as TournamentMatchStatusRow[];
+
+  const feederRows: FeederRow[] = tournamentRows
+    .filter((row) => row.phase === "knockout")
+    .map((row) => ({
+      id: String(row.id),
+      round: asKnockoutRound(row.round ? String(row.round) : null),
+      sort_order: Number(row.sort_order ?? 0),
+      next_match_id: row.next_match_id ? String(row.next_match_id) : null,
+      next_match_slot: row.next_match_slot ? String(row.next_match_slot) : null,
+      loser_next_match_id: row.loser_next_match_id
+        ? String(row.loser_next_match_id)
+        : null,
+      loser_next_match_slot: row.loser_next_match_slot
+        ? String(row.loser_next_match_slot)
+        : null,
+    }));
   const feederLabels = buildFeederLabels(feederRows);
+
+  const tournamentMatches: HelperProgressMatch[] = tournamentRows.map((row) => ({
+    id: String(row.id),
+    fieldId: row.field_id ? String(row.field_id) : null,
+    status: String(row.status),
+    pausedAt: row.paused_at ?? null,
+    actualStartedAt: row.actual_started_at ?? null,
+    durationMinutes: Number(row.duration_minutes ?? 0),
+    pauseTotalSeconds: Number(row.pause_total_seconds ?? 0),
+  }));
+
+  const scoringEnabled = scoringEnabledFromTournamentRow(tournamentResult.data);
+  const extraTimeMinutes =
+    scoringEnabled && !extraTimeResult.error
+      ? normalizeExtraTimeMinutes(
+          (extraTimeResult.data as { extra_time_minutes?: unknown } | null)
+            ?.extra_time_minutes,
+        )
+      : null;
 
   const matches = ((matchesResult.data ?? []) as TournamentMatchRow[]).map(
     (row): HelperMatchView => {
@@ -590,6 +655,13 @@ export async function loadHelperFieldView(
           typeof row.home_penalties === "number" ? row.home_penalties : null,
         awayPenalties:
           typeof row.away_penalties === "number" ? row.away_penalties : null,
+        extraTimeStartedAt: row.extra_time_started_at ?? null,
+        extraTimeMinutes:
+          typeof row.extra_time_minutes === "number" ? row.extra_time_minutes : null,
+        extraTimePauseBaseSeconds:
+          typeof row.extra_time_pause_base_seconds === "number"
+            ? row.extra_time_pause_base_seconds
+            : null,
       };
     },
   );
@@ -599,11 +671,13 @@ export async function loadHelperFieldView(
     tournamentName: String(tournamentResult.data.name),
     fieldId: context.fieldId,
     fieldName: String(fieldResult.data.name),
-    scoringEnabled: scoringEnabledFromTournamentRow(tournamentResult.data),
+    scoringEnabled,
     serverNowIso: new Date().toISOString(),
     accessCreatedAt: context.accessCreatedAt,
     accessExpiresAt: context.accessExpiresAt,
+    extraTimeMinutes,
     matches,
+    tournamentMatches,
   };
 }
 

@@ -9,6 +9,7 @@ import {
   helperPauseResumeAction,
   helperResetLiveMatchAction,
   helperSetLiveScoreAction,
+  helperStartExtraTimeAction,
   helperStartMatchAction,
   type HelperActionResult,
 } from "@/lib/db/helper-live-actions";
@@ -19,6 +20,15 @@ import {
   computeMatchCountdown,
   serverClockOffsetMs,
 } from "@/lib/control/match-countdown";
+import {
+  computeExtraTimeCountdown,
+  isExtraTimeOfferable,
+  resolveMatchClockPeriod,
+} from "@/lib/control/extra-time";
+import {
+  computeHelperTournamentProgress,
+  type HelperTournamentProgress,
+} from "@/lib/control/helper-tournament-progress";
 import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
@@ -240,6 +250,7 @@ function ScoreControls({
 function MatchPanel({
   match,
   scoringEnabled,
+  extraTimeMinutes,
   online,
   canStart,
   serverNowIso,
@@ -249,6 +260,8 @@ function MatchPanel({
 }: {
   match: HelperMatchView;
   scoringEnabled: boolean;
+  /** Tournament extra-time config; null = no extra time offered. */
+  extraTimeMinutes: number | null;
   online: boolean;
   canStart: boolean;
   serverNowIso: string;
@@ -261,6 +274,7 @@ function MatchPanel({
   const [local, setLocal] = useState<LocalState | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmExtraTime, setConfirmExtraTime] = useState(false);
   const [penHome, setPenHome] = useState(0);
   const [penAway, setPenAway] = useState(0);
   const [clockNowMs, setClockNowMs] = useState(() => Date.parse(serverNowIso));
@@ -296,11 +310,41 @@ function MatchPanel({
       },
       clockNowMs,
     ).isOvertime;
+  const extraTimeCountdown = isLive
+    ? computeExtraTimeCountdown(
+        {
+          extraTimeStartedAt: match.extraTimeStartedAt,
+          extraTimeMinutes: match.extraTimeMinutes,
+          extraTimePauseBaseSeconds: match.extraTimePauseBaseSeconds,
+          pauseTotalSeconds: match.pauseTotalSeconds,
+          pausedAt: match.pausedAt,
+        },
+        clockNowMs,
+      )
+    : null;
+  const clockPeriod = resolveMatchClockPeriod({
+    regulationExpired,
+    extraTime: extraTimeCountdown,
+  });
+  const extraTimeRunning = clockPeriod === "extra-time";
+  const decisionPending =
+    clockPeriod === "regulation-expired" || clockPeriod === "extra-time-expired";
+  const canStartExtraTime = isExtraTimeOfferable({
+    status: match.status,
+    phase: match.phase,
+    scoringEnabled,
+    tournamentExtraTimeMinutes: extraTimeMinutes,
+    regulationExpired,
+    extraTimeStartedAt: match.extraTimeStartedAt,
+    liveHomeScore: current.home,
+    liveAwayScore: current.away,
+  });
   const needsPenalties =
     match.phase === "knockout" && current.home === current.away;
-  // KO draw: finish only with explicit unequal penalty scores.
+  // KO draw: finish only with explicit unequal penalty scores, and never while
+  // the extra-time period is still running (penalties come after it).
   const finishBlockedByKoDraw =
-    scoringEnabled && needsPenalties && penHome === penAway;
+    scoringEnabled && needsPenalties && (penHome === penAway || extraTimeRunning);
   const disabled = pending || !online || accessExpired;
   const clock = formatBerlinClock(match.scheduledAt);
   const started = formatBerlinClock(match.actualStartedAt);
@@ -365,9 +409,17 @@ function MatchPanel({
     setConfirmFinish(false);
   };
 
+  const startExtraTime = () => {
+    setConfirmExtraTime(false);
+    setPenHome(0);
+    setPenAway(0);
+    run(() => helperStartExtraTimeAction(match.id, current.rowVersion));
+  };
+
   const resetLive = () => {
     setConfirmReset(false);
     setConfirmFinish(false);
+    setConfirmExtraTime(false);
     run(
       () => helperResetLiveMatchAction(match.id, current.rowVersion),
       (result) =>
@@ -405,12 +457,16 @@ function MatchPanel({
         </span>
         {isLive ? (
           <span className="inline-flex h-8 items-center rounded-full border border-brand-yellow bg-brand-yellow px-3 text-[12px] font-semibold tracking-[0.1em] text-navy uppercase">
-            {regulationExpired
-              ? "Entscheidung ausstehend"
-              : paused
-                ? "Pausiert"
-                : "Läuft"}
-            {!regulationExpired && started ? ` · seit ${started}` : ""}
+            {extraTimeRunning
+              ? paused
+                ? "Verlängerung · pausiert"
+                : "Verlängerung"
+              : decisionPending
+                ? "Entscheidung ausstehend"
+                : paused
+                  ? "Pausiert"
+                  : "Läuft"}
+            {clockPeriod === "regulation" && started ? ` · seit ${started}` : ""}
           </span>
         ) : match.status === "scheduled" && !canStart ? (
           <span className="inline-flex h-8 items-center rounded-full border border-helper-line bg-helper-card px-3 text-[11px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
@@ -453,7 +509,20 @@ function MatchPanel({
           </p>
         ) : null}
 
-        {isLive && match.actualStartedAt ? (
+        {isLive && extraTimeCountdown && match.extraTimeStartedAt ? (
+          <MatchCountdown
+            variant="helper"
+            period="extra-time"
+            actualStartedAt={match.extraTimeStartedAt}
+            durationMinutes={match.extraTimeMinutes ?? 0}
+            pauseTotalSeconds={Math.max(
+              0,
+              match.pauseTotalSeconds - (match.extraTimePauseBaseSeconds ?? 0),
+            )}
+            pausedAt={match.pausedAt}
+            serverNowIso={serverNowIso}
+          />
+        ) : isLive && match.actualStartedAt ? (
           <MatchCountdown
             variant="helper"
             actualStartedAt={match.actualStartedAt}
@@ -490,22 +559,64 @@ function MatchPanel({
           </p>
         ) : null}
 
-        {isLive && regulationExpired ? (
+        {isLive && decisionPending ? (
           <div
             className="rounded-xl border border-brand-yellow/50 bg-brand-yellow/10 px-4 py-3 text-center"
             data-helper-decision-panel="true"
+            data-helper-decision-period={clockPeriod}
           >
             <p className="text-[14px] font-semibold text-brand-yellow">
-              Reguläre Spielzeit abgelaufen – Entscheidung ausstehend
+              {clockPeriod === "extra-time-expired"
+                ? "Verlängerung abgelaufen – Entscheidung ausstehend"
+                : "Reguläre Spielzeit abgelaufen – Entscheidung ausstehend"}
             </p>
             <p className="mt-1 text-[12px] text-helper-panel-muted">
-              Kein automatisches Spielende, keine automatische Verlängerung, kein
-              automatischer Start des nächsten Spiels.
+              {clockPeriod === "extra-time-expired"
+                ? "Spiel beenden oder Elfmeterschießen eintragen. Kein automatisches Spielende, kein automatischer Start des nächsten Spiels."
+                : "Kein automatisches Spielende, keine automatische Verlängerung, kein automatischer Start des nächsten Spiels."}
             </p>
+            {canStartExtraTime && extraTimeMinutes != null ? (
+              <div
+                className="mt-3 flex flex-col gap-2 sm:flex-row"
+                data-helper-extra-time="offer"
+              >
+                {confirmExtraTime ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={startExtraTime}
+                      className={cn(yellowButton, "min-h-16 w-full flex-1")}
+                      data-helper-extra-time-confirm="true"
+                    >
+                      Ja, Verlängerung starten ({extraTimeMinutes} Min)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setConfirmExtraTime(false)}
+                      className={cn(quietButton, "min-h-16 w-full sm:w-auto")}
+                    >
+                      Abbrechen
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={disabled || confirmFinish || confirmReset}
+                    onClick={() => setConfirmExtraTime(true)}
+                    className={cn(yellowButton, "min-h-16 w-full flex-1")}
+                    data-helper-extra-time-start="true"
+                  >
+                    Verlängerung starten ({extraTimeMinutes} Min)
+                  </button>
+                )}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
-        {isLive && scoringEnabled && needsPenalties ? (
+        {isLive && scoringEnabled && needsPenalties && !extraTimeRunning ? (
           <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/20 p-4">
             <p className="text-[13px] font-semibold text-helper-panel-ink">
               Unentschieden im K.-o.-Spiel – Elfmeterschießen eintragen
@@ -766,6 +877,71 @@ function UpcomingRow({ match }: { match: HelperMatchView }) {
   );
 }
 
+const TOURNAMENT_PROGRESS_SEGMENTS = [
+  { key: "completed", label: "Beendet", swatch: "bg-brand-yellow" },
+  { key: "live", label: "Live", swatch: "bg-emerald-400" },
+  { key: "paused", label: "Pause", swatch: "bg-sky-300" },
+  { key: "decision", label: "Entscheidung", swatch: "bg-orange-400" },
+] as const;
+
+function TournamentProgressStrip({ progress }: { progress: HelperTournamentProgress }) {
+  const share = (count: number) => (progress.total === 0 ? 0 : (count / progress.total) * 100);
+  return (
+    <div
+      className="border-b border-white/10 px-4 py-3 sm:px-5"
+      data-helper-tournament-progress="true"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[11px] font-semibold tracking-[0.12em] text-helper-panel-muted uppercase">
+          Gesamtturnier
+        </p>
+        <p className="text-[12px] tabular-nums text-helper-panel-ink">
+          {progress.completed}/{progress.total} beendet ·{" "}
+          <span className="font-display text-[15px] font-bold text-white">
+            {progress.percent}&nbsp;%
+          </span>
+        </p>
+      </div>
+      <div
+        className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/10"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress.percent}
+        aria-label={`Gesamtturnier ${progress.percent} Prozent beendet`}
+      >
+        {TOURNAMENT_PROGRESS_SEGMENTS.map((segment) => (
+          <span
+            key={segment.key}
+            className={cn("h-full", segment.swatch)}
+            style={{ width: `${share(progress[segment.key])}%` }}
+          />
+        ))}
+      </div>
+      <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-helper-panel-muted min-[400px]:grid-cols-3 sm:flex sm:flex-wrap sm:gap-x-5">
+        <li className="tabular-nums" data-helper-progress-count="total">
+          Gesamt <span className="font-semibold text-helper-panel-ink">{progress.total}</span>
+        </li>
+        {TOURNAMENT_PROGRESS_SEGMENTS.map((segment) => (
+          <li
+            key={segment.key}
+            className="flex items-center gap-1.5 tabular-nums"
+            data-helper-progress-count={segment.key}
+          >
+            <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", segment.swatch)} />
+            {segment.label}{" "}
+            <span className="font-semibold text-helper-panel-ink">{progress[segment.key]}</span>
+          </li>
+        ))}
+        <li className="flex items-center gap-1.5 tabular-nums" data-helper-progress-count="open">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-white/20" />
+          Offen <span className="font-semibold text-helper-panel-ink">{progress.open}</span>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
 export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
   const router = useRouter();
   const online = useBrowserOnline();
@@ -792,6 +968,25 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
   }, [router]);
 
   const [showAllFurther, setShowAllFurther] = useState(false);
+  // Server-anchored clock for progress classification (00:00 → decision).
+  // Local tick only; data still arrives via the existing refresh cadence.
+  const [progressNowMs, setProgressNowMs] = useState(() => Date.parse(view.serverNowIso));
+
+  useEffect(() => {
+    const offset = serverClockOffsetMs(view.serverNowIso, Date.now());
+    const tick = () => setProgressNowMs(Date.now() + offset);
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 15_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, [view.serverNowIso]);
+
+  const tournamentProgress = computeHelperTournamentProgress(
+    view.tournamentMatches,
+    progressNowMs,
+  );
 
   const live = view.matches.filter((match) => match.status === "live");
   const scheduled = view.matches.filter((match) => match.status === "scheduled");
@@ -826,6 +1021,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
               key={match.id}
               match={match}
               scoringEnabled={view.scoringEnabled}
+              extraTimeMinutes={view.extraTimeMinutes}
               online={online}
               canStart={false}
               serverNowIso={view.serverNowIso}
@@ -846,6 +1042,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             key={nextScheduled.id}
             match={nextScheduled}
             scoringEnabled={view.scoringEnabled}
+            extraTimeMinutes={view.extraTimeMinutes}
             online={online}
             canStart={live.length === 0}
             serverNowIso={view.serverNowIso}
@@ -975,7 +1172,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-[11px] font-semibold tracking-[0.12em] text-helper-panel-muted uppercase">
-              Feldfortschritt
+              Mein Spielfeld
             </p>
             <p className="text-[12px] tabular-nums text-helper-panel-ink">
               {completedCount}/{totalMatches} beendet
@@ -998,6 +1195,9 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             />
           </div>
         </div>
+        {tournamentProgress.total > 0 ? (
+          <TournamentProgressStrip progress={tournamentProgress} />
+        ) : null}
         <div
           className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
           data-connection-panel

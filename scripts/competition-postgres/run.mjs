@@ -29,6 +29,14 @@ const release711SessionBindFile = path.join(
   "tests",
   "release_7_1_1_helper_session_bind.sql",
 );
+// Loads Release-7-1-1-Hotfix/PREPARED-20261208200000_helper_extra_time_period.sql
+// into this disposable cluster only; never part of supabase/migrations.
+const release711ExtraTimeFile = path.join(
+  repoRoot,
+  "supabase",
+  "tests",
+  "release_7_1_1_helper_extra_time.sql",
+);
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -160,6 +168,11 @@ try {
     release711SessionBindFile,
     "release-7-1-1-session-bind",
   );
+  const release711ExtraTime = await runContract(
+    cluster,
+    release711ExtraTimeFile,
+    "release-7-1-1-extra-time",
+  );
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -218,6 +231,7 @@ try {
     ...release71,
     ...release71ResultReset,
     ...release711SessionBind,
+    ...release711ExtraTime,
     ...concurrency,
     ...release71Concurrency,
     ...release71Pg52,

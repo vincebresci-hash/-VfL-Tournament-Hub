@@ -299,6 +299,10 @@ export type TournamentMatchRow = {
   pause_total_seconds?: number | null;
   predicted_kickoff_at?: string | null;
   row_version?: number | null;
+  /** Release 7.1.1 extra time (PREPARED SQL only; absent until applied). */
+  extra_time_started_at?: string | null;
+  extra_time_minutes?: number | null;
+  extra_time_pause_base_seconds?: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -1477,6 +1481,15 @@ export type Database = {
         Returns: Json;
       };
       helper_reset_live_match_to_unplayed: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+        };
+        Returns: Json;
+      };
+      /** Release 7.1.1 PREPARED SQL only — missing until Owner-Freigabe apply. */
+      helper_start_extra_time: {
         Args: {
           p_session_hash: string;
           p_match_id: string;
