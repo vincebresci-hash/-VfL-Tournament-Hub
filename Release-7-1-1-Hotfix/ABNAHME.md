@@ -2,17 +2,17 @@
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD: `6cbaf4437bcb4086fad1606922b65d7dea5abb45`  
+Exact HEAD: `d81e3c504eba5f1a3a04eb1f69811b249c2ab2fb`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview: https://vf-l-tournament-8c2evn27m-briefscan-s-projects.vercel.app  
-Vercel: `dpl_EE5ZAsJdptgZSHaNUpjg7wXVgfJp` · READY
+Immutable Preview: https://vf-l-tournament-85sokssnn-briefscan-s-projects.vercel.app  
+Vercel: `dpl_DzBbBTRHa5gE3YUUoUx65ft1Ur5M` · READY
 
 | Gate | Status |
 |---|---|
-| E2E nach Port-Fix | PASS |
-| Champions League / PG17 | PASS |
-| Inbox SQL | PASS |
-| KO-Konfiguration | unverändert erhalten |
-| Owner-Browser | OWNER-PENDING |
+| P0 Live-Prognose (Technik) | PASS – `PUBLIC-SCHEDULE-PROGNOSIS-P0.md` |
+| Partner-/Sponsoren-Audit | PASS – `PARTNER-SPONSOR-REGRESSION.md` |
+| E2E / CL / Inbox | PASS @ `d81e3c5` |
+| PDF 14/14 | PASS (unverändert) |
+| Owner-Browser Live-Prognose / Partner | OWNER-PENDING |
 
-**STOP – finale Owner-Abnahme abwarten.**
+**STOP – finale Owner-Abnahme abwarten.** Kein Merge, kein Prod-Deploy, keine Migration.

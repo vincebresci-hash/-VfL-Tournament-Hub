@@ -6,20 +6,23 @@ Stand: 2026-12-09 · kein Merge · kein Prod-Deploy
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD: _(wird nach erfolgreichem Push/CI und immutable Preview gepinnt)_  
-Preview: _(immutable Deployment nach CI)_  
-Vorheriger Pin: `6cbaf4437bcb4086fad1606922b65d7dea5abb45` · `dpl_EE5ZAsJdptgZSHaNUpjg7wXVgfJp`
+Exact HEAD: `d81e3c504eba5f1a3a04eb1f69811b249c2ab2fb`  
+Preview: https://vf-l-tournament-85sokssnn-briefscan-s-projects.vercel.app  
+Deployment: `dpl_DzBbBTRHa5gE3YUUoUx65ft1Ur5M` · READY
 
 ## Dieser Stand (Delta)
 
 - **P0** öffentliche Spielplan-Prognose: keine erfundenen „Prognose ≈ now“ vor Turnierbeginn (`PUBLIC-SCHEDULE-PROGNOSIS-P0.md`)
-- **Partner-/Sponsoren-Audit** lesend abgeschlossen (`PARTNER-SPONSOR-REGRESSION.md`) – 14 Partner, 109 Zuordnungen, 13/14 Logos HTTP 200; JAKO 403 OPEN
+- **Partner-/Sponsoren-Audit** lesend abgeschlossen (`PARTNER-SPONSOR-REGRESSION.md`) – 14 Partner, 109 Zuordnungen, 13/14 Logos HTTP 200; JAKO 403 / KSK-Weiß-auf-Weiß OPEN
 - Keine Partner-/Logo-/Zuordnungs-Mutationen · keine Spielzeit-Mutationen · keine neue Migration
 
-## CI
+## CI (Exact HEAD `d81e3c5`)
 
-- Lokale Checks: `time-predictions-checks`, `match-center-checks`, `release-7-1-1-checks`, `partner-management-checks`, `tournament-partners-public-checks` → PASS
-- Full CI (E2E / Inbox / CL) + immutable Preview: nach Push auf PR #151
+- Type check / lint / build / Node CL: **PASS**
+- Disposable PostgreSQL 17: **PASS**
+- Inbox SQL: **PASS**
+- E2E: **PASS** (beide Runs)
+- Vercel Preview: **PASS** · immutable URL oben
 
 ## Migrationen
 
