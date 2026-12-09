@@ -7,9 +7,9 @@
  * configured minutes and freezes at 00:00 again. Nothing here finishes,
  * extends or starts a match automatically.
  *
- * Persistence needs `tournaments.extra_time_minutes` and the match-level
- * `extra_time_*` columns from the PREPARED (not applied) Release 7.1.1 SQL.
- * Without them every value below is null and the UI never offers extra time.
+ * Persistence needs `tournaments.extra_time_minutes` (admin Spielparameter) and
+ * match-level `extra_time_*` columns from migration `20261208200000`.
+ * NULL/0 = no extra time → KO draws go to explicit penalties after 00:00.
  */
 
 import { computeMatchCountdown, type MatchCountdown } from "@/lib/control/match-countdown";

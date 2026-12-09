@@ -197,6 +197,9 @@ export function TournamentScheduleBoard({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [duration, setDuration] = useState(String(tournament.matchDurationMinutes));
+  const [extraTimeMinutes, setExtraTimeMinutes] = useState(
+    tournament.extraTimeMinutes != null ? String(tournament.extraTimeMinutes) : "",
+  );
   const [breakMinutes, setBreakMinutes] = useState(String(tournament.breakMinutes));
   const [restMinutes, setRestMinutes] = useState(String(tournament.minimumRestMinutes));
   const [lunchStart, setLunchStart] = useState(tournament.lunchBreakStart ?? "");
@@ -853,6 +856,8 @@ export function TournamentScheduleBoard({
         lunchBreakStart: lunchStart,
         lunchBreakEnd: lunchEnd,
         fieldNames,
+        // Bambini never stores formal extra time.
+        extraTimeMinutes: competitionMode === "bambini" ? "" : extraTimeMinutes,
       }),
     );
   }
@@ -946,6 +951,34 @@ export function TournamentScheduleBoard({
                 onChange={(event) => changeScheduleSetting(() => setDuration(event.target.value))}
                 className="disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
               />
+            </Field>
+            <Field
+              id="extra-time"
+              label="Verlängerung (K.-o., Minuten)"
+              optional
+              hint={
+                competitionMode === "bambini"
+                  ? "Im Bambini-Modus gibt es keine Verlängerung und kein Elfmeterschießen."
+                  : "Nur bei Unentschieden nach regulärer Spielzeit im K.-o.-Spiel. Leer = keine Verlängerung; Helfer bietet dann direkt das Elfmeterschießen an. Speichern ändert nur dieses Turnier."
+              }
+            >
+              <SelectInput
+                id="extra-time"
+                value={extraTimeMinutes}
+                disabled={!parametersEditable || competitionMode === "bambini"}
+                onChange={(event) =>
+                  changeScheduleSetting(() => setExtraTimeMinutes(event.target.value))
+                }
+                className="disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
+                data-admin-extra-time-minutes="true"
+              >
+                <option value="">Keine (direkt Elfmeterschießen)</option>
+                {[5, 10, 15, 20, 25, 30].map((minutes) => (
+                  <option key={minutes} value={String(minutes)}>
+                    {minutes} Minuten
+                  </option>
+                ))}
+              </SelectInput>
             </Field>
             <Field id="break" label="Pause zwischen Spielen">
               <TextInput

@@ -229,6 +229,8 @@ export type AdminTournamentRecord = {
   archivedAt: string | null;
   livePublishedAt: string | null;
   matchDurationMinutes: number;
+  /** null = no formal extra time (KO draws → penalties after regulation). */
+  extraTimeMinutes: number | null;
   breakMinutes: number;
   minimumRestMinutes: number;
   lunchBreakStart: string | null;

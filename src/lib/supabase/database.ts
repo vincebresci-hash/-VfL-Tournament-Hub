@@ -147,6 +147,8 @@ export type TournamentRow = {
   archived_at: string | null;
   live_published_at?: string | null;
   match_duration_minutes?: number | null;
+  /** NULL/0 = off. 1–30 = formal KO extra-time minutes (migration 20261208200000). */
+  extra_time_minutes?: number | null;
   break_minutes?: number | null;
   minimum_rest_minutes?: number | null;
   lunch_break_start?: string | null;

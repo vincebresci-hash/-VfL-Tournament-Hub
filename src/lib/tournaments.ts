@@ -50,6 +50,7 @@ const TOURNAMENT_SELECT = [
   "archived_at",
   "live_published_at",
   "match_duration_minutes",
+  "extra_time_minutes",
   "break_minutes",
   "minimum_rest_minutes",
   "lunch_break_start",
@@ -317,6 +318,13 @@ export function toAdminTournamentRecord(row: TournamentRow): AdminTournamentReco
     archivedAt: row.archived_at ?? null,
     livePublishedAt: row.live_published_at ?? null,
     matchDurationMinutes: asPositiveInt(row.match_duration_minutes, 12),
+    extraTimeMinutes: (() => {
+      const raw = row.extra_time_minutes;
+      if (typeof raw !== "number" || !Number.isInteger(raw) || raw <= 0 || raw > 30) {
+        return null;
+      }
+      return raw;
+    })(),
     breakMinutes: asPositiveInt(row.break_minutes, 3, true),
     minimumRestMinutes: asPositiveInt(row.minimum_rest_minutes, 15, true),
     lunchBreakStart: normalizeTimeValue(row.lunch_break_start),

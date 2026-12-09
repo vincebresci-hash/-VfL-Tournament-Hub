@@ -209,6 +209,19 @@ export function runRelease711ExtraTimeChecks() {
   assert.ok(board.includes("Verlängerung starten"), "ET start button copy");
   assert.ok(board.includes("isExtraTimeOfferable"), "ET button gated by pure offer rule");
   assert.ok(board.includes('period="extra-time"'), "separate extra-time clock");
+  assert.ok(
+    board.includes("!canStartExtraTime") && board.includes("showPenaltyEntry"),
+    "penalties wait until ET is no longer offerable (ET-first order)",
+  );
+  assert.ok(
+    board.includes('clockPeriod === "regulation" || clockPeriod === "extra-time"') ||
+      board.includes("pauseAllowed"),
+    "pause hidden/disabled after regulation or extra-time expiry",
+  );
+  assert.ok(
+    board.includes("formatMatchResultLabel") && board.includes('data-helper-last-official="true"'),
+    "Zuletzt beendet shows official result incl. n.E.",
+  );
   assert.ok(board.includes('data-helper-tournament-progress="true"'), "Gesamtturnier block");
   assert.ok(board.includes("Mein Spielfeld"), "field progress kept");
   assert.ok(board.includes('data-helper-field-progress="true"'), "field progress selector kept");
@@ -216,6 +229,18 @@ export function runRelease711ExtraTimeChecks() {
   assert.ok(!/\.from\(|\.rpc\(/.test(board), "board performs no direct DB reads");
   const countdown = read("src/components/control/MatchCountdown.tsx");
   assert.ok(countdown.includes("Verlängerung abgelaufen"), "extra-time expired copy");
+  const scheduleBoard = read("src/components/admin/TournamentScheduleBoard.tsx");
+  assert.ok(
+    scheduleBoard.includes('data-admin-extra-time-minutes="true"') &&
+      scheduleBoard.includes("Keine (direkt Elfmeterschießen)"),
+    "admin Spielparameter expose extra_time_minutes without auto-default",
+  );
+  const scheduleActions = read("src/lib/db/schedule-actions.ts");
+  assert.ok(
+    scheduleActions.includes("extra_time_minutes: extraTimeMinutes") &&
+      scheduleActions.includes("extraTimeMinutes"),
+    "saveScheduleSettingsAction persists extra_time_minutes (null = off)",
+  );
   const css = read("src/app/globals.css");
   assert.ok(!css.includes("extra-time") && !css.includes("tournament-progress"), "no global CSS changes");
 

@@ -2,39 +2,21 @@
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Session-Bind und Extra-Time Migrationen sind angewendet und verifiziert.  
-Owner-Abnahmekorrekturen (QR 30 Min, Kontrast, Weitere Spiele) sind committed/pushed.  
-Feature-Freeze bleibt aktiv. **Keine neue produktive Migration.**
+Exact HEAD / Preview: nach CI-Pin  
+Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 
-Exact HEAD: `c78cf308809da3973eee7780f76395137aa394cc`  
-Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151 (Draft)  
-Immutable Preview: https://vf-l-tournament-jfkn4i05n-briefscan-s-projects.vercel.app  
-Vercel Deployment: `dpl_8p2hjZadkxLLWntJjSQZ7U4eqnsg` · READY
-
-## Owner-Abnahmen
+## Owner-Themen
 
 | Thema | Status |
 |---|---|
-| PDF 14/14 · Bambini · Turnierbilder | PASS |
-| Session-Bind Schema | PASS |
-| Extra-Time Schema + RPC + Sicherheit | PASS |
-| Admin QR/Link 30 Min Reload-Abruf | PASS (technik/automatisiert) · OWNER-PENDING Browser |
-| Mobile Feldkontrast Light-Mode | PASS (technik) · OWNER-PENDING Browser |
-| Weitere Spiele Layout | PASS (technik) · OWNER-PENDING Browser |
-| Helfer-Zugang Browser 12h / Multi-Device | OWNER-PENDING |
-| Verlängerung-Ende-zu-Ende im Browser | OWNER-PENDING |
-| U7/U15 unverändert | PASS (lesend verifiziert, nicht reset) |
-
-## Gate-Checkliste
-
-| Gate | Status |
-|---|---|
-| Session-Bind Apply + Verify | PASS |
-| Extra-Time Apply + Verify | PASS |
-| Keine weitere Prod-Migration | PASS |
-| Helper reveal + Kontrast contracts | PASS |
-| CI Exact HEAD `c78cf30` | PASS |
-| Immutable Preview READY | PASS |
-| Owner Browser-Abnahme | OWNER-PENDING |
+| PDF / Bambini / Turnierbilder | PASS |
+| Session-Bind / Extra-Time Schema | PASS |
+| QR 30 Min / Kontrast / Weitere Spiele | PASS (technik) · OWNER-PENDING Browser |
+| KO: Default ohne ET = Elfmeter | PASS (technik) · OWNER-PENDING Browser |
+| KO: Admin Verlängerungsdauer | PASS (technik) · OWNER-PENDING Browser |
+| KO: ET zuerst, dann Elfmeter | PASS (technik) · OWNER-PENDING Browser |
+| Pause bei 00:00 ausgeblendet | PASS (technik) · OWNER-PENDING Browser |
+| Zuletzt beendet offiziell + n.E. | PASS (technik) · OWNER-PENDING Browser |
+| U7/U15 unverändert | PASS (nicht angefasst) |
 
 **STOP – finale Owner-Abnahme abwarten. Kein Merge / kein Prod-Deploy.**

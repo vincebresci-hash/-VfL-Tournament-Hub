@@ -31,6 +31,7 @@ import {
 } from "@/lib/control/helper-tournament-progress";
 import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
+import { formatMatchResultLabel } from "@/lib/schedule/match-result-label";
 import { cn } from "@/lib/cn";
 import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
 
@@ -343,8 +344,20 @@ function MatchPanel({
     match.phase === "knockout" && current.home === current.away;
   // KO draw: finish only with explicit unequal penalty scores, and never while
   // the extra-time period is still running (penalties come after it).
+  // When formal ET is configured and still offerable, finish/penalties wait
+  // until ET is started (and later expired) — never skip straight to shootout.
   const finishBlockedByKoDraw =
-    scoringEnabled && needsPenalties && (penHome === penAway || extraTimeRunning);
+    scoringEnabled &&
+    needsPenalties &&
+    (penHome === penAway || extraTimeRunning || canStartExtraTime);
+  const showPenaltyEntry =
+    isLive &&
+    scoringEnabled &&
+    needsPenalties &&
+    !extraTimeRunning &&
+    !canStartExtraTime;
+  const pauseAllowed =
+    isLive && (clockPeriod === "regulation" || clockPeriod === "extra-time");
   const disabled = pending || !online || accessExpired;
   const clock = formatBerlinClock(match.scheduledAt);
   const started = formatBerlinClock(match.actualStartedAt);
@@ -572,8 +585,10 @@ function MatchPanel({
             </p>
             <p className="mt-1 text-[12px] text-helper-panel-muted">
               {clockPeriod === "extra-time-expired"
-                ? "Spiel beenden oder Elfmeterschießen eintragen. Kein automatisches Spielende, kein automatischer Start des nächsten Spiels."
-                : "Kein automatisches Spielende, keine automatische Verlängerung, kein automatischer Start des nächsten Spiels."}
+                ? "Bei weiterem Unentschieden Elfmeterschießen eintragen und Spiel beenden. Kein automatisches Spielende, kein automatischer Start des nächsten Spiels."
+                : canStartExtraTime
+                  ? "Zuerst Verlängerung ausdrücklich starten. Elfmeterschießen erst danach bei weiterem Unentschieden. Kein automatisches Spielende."
+                  : "Kein automatisches Spielende, keine automatische Verlängerung, kein automatischer Start des nächsten Spiels."}
             </p>
             {canStartExtraTime && extraTimeMinutes != null ? (
               <div
@@ -616,11 +631,14 @@ function MatchPanel({
           </div>
         ) : null}
 
-        {isLive && scoringEnabled && needsPenalties && !extraTimeRunning ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/20 p-4">
+        {showPenaltyEntry ? (
+          <div
+            className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/20 p-4"
+            data-helper-penalties="true"
+          >
             <p className="text-[13px] font-semibold text-helper-panel-ink">
               Unentschieden im K.-o.-Spiel – Elfmeterschießen eintragen
-              {regulationExpired ? " (Sieger erforderlich)" : ""}
+              {decisionPending ? " (Sieger erforderlich)" : ""}
             </p>
             <div className="flex items-center justify-center gap-6">
               <PenaltyCounter
@@ -670,18 +688,21 @@ function MatchPanel({
 
           {isLive ? (
             <>
-              <button
-                type="button"
-                disabled={disabled || confirmReset || confirmFinish}
-                onClick={() =>
-                  run(() =>
-                    helperPauseResumeAction(match.id, current.rowVersion, !paused),
-                  )
-                }
-                className={cn(quietButton, "min-h-16 w-full flex-1")}
-              >
-                {paused ? "Fortsetzen" : "Pause"}
-              </button>
+              {pauseAllowed ? (
+                <button
+                  type="button"
+                  disabled={disabled || confirmReset || confirmFinish}
+                  onClick={() =>
+                    run(() =>
+                      helperPauseResumeAction(match.id, current.rowVersion, !paused),
+                    )
+                  }
+                  className={cn(quietButton, "min-h-16 w-full flex-1")}
+                  data-helper-pause="true"
+                >
+                  {paused ? "Fortsetzen" : "Pause"}
+                </button>
+              ) : null}
               {confirmFinish ? (
                 <>
                   <button
@@ -823,10 +844,16 @@ function PenaltyCounter({
 }
 
 function officialLabel(match: HelperMatchView) {
-  if (match.officialHomeScore == null || match.officialAwayScore == null) {
-    return "–";
-  }
-  return `${match.officialHomeScore} : ${match.officialAwayScore}`;
+  return formatMatchResultLabel(
+    {
+      homeScore: match.officialHomeScore,
+      awayScore: match.officialAwayScore,
+      decidedBy: match.decidedBy,
+      homePenalties: match.homePenalties,
+      awayPenalties: match.awayPenalties,
+    },
+    "–",
+  );
 }
 
 function UpcomingRow({ match }: { match: HelperMatchView }) {
@@ -1129,16 +1156,15 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
                 {lastCompleted.homeLabel}{" "}
                 <span className="text-helper-muted">vs</span> {lastCompleted.awayLabel}
               </p>
-              <p className="text-[12px] text-helper-muted">Beendet</p>
+              <p className="text-[12px] text-helper-muted">
+                {view.scoringEnabled ? "Offizielles Ergebnis" : "Beendet"}
+              </p>
             </div>
-            <p className="shrink-0 font-display text-xl font-bold tabular-nums text-helper-ink">
-              {view.scoringEnabled
-                ? lastCompleted.decidedBy === "penalties" &&
-                  lastCompleted.homePenalties != null &&
-                  lastCompleted.awayPenalties != null
-                  ? `${officialLabel(lastCompleted)} – ${lastCompleted.homePenalties}:${lastCompleted.awayPenalties} i. E.`
-                  : officialLabel(lastCompleted)
-                : "Beendet"}
+            <p
+              className="shrink-0 font-display text-xl font-bold tabular-nums text-helper-ink"
+              data-helper-last-official="true"
+            >
+              {view.scoringEnabled ? officialLabel(lastCompleted) : "Beendet"}
             </p>
           </div>
         ) : (

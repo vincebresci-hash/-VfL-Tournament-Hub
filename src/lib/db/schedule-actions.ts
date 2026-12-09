@@ -688,6 +688,8 @@ export async function saveScheduleSettingsAction(
     lunchBreakStart: string;
     lunchBreakEnd: string;
     fieldNames: string[];
+    /** Empty / "0" / omitted → null (no formal extra time; does not rewrite other tournaments). */
+    extraTimeMinutes?: string;
   },
 ): Promise<{ error: string | null; notice?: string | null }> {
   const access = await requireScheduleManage();
@@ -703,6 +705,18 @@ export async function saveScheduleSettingsAction(
   const matchDurationMinutes = Number(input.matchDurationMinutes);
   const breakMinutes = Number(input.breakMinutes);
   const minimumRestMinutes = Number(input.minimumRestMinutes);
+  const extraTimeRaw = (input.extraTimeMinutes ?? "").trim();
+  let extraTimeMinutes: number | null = null;
+  if (extraTimeRaw !== "" && extraTimeRaw !== "0") {
+    const parsed = Number(extraTimeRaw);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 30) {
+      return {
+        error:
+          "Verlängerung muss leer (keine) oder zwischen 1 und 30 Minuten liegen.",
+      };
+    }
+    extraTimeMinutes = parsed;
+  }
 
   if (!Number.isInteger(matchDurationMinutes) || matchDurationMinutes < 5 || matchDurationMinutes > 90) {
     return { error: "Spielzeit muss zwischen 5 und 90 Minuten liegen." };
@@ -728,6 +742,7 @@ export async function saveScheduleSettingsAction(
       minimum_rest_minutes: minimumRestMinutes,
       lunch_break_start: parseOptionalTime(input.lunchBreakStart),
       lunch_break_end: parseOptionalTime(input.lunchBreakEnd),
+      extra_time_minutes: extraTimeMinutes,
     })
     .eq("id", tournamentId);
 
