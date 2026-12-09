@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import {
+  partnerLogoWellClassName,
+  partnerNeedsSoftLogoPlate,
+} from "@/lib/partners/partner";
 import type { PublicPartner } from "@/types/partner";
 
 type PartnerLogoCardProps = {
@@ -19,10 +23,20 @@ export function PartnerLogoCard({
   const isPage = size === "page";
   const isTournament = size === "tournament";
 
+  const logoWell = partnerLogoWellClassName({
+    contrast: partnerNeedsSoftLogoPlate(partner) ? "soft" : "default",
+  });
+
   if (isTournament) {
     const content = (
       <>
-        <span className="flex h-14 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-md border border-line/80 bg-surface">
+        <span
+          className={cn(
+            "flex h-14 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden",
+            logoWell,
+          )}
+          data-partner-logo-well="tournament"
+        >
           {partner.logoUrl ? (
             <Image
               src={partner.logoUrl}
@@ -82,7 +96,10 @@ export function PartnerLogoCard({
 
   const content = (
     <>
-      <div className={logoBoxClass}>
+      <div
+        className={cn(logoBoxClass, "px-2 py-1.5", logoWell)}
+        data-partner-logo-well={isPage ? "page" : "home"}
+      >
         {partner.logoUrl ? (
           <Image
             src={partner.logoUrl}

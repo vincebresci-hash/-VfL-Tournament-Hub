@@ -120,6 +120,10 @@ export function runRelease711Checks() {
   assert.ok(progressUi.includes("bg-amber-400"), "segmented paused");
   assert.ok(sponsors.includes("Präsentiert von"), "generic presenter label");
   assert.ok(!/KSK|Kreissparkasse/i.test(sponsors), "no hard-coded KSK");
+  assert.ok(
+    sponsors.includes("partnerLogoWellClassName"),
+    "sponsor logos use scoped logo well (not global CSS)",
+  );
   assert.ok(sponsors.includes("max-w-[380px]"), "live header main sponsor ~380 wide");
   assert.ok(sponsors.includes("h-[6rem]") || sponsors.includes("h-[6.15rem]"), "live header main sponsor ~125 tall");
   assert.ok(sponsors.includes('data-sponsor-target={compact ? "380x125"'), "live header target marked");
