@@ -1,6 +1,8 @@
 ﻿# Release 7.1.1 Hotfix – Scope-Matrix (verbindlich)
 
 **Branch:** `fix/release-7-1-1-hotfix-bambini-pdf-modes` · **PR #151** (Draft)  
+**Exact HEAD:** `f38ce1098395e45042e138716c9861ffd5dd9ca2`  
+**Preview:** https://vf-l-tournament-11renor66-briefscan-s-projects.vercel.app  
 **Gesamtstatus:** **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**  
 **Feature-Freeze:** aktiv
 
