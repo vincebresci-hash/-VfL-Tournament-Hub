@@ -616,7 +616,9 @@ for (const scenario of SCENARIOS) {
 
       await expect(helper.locator(`[data-helper-match="${matchId}"]`)).toHaveCount(0);
       const recent = helper.locator("section").filter({ has: helper.getByRole("heading", { name: "Zuletzt beendet" }) });
-      await expect(recent).toContainText("1 : 0");
+      // Canonical official label uses "1:0" (and "1:1 (4:3 n.E.)" for shootouts).
+      await expect(recent).toContainText("1:0");
+      await expect(recent).toContainText("Offizielles Ergebnis");
       // the next match of the field is startable again
       await expect(helper.getByRole("heading", { name: "Nächstes Spiel" })).toBeVisible();
       await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
