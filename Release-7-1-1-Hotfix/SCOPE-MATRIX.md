@@ -1,7 +1,7 @@
 ﻿# Release 7.1.1 Hotfix – Scope-Matrix (verbindlich)
 
 **Branch:** `fix/release-7-1-1-hotfix-bambini-pdf-modes` · **PR #151** (Draft)  
-**Exact HEAD:** `6cbaf4437bcb4086fad1606922b65d7dea5abb45`  
+**Exact HEAD:** _(nach Push/CI – siehe PRODUCTION-PREFLIGHT)_  
 **Gesamtstatus:** **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**  
 **Feature-Freeze:** aktiv
 
@@ -13,12 +13,15 @@
 | Bei ET zuerst ET, dann Elfmeter | PASS (technik) | `showPenaltyEntry` / `!canStartExtraTime` |
 | Pause bei 00:00 aus | PASS (technik) | `pauseAllowed` |
 | Zuletzt beendet offiziell + n.E. | PASS (technik) | `formatMatchResultLabel`; Bambini „Beendet“ |
-| Session-Bind / Reset / PDF 14/14 | PASS | unverändert |
+| Session-Bind / Reset / PDF 14/14 | PASS | unverändert · `PDF-ABNAHMEMATRIX.md` |
 | CI local Supabase Port-Stabilität | PASS | `start-local-supabase.sh` + E2E/Inbox green |
-| CI + Preview | PASS | HEAD `6cbaf44` |
-| Owner-Browser KO | OWNER-PENDING | – |
+| **P0 Öffentlicher Spielplan Prognose/Sortierung** | **PASS (technik)** | `PUBLIC-SCHEDULE-PROGNOSIS-P0.md` · Engine + Live-Gate + Checks |
+| **Partner-/Sponsoren-Audit systemweit** | **PASS (technik)** | `PARTNER-SPONSOR-REGRESSION.md` · 14 Partner · 109 Zuordnungen · Logos 13/14 HTTP 200 |
+| CI + Preview | OWNER-PENDING | Exact HEAD + immutable Preview nach Push |
+| Owner-Browser KO / Live-Prognose / Partner | OWNER-PENDING | – |
 
 ## Offen
 
-- Owner-Browser-Abnahme  
+- Owner-Browser-Abnahme (Live-Prognose vor Start, Partnerlogos inkl. JAKO 403)
+- JAKO externes Logo HTTP 403 (Daten, kein Code-Fix ohne Logo-Austausch)
 - Merge/Prod-Deploy nicht freigegeben

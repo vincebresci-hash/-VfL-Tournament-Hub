@@ -26,10 +26,17 @@ export type PrimaryMatchMoment =
   | { kind: "next"; match: TournamentMatchRecord }
   | { kind: "none"; match: null };
 
-function matchSortAsc(a: TournamentMatchRecord, b: TournamentMatchRecord) {
+/** Chronological plan order; group/liga before knockout when times tie or are missing. */
+export function matchSortAsc(a: TournamentMatchRecord, b: TournamentMatchRecord) {
   const aKey = a.scheduledAt ?? `9999-${String(a.sortOrder).padStart(4, "0")}`;
   const bKey = b.scheduledAt ?? `9999-${String(b.sortOrder).padStart(4, "0")}`;
-  return aKey.localeCompare(bKey);
+  const byTime = aKey.localeCompare(bKey);
+  if (byTime !== 0) return byTime;
+  const phaseRank = (match: TournamentMatchRecord) =>
+    match.phase === "knockout" ? 1 : 0;
+  const byPhase = phaseRank(a) - phaseRank(b);
+  if (byPhase !== 0) return byPhase;
+  return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
 }
 
 function matchSortDesc(a: TournamentMatchRecord, b: TournamentMatchRecord) {

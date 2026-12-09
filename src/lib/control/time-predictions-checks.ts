@@ -140,13 +140,55 @@ export function runTimePredictionContractChecks() {
   );
   assert.equal(byId(paused, "p-live").predictedEnd, at(14), "10 + 2 closed + 2 open pause");
 
-  // Unstarted past-due scheduled match cannot kick off in the past.
+  // Past-due scheduled match WITHOUT field activity keeps the plan (no invented delay).
   const lateStart = buildTimePredictionModel(
     [match({ id: "late", scheduledAt: at(0) })],
     { now: at(7) },
   );
-  assert.equal(byId(lateStart, "late").predictedKickoff, at(7));
-  assert.equal(byId(lateStart, "late").delayMinutes, 7);
+  assert.equal(byId(lateStart, "late").predictedKickoff, at(0));
+  assert.equal(byId(lateStart, "late").delayMinutes, 0);
+
+  // Past-due AFTER completed play on the same field: knock-on + now clamp applies.
+  const lateAfterDone = buildTimePredictionModel(
+    [
+      match({
+        id: "done",
+        status: "completed",
+        scheduledAt: at(0),
+        actualStartedAt: at(0),
+        actualEndedAt: at(10),
+        sortOrder: 0,
+      }),
+      match({ id: "late", scheduledAt: at(5), sortOrder: 1 }),
+    ],
+    { now: at(12) },
+  );
+  assert.equal(byId(lateAfterDone, "late").predictedKickoff, at(12));
+  assert.equal(byId(lateAfterDone, "late").delayMinutes, 7);
+
+  // Pre-tournament: league later + KO with stale past plan → both stay planned (no Prognose≈now).
+  const preStart = buildTimePredictionModel(
+    [
+      match({
+        id: "liga",
+        scheduledAt: at(120),
+        fieldId: "f1",
+        sortOrder: 0,
+      }),
+      match({
+        id: "ko",
+        scheduledAt: at(0),
+        fieldId: "f2",
+        sortOrder: 1,
+      }),
+    ],
+    { now: at(90) },
+  );
+  assert.equal(byId(preStart, "liga").predictedKickoff, at(120));
+  assert.equal(byId(preStart, "liga").delayMinutes, 0);
+  assert.equal(byId(preStart, "ko").predictedKickoff, at(0));
+  assert.equal(byId(preStart, "ko").delayMinutes, 0);
+  assert.equal(preStart.summary.delayedScheduledCount, 0);
 
   // Delay overrides.
   const overridden = buildTimePredictionModel(

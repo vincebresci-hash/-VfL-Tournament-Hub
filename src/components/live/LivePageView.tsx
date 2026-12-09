@@ -191,14 +191,33 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     matches.length > 0
       ? buildTimePredictionModel(matches, { now: serverNowIso })
       : null;
+  // Public Prognose overlay only after real play (live/completed). Pre-start
+  // always shows planned kickoffs — never wall-clock "Prognose ≈ now".
+  const allowForecastOverlay =
+    (timeModel?.summary.liveCount ?? 0) > 0 ||
+    (timeModel?.summary.completedCount ?? 0) > 0;
   const displayMatch = (match: TournamentMatchRecord): TournamentMatchRecord => {
+    if (!allowForecastOverlay) {
+      // Clear stale stored predictions for display; never writes DB.
+      return match.predictedKickoffAt == null
+        ? match
+        : { ...match, predictedKickoffAt: null };
+    }
     const prediction = timeModel?.matches.find((row) => row.matchId === match.id);
     if (!prediction || prediction.delayMinutes <= 0 || !prediction.predictedKickoff) {
-      return match;
+      return match.predictedKickoffAt == null
+        ? match
+        : { ...match, predictedKickoffAt: null };
     }
     // Display-only overlay; never writes predicted_kickoff_at.
     return { ...match, predictedKickoffAt: prediction.predictedKickoff };
   };
+  const progressPredictedEnd = allowForecastOverlay
+    ? (timeModel?.summary.predictedTournamentEnd ?? null)
+    : null;
+  const progressDelayMinutes = allowForecastOverlay
+    ? (timeModel?.summary.tournamentDelayMinutes ?? 0)
+    : 0;
   const tournamentDayFinished = !hasLiveMatch && !hasScheduledMatch && hasCompletedMatch;
   const hasLivePrimary = primaryMoment.kind === "live";
   const heroCompact = !hasLivePrimary;
@@ -514,8 +533,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 <LiveTournamentProgress
                   matches={matches}
                   plannedEndIso={timeModel?.summary.plannedTournamentEnd ?? null}
-                  predictedEndIso={timeModel?.summary.predictedTournamentEnd ?? null}
-                  delayMinutes={timeModel?.summary.tournamentDelayMinutes ?? 0}
+                  predictedEndIso={progressPredictedEnd}
+                  delayMinutes={progressDelayMinutes}
                 />
 
                 {/* 2 Current match(es) */}

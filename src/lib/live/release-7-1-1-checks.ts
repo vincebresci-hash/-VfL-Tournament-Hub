@@ -106,6 +106,10 @@ export function runRelease711Checks() {
   assert.ok(liveView.includes("serverNowIso"), "live page supplies server now");
   assert.ok(liveView.includes("buildTimePredictionModel"), "live reuses forecast engine");
   assert.ok(
+    liveView.includes("allowForecastOverlay"),
+    "live gates Prognose overlay until live/completed play",
+  );
+  assert.ok(
     !liveView.includes("predicted_kickoff_at:") && !liveView.includes(".update("),
     "live page does not mutate kickoffs",
   );

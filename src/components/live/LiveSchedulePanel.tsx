@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
 import { resolveLiveTeam, type LiveTeamRef } from "@/lib/live/live-standings";
-import { LIVE_TYPO } from "@/lib/live/match-center";
+import { LIVE_TYPO, matchSortAsc } from "@/lib/live/match-center";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { knockoutRoundLabel } from "@/lib/schedule/knockout";
 import type { TournamentMatchRecord } from "@/types/schedule";
@@ -61,7 +61,7 @@ export function LiveSchedulePanel({
           match.awayExternalTeamId,
         ].includes(teamFilter);
       })
-      .sort((a, b) => (a.scheduledAt ?? "~").localeCompare(b.scheduledAt ?? "~"));
+      .sort(matchSortAsc);
   }, [matches, phaseFilter, fieldFilter, teamFilter]);
 
   return (

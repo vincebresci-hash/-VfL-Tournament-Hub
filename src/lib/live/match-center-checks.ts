@@ -4,6 +4,7 @@ import {
   formatUpdatedAgo,
   mapsSearchUrl,
   primaryMomentEmptyCopy,
+  matchSortAsc,
   selectNextMatches,
   selectOtherLiveMatches,
   selectPrimaryMatchMoment,
@@ -112,6 +113,26 @@ export function runMatchCenterDesignChecks() {
 
   assert(selectNextMatches([live, next, next2], "next-1", 5)[0]?.id === "next-2", "next list skips primary");
   assert(selectRecentResults([done, live], 5)[0]?.id === "done-1", "recent completed");
+
+  // Same planned time: group/liga before knockout (KO must not jump ahead of qualifiers).
+  const sameTimeKo = match({
+    id: "ko-tie",
+    status: "scheduled",
+    scheduledAt: "2026-07-04T10:40:00.000Z",
+    phase: "knockout",
+    sortOrder: 0,
+  });
+  const sameTimeGroup = match({
+    id: "liga-tie",
+    status: "scheduled",
+    scheduledAt: "2026-07-04T10:40:00.000Z",
+    phase: "group",
+    sortOrder: 1,
+  });
+  assert(
+    [sameTimeKo, sameTimeGroup].sort(matchSortAsc)[0]?.id === "liga-tie",
+    "group before knockout when kickoff ties",
+  );
 
   // „Kommende Partien ab …“ must use next open match kickoff, not tournament start.
   const fromLabel = upcomingMatchesFromLabel([next, next2], (iso) =>

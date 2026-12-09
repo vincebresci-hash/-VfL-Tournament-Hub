@@ -9,6 +9,10 @@
  * - Knock-on: a delay on a field pushes the later `scheduled` matches of that
  *   SAME field (never other fields). Gaps in the plan are preserved because a
  *   scheduled match only moves when the field is still busy at its planned slot.
+ * - Wall-clock alone never invents delay: a past-due `scheduled` match keeps its
+ *   planned kickoff until the same field has live/completed activity (freeAt) or
+ *   an explicit field/match delay override. Public surfaces must not show
+ *   "Prognose ≈ now" before the tournament has actually started.
  * - No I/O, no clock access: `now` is always an explicit input.
  */
 
@@ -274,9 +278,14 @@ export function buildTimePredictionModel(
       const extraMinutes =
         (match.fieldId ? (fieldOverrides[match.fieldId] ?? 0) : 0) +
         (matchOverrides[match.id] ?? 0);
-      // Not started yet: cannot kick off in the past.
-      const candidates: number[] = [plannedMs + extraMinutes * MINUTE_MS, nowMs];
-      if (chain && freeAtMs != null) candidates.push(freeAtMs);
+      // Planned kickoff (+ explicit overrides) is the baseline. Wall-clock `now`
+      // only clamps when this field already has knock-on delay from live/completed
+      // play — never invent a pre-start "Prognose" solely because plan < now.
+      const plannedWithExtras = plannedMs + extraMinutes * MINUTE_MS;
+      const candidates: number[] = [plannedWithExtras];
+      if (chain && freeAtMs != null) {
+        candidates.push(nowMs, freeAtMs);
+      }
       let predictedMs = Math.max(...candidates);
       if (predictedMs > plannedMs) {
         predictedMs = ceilToMinute(predictedMs);
