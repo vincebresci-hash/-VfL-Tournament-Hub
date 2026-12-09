@@ -94,8 +94,8 @@ jobs:
       - name: Disable CLI auto migration apply (runner config only)
         run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
 
-      - name: Start local Supabase (no project migrations)
-        run: supabase start
+      - name: Start local Supabase (isolated, with port-conflict retry)
+        run: bash scripts/ci/start-local-supabase.sh
 
       - name: Apply migrations with CI-only enum/function-return compat
         run: node scripts/ci/inbox-sql/apply-migrations.mjs

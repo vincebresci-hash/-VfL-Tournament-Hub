@@ -10,6 +10,7 @@ on:
       - feat/release-7-0-4-admin-usability-sommercup
       - feat/release-7-0-5-juniorinnen-images
       - feat/release-7-1-smart-tournament-control
+      - fix/release-7-1-1-hotfix-bambini-pdf-modes
   pull_request:
     branches:
       - main
@@ -57,7 +58,8 @@ jobs:
         with:
           version: 2.120.0
       - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
-      - run: supabase start
+      - name: Start local Supabase (isolated, with port-conflict retry)
+        run: bash scripts/ci/start-local-supabase.sh
       - run: node e2e/verify-local-environment.mjs
       - run: node scripts/ci/inbox-sql/apply-migrations.mjs
       - run: node e2e/seed/ci-seed.mjs
