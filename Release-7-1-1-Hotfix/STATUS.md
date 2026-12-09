@@ -3,41 +3,37 @@
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 
-**Exact HEAD:** `c7b23553e09e874fe6b652e135ef71a12f1bb77b`  
-**Immutable Preview:** https://vf-l-tournament-l0czm7v0v-briefscan-s-projects.vercel.app  
-**Vercel Deployment:** `dpl_GoiUbBt5Nqr89k9GP6aeqQN2tspz` · READY  
+**Exact HEAD:** `6cbaf4437bcb4086fad1606922b65d7dea5abb45`  
+**Immutable Preview:** https://vf-l-tournament-8c2evn27m-briefscan-s-projects.vercel.app  
+**Vercel Deployment:** `dpl_EE5ZAsJdptgZSHaNUpjg7wXVgfJp` · READY  
 **Feature-Freeze:** aktiv
 
 ## Gesamtstatus
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-KO-Owner-Prüfung umgesetzt (ohne neue Migration / ohne Auto-Änderung bestehender Turniere):
-- Admin Spielparameter: Verlängerung konfigurierbar (leer = direkt Elfmeter)
-- Helfer: ET zuerst, dann Elfmeter; Pause bei 00:00 ausgeblendet
-- Zuletzt beendet: offizielles Ergebnis inkl. n.E.; Bambini ohne Ergebnis
+CI-Port-Fix (`54322 address already in use`) geliefert; KO-Konfiguration unverändert.
 
-Siehe `KO-EXTRA-TIME-OWNER-CHECK.md`.
-
-## CI Exact HEAD `c7b2355`
+## CI Exact HEAD `6cbaf44`
 
 | Check | Run | Ergebnis |
 |---|---|---|
-| Typecheck/lint/build/CL | [48269759468](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48269759468) | PASS |
+| Typecheck/lint/build/CL | [48277796432](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48277796432) | PASS |
 | Disposable PostgreSQL 17 | same | PASS |
-| Inbox SQL | [48269759503](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48269759503) | PASS |
-| E2E | [48269760082](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48269760082) | PASS |
-| Vercel | `dpl_GoiUbBt5Nqr89k9GP6aeqQN2tspz` | READY |
+| Inbox SQL | [48277796129](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48277796129) | PASS |
+| E2E (PR) | [48277796047](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48277796047) | PASS |
+| E2E (push) | [48277780025](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48277780025) | PASS |
+| Vercel | `dpl_EE5ZAsJdptgZSHaNUpjg7wXVgfJp` | READY |
 
-## Migrationsstand (shared DB `ogopebvpojuvheimzged`)
+Vorheriger Fehler: E2E `48271572129` (Port 54322) – behoben via `scripts/ci/start-local-supabase.sh` (Cleanup + Retries). Siehe `CI-SUPABASE-PORT-FIX.md`.
+
+## Migrationsstand
 
 | Migration | Status |
 |---|---|
-| `20261208160000` Reset | applied (unverändert) |
-| `20261208190000` Session-Bind | applied (unverändert) |
-| `20261208200000` Extra-Time | applied (unverändert) |
+| `…160000` / `…190000` / `…200000` | applied (unverändert) |
 
 ## Noch offen
 
-- Owner-Browser-Abnahme KO-Flow / Visuals
+- Owner-Browser-Abnahme  
 - Kein Merge / kein Prod-Deploy
