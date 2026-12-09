@@ -1,7 +1,8 @@
 # Partner- & Sponsoren-Regression (Release 7.1.1 Hotfix)
 
 Stand: 2026-12-09 · Branch `fix/release-7-1-1-hotfix-bambini-pdf-modes` · PR #151  
-**Datenpolitik:** keine Partner gelöscht, keine produktiven `logo_url`-Writes, keine Storage-Bucket-Änderungen, keine Zuordnungs-Mutationen. Schreibende Tests nur mit isolierten Fixtures.
+**Datenpolitik:** keine Partner gelöscht, keine produktiven `logo_url`-Writes, keine Storage-Bucket-Änderungen, keine Zuordnungs-Mutationen. Schreibende Tests nur mit isolierten Fixtures.  
+**U14-Hotfix:** Partnerlogo-Remaps (JAKO CDN / KSK Same-Origin + Well) unverändert erhalten; Inventar 14 / 14 / 109 nicht mutiert.
 
 Shared DB (lesen): `ogopebvpojuvheimzged` · Anon-REST Inventar via `scripts/_readonly-partner-audit-count.mjs` + `scripts/_readonly-partner-logo-http.mjs`.
 

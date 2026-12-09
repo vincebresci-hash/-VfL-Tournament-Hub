@@ -134,6 +134,65 @@ export function runMatchCenterDesignChecks() {
     "group before knockout when kickoff ties",
   );
 
+  // U14 constellation regression: KO rows with earlier calendar dates must not
+  // become "Nächstes Spiel" while league games remain open (data anomaly safe).
+  const u14League = match({
+    id: "u14-liga-1",
+    status: "scheduled",
+    scheduledAt: "2026-12-27T13:30:00.000Z",
+    phase: "group",
+    sortOrder: 0,
+  });
+  const u14League2 = match({
+    id: "u14-liga-2",
+    status: "scheduled",
+    scheduledAt: "2026-12-27T13:40:00.000Z",
+    phase: "group",
+    sortOrder: 1,
+  });
+  const u14Qf = match({
+    id: "u14-qf-1",
+    status: "scheduled",
+    scheduledAt: "2026-10-27T17:20:00.000Z",
+    phase: "knockout",
+    round: "quarterfinal",
+    sortOrder: 100,
+  });
+  const u14Final = match({
+    id: "u14-final",
+    status: "scheduled",
+    scheduledAt: "2026-10-27T18:30:00.000Z",
+    phase: "knockout",
+    round: "final",
+    sortOrder: 400,
+  });
+  const u14Ordered = [u14Final, u14Qf, u14League2, u14League].sort(matchSortAsc);
+  assert(u14Ordered[0]?.id === "u14-liga-1", "U14: first open league is next");
+  assert(u14Ordered[1]?.id === "u14-liga-2", "U14: league stays chronological");
+  assert(u14Ordered[2]?.id === "u14-qf-1", "U14: KO after league despite earlier ISO date");
+  assert(u14Ordered[3]?.id === "u14-final", "U14: final last among sample");
+  const u14Primary = selectPrimaryMatchMoment([u14Final, u14Qf, u14League2, u14League]);
+  assert(
+    u14Primary.kind === "next" && u14Primary.match?.id === "u14-liga-1",
+    "U14: primary next is first league kickoff",
+  );
+  const u14Weitere = selectNextMatches(
+    [u14Final, u14Qf, u14League2, u14League],
+    "u14-liga-1",
+    5,
+  );
+  assert(u14Weitere[0]?.id === "u14-liga-2", "U14: Weitere Spiele continue league first");
+  assert(
+    u14Weitere.every((row, index, all) => {
+      if (index === 0) return true;
+      const prev = all[index - 1]!;
+      if (prev.phase !== "knockout" && row.phase === "knockout") return true;
+      if (prev.phase === "knockout" && row.phase !== "knockout") return false;
+      return true;
+    }),
+    "U14: Weitere Spiele never reintroduce league after KO started in list",
+  );
+
   // „Kommende Partien ab …“ must use next open match kickoff, not tournament start.
   const fromLabel = upcomingMatchesFromLabel([next, next2], (iso) =>
     iso ? iso.slice(11, 16) : null,
@@ -176,6 +235,12 @@ export function runMatchCenterDesignChecks() {
   assert(view.includes("upcomingMatchesFromLabel"), "upcoming kickoff from next matches");
   assert(view.includes("LiveShareActions"), "view has share/QR");
   assert(view.includes("Auf der Anlage"), "venue section");
+  assert(
+    readFileSync(join(process.cwd(), "src/lib/db/helper-field-queries.ts"), "utf8").includes(
+      "compareMatchesForScheduleOrder",
+    ),
+    "helper field board reuses shared schedule order",
+  );
   assert(
     view.includes("Nächste Spiele") || view.includes("Weitere Spiele"),
     "next section",

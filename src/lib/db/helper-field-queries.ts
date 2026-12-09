@@ -22,6 +22,7 @@ import {
   selectWithOptionalDisplayNameColumns,
 } from "@/lib/db/participant-display-name-compat";
 import { resolveParticipantLogoUrl } from "@/lib/tournament-participants";
+import { compareMatchesForScheduleOrder } from "@/lib/live/match-center";
 import type {
   MatchPhaseRow,
   MatchStatusRow,
@@ -607,8 +608,8 @@ export async function loadHelperFieldView(
         )
       : null;
 
-  const matches = ((matchesResult.data ?? []) as TournamentMatchRow[]).map(
-    (row): HelperMatchView => {
+  const matches = ((matchesResult.data ?? []) as TournamentMatchRow[])
+    .map((row): HelperMatchView => {
       const round = asKnockoutRound(row.round);
       const feeders = feederLabels.get(row.id);
       const home = sideIdentity(
@@ -663,8 +664,8 @@ export async function loadHelperFieldView(
             ? row.extra_time_pause_base_seconds
             : null,
       };
-    },
-  );
+    })
+    .sort(compareMatchesForScheduleOrder);
 
   return {
     tournamentId: context.tournamentId,

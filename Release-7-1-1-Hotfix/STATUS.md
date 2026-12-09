@@ -3,26 +3,18 @@
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 
-**Exact HEAD:** `e1db7db76444b7593a5ae6ccef8ba50068fd842b`  
-**Immutable Preview:** https://vf-l-tournament-9a1kqj8ki-briefscan-s-projects.vercel.app  
-**Vercel Deployment:** `CxnaqRqKZ9UViVxo12koRtRfXDd7` · READY  
+**Exact Acceptance Code HEAD:** _(nach CI grün – siehe Abschluss-Pin)_  
 **Feature-Freeze:** aktiv
 
 ## Gesamtstatus
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
+**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND** (Pending CI-Pin dieses Stands)
 
-P0 öffentliche Prognosezeiten behoben; Partner-/Sponsoren-Audit inkl. JAKO/KSK Display-Fix (ohne DB-/Storage-Mutation).
+## Delta dieses Stands
 
-## CI Exact HEAD `e1db7db`
-
-| Check | Run | Ergebnis |
-|---|---|---|
-| Typecheck/lint/build/CL | [48331081084](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48331081084) | PASS |
-| Disposable PostgreSQL 17 | same | PASS |
-| Inbox SQL | [48331080555](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48331080555) | PASS |
-| E2E | [48331080624](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48331080624) / [48331063003](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48331063003) | PASS |
-| Vercel | `CxnaqRqKZ9UViVxo12koRtRfXDd7` | READY |
+- **U14 Spielreihenfolge:** Ursache = KO-`scheduled_at` am 2026-10-27 statt Turniertag 2026-12-27 + zeitbasierte Next-Sortierung. Code: Phase→Zeit zentral (`U14-SCHEDULE-ORDER-REGRESSION.md`). Keine produktive Datenmutation; Datenkorrektur-Vorschlag dokumentiert.
+- Partnerlogo Display-Remaps (JAKO/KSK) erhalten.
+- Temp-Scripts entfernt: `_readonly-inspect-jako-ksk.mjs`, `_capture-partner-after.mjs`.
 
 ## Migrationsstand
 
@@ -32,6 +24,6 @@ P0 öffentliche Prognosezeiten behoben; Partner-/Sponsoren-Audit inkl. JAKO/KSK 
 
 ## Noch offen
 
-- Owner-Browser-Abnahme (Live-Prognose, Partnerlogos nach Remap)
-- Dauerhafte JAKO-DB-URL nur nach Freigabe (`JAKO-LOGO-URL-VORSCHLAG.md`)
+- Owner-Browser-Abnahme (U14 Live/Helfer Reihenfolge, Partner, Prognose)
+- Optionale U14-KO-Datums-Korrektur nur mit separater Freigabe
 - Kein Merge / kein Prod-Deploy

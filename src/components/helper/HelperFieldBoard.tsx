@@ -1030,6 +1030,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
   );
 
   const live = view.matches.filter((match) => match.status === "live");
+  // view.matches already sorted via compareMatchesForScheduleOrder (liga before KO).
   const scheduled = view.matches.filter((match) => match.status === "scheduled");
   const completedAll = view.matches.filter((match) => match.status === "completed");
   const lastCompleted = completedAll.length > 0 ? completedAll[completedAll.length - 1]! : null;

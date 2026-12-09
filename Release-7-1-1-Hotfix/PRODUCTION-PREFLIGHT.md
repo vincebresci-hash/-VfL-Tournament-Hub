@@ -4,31 +4,19 @@ Stand: 2026-12-09 · kein Merge · kein Prod-Deploy
 
 ## Verdict
 
-**RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
-
-Exact HEAD: `e1db7db76444b7593a5ae6ccef8ba50068fd842b`  
-Preview: https://vf-l-tournament-9a1kqj8ki-briefscan-s-projects.vercel.app  
-Deployment: `CxnaqRqKZ9UViVxo12koRtRfXDd7` · READY
+**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
 ## Dieser Stand (Delta)
 
-- **P0** öffentliche Spielplan-Prognose: keine erfundenen „Prognose ≈ now“ vor Turnierbeginn
-- **Partner-/Sponsoren-Audit** + Logo-Display-Fix: JAKO → offizielles CDN (nur Anzeige), KSK → Same-Origin-Spiegel des Originals + scoped Well
-- Keine produktiven `partners.logo_url`-Writes · keine Storage-Bucket-Änderungen · keine Spielzeit-Mutationen · keine neue Migration
-- Dauerhafte JAKO-DB-URL: siehe `JAKO-LOGO-URL-VORSCHLAG.md` (Owner-Freigabe)
-
-## CI (Exact HEAD `e1db7db`)
-
-- Type check / lint / build / Node CL: **PASS**
-- Disposable PostgreSQL 17: **PASS**
-- Inbox SQL: **PASS**
-- E2E: **PASS** (PR + Push)
-- Vercel Preview: **PASS** · immutable URL oben
+- U14: Anzeige Liga→KO über zentrale Phasen-Sortierung; KO-`scheduled_at`-Datum 2026-10-27 vs Turniertag 2026-12-27 dokumentiert, **nicht** mutiert (`U14-SCHEDULE-ORDER-REGRESSION.md`)
+- Partnerlogo Display-Remaps erhalten; JAKO-DB-URL unverändert
+- Temp-Scripts `_readonly-inspect-jako-ksk.mjs` / `_capture-partner-after.mjs` entfernt
+- Keine neue Migration · keine Spielplan-Neugenerierung · keine Paarungs-/Zeit-Writes
 
 ## Migrationen
 
-`…160000` / `…190000` / `…200000` applied, unverändert. Keine neue Migration.
+`20261208160000` / `20261208190000` / `20261208200000` applied, unverändert.
 
 ## Freigabegrenzen
 
-Kein Merge · kein Produktionsdeployment · keine weiteren produktiven Migrationen · Owner-Abnahme abwarten.
+Kein Merge · kein Prod-Deploy · keine weitere Migration · keine produktiven Daten-/Storage-Logo-Writes · Owner-Abnahme abwarten.
