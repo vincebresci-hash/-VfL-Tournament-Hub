@@ -6,22 +6,23 @@ Stand: 2026-12-09 · kein Merge · kein Prod-Deploy
 
 **RELEASE 7.1.1 HOTFIX – TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Exact HEAD: `d81e3c504eba5f1a3a04eb1f69811b249c2ab2fb`  
-Preview: https://vf-l-tournament-85sokssnn-briefscan-s-projects.vercel.app  
-Deployment: `dpl_DzBbBTRHa5gE3YUUoUx65ft1Ur5M` · READY
+Exact HEAD: `e1db7db76444b7593a5ae6ccef8ba50068fd842b`  
+Preview: https://vf-l-tournament-9a1kqj8ki-briefscan-s-projects.vercel.app  
+Deployment: `CxnaqRqKZ9UViVxo12koRtRfXDd7` · READY
 
 ## Dieser Stand (Delta)
 
-- **P0** öffentliche Spielplan-Prognose: keine erfundenen „Prognose ≈ now“ vor Turnierbeginn (`PUBLIC-SCHEDULE-PROGNOSIS-P0.md`)
-- **Partner-/Sponsoren-Audit** lesend abgeschlossen (`PARTNER-SPONSOR-REGRESSION.md`) – 14 Partner, 109 Zuordnungen, 13/14 Logos HTTP 200; JAKO 403 / KSK-Weiß-auf-Weiß OPEN
-- Keine Partner-/Logo-/Zuordnungs-Mutationen · keine Spielzeit-Mutationen · keine neue Migration
+- **P0** öffentliche Spielplan-Prognose: keine erfundenen „Prognose ≈ now“ vor Turnierbeginn
+- **Partner-/Sponsoren-Audit** + Logo-Display-Fix: JAKO → offizielles CDN (nur Anzeige), KSK → Same-Origin-Spiegel des Originals + scoped Well
+- Keine produktiven `partners.logo_url`-Writes · keine Storage-Bucket-Änderungen · keine Spielzeit-Mutationen · keine neue Migration
+- Dauerhafte JAKO-DB-URL: siehe `JAKO-LOGO-URL-VORSCHLAG.md` (Owner-Freigabe)
 
-## CI (Exact HEAD `d81e3c5`)
+## CI (Exact HEAD `e1db7db`)
 
 - Type check / lint / build / Node CL: **PASS**
 - Disposable PostgreSQL 17: **PASS**
 - Inbox SQL: **PASS**
-- E2E: **PASS** (beide Runs)
+- E2E: **PASS** (PR + Push)
 - Vercel Preview: **PASS** · immutable URL oben
 
 ## Migrationen
