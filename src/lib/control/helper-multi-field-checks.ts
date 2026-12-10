@@ -98,6 +98,27 @@ export function runHelperMultiFieldChecks() {
   );
 
   // --- migration ---------------------------------------------------------------
+  const tokens = read("src/lib/control/helper-tokens.ts");
+  assert(
+    tokens.includes("helperOverviewPath") &&
+      tokens.includes("helperLandingPath") &&
+      /helperLandingPath\(/.test(tokens),
+    "helperLandingPath routes multi-field to overview",
+  );
+  const overviewPage = read("src/app/helper/uebersicht/page.tsx");
+  assert(
+    overviewPage.includes('data-helper-overview="true"') &&
+      overviewPage.includes('chrome="overview-card"') &&
+      overviewPage.includes("redirect(helperFieldPath"),
+    "overview page embeds field boards; single-field redirects to detail",
+  );
+  const exchange = read("src/app/api/helper/exchange/route.ts");
+  assert(
+    exchange.includes("helperLandingPath") &&
+      exchange.includes("helperFieldIdsFromPayload"),
+    "exchange redirects via helperLandingPath using field_ids",
+  );
+
   assert(existsSync(join(root, MULTI_FIELD_MIGRATION)), "multi-field migration exists");
   const migration = read(MULTI_FIELD_MIGRATION);
   assert.equal(

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HelperTokenExchange } from "@/components/helper/HelperTokenExchange";
 import { resolveHelperContext } from "@/lib/db/helper-field-queries";
-import { helperFieldPath, isValidHelperTokenFormat } from "@/lib/control/helper-tokens";
+import { helperLandingPath, isValidHelperTokenFormat } from "@/lib/control/helper-tokens";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,9 @@ export default async function HelperEntryPage({ searchParams }: HelperPageProps)
   // No (valid) token: continue an existing session if there is one.
   const resolved = await resolveHelperContext();
   if (resolved.ok) {
-    redirect(helperFieldPath(resolved.context.fieldId));
+    redirect(
+      helperLandingPath(resolved.context.fieldIds, resolved.context.fieldId),
+    );
   }
 
   return (

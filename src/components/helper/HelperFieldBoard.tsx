@@ -983,7 +983,15 @@ function TournamentProgressStrip({ progress }: { progress: HelperTournamentProgr
   );
 }
 
-export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
+export function HelperFieldBoard({
+  view,
+  /** overview-card: hide central validity/tournament chrome (shown once on overview). */
+  chrome = "standalone",
+}: {
+  view: HelperFieldView;
+  chrome?: "standalone" | "overview-card";
+}) {
+  const isOverviewCard = chrome === "overview-card";
   const router = useRouter();
   const online = useBrowserOnline();
   const [now, setNow] = useState<Date | null>(null);
@@ -1177,19 +1185,32 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-[max(6rem,env(safe-area-inset-bottom,0px))]"
+      className={cn(
+        "mx-auto flex w-full flex-col gap-5 pb-[max(6rem,env(safe-area-inset-bottom,0px))]",
+        isOverviewCard ? "max-w-none" : "max-w-6xl",
+      )}
       data-helper-board="true"
+      data-helper-board-chrome={chrome}
     >
       <header className="overflow-hidden rounded-[1.35rem] border border-helper-line bg-helper-panel text-helper-panel-ink shadow-[0_18px_48px_rgba(7,11,18,0.16)]">
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-yellow uppercase">
-              VfL Tournament Hub · Helfer
-            </p>
-            <p className="mt-1 truncate text-[13px] text-helper-panel-muted">
-              {view.tournamentName}
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide text-helper-panel-ink uppercase">
+            {!isOverviewCard ? (
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-brand-yellow uppercase">
+                VfL Tournament Hub · Helfer
+              </p>
+            ) : null}
+            {!isOverviewCard ? (
+              <p className="mt-1 truncate text-[13px] text-helper-panel-muted">
+                {view.tournamentName}
+              </p>
+            ) : null}
+            <h1
+              className={cn(
+                "font-display font-bold tracking-wide text-helper-panel-ink uppercase",
+                isOverviewCard ? "text-2xl" : "mt-1 text-3xl",
+              )}
+            >
               {view.fieldName}
             </h1>
           </div>
@@ -1199,14 +1220,16 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             </p>
           ) : null}
         </div>
-        <div className="border-b border-white/10 px-4 py-3 sm:px-5">
-          <HelperAccessValidity
-            createdAt={view.accessCreatedAt}
-            expiresAt={view.accessExpiresAt}
-            serverNowIso={view.serverNowIso}
-            online={online}
-          />
-        </div>
+        {!isOverviewCard ? (
+          <div className="border-b border-white/10 px-4 py-3 sm:px-5">
+            <HelperAccessValidity
+              createdAt={view.accessCreatedAt}
+              expiresAt={view.accessExpiresAt}
+              serverNowIso={view.serverNowIso}
+              online={online}
+            />
+          </div>
+        ) : null}
         <div
           className="border-b border-white/10 px-4 py-3 sm:px-5"
           data-helper-field-progress="true"
@@ -1236,7 +1259,7 @@ export function HelperFieldBoard({ view }: { view: HelperFieldView }) {
             />
           </div>
         </div>
-        {tournamentProgress.total > 0 ? (
+        {!isOverviewCard && tournamentProgress.total > 0 ? (
           <TournamentProgressStrip progress={tournamentProgress} />
         ) : null}
         <div

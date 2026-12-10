@@ -1,0 +1,138 @@
+{
+  "status": "PASS",
+  "mode": "inventory",
+  "checks": {
+    "matchCount24": true,
+    "group20": true,
+    "ko4": true,
+    "allScheduled": true,
+    "noneActive": true,
+    "oneField": true,
+    "groupEnds1710": true,
+    "groupStarts1400": true,
+    "koExactOldTimes": true,
+    "koIdsMatch": true
+  },
+  "tournament": {
+    "id": "6d4914a0-4b09-480d-8932-81f41a5ef9a1",
+    "name": "U8 – Elektro-Service Schulz Cup (nachmittags)",
+    "slug": "u8-elektro-service-schulz-cup-nachmittags",
+    "date": "2026-12-28",
+    "start_time": "14:00:00",
+    "end_time": "18:30:00",
+    "competition_format": null,
+    "status": "full",
+    "match_duration_minutes": 9
+  },
+  "group_span": {
+    "count": 20,
+    "first_at": "2026-12-28T13:00:00+00:00",
+    "last_at": "2026-12-28T16:10:00+00:00",
+    "first_berlin": "14:00",
+    "last_berlin": "17:10"
+  },
+  "ko_targets": [
+    {
+      "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+      "round": "semifinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T11:15:00+00:00",
+      "berlin_clock": "12:15",
+      "berlin_date": "2026-12-28",
+      "sort_order": 200,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+      "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+      "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+      "home_score": null,
+      "away_score": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+      "round": "semifinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T11:25:00+00:00",
+      "berlin_clock": "12:25",
+      "berlin_date": "2026-12-28",
+      "sort_order": 201,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+      "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+      "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+      "home_score": null,
+      "away_score": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+      "round": "third-place",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T11:35:00+00:00",
+      "berlin_clock": "12:35",
+      "berlin_date": "2026-12-28",
+      "sort_order": 390,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+      "next_match_id": null,
+      "loser_next_match_id": null,
+      "home_score": null,
+      "away_score": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+      "round": "final",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T11:45:00+00:00",
+      "berlin_clock": "12:45",
+      "berlin_date": "2026-12-28",
+      "sort_order": 400,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+      "next_match_id": null,
+      "loser_next_match_id": null,
+      "home_score": null,
+      "away_score": null,
+      "home": null,
+      "away": null
+    }
+  ],
+  "proposed": [
+    {
+      "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+      "round": "semifinal",
+      "oldUtc": "2026-12-28T11:15:00+00:00",
+      "newUtc": "2026-12-28T16:25:00+00:00",
+      "oldBerlin": "12:15",
+      "newBerlin": "17:25"
+    },
+    {
+      "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+      "round": "semifinal",
+      "oldUtc": "2026-12-28T11:25:00+00:00",
+      "newUtc": "2026-12-28T16:35:00+00:00",
+      "oldBerlin": "12:25",
+      "newBerlin": "17:35"
+    },
+    {
+      "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+      "round": "third-place",
+      "oldUtc": "2026-12-28T11:35:00+00:00",
+      "newUtc": "2026-12-28T16:45:00+00:00",
+      "oldBerlin": "12:35",
+      "newBerlin": "17:45"
+    },
+    {
+      "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+      "round": "final",
+      "oldUtc": "2026-12-28T11:45:00+00:00",
+      "newUtc": "2026-12-28T16:55:00+00:00",
+      "oldBerlin": "12:45",
+      "newBerlin": "17:55"
+    }
+  ],
+  "artifacts": {
+    "snapshot": "Release-7-1-1-Hotfix\\artifacts\\u8-schedule\\pre-correction-24-matches.json",
+    "rollback": "Release-7-1-1-Hotfix\\artifacts\\u8-schedule\\rollback-u8-ko-scheduled-at.sql"
+  }
+}

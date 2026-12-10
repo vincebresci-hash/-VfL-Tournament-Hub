@@ -1,0 +1,11 @@
+{
+  "has_table": true,
+  "join_rows": 28,
+  "tokens": 28,
+  "tokens_with_join": 28,
+  "active_tokens": 1,
+  "active_sessions": 2,
+  "has_multi_fn": true,
+  "has_allows_fn": true,
+  "resolve_has_field_ids": true
+}

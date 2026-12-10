@@ -591,7 +591,17 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 {otherLive.length > 0 ? (
                   <section aria-label="Weitere laufende Spiele">
                     <SectionHeading>Läuft jetzt</SectionHeading>
-                    <div className="mt-4 grid gap-3">
+                    <div
+                      className={cn(
+                        "mt-4 grid gap-3",
+                        fieldCount >= 3
+                          ? "sm:grid-cols-2 xl:grid-cols-3"
+                          : fieldCount === 2
+                            ? "sm:grid-cols-2"
+                            : "",
+                      )}
+                      data-live-simultaneous-fields={fieldCount}
+                    >
                       {otherLive.map((match) => (
                         <LiveMatchCard
                           key={match.id}

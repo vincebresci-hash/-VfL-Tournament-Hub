@@ -236,7 +236,12 @@ export function runHelperTokenContractChecks() {
     })(),
     "session-bind migration applied is RPC-only (no table grants); prepared archive matches",
   );
-  assert(exchangeSrc.includes("/helper/feld/") || exchangeSrc.includes("helperFieldPath"), "exchange redirects to field");
+  assert(
+    exchangeSrc.includes("helperLandingPath") ||
+      exchangeSrc.includes("helperFieldPath") ||
+      exchangeSrc.includes("/helper/feld/"),
+    "exchange redirects via helperLandingPath (overview for multi-field, field for single)",
+  );
   assert(!/console\.(log|info|warn|error|debug)/.test(exchangeSrc), "exchange never logs");
   assert(
     read("src/lib/control/helper-session-align.ts").includes("expires_at: access.expiresAt"),

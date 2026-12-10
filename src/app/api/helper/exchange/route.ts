@@ -5,9 +5,10 @@ import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role
 import {
   HELPER_SESSION_TTL_SECONDS,
   hashHelperToken,
-  helperFieldPath,
+  helperLandingPath,
   isValidHelperTokenFormat,
 } from "@/lib/control/helper-tokens";
+import { helperFieldIdsFromPayload } from "@/lib/control/helper-field-access";
 import {
   consumeHelperExchangeAttempt,
   hashHelperSessionSecret,
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
 
   const payload = (data ?? null) as {
     field_id?: string;
+    field_ids?: unknown;
     token_id?: string;
     expires_at?: string;
     token_expires_at?: string;
@@ -106,6 +108,8 @@ export async function POST(request: Request) {
       { status: 401, headers: NO_STORE },
     );
   }
+
+  const grantedFieldIds = helperFieldIdsFromPayload(payload);
 
   // Prefer absolute token window (table SELECT or RPC token_expires_at after
   // prepared migration). Fall back to session expires_at from current RPC.
@@ -141,7 +145,10 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    { ok: true, redirectTo: helperFieldPath(payload.field_id) },
+    {
+      ok: true,
+      redirectTo: helperLandingPath(grantedFieldIds, payload.field_id),
+    },
     { headers: NO_STORE },
   );
 }

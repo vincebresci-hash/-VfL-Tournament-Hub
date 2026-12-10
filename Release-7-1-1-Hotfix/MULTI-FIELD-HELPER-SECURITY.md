@@ -1,7 +1,7 @@
 # Multi-Field Helper Access – Security Analysis
 
 Stand: 2026-12-10 · Branch `fix/release-7-1-1-hotfix-bambini-pdf-modes` · PR #151  
-**Status:** Analyse + Migrationsvorschlag · **kein** produktiver Migration-Apply
+**Status:** Analyse + Migration **applied** remote tip `20261210150000` (see Migration-Report)
 
 ---
 

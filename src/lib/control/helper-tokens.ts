@@ -85,3 +85,22 @@ export function buildHelperAccessUrl(origin: string, plaintextToken: string) {
 export function helperFieldPath(fieldId: string) {
   return `/helper/feld/${fieldId}`;
 }
+
+/** Multi-field overview (all granted fields as cards). */
+export function helperOverviewPath() {
+  return "/helper/uebersicht";
+}
+
+/**
+ * Post-exchange / session landing: overview when ≥2 fields granted, else the
+ * single primary field board (legacy).
+ */
+export function helperLandingPath(fieldIds: string[] | undefined, primaryFieldId: string) {
+  const ids = Array.isArray(fieldIds)
+    ? fieldIds.filter((id) => typeof id === "string" && id.length > 0)
+    : [];
+  if (ids.length > 1) {
+    return helperOverviewPath();
+  }
+  return helperFieldPath(primaryFieldId);
+}
