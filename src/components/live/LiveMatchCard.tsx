@@ -27,7 +27,11 @@ export type LiveMatchCardProps = {
  * R7.1B: live variant shows the interim score (display only); completed shows
  * the official score. Interim is never written to or promoted to official.
  * R7.1.1: live cards reuse shared countdown math via LiveMatchClock.
- * R7.1.1 layout: logos + names above centered score / rest time / progress.
+ *
+ * Layout contract (Owner 2026-12-10):
+ * Score/timer MUST NEVER sit between the two teams. Body is always a vertical
+ * stack: teams (logo+name) → centered score → rest time → progress.
+ * Team pair uses @container width (not viewport) for 1-col vs 2-col.
  */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
   return displayScoreForLiveCard(match, variant);
@@ -96,9 +100,9 @@ export function LiveMatchCard({
     </LiveScoreFlash>
   );
 
+  // Prefer wrap at spaces only — never force mid-token breaks on club names.
   const nameClass = cn(
-    // Prefer wrap at spaces; avoid mid-word hyphenation / truncation.
-    "w-full min-w-0 max-w-full hyphens-none break-normal whitespace-normal font-medium leading-snug text-ink",
+    "w-full min-w-0 max-w-full whitespace-normal hyphens-none break-normal [overflow-wrap:normal] [word-break:normal] font-medium leading-snug text-ink",
     featured ? "text-[13px] sm:text-[15px]" : "text-[12px] sm:text-[14px]",
   );
 
@@ -114,7 +118,9 @@ export function LiveMatchCard({
       aria-label={`${home.label} gegen ${away.label}, Stand ${score}${isPaused ? ", pausiert" : ""}`}
       data-match-paused={isPaused ? "true" : undefined}
       data-live-match-card={featured ? "featured" : variant}
+      data-live-layout="teams-above-score"
     >
+      {/* 1–2: LIVE + field + phase */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className={cn(LIVE_TYPO.meta, "min-w-0 flex-1 text-muted")}>
           {variant === "live" ? (
@@ -155,8 +161,8 @@ export function LiveMatchCard({
       </div>
 
       {/*
-        Teams (logo + name) above centered score — Helper-like stack.
-        Narrow cards (@container): stack home then away vertically.
+        Vertical stack only — NEVER home | score | away.
+        Teams may be 1-col or 2-col based on CARD width (@container ≥ 22rem).
       */}
       <div
         className={cn(
@@ -164,16 +170,21 @@ export function LiveMatchCard({
           featured ? "gap-3 sm:gap-4" : "gap-2.5 sm:gap-3",
         )}
         data-live-match-grid="teams-above-score"
+        data-live-match-stack="vertical"
       >
+        {/* 3: logos + full team names */}
         <div
           className={cn(
-            "grid w-full min-w-0 items-start",
-            // Narrow equal cards in multi-live grids: vertical team stack.
-            "grid-cols-1 gap-3 @min-[220px]:grid-cols-2 @min-[220px]:gap-x-3 @min-[220px]:gap-y-1",
+            "grid w-full min-w-0 items-start gap-3",
+            // 22rem ≈ room for two readable name columns; below that → stack teams.
+            "grid-cols-1 @min-[22rem]:grid-cols-2 @min-[22rem]:gap-x-4",
           )}
           data-live-match-teams="true"
         >
-          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+          <div
+            className="flex min-w-0 flex-col items-center gap-1.5 text-center"
+            data-live-team="home"
+          >
             <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
             <span
               className={cn(
@@ -186,7 +197,10 @@ export function LiveMatchCard({
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+          <div
+            className="flex min-w-0 flex-col items-center gap-1.5 text-center"
+            data-live-team="away"
+          >
             <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
             <span
               className={cn(
@@ -200,7 +214,11 @@ export function LiveMatchCard({
           </div>
         </div>
 
-        <div className="flex w-full min-w-0 flex-col items-center justify-center text-center">
+        {/* 4–6: centered score → rest time → progress (never beside teams) */}
+        <div
+          className="flex w-full min-w-0 flex-col items-center justify-center text-center"
+          data-live-match-score-block="true"
+        >
           {scoreNode}
           {showClock && serverNowIso ? (
             <LiveMatchClock

@@ -1,28 +1,30 @@
 # Multi-Field Public Live Regression
 
-Stand: 2026-12-10 · PR #151 · Equal multi-live + teams-above-score polish
+Stand: 2026-12-10 · PR #151 · teams-above-score (Production still old until Owner deploy)
 
-## Implemented / preserved
+## Root cause (Owner finding still open)
 
-- Public live shows **all** tournament fields (independent of helper grants)
-- `LiveSchedulePanel`: default filter **Alle Felder**; optional real field names when >1
-- **Multi-live (≥2):** shared heading **„Läuft gerade“** + equal featured cards (`data-live-equal-grid`)
-- **Card body (2026-12-10 Owner polish):** logos + team names **above** centered score; rest time under score; progress bar under that (`data-live-match-grid="teams-above-score"`)
-  - Narrow cards: `@container` stacks home/away vertically when needed
-  - No mid-word hyphenation (`hyphens-none break-normal`); no truncation
-- **Single live / next:** previous featured presentation kept (same card stack)
-- No secondary „Läuft jetzt“ split when multiple live
-- Next matches listed below live overview (no duplicate live cards)
-- Bambini / no-scoring: score shows `VS`; no scoring controls
-- Cards remain read-only
-- Phase labels: `competition-phase-label.ts` — CL → **Ligaphase**, classic/other → **Gruppenphase** (helper + public aligned; display-only)
+See `PUBLIC-LIVE-LAYOUT-RCA.md`.
 
-## Automated
+- **Production** (`vf-l-tournament-hub.vercel.app`) still renders `data-live-match-grid="side-by-side"` + `break-words` (deploy 2026-12-07).
+- Prior polish lived only on **SSO Preview** — Owner visual of the 3 running U13 matches matched Production DOM.
 
-- Fixture: `scripts/release-7-1-1/multi-field-layout-regression.mjs` (live-2 / live-3)
-- Source contracts: `helper-multi-field-checks.ts`, `release-7-1-1-checks.ts`, `match-center-checks.ts`
-- Artifacts: `Release-7-1-1-Hotfix/artifacts/multi-field-layout/`
+## Implemented (hotfix branch)
 
-## Owner browser still needed
+- Public live cards: vertical stack only — LIVE/meta → logos+names → centered score → rest → progress
+- `@container` / `@min-[22rem]` for team pair 1-/2-col by **card** width (score never beside teams)
+- No mid-word name breaks (`hyphens-none`, `overflow-wrap:normal`)
+- Equal multi-live grid + real field names preserved
+- Helper Übersicht **unchanged**
+- Ligaphase mode-dependent labels **unchanged**
 
-Final visual acceptance on Preview (long names on 2/3 equal live cards; Light/Dark). No productive match starts for this freigabe.
+## Automated proof
+
+- Geometry: `scripts/release-7-1-1/public-live-card-geometry.mjs` (U13 long-name fixture, 80 checks)
+- Real U13 local screenshots: `proof-real-u13-live3-*.png`
+- Fixture proofs: `proof-u13-*.png`
+- Source contracts: match-center / names / release-7-1-1 / helper-multi-field checks
+
+## Owner acceptance
+
+Use the **new immutable Preview** (SSO) — Production will stay broken until freigabe deploy. No merge / no prod deploy in this STOP.

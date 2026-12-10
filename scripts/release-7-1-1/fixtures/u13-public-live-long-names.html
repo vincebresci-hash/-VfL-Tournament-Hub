@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>U13 Public Live Long Names Fixture</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --ink: #0b1b33;
+        --muted: #5b6b7c;
+        --line: #d7dee8;
+        --yellow: #f5c518;
+        --card: #fff;
+      }
+      html[data-theme="dark"] {
+        --bg: #0b1524;
+        --ink: #e8eef8;
+        --muted: #9aabc0;
+        --line: #2a3a50;
+        --card: #132033;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 16px; }
+      .section-title {
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin: 0 0 12px;
+      }
+      .live-grid {
+        display: grid;
+        gap: 12px;
+        align-items: stretch;
+      }
+      .live-grid.two { grid-template-columns: 1fr; }
+      .live-grid.three { grid-template-columns: 1fr; }
+      @media (min-width: 640px) {
+        .live-grid.two { grid-template-columns: 1fr 1fr; }
+        .live-grid.three { grid-template-columns: 1fr 1fr; }
+      }
+      @media (min-width: 1280px) {
+        .live-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+      }
+      article[data-live-match-card] {
+        container-type: inline-size;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-width: 0;
+        background: var(--card);
+        border: 2px solid #0b1b33;
+        padding: 14px;
+        gap: 12px;
+      }
+      html[data-theme="dark"] article[data-live-match-card] { border-color: #7eb6ff; }
+      .meta {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--yellow);
+        color: #0b1b33;
+        padding: 4px 8px;
+        font-weight: 700;
+      }
+      [data-live-match-grid="teams-above-score"] {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      [data-live-match-teams] {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        min-width: 0;
+      }
+      @container (min-width: 22rem) {
+        [data-live-match-teams] { grid-template-columns: 1fr 1fr; gap: 16px; }
+      }
+      [data-live-team] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        text-align: center;
+        min-width: 0;
+      }
+      .logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        background: #d7dee8;
+        border: 1px solid var(--line);
+      }
+      .team-name {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        font-weight: 600;
+        line-height: 1.25;
+        hyphens: none;
+        overflow-wrap: normal;
+        word-break: normal;
+        white-space: normal;
+      }
+      [data-live-match-score-block] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 4px;
+      }
+      .score {
+        font-size: 2rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .rest {
+        font-size: 1.5rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar {
+        width: min(100%, 12rem);
+        height: 6px;
+        background: #d7dee8;
+        overflow: hidden;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+        width: 48%;
+        background: var(--yellow);
+      }
+    </style>
+  </head>
+  <body>
+    <main id="live-2" class="shell" data-fixture="live-2">
+      <p class="section-title">Läuft gerade</p>
+      <div class="live-grid two" data-live-equal-grid="true" data-live-simultaneous-fields="2">
+        <article data-live-match-card="featured" data-live-match-grid="teams-above-score" data-live-layout="teams-above-score">
+          <div class="meta"><span class="badge">LIVE</span><span>Scaffidi Markisen Court · Ligaphase</span></div>
+          <div data-live-match-grid="teams-above-score" data-live-match-stack="vertical">
+            <div data-live-match-teams="true">
+              <div data-live-team="home"><div class="logo"></div><p class="team-name">JFV Nordschwarzwald Dornstetten</p></div>
+              <div data-live-team="away"><div class="logo"></div><p class="team-name">SSV Reutlingen</p></div>
+            </div>
+            <div data-live-match-score-block="true">
+              <div class="score">0 : 0</div>
+              <div class="rest">08:42</div>
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+        </article>
+        <article data-live-match-card="featured" data-live-match-grid="teams-above-score" data-live-layout="teams-above-score">
+          <div class="meta"><span class="badge">LIVE</span><span>Dälken KLE Court · Ligaphase</span></div>
+          <div data-live-match-grid="teams-above-score" data-live-match-stack="vertical">
+            <div data-live-match-teams="true">
+              <div data-live-team="home"><div class="logo"></div><p class="team-name">VfL Herrenberg</p></div>
+              <div data-live-team="away"><div class="logo"></div><p class="team-name">SGV Heilbronn Freiberg 1</p></div>
+            </div>
+            <div data-live-match-score-block="true">
+              <div class="score">1 : 0</div>
+              <div class="rest">11:05</div>
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <main id="live-3" class="shell" data-fixture="live-3" hidden>
+      <p class="section-title">Läuft gerade</p>
+      <div class="live-grid three" data-live-equal-grid="true" data-live-simultaneous-fields="3">
+        <article data-live-match-card="featured" data-live-match-grid="teams-above-score" data-live-layout="teams-above-score">
+          <div class="meta"><span class="badge">LIVE</span><span>Kreissparkasse Esslingen-Nürtingen Court · Ligaphase</span></div>
+          <div data-live-match-grid="teams-above-score" data-live-match-stack="vertical">
+            <div data-live-match-teams="true">
+              <div data-live-team="home"><div class="logo"></div><p class="team-name">VfL Herrenberg</p></div>
+              <div data-live-team="away"><div class="logo"></div><p class="team-name">SGV Heilbronn Freiberg 1</p></div>
+            </div>
+            <div data-live-match-score-block="true">
+              <div class="score">0 : 0</div>
+              <div class="rest">07:10</div>
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+        </article>
+        <article data-live-match-card="featured" data-live-match-grid="teams-above-score" data-live-layout="teams-above-score">
+          <div class="meta"><span class="badge">LIVE</span><span>Scaffidi Markisen Court · Ligaphase</span></div>
+          <div data-live-match-grid="teams-above-score" data-live-match-stack="vertical">
+            <div data-live-match-teams="true">
+              <div data-live-team="home"><div class="logo"></div><p class="team-name">JFV Nordschwarzwald Dornstetten</p></div>
+              <div data-live-team="away"><div class="logo"></div><p class="team-name">SSV Reutlingen</p></div>
+            </div>
+            <div data-live-match-score-block="true">
+              <div class="score">0 : 0</div>
+              <div class="rest">09:55</div>
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+        </article>
+        <article data-live-match-card="featured" data-live-match-grid="teams-above-score" data-live-layout="teams-above-score">
+          <div class="meta"><span class="badge">LIVE</span><span>Dälken KLE Court · Ligaphase</span></div>
+          <div data-live-match-grid="teams-above-score" data-live-match-stack="vertical">
+            <div data-live-match-teams="true">
+              <div data-live-team="home"><div class="logo"></div><p class="team-name">TSV Böblingen Jugend</p></div>
+              <div data-live-team="away"><div class="logo"></div><p class="team-name">1. FC Kirchheimer Sportfreunde United</p></div>
+            </div>
+            <div data-live-match-score-block="true">
+              <div class="score">2 : 1</div>
+              <div class="rest">12:20</div>
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <script>
+      window.__U13_SHOW__ = function (id, theme) {
+        document.documentElement.dataset.theme = theme;
+        for (const el of document.querySelectorAll("main")) el.hidden = el.id !== id;
+      };
+    </script>
+  </body>
+</html>

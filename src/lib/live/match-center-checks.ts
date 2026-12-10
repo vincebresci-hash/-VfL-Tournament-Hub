@@ -279,12 +279,17 @@ export function runMatchCenterDesignChecks() {
   assert(card.includes('variant === "live"'), "live variant");
   assert(card.includes('variant === "next"') || card.includes('variant === "completed"'), "variants");
   assert(
-    card.includes('data-live-match-grid="teams-above-score"'),
+    card.includes('data-live-match-grid="teams-above-score"') &&
+      card.includes('data-live-match-score-block="true"') &&
+      card.includes('data-live-match-stack="vertical"'),
     "teams (logo+name) above centered score/clock",
   );
   assert(
-    card.includes("hyphens-none") && card.includes("break-normal"),
-    "long names wrap without mid-word hyphenation",
+    card.includes("hyphens-none") &&
+      card.includes("[overflow-wrap:normal]") &&
+      !/\bbreak-words\b/.test(card) &&
+      !/data-live-match-grid="side-by-side"/.test(card),
+    "long names wrap without mid-word hyphenation; old side-by-side grid removed",
   );
   assert(card.includes("@container"), "container queries for narrow equal cards");
   assert(card.includes("min-w-0"), "min-w-0 shrink");

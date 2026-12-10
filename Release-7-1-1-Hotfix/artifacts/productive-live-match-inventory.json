@@ -1,11 +1,115 @@
 {
-  "generatedAt": "2026-12-10T21:06:31.637Z",
+  "generatedAt": "2026-12-10T22:19:50.482Z",
   "projectHint": "ogopebvpojuvheimzged",
   "mode": "READ_ONLY",
   "noResets": true,
-  "liveCount": 0,
-  "startedLast36hCount": 0,
-  "live": [],
-  "startedLast36h": [],
+  "liveCount": 3,
+  "startedLast36hCount": 3,
+  "live": [
+    {
+      "id": "3fe310cd-75d6-4c5f-b613-72e9b2017dce",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "status": "live",
+      "phase": "group",
+      "round": null,
+      "actual_started_at": "2026-12-10T22:12:45.934798+00:00",
+      "paused_at": "2026-12-10T22:14:45.2937+00:00",
+      "field_id": "15e112e5-f1fa-4853-895c-19b2cbe3a05d",
+      "scheduled_at": "2027-01-02T13:00:00+00:00",
+      "live_home_score": 0,
+      "live_away_score": 0,
+      "home_score": null,
+      "away_score": null,
+      "tournament": {
+        "id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+        "name": "U13 – Kreissparkassen Next Generation Cup",
+        "age_group": "U13",
+        "competition_format": "champions-league",
+        "date": "2027-01-02",
+        "live_published_at": "2026-12-06T19:46:55.421+00:00"
+      }
+    },
+    {
+      "id": "c304031e-e76c-4341-9cc1-de7433d5aa40",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "status": "live",
+      "phase": "group",
+      "round": null,
+      "actual_started_at": "2026-12-10T22:12:43.260989+00:00",
+      "paused_at": "2026-12-10T22:14:43.878925+00:00",
+      "field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+      "scheduled_at": "2027-01-02T13:00:00+00:00",
+      "live_home_score": 0,
+      "live_away_score": 0,
+      "home_score": null,
+      "away_score": null,
+      "tournament": {
+        "id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+        "name": "U13 – Kreissparkassen Next Generation Cup",
+        "age_group": "U13",
+        "competition_format": "champions-league",
+        "date": "2027-01-02",
+        "live_published_at": "2026-12-06T19:46:55.421+00:00"
+      }
+    },
+    {
+      "id": "25b2964d-d3ff-4c29-819a-dfdf7b3e4477",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "status": "live",
+      "phase": "group",
+      "round": null,
+      "actual_started_at": "2026-12-10T22:12:47.87178+00:00",
+      "paused_at": "2026-12-10T22:14:46.463649+00:00",
+      "field_id": "e0fc9a7d-26e4-4e67-a6a2-642fcff46844",
+      "scheduled_at": "2027-01-02T13:00:00+00:00",
+      "live_home_score": 0,
+      "live_away_score": 0,
+      "home_score": null,
+      "away_score": null,
+      "tournament": {
+        "id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+        "name": "U13 – Kreissparkassen Next Generation Cup",
+        "age_group": "U13",
+        "competition_format": "champions-league",
+        "date": "2027-01-02",
+        "live_published_at": "2026-12-06T19:46:55.421+00:00"
+      }
+    }
+  ],
+  "startedLast36h": [
+    {
+      "id": "c304031e-e76c-4341-9cc1-de7433d5aa40",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "status": "live",
+      "phase": "group",
+      "actual_started_at": "2026-12-10T22:12:43.260989+00:00",
+      "paused_at": "2026-12-10T22:14:43.878925+00:00",
+      "field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "3fe310cd-75d6-4c5f-b613-72e9b2017dce",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "status": "live",
+      "phase": "group",
+      "actual_started_at": "2026-12-10T22:12:45.934798+00:00",
+      "paused_at": "2026-12-10T22:14:45.2937+00:00",
+      "field_id": "15e112e5-f1fa-4853-895c-19b2cbe3a05d",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "25b2964d-d3ff-4c29-819a-dfdf7b3e4477",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "status": "live",
+      "phase": "group",
+      "actual_started_at": "2026-12-10T22:12:47.87178+00:00",
+      "paused_at": "2026-12-10T22:14:46.463649+00:00",
+      "field_id": "e0fc9a7d-26e4-4e67-a6a2-642fcff46844",
+      "home_score": null,
+      "away_score": null
+    }
+  ],
   "note": "Inventory only via public RLS. Do not auto-reset. Owner decides any cleanup."
 }
