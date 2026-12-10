@@ -31,9 +31,11 @@ import {
 } from "@/lib/control/helper-tournament-progress";
 import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
+import { matchPhaseDisplayLabel } from "@/lib/schedule/competition-phase-label";
 import { formatMatchResultLabel } from "@/lib/schedule/match-result-label";
 import { cn } from "@/lib/cn";
 import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
+import type { CompetitionFormat } from "@/lib/schedule/competition-config";
 
 /**
  * Release 7.1B / 7.1.1 — touch scoring board for ONE field (Smart Live Control).
@@ -94,11 +96,12 @@ function ResetIcon({ className }: { className?: string }) {
   );
 }
 
-function phaseLabel(match: HelperMatchView) {
-  if (match.phase === "knockout") {
-    return match.roundLabel ?? "K.-o.-Runde";
-  }
-  return "Gruppenphase";
+function phaseLabel(match: HelperMatchView, competitionFormat: CompetitionFormat | null) {
+  return matchPhaseDisplayLabel({
+    phase: match.phase,
+    competitionFormat,
+    roundLabel: match.roundLabel,
+  });
 }
 
 function NeutralLogoPlaceholder({
@@ -253,6 +256,7 @@ function MatchPanel({
   match,
   scoringEnabled,
   extraTimeMinutes,
+  competitionFormat,
   online,
   canStart,
   serverNowIso,
@@ -264,6 +268,7 @@ function MatchPanel({
   scoringEnabled: boolean;
   /** Tournament extra-time config; null = no extra time offered. */
   extraTimeMinutes: number | null;
+  competitionFormat: CompetitionFormat | null;
   online: boolean;
   canStart: boolean;
   serverNowIso: string;
@@ -465,7 +470,7 @@ function MatchPanel({
         )}
       >
         <span className="text-[12px] font-semibold tracking-[0.1em] uppercase">
-          {phaseLabel(match)}
+          {phaseLabel(match, competitionFormat)}
           {clock ? ` · Anstoß ${clock}` : ""}
           {` · ${match.durationMinutes} Min`}
         </span>
@@ -1076,6 +1081,7 @@ export function HelperFieldBoard({
               match={match}
               scoringEnabled={view.scoringEnabled}
               extraTimeMinutes={view.extraTimeMinutes}
+              competitionFormat={view.competitionFormat}
               online={online}
               canStart={false}
               serverNowIso={view.serverNowIso}
@@ -1097,6 +1103,7 @@ export function HelperFieldBoard({
             match={nextScheduled}
             scoringEnabled={view.scoringEnabled}
             extraTimeMinutes={view.extraTimeMinutes}
+            competitionFormat={view.competitionFormat}
             online={online}
             canStart={live.length === 0}
             serverNowIso={view.serverNowIso}

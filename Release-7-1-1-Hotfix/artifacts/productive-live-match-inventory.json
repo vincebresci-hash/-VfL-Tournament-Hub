@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-12-10T21:06:31.637Z",
+  "projectHint": "ogopebvpojuvheimzged",
+  "mode": "READ_ONLY",
+  "noResets": true,
+  "liveCount": 0,
+  "startedLast36hCount": 0,
+  "live": [],
+  "startedLast36h": [],
+  "note": "Inventory only via public RLS. Do not auto-reset. Owner decides any cleanup."
+}

@@ -84,6 +84,11 @@ async function measure(page) {
       equalLive:
         document.querySelectorAll('main:not([hidden]) [data-live-equal-grid="true"] .live-card')
           .length || 0,
+      teamsAboveScore: Boolean(
+        document.querySelector(
+          'main:not([hidden]) [data-live-match-grid="teams-above-score"]',
+        ),
+      ),
       stackedOverview: Boolean(
         document.querySelector('main:not([hidden]) [data-helper-board-layout="overview-stack"]'),
       ),
@@ -133,6 +138,10 @@ async function main() {
           if (view.id.startsWith("live") && m.equalLive < 2) {
             report.ok = false;
             report.failures.push({ label, reason: "equal-live-missing", equalLive: m.equalLive });
+          }
+          if (view.id.startsWith("live") && !m.teamsAboveScore) {
+            report.ok = false;
+            report.failures.push({ label, reason: "teams-above-score-missing" });
           }
 
           // Owner before/after style shots: 2+3 field at desktop + ultrawide, light.

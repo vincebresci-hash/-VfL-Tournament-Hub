@@ -34,6 +34,7 @@ import {
 } from "@/lib/live/live-qualification";
 import { isChampionsLeaguePhaseComplete } from "@/lib/tournaments/champions-league-public";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
+import { leaguePhaseDisplayLabel } from "@/lib/schedule/competition-phase-label";
 import { knockoutHasResults, knockoutRoundLabel } from "@/lib/schedule/knockout";
 import { formatDateDe, formatTimeDe } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site";
@@ -238,10 +239,17 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     (stageGroups.length === 1 &&
       matches.some((match) => match.phase === "knockout") &&
       participants.length >= 8);
+  // Prefer stored competition_format; heuristic only when format is unset.
+  const leaguePhaseLabel =
+    league.competitionFormat != null
+      ? leaguePhaseDisplayLabel(league.competitionFormat)
+      : looksLikeChampionsLeague
+        ? "Ligaphase"
+        : null;
   const groupNameById = new Map(
     stageGroups.map((group) => [
       group.id,
-      looksLikeChampionsLeague ? "Ligaphase" : group.name,
+      leaguePhaseLabel === "Ligaphase" ? "Ligaphase" : group.name,
     ]),
   );
   const firstRoundKoCount = matches.filter(
@@ -346,7 +354,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   for (const entry of stage?.roster ?? []) {
     const id = entry.externalTeamId ?? entry.applicationId;
     const normalizedGroupName =
-      looksLikeChampionsLeague && (entry.groupName ?? "").trim()
+      leaguePhaseLabel === "Ligaphase" && (entry.groupName ?? "").trim()
         ? "Ligaphase"
         : (entry.groupName ?? "");
     if (entry.groupName) {
@@ -354,7 +362,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     } else if (entry.groupId) {
       groupNameByParticipantId.set(
         id,
-        looksLikeChampionsLeague ? "Ligaphase" : (groupNameById.get(entry.groupId) ?? "Gruppe"),
+        leaguePhaseLabel === "Ligaphase"
+          ? "Ligaphase"
+          : (groupNameById.get(entry.groupId) ?? "Gruppe"),
       );
     }
   }
@@ -751,7 +761,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {groups.map((group) => (
                         <article key={group.id} className="min-w-0 max-w-full bg-white p-4 ring-1 ring-line sm:p-5">
                           <h3 className="font-display text-base font-bold tracking-wide text-ink uppercase sm:text-lg">
-                            {looksLikeChampionsLeague ? "Ligaphase" : group.name}
+                            {leaguePhaseLabel === "Ligaphase" ? "Ligaphase" : group.name}
                           </h3>
                           {group.standings.length > 0 ? (
                             <div className="mt-4 min-w-0 max-w-full overflow-x-auto">

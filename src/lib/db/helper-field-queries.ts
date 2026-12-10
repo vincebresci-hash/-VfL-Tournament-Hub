@@ -17,7 +17,10 @@ import {
 import {
   tournamentScoringEnabled,
 } from "@/lib/schedule/tournament-navigation";
-import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
+import {
+  parseCompetitionFormat,
+  type CompetitionFormat,
+} from "@/lib/schedule/competition-config";
 import { normalizeExtraTimeMinutes } from "@/lib/control/extra-time";
 import type { HelperProgressMatch } from "@/lib/control/helper-tournament-progress";
 import { assignTeamDisplayNames } from "@/lib/schedule/team-numbering";
@@ -239,6 +242,8 @@ export type HelperFieldView = {
    * grants more than one field (single-field access: empty → no picker).
    */
   grantedFields: HelperFieldSwitcherItem[];
+  /** Configured competition mode (display labels only; never mutates data). */
+  competitionFormat: CompetitionFormat | null;
   scoringEnabled: boolean;
   /** Server timestamp at load time (Release 7.1C countdown base). */
   serverNowIso: string;
@@ -657,6 +662,13 @@ export async function loadHelperFieldView(
       : [];
 
   const scoringEnabled = scoringEnabledFromTournamentRow(tournamentResult.data);
+  const competitionFormatParsed = parseCompetitionFormat(
+    (tournamentResult.data as { competition_format?: string | null }).competition_format ??
+      null,
+  );
+  const competitionFormat = competitionFormatParsed.ok
+    ? competitionFormatParsed.format
+    : null;
   const extraTimeMinutes =
     scoringEnabled && !extraTimeResult.error
       ? normalizeExtraTimeMinutes(
@@ -730,6 +742,7 @@ export async function loadHelperFieldView(
     fieldId,
     fieldName: String(fieldResult.data.name),
     grantedFields,
+    competitionFormat,
     scoringEnabled,
     serverNowIso: new Date().toISOString(),
     accessCreatedAt: context.accessCreatedAt,

@@ -8,25 +8,29 @@ Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
 
 ## Exact Acceptance Pins
 
-- Code HEAD: `9894815ef0db815fa45057613aad5aa3ac27521f`
-- Preview: `https://vf-l-tournament-bojferuey-briefscan-s-projects.vercel.app`
-- Deployment-ID: `9jekYzUavDqsBEyqDbWYMfp4f8B3`
-- CI @ Exact HEAD: **PASS**
+- Functional Exact Acceptance HEAD: `07bf31c57900a59b84dd175252c1317319703593`
+- Public-live polish HEAD / Preview / Deploy: see `STATUS.md` after push
 - Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
+- CI: pin after green CI on polish HEAD
 
 ## Productive changes this freigabe
 
 1. U8 afternoon: 4 KO `scheduled_at` only (17:25–17:55 Berlin)
 2. Migration `20261210150000_helper_multi_field_access` applied on `ogopebvpojuvheimzged`
+3. **No further productive data changes** in the public-live layout polish
 
-## Backups
+## Read-only: productive matches possibly started for testing
 
-- U8: `…u8-ko-kickoff-202612101516016.dump` · SHA `8F4077B9…E79A6C68`
-- Migration: `…multi-field-mig-202612101516380.dump` · SHA `BAA402C7…2D916BC`
+Artifact: `Release-7-1-1-Hotfix/artifacts/productive-live-match-inventory.json`  
+Script: `scripts/release-7-1-1/_readonly-live-match-inventory.mjs` (anon/public RLS)
 
-## Remote tip
+| Check | Result |
+|---|---|
+| `status = live` | **0** |
+| `actual_started_at` in last 36h | **0** |
+| Auto-reset | **NOT performed** (forbidden) |
 
-`20261210150000` (local ≡ remote; SHA `F6DFA6BE…0A15969`)
+Owner may still decide any manual cleanup if private/test starts are known outside public RLS visibility.
 
 ## Freigabegrenzen remaining
 

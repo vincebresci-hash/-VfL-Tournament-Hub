@@ -154,6 +154,20 @@ export function runHelperMultiFieldChecks() {
       !livePage.includes("Läuft jetzt"),
     "public live: equal multi-live grid under Läuft gerade (no secondary Läuft jetzt)",
   );
+  const liveCard = read("src/components/live/LiveMatchCard.tsx");
+  assert(
+    liveCard.includes('data-live-match-grid="teams-above-score"') &&
+      liveCard.includes("hyphens-none") &&
+      liveCard.includes("@container"),
+    "public live cards: teams above score, no mid-word hyphenation, container queries",
+  );
+  const phaseLabel = read("src/lib/schedule/competition-phase-label.ts");
+  assert(
+    phaseLabel.includes('champions-league") return "Ligaphase"') &&
+      phaseLabel.includes('return "Gruppenphase"') &&
+      read("src/components/helper/HelperFieldBoard.tsx").includes("matchPhaseDisplayLabel"),
+    "helper + public share competition-mode phase labels (Ligaphase vs Gruppenphase)",
+  );
   const exchange = read("src/app/api/helper/exchange/route.ts");
   assert(
     exchange.includes("helperLandingPath") &&

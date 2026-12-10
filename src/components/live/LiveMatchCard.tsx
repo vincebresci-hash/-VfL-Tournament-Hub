@@ -27,7 +27,7 @@ export type LiveMatchCardProps = {
  * R7.1B: live variant shows the interim score (display only); completed shows
  * the official score. Interim is never written to or promoted to official.
  * R7.1.1: live cards reuse shared countdown math via LiveMatchClock.
- * R7.1.1 P0: one compact side-by-side grid at all widths (home | score | away).
+ * R7.1.1 layout: logos + names above centered score / rest time / progress.
  */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
   return displayScoreForLiveCard(match, variant);
@@ -97,14 +97,15 @@ export function LiveMatchCard({
   );
 
   const nameClass = cn(
-    "min-w-0 max-w-full hyphens-none break-normal [overflow-wrap:anywhere] font-medium leading-snug text-ink",
+    // Prefer wrap at spaces; avoid mid-word hyphenation / truncation.
+    "w-full min-w-0 max-w-full hyphens-none break-normal whitespace-normal font-medium leading-snug text-ink",
     featured ? "text-[13px] sm:text-[15px]" : "text-[12px] sm:text-[14px]",
   );
 
   return (
     <article
       className={cn(
-        "flex h-full w-full min-w-0 max-w-full flex-col bg-white",
+        "@container flex h-full w-full min-w-0 max-w-full flex-col bg-white",
         featured ? "border-2 border-navy p-2.5 sm:p-5 lg:p-7" : "border border-line p-2.5 sm:p-4",
         variant === "live" && !featured && !isPaused && "border-l-4 border-l-brand-yellow",
         isPaused && !featured && "border-l-4 border-l-amber-400",
@@ -154,35 +155,52 @@ export function LiveMatchCard({
       </div>
 
       {/*
-        Single responsive grid for all widths — Owner P0:
-        [Heimlogo]  VS/score  [Gastlogo]
-        Heimname              Gastname
-        Clock sits under the score in the center column when live.
+        Teams (logo + name) above centered score — Helper-like stack.
+        Narrow cards (@container): stack home then away vertically.
       */}
       <div
         className={cn(
-          "mt-2.5 grid w-full min-w-0 items-start sm:mt-3",
-          featured ? "gap-2 sm:gap-4" : "gap-1.5 sm:gap-3",
+          "mt-2.5 flex w-full min-w-0 flex-col sm:mt-3",
+          featured ? "gap-3 sm:gap-4" : "gap-2.5 sm:gap-3",
         )}
-        style={{
-          gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)",
-        }}
-        data-live-match-grid="side-by-side"
+        data-live-match-grid="teams-above-score"
       >
-        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
-          <span
-            className={cn(
-              nameClass,
-              !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
-              featured && "sm:text-base",
-            )}
-          >
-            {home.label}
-          </span>
+        <div
+          className={cn(
+            "grid w-full min-w-0 items-start",
+            // Narrow equal cards in multi-live grids: vertical team stack.
+            "grid-cols-1 gap-3 @min-[220px]:grid-cols-2 @min-[220px]:gap-x-3 @min-[220px]:gap-y-1",
+          )}
+          data-live-match-teams="true"
+        >
+          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+            <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
+            <span
+              className={cn(
+                nameClass,
+                !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
+                featured && "sm:text-base",
+              )}
+            >
+              {home.label}
+            </span>
+          </div>
+
+          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+            <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
+            <span
+              className={cn(
+                nameClass,
+                !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
+                featured && "sm:text-base",
+              )}
+            >
+              {away.label}
+            </span>
+          </div>
         </div>
 
-        <div className="flex min-w-0 shrink-0 flex-col items-center justify-center self-center px-1 text-center">
+        <div className="flex w-full min-w-0 flex-col items-center justify-center text-center">
           {scoreNode}
           {showClock && serverNowIso ? (
             <LiveMatchClock
@@ -192,22 +210,9 @@ export function LiveMatchCard({
               pausedAt={match.pausedAt}
               serverNowIso={serverNowIso}
               featured={featured}
-              className="mt-1.5 w-full max-w-[7.5rem] sm:max-w-[9rem]"
+              className="mt-1.5 w-full max-w-[12rem] sm:max-w-[14rem]"
             />
           ) : null}
-        </div>
-
-        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
-          <span
-            className={cn(
-              nameClass,
-              !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
-              featured && "sm:text-base",
-            )}
-          >
-            {away.label}
-          </span>
         </div>
       </div>
     </article>
