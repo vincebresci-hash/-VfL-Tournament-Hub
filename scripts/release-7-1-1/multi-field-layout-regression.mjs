@@ -86,7 +86,7 @@ async function measure(page) {
           .length || 0,
       teamsAboveScore: Boolean(
         document.querySelector(
-          'main:not([hidden]) [data-live-match-grid="teams-above-score"]',
+          'main:not([hidden]) [data-live-match-grid="stack-vertical"], main:not([hidden]) [data-live-match-grid="teams-above-score"]',
         ),
       ),
       stackedOverview: Boolean(

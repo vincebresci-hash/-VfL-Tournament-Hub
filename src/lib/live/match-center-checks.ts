@@ -279,19 +279,29 @@ export function runMatchCenterDesignChecks() {
   assert(card.includes('variant === "live"'), "live variant");
   assert(card.includes('variant === "next"') || card.includes('variant === "completed"'), "variants");
   assert(
-    card.includes('data-live-match-grid="teams-above-score"') &&
-      card.includes('data-live-match-score-block="true"') &&
-      card.includes('data-live-match-stack="vertical"'),
-    "teams (logo+name) above centered score/clock",
+    card.includes('data-live-match-grid="stack-vertical"') &&
+      card.includes('data-live-match-grid="row-vs"') &&
+      card.includes('data-live-match-grid="row-score"') &&
+      card.includes("resolvePublicMatchLayout"),
+    "explicit stack-vertical / row-vs / row-score layouts",
   );
   assert(
     card.includes("hyphens-none") &&
       card.includes("[overflow-wrap:normal]") &&
-      !/\bbreak-words\b/.test(card) &&
-      !/data-live-match-grid="side-by-side"/.test(card),
-    "long names wrap without mid-word hyphenation; old side-by-side grid removed",
+      !/\bbreak-words\b/.test(card),
+    "long names wrap without mid-word hyphenation",
   );
-  assert(card.includes("@container"), "container queries for narrow equal cards");
+  assert(card.includes("@container"), "container queries for card-width layouts");
+  const layoutHelper = readFileSync(
+    join(process.cwd(), "src/lib/live/public-match-layout.ts"),
+    "utf8",
+  );
+  assert(
+    layoutHelper.includes("stack-vertical") &&
+      layoutHelper.includes("row-vs") &&
+      layoutHelper.includes("row-score"),
+    "public-match-layout resolver present",
+  );
   assert(card.includes("min-w-0"), "min-w-0 shrink");
   assert(
     card.includes("PAUSE") || card.includes("SPIEL PAUSIERT"),

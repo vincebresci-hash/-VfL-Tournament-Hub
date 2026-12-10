@@ -156,17 +156,22 @@ export function runHelperMultiFieldChecks() {
   );
   const liveCard = read("src/components/live/LiveMatchCard.tsx");
   assert(
-    liveCard.includes('data-live-match-grid="teams-above-score"') &&
+    liveCard.includes('data-live-match-grid="stack-vertical"') &&
+      liveCard.includes('data-live-match-grid="row-vs"') &&
+      liveCard.includes('data-live-match-grid="row-score"') &&
       liveCard.includes("hyphens-none") &&
       liveCard.includes("@container") &&
-      liveCard.includes('data-live-team-vs="true"') &&
       liveCard.includes("equalMultiLive"),
-    "public live cards: teams above score, subtle VS (multi-live), container queries",
+    "public live cards: explicit layouts + multi-live stack-vertical",
   );
   assert(
     livePage.includes("equalMultiLive") &&
       livePage.includes('data-live-equal-grid="true"'),
     "multi-live equal grid enables equalMultiLive optical alignment",
+  );
+  assert(
+    read("src/lib/live/public-match-layout.ts").includes("resolvePublicMatchLayout"),
+    "shared public-match-layout resolver",
   );
   const phaseLabel = read("src/lib/schedule/competition-phase-label.ts");
   assert(

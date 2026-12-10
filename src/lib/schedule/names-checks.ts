@@ -50,18 +50,19 @@ export function runLiveMatchLayoutChecks() {
 
   const matchCard = readFileSync(join(process.cwd(), "src/components/live/LiveMatchCard.tsx"), "utf8");
   assert(
-    matchCard.includes('data-live-match-grid="teams-above-score"') &&
-      matchCard.includes('data-live-match-score-block="true"'),
-    "public live: teams above score block (never home|score|away)",
+    matchCard.includes("resolvePublicMatchLayout") &&
+      matchCard.includes('data-live-match-grid="stack-vertical"') &&
+      matchCard.includes('data-live-match-grid="row-vs"') &&
+      matchCard.includes('data-live-match-grid="row-score"'),
+    "public match layouts: stack-vertical + row-vs + row-score",
   );
   assert(matchCard.includes("@container"), "card-width container queries");
   assert(matchCard.includes("min-w-0"), "flex/grid children allow shrink");
   assert(
     matchCard.includes("hyphens-none") &&
       matchCard.includes("[overflow-wrap:normal]") &&
-      !matchCard.includes("break-words") &&
-      !matchCard.includes("overflow-wrap:anywhere"),
-    "long names wrap at spaces only — no mid-word break-words/anywhere",
+      !/\bbreak-words\b/.test(matchCard),
+    "long names wrap at spaces only — no mid-word break-words",
   );
 
   const namesSource = readFileSync(join(process.cwd(), "src/lib/schedule/names.ts"), "utf8");

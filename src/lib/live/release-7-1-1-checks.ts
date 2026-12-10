@@ -92,9 +92,11 @@ export function runRelease711Checks() {
   assert.ok(card.includes("LiveMatchClock"), "cards mount public clock");
   assert.ok(card.includes("LiveScoreFlash"), "score flash wired");
   assert.ok(
-    card.includes('data-live-match-grid="teams-above-score"') &&
+    card.includes('data-live-match-grid="stack-vertical"') &&
+      card.includes('data-live-match-grid="row-vs"') &&
+      card.includes('data-live-match-grid="row-score"') &&
       card.includes("@container"),
-    "cards place teams (logo+name) above centered score/clock",
+    "cards use explicit stack-vertical / row-vs / row-score layouts",
   );
   assert.ok(card.includes("w-full min-w-0 max-w-full"), "cards constrain width");
   assert.ok(!card.includes("sm:hidden"), "no dual mobile/desktop card layouts");

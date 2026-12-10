@@ -41,7 +41,8 @@ async function measure(page) {
       const home = card.querySelector('[data-live-team="home"]')?.getBoundingClientRect();
       const away = card.querySelector('[data-live-team="away"]')?.getBoundingClientRect();
       return {
-        grid,
+        grid: card.querySelector("[data-live-match-grid]")?.getAttribute("data-live-match-grid"),
+        layout: card.getAttribute("data-live-layout"),
         hasVs: Boolean(card.querySelector('[data-live-team-vs="true"]')),
         cardW: Math.round(card.getBoundingClientRect().width),
         teamsBottom: tr ? Math.round(tr.bottom) : null,
@@ -87,9 +88,9 @@ for (const theme of themes) {
       const rows = await measure(page);
       for (const [i, row] of rows.entries()) {
         report.checks += 1;
-        if (row.grid !== "teams-above-score") {
+        if (row.grid !== "stack-vertical" && row.layout !== "stack-vertical") {
           report.ok = false;
-          report.failures.push({ label, card: i, reason: "missing-teams-above-score", row });
+          report.failures.push({ label, card: i, reason: "missing-stack-vertical", row });
         }
         if (row.scoreBesideTeams) {
           report.ok = false;

@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "failures": [],
+  "shots": [
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-multi-live-desktop-w1440-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-next-row-desktop-w1440-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-schedule-live-desktop-w1440-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-finished-desktop-w1440-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-multi-live-tablet-w834-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-next-row-tablet-w834-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-schedule-live-tablet-w834-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-finished-tablet-w834-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-multi-live-phone-w390-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-next-row-phone-w390-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-schedule-live-phone-w390-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-finished-phone-w390-light.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-multi-live-desktop-w1440-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-next-row-desktop-w1440-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-schedule-live-desktop-w1440-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-finished-desktop-w1440-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-multi-live-tablet-w834-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-next-row-tablet-w834-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-schedule-live-tablet-w834-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-finished-tablet-w834-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-multi-live-phone-w390-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-next-row-phone-w390-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-schedule-live-phone-w390-dark.png",
+    "C:/Users/vince/OneDrive/Desktop/VFL-Tournament-Hub/-vfl-tournament-hub/Release-7-1-1-Hotfix/artifacts/multi-field-layout/sys-finished-phone-w390-dark.png"
+  ],
+  "checks": 36
+}
