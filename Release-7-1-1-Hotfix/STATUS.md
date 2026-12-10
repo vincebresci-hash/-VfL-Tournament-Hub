@@ -8,6 +8,16 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
+## Exact Acceptance Pins (code stand)
+
+| Pin | Value |
+|---|---|
+| Exact Acceptance Code HEAD | `9894815ef0db815fa45057613aad5aa3ac27521f` (`9894815`) |
+| PR #151 headRefOid (at CI green) | `9894815ef0db815fa45057613aad5aa3ac27521f` |
+| Immutable Preview | `https://vf-l-tournament-bojferuey-briefscan-s-projects.vercel.app` |
+| Deployment-ID | `9jekYzUavDqsBEyqDbWYMfp4f8B3` · GH deploy `8445157315` |
+| CI @ Exact HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
+
 ## Productive freigaben (dieses Paket)
 
 | Item | Status |
@@ -21,7 +31,7 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 | Tip | Status |
 |---|---|
-| `20261210150000_helper_multi_field_access` | **applied** |
+| `20261210150000_helper_multi_field_access` | **applied** (local ≡ remote; SHA `F6DFA6BE…0A15969`) |
 
 ## Offen
 

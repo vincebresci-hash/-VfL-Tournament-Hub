@@ -4,7 +4,11 @@
 
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
-Remote tip: `20261210150000`
+Exact Acceptance Code HEAD: `9894815ef0db815fa45057613aad5aa3ac27521f`  
+Immutable Preview: `https://vf-l-tournament-bojferuey-briefscan-s-projects.vercel.app`  
+Deployment-ID: `9jekYzUavDqsBEyqDbWYMfp4f8B3`  
+Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`  
+CI @ Exact HEAD: **PASS** (CL, inbox SQL, PG17, E2E×2, Vercel)
 
 | Gate | Status |
 |---|---|

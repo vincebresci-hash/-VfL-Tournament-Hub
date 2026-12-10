@@ -6,6 +6,14 @@ Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
+## Exact Acceptance Pins
+
+- Code HEAD: `9894815ef0db815fa45057613aad5aa3ac27521f`
+- Preview: `https://vf-l-tournament-bojferuey-briefscan-s-projects.vercel.app`
+- Deployment-ID: `9jekYzUavDqsBEyqDbWYMfp4f8B3`
+- CI @ Exact HEAD: **PASS**
+- Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
+
 ## Productive changes this freigabe
 
 1. U8 afternoon: 4 KO `scheduled_at` only (17:25–17:55 Berlin)
@@ -18,7 +26,7 @@ Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
 
 ## Remote tip
 
-`20261210150000` (local ≡ remote)
+`20261210150000` (local ≡ remote; SHA `F6DFA6BE…0A15969`)
 
 ## Freigabegrenzen remaining
 
