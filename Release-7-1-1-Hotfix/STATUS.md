@@ -3,8 +3,8 @@
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 
-**Exact Acceptance Code HEAD:** `d958891a464ae9af9bdfa031911ff524922e274f`  
-**PR HEAD:** `d958891a464ae9af9bdfa031911ff524922e274f`  
+**Exact Acceptance Code HEAD:** `d958891a464ae9af9bdfa031911ff524922e274f` (CI green)  
+**PR HEAD:** `cd6e009` (docs pin of Exact HEAD)  
 **Immutable Preview:** https://vf-l-tournament-949y88bc2-briefscan-s-projects.vercel.app  
 **Branch Preview Alias:** https://vf-l-tournament-hub-git-fix-release-3ca0e1-briefscan-s-projects.vercel.app  
 **Vercel Deployment:** `Hnw7qfgTDkVWV6PEGJWRkRS349NX` · READY  
