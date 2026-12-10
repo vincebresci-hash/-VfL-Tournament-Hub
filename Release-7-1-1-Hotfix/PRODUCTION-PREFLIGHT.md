@@ -8,7 +8,7 @@ Stand: 2026-12-11 · kein Merge · kein Prod-Deploy
 
 ## Exact Acceptance Pins
 
-- Exact Acceptance HEAD: `PENDING_COMMIT` (mobile section-gap fix)
+- Exact Acceptance HEAD: `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
 - Immutable Preview: `PENDING_DEPLOY`
 - Deployment-ID: `PENDING`
 - CI @ Acceptance HEAD: pending after push

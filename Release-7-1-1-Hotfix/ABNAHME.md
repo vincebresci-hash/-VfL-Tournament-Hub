@@ -2,7 +2,7 @@
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Exact Acceptance HEAD: `PENDING_COMMIT`  
+Exact Acceptance HEAD: `348309441f30e2bca87286bec3d145dad0ea14f5`  
 Immutable Preview: `PENDING_DEPLOY`  
 Deployment-ID: `PENDING`  
 RCA mobile gap: `Release-7-1-1-Hotfix/MOBILE-SECTION-GAP-RCA.md`  

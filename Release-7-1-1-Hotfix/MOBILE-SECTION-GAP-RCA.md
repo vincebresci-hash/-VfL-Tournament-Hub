@@ -31,3 +31,4 @@ Evidence (390 CSS px, before fix):
 ## Preserved
 
 Desktop / horizontal row-vs / vertical multi-live / VS / logos / Helper / match logic / Realtime unchanged in intent.
+

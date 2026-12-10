@@ -14,7 +14,7 @@ Mobile „Weitere Spiele“ overlap fixed; systemwide layouts preserved.
 
 | Pin | Value |
 |---|---|
-| Exact Acceptance HEAD | `PENDING_COMMIT` (mobile section-gap) |
+| Exact Acceptance HEAD | `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`) |
 | Immutable Preview | `PENDING_DEPLOY` |
 | Deployment-ID | `PENDING` |
 | CI | pending after push |
