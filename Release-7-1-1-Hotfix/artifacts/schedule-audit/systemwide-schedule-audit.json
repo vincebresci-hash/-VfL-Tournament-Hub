@@ -1,0 +1,2716 @@
+{
+  "status": "READ_ONLY",
+  "captured_at": "2026-12-10T14:15:54.397Z",
+  "tournament_count": 25,
+  "flagged_count": 2,
+  "flag_summary": [
+    {
+      "id": "6d4914a0-4b09-480d-8932-81f41a5ef9a1",
+      "slug": "u8-elektro-service-schulz-cup-nachmittags",
+      "name": "U8 – Elektro-Service Schulz Cup (nachmittags)",
+      "date": "2026-12-28",
+      "flags": [
+        "ko_before_group_chrono",
+        "ko_interleaved_or_before_group_end"
+      ],
+      "counts": {
+        "total": 24,
+        "group": 20,
+        "knockout": 4,
+        "scheduled": 24,
+        "live": 0,
+        "completed": 0
+      },
+      "wrongCalendarDayCount": 0,
+      "koAppearsBeforeAnyGroup": true,
+      "morningAfternoonMix": false,
+      "fieldConflictCount": 0,
+      "predecessorIssueCount": 0
+    },
+    {
+      "id": "308f82ec-7443-4979-9736-162ce2bf2007",
+      "slug": "u10-kreissparkassen-next-generation-cup",
+      "name": "U10 – Kreissparkassen Next Generpation Cup",
+      "date": "2027-01-03",
+      "flags": [
+        "field_time_conflict"
+      ],
+      "counts": {
+        "total": 61,
+        "group": 45,
+        "knockout": 16,
+        "scheduled": 61,
+        "live": 0,
+        "completed": 0
+      },
+      "wrongCalendarDayCount": 0,
+      "koAppearsBeforeAnyGroup": false,
+      "morningAfternoonMix": false,
+      "fieldConflictCount": 1,
+      "predecessorIssueCount": 0
+    }
+  ],
+  "tournaments": [
+    {
+      "tournament": {
+        "id": "0ef66a53-46e4-4bdc-a142-c50f81103f9d",
+        "name": "U15 – Kreissparkassen Next Generation Cup",
+        "slug": "u15-kreissparkassen-next-generation-cup",
+        "date": "2026-12-27",
+        "start_time": "09:00:00",
+        "end_time": "14:05:00",
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 30,
+        "group": 22,
+        "knockout": 8,
+        "scheduled": 30,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-27T11:30:00+00:00",
+        "koEarliestScheduledAt": "2026-12-27T11:40:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 18,
+        "middayClockCount": 6,
+        "afternoonClockCount": 6,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "f7b57dbf-ff25-47b1-842d-630951805aab",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-27T08:00:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "7d1c0faa-b7bd-49e4-844a-a9db0c5fa3d8",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-27T08:10:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "87d4170b-86f8-4c3b-859b-8dd20daa9c06",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-27T08:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:20",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "055d31c2-0608-4ad9-be15-29eae963efa1",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-27T08:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:30",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "83504d5a-06cc-4df5-bcc8-b7ea5df36570",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-27T08:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:40",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "964b9e59-787e-4e5a-9ec8-c929a6317d4b",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-27T08:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:50",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "7d235749-0dd6-433a-9d3c-54239c09222f",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2026-12-27T11:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "12:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "8789ffde-a12c-4365-9236-8ea6fd582ed9",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "cb418311-e5c9-469f-ac2e-f837903f14dd",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2026-12-27T11:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "12:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "8789ffde-a12c-4365-9236-8ea6fd582ed9",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "d08321b3-f9dc-4205-b9a2-65825028109d",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2026-12-27T12:00:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "13:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d983d12b-fea9-4309-9fd0-ea09483d79f7",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "3c22b1f6-2bc4-44f4-babf-57e76b2be45e",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2026-12-27T12:10:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "13:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d983d12b-fea9-4309-9fd0-ea09483d79f7",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "8789ffde-a12c-4365-9236-8ea6fd582ed9",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-27T12:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "13:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "628229ba-f732-4b56-b511-36e22809e123",
+          "loser_next_match_id": "90b8d387-d39f-4c75-96c5-fe20e2964971"
+        },
+        {
+          "id": "d983d12b-fea9-4309-9fd0-ea09483d79f7",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-27T12:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "13:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "628229ba-f732-4b56-b511-36e22809e123",
+          "loser_next_match_id": "90b8d387-d39f-4c75-96c5-fe20e2964971"
+        },
+        {
+          "id": "90b8d387-d39f-4c75-96c5-fe20e2964971",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-27T12:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "13:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "628229ba-f732-4b56-b511-36e22809e123",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-27T12:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "13:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "d56fa99c-6032-4af2-87e5-e1d24a206b56",
+        "name": "U9 – Attinger Cup (nachmittags)",
+        "slug": "u9-attinger-cup-nachmittags",
+        "date": "2026-12-27",
+        "start_time": "14:00:00",
+        "end_time": "18:30:00",
+        "competition_format": null,
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 24,
+        "group": 20,
+        "knockout": 4,
+        "scheduled": 24,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-27T16:10:00+00:00",
+        "koEarliestScheduledAt": "2026-12-27T16:25:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 0,
+        "afternoonClockCount": 24,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "ca399f32-b6c0-463b-996b-0a57cf5abeb1",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-27T13:00:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "3981c6b0-8d5c-48e0-834d-00920df9f3cd",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-27T13:10:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "5c25c6c7-e734-4186-8585-fcd0f5db7b8b",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-27T13:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:20",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "7e22e7a9-9a2f-41fa-84ee-b6a81dd3a311",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-27T13:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:30",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "db112244-439e-43dd-b692-c0cb0c43bed6",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-27T13:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:40",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "4e2edbec-a6dd-497b-8fbd-8c716e2ce3f2",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-27T13:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:50",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "297529ef-e66f-45a7-9563-6146496d7b2f",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-27T16:25:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "17:25",
+          "predicted_kickoff_at": null,
+          "next_match_id": "56a875ce-186e-4595-bfb7-1ef0c346babf",
+          "loser_next_match_id": "dcad1842-9da1-4a63-9402-89c05161c08f"
+        },
+        {
+          "id": "6564eed9-7b56-49fa-8018-e46bbdb70e1a",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-27T16:35:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "17:35",
+          "predicted_kickoff_at": null,
+          "next_match_id": "56a875ce-186e-4595-bfb7-1ef0c346babf",
+          "loser_next_match_id": "dcad1842-9da1-4a63-9402-89c05161c08f"
+        },
+        {
+          "id": "dcad1842-9da1-4a63-9402-89c05161c08f",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-27T16:45:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "17:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "56a875ce-186e-4595-bfb7-1ef0c346babf",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-27T16:55:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "17:55",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "82971268-89d3-4f5d-8542-b1c591aa89e3",
+        "name": "U14 – Kreissparkassen Next Generation Cup",
+        "slug": "u14-kreissparkassen-next-generation-cup",
+        "date": "2026-12-27",
+        "start_time": "14:30:00",
+        "end_time": "20:00:00",
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 30,
+        "group": 22,
+        "knockout": 8,
+        "scheduled": 30,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-27T17:00:00+00:00",
+        "koEarliestScheduledAt": "2026-12-27T17:20:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 0,
+        "afternoonClockCount": 30,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "2cb5aff1-b0ff-4ef2-a706-3d53db005964",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-27T13:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:30",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "ffbe5b65-d70e-4fc2-905a-5d8c05b297bc",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-27T13:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:40",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "ceed7f57-80c7-4ea3-90b5-0c37a786c815",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-27T13:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "14:50",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "b85884fd-7423-4677-9f1c-4658f3a74ef9",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-27T14:00:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "15:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "e226e26a-844f-477b-b1e5-baabf792a0e4",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-27T14:10:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "15:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "f51aeab5-600b-484c-a82f-d3cc48302a25",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-27T14:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "15:20",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "0e4f672d-d2ed-49b6-ab30-0a540b46f582",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2026-12-27T17:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "18:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1fb34916-3d9b-4849-8fc0-45405f21df20",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "4f8b2cb3-a451-4b00-bcc2-2608cc1d2fe7",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2026-12-27T17:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "18:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1fb34916-3d9b-4849-8fc0-45405f21df20",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "62b551aa-875e-4714-ba68-efe042e93180",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2026-12-27T17:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "18:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "bf1bb6fb-3c4f-4c27-aaab-82853f13c3d5",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "8470d975-64af-4356-bf4d-0ef10289c92b",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2026-12-27T17:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "18:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "bf1bb6fb-3c4f-4c27-aaab-82853f13c3d5",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "1fb34916-3d9b-4849-8fc0-45405f21df20",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-27T18:00:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "19:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "59de03f4-d1f2-4226-8f76-1342eb842a2b",
+          "loser_next_match_id": "69386226-4193-44ea-82aa-ae53d9a85f05"
+        },
+        {
+          "id": "bf1bb6fb-3c4f-4c27-aaab-82853f13c3d5",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-27T18:10:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "19:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "59de03f4-d1f2-4226-8f76-1342eb842a2b",
+          "loser_next_match_id": "69386226-4193-44ea-82aa-ae53d9a85f05"
+        },
+        {
+          "id": "69386226-4193-44ea-82aa-ae53d9a85f05",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-27T18:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "19:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "59de03f4-d1f2-4226-8f76-1342eb842a2b",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-27T18:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "19:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "5ab1c30f-b7e8-4087-bd64-0b1ba6917960",
+        "name": "U9 – Attinger Cup (vormittags)",
+        "slug": "u9-attinger-cup-vormittags",
+        "date": "2026-12-27",
+        "start_time": "09:00:00",
+        "end_time": "13:00:00",
+        "competition_format": null,
+        "status": "full",
+        "match_duration_minutes": 8
+      },
+      "counts": {
+        "total": 24,
+        "group": 20,
+        "knockout": 4,
+        "scheduled": 24,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-27T11:10:00+00:00",
+        "koEarliestScheduledAt": "2026-12-27T11:25:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 18,
+        "middayClockCount": 6,
+        "afternoonClockCount": 0,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "ba4b4e41-ee8e-4297-8d7a-1aeb5adf7cba",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-27T08:00:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "bbfbf9c9-f1bc-4af9-b1e8-613f1038779d",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-27T08:10:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "cca38dd0-252a-4035-8d5b-56b937a5500e",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-27T08:20:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:20",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "53be229f-8c51-4b0c-82a5-5baa10427444",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-27T08:30:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:30",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "5609e43d-ba26-4fb3-a228-3b8fe39633bc",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-27T08:40:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:40",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "90866923-1692-4127-9cbb-9eed1a2e97e2",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-27T08:50:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "09:50",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "116e6e48-5eca-42ed-a4e8-07c2310a42af",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-27T11:25:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "12:25",
+          "predicted_kickoff_at": null,
+          "next_match_id": "65d6c7e0-ed1e-4d45-b35f-104e7157b2ce",
+          "loser_next_match_id": "1df46af1-dab3-41be-82c2-304646d87a79"
+        },
+        {
+          "id": "b6915f68-88c6-403c-b015-2a694f1a7e44",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-27T11:35:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "12:35",
+          "predicted_kickoff_at": null,
+          "next_match_id": "65d6c7e0-ed1e-4d45-b35f-104e7157b2ce",
+          "loser_next_match_id": "1df46af1-dab3-41be-82c2-304646d87a79"
+        },
+        {
+          "id": "1df46af1-dab3-41be-82c2-304646d87a79",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-27T11:45:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "12:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "65d6c7e0-ed1e-4d45-b35f-104e7157b2ce",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-27T11:55:00+00:00",
+          "berlin_date": "2026-12-27",
+          "berlin_clock": "12:55",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "6d4914a0-4b09-480d-8932-81f41a5ef9a1",
+        "name": "U8 – Elektro-Service Schulz Cup (nachmittags)",
+        "slug": "u8-elektro-service-schulz-cup-nachmittags",
+        "date": "2026-12-28",
+        "start_time": "14:00:00",
+        "end_time": "18:30:00",
+        "competition_format": null,
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 24,
+        "group": 20,
+        "knockout": 4,
+        "scheduled": 24,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [
+        "ko_before_group_chrono",
+        "ko_interleaved_or_before_group_end"
+      ],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": true,
+        "koAppearsBeforeAnyGroup": true,
+        "groupLatestScheduledAt": "2026-12-28T16:10:00+00:00",
+        "koEarliestScheduledAt": "2026-12-28T11:15:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 4,
+        "afternoonClockCount": 20,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+          "phase": "knockout",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-28T11:15:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:15",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+          "phase": "knockout",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-28T11:25:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:25",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+          "phase": "knockout",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-28T11:35:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:35",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "phase": "knockout",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-28T11:45:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:45",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "b58f8ae6-753e-43bc-95c6-11576c442720",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-28T13:00:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "f3845eaa-edcb-468d-b407-13dcd2d59851",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-28T13:10:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-28T11:15:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:15",
+          "predicted_kickoff_at": null,
+          "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c"
+        },
+        {
+          "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-28T11:25:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:25",
+          "predicted_kickoff_at": null,
+          "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c"
+        },
+        {
+          "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-28T11:35:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:35",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-28T11:45:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "64711cf5-f026-43a5-bd8c-d4b9cbe88e8d",
+        "name": "U8 – Elektro-Service Schulz Cup (vormittags)",
+        "slug": "u8-elektro-service-schulz-cup-vormittags",
+        "date": "2026-12-28",
+        "start_time": "09:00:00",
+        "end_time": "13:30:00",
+        "competition_format": null,
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 24,
+        "group": 20,
+        "knockout": 4,
+        "scheduled": 24,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-28T11:10:00+00:00",
+        "koEarliestScheduledAt": "2026-12-28T11:25:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 18,
+        "middayClockCount": 6,
+        "afternoonClockCount": 0,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "12a1b145-aa01-4b67-8857-81381b6f720f",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-28T08:00:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "56febd1d-5da3-46ba-aaf3-c441508ce833",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-28T08:10:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "22eace4a-5fc3-46e2-8b5f-e66eba702aae",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-28T08:20:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "09:20",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "20e5c070-0404-4a4b-997f-7fb403574570",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-28T08:30:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "09:30",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "dbdd6137-87f3-4974-b90d-4d2b6a235fa2",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-28T08:40:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "09:40",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "7e0da746-e25f-4dbb-a46c-28b7d3af72f6",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-28T08:50:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "09:50",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "b0919d37-ab61-4c26-b5fe-4473ba77f3ac",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-28T11:25:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:25",
+          "predicted_kickoff_at": null,
+          "next_match_id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+          "loser_next_match_id": "2d436d59-ea5c-4945-8c45-b7653e412845"
+        },
+        {
+          "id": "d9f9389b-5935-426b-880f-464d6a2dcdb2",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-28T11:35:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:35",
+          "predicted_kickoff_at": null,
+          "next_match_id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+          "loser_next_match_id": "2d436d59-ea5c-4945-8c45-b7653e412845"
+        },
+        {
+          "id": "2d436d59-ea5c-4945-8c45-b7653e412845",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-28T11:45:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-28T11:55:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:55",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "97e4202b-3235-41c9-b2e4-57d87182ee68",
+        "name": "U7 – Küchen Schuler Cup (nachmittags)",
+        "slug": "u7-kuechen-schuler-cup-nachmittags",
+        "date": "2026-12-29",
+        "start_time": "14:00:00",
+        "end_time": "18:00:00",
+        "competition_format": "bambini",
+        "status": "full",
+        "match_duration_minutes": 10
+      },
+      "counts": {
+        "total": 30,
+        "group": 30,
+        "knockout": 0,
+        "scheduled": 30,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-29T15:48:00+00:00",
+        "koEarliestScheduledAt": null,
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 0,
+        "afternoonClockCount": 30,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "b5043211-ab3d-495f-aefa-782a22fdb2fc",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-29T13:00:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "66346f03-f619-40ce-bd12-4148d75636e1",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-29T13:00:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "7e1bdf96-8453-40f8-8f65-d48a2d26405f",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-29T13:12:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "14:12",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "13cc5587-a2f4-4232-afd5-dcca7800d9ff",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-29T13:12:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "14:12",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "3270eb91-995e-4b7f-9701-9675b493c653",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-29T13:24:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "14:24",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "8645f05f-0059-4c53-a767-c04fb1d53325",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-29T13:24:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "14:24",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": []
+    },
+    {
+      "tournament": {
+        "id": "a64baf91-d826-4891-a555-fbd26887c29c",
+        "name": "U7 – Küchen Schuler Cup (vormittags)",
+        "slug": "u7-kuechen-schuler-cup-vormittags",
+        "date": "2026-12-29",
+        "start_time": "09:00:00",
+        "end_time": "13:30:00",
+        "competition_format": "bambini",
+        "status": "full",
+        "match_duration_minutes": 10
+      },
+      "counts": {
+        "total": 30,
+        "group": 30,
+        "knockout": 0,
+        "scheduled": 29,
+        "live": 1,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-29T10:48:00+00:00",
+        "koEarliestScheduledAt": null,
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 30,
+        "middayClockCount": 0,
+        "afternoonClockCount": 0,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "5203f734-e53a-4ef7-88e3-5bb29112068a",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-29T08:00:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "b54a8db3-b4d4-4fc4-bf23-967e9584f5fb",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-29T08:00:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "311cc7f0-b62d-4e92-a1d5-be5be24b3528",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-29T08:12:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "09:12",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "0078e42c-1e89-46d1-a4a0-0f47147eb491",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-29T08:12:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "09:12",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "eeef9960-036d-42ed-bc31-e59114b79a3c",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-29T08:24:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "09:24",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "e153a794-b413-483a-81d0-6483877a6619",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-29T08:24:00+00:00",
+          "berlin_date": "2026-12-29",
+          "berlin_clock": "09:24",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": []
+    },
+    {
+      "tournament": {
+        "id": "77199b57-7b98-402a-ae66-229a1f93dc76",
+        "name": "U16/U17 – Kreissparkassen Next Generation Cup",
+        "slug": "u16-u17-kreissparkassen-next-generation-cup",
+        "date": "2026-12-30",
+        "start_time": "14:00:00",
+        "end_time": null,
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 30,
+        "group": 22,
+        "knockout": 8,
+        "scheduled": 30,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2026-12-30T16:30:00+00:00",
+        "koEarliestScheduledAt": "2026-12-30T16:45:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 0,
+        "afternoonClockCount": 30,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "0c545138-50f3-4219-80c5-898b25af3262",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2026-12-30T13:00:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "2dd03184-b2d4-414a-b6db-6c4a448ffcdd",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2026-12-30T13:10:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "18c8fa34-0e02-4e0b-b0aa-a62918c3246d",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2026-12-30T13:20:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "14:20",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "5650abad-a033-4b08-a1ed-96df595e16d7",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2026-12-30T13:30:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "14:30",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "46f70bde-3857-4dca-a774-1156c97be479",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2026-12-30T13:40:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "14:40",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "c18ffc21-4bf2-4681-8bdc-df4172ba065d",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2026-12-30T13:50:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "14:50",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "4f157785-aed2-4a50-abc1-c85eb3b92f71",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2026-12-30T16:45:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "17:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": "f444c9bb-28d3-4e36-aecc-5f0cbffbafee",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "fbd73845-89eb-4fa8-96fd-c00f84e32080",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2026-12-30T16:55:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "17:55",
+          "predicted_kickoff_at": null,
+          "next_match_id": "f444c9bb-28d3-4e36-aecc-5f0cbffbafee",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "2f26cf36-3cfd-40c2-8168-1f5b31c7c27c",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2026-12-30T17:05:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "18:05",
+          "predicted_kickoff_at": null,
+          "next_match_id": "de1e3a0b-223e-446b-a7f1-b5cec273464f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "5412ea07-4e05-49b0-9cbf-a5b69f513085",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2026-12-30T17:15:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "18:15",
+          "predicted_kickoff_at": null,
+          "next_match_id": "de1e3a0b-223e-446b-a7f1-b5cec273464f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "f444c9bb-28d3-4e36-aecc-5f0cbffbafee",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-30T17:25:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "18:25",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d871845d-3559-4ee8-b2ac-c0ea1890c982",
+          "loser_next_match_id": "73550019-9989-4e3b-a5eb-9978082e0fac"
+        },
+        {
+          "id": "de1e3a0b-223e-446b-a7f1-b5cec273464f",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-30T17:35:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "18:35",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d871845d-3559-4ee8-b2ac-c0ea1890c982",
+          "loser_next_match_id": "73550019-9989-4e3b-a5eb-9978082e0fac"
+        },
+        {
+          "id": "73550019-9989-4e3b-a5eb-9978082e0fac",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-30T17:45:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "18:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "d871845d-3559-4ee8-b2ac-c0ea1890c982",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-30T17:55:00+00:00",
+          "berlin_date": "2026-12-30",
+          "berlin_clock": "18:55",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+        "name": "U13 – Kreissparkassen Next Generation Cup",
+        "slug": "u13-kreissparkassen-next-generation-cup",
+        "date": "2027-01-02",
+        "start_time": "14:00:00",
+        "end_time": "18:30:00",
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 61,
+        "group": 45,
+        "knockout": 16,
+        "scheduled": 61,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2027-01-02T15:20:00+00:00",
+        "koEarliestScheduledAt": "2027-01-02T15:40:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 0,
+        "afternoonClockCount": 61,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "c304031e-e76c-4341-9cc1-de7433d5aa40",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2027-01-02T13:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "3fe310cd-75d6-4c5f-b613-72e9b2017dce",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2027-01-02T13:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "25b2964d-d3ff-4c29-819a-dfdf7b3e4477",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2027-01-02T13:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "bc1600cb-849e-448f-b86d-dcd21dfc1b69",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2027-01-02T13:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "a7661c24-cf6a-4f06-9a09-4db807127d04",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2027-01-02T13:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "8ebb7350-a816-4166-8fa4-fe3d335a2857",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2027-01-02T13:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "b1a165e6-1557-4e7e-9688-4e24f476abad",
+          "round": "round-of-16",
+          "sort_order": 50,
+          "scheduled_at": "2027-01-02T15:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "16:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "b1891125-3d99-40b8-936b-ef9761e97392",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "995c1f69-8256-4a97-8613-31a51bb51ab2",
+          "round": "round-of-16",
+          "sort_order": 51,
+          "scheduled_at": "2027-01-02T15:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "16:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "b1891125-3d99-40b8-936b-ef9761e97392",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "6f8044ef-253f-439f-b17f-582c070144a7",
+          "round": "round-of-16",
+          "sort_order": 52,
+          "scheduled_at": "2027-01-02T15:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "16:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "616ff171-f14b-4742-92c7-6885590a36bf",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "a3227fb3-3ff2-4612-a7fe-1c9db921d115",
+          "round": "round-of-16",
+          "sort_order": 53,
+          "scheduled_at": "2027-01-02T15:50:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "16:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "616ff171-f14b-4742-92c7-6885590a36bf",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "7704a12f-3506-428f-acdd-efb01347468d",
+          "round": "round-of-16",
+          "sort_order": 54,
+          "scheduled_at": "2027-01-02T15:50:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "16:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "2371200e-de9d-4392-b452-427a54b8cd38",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "75848f6a-364b-456d-9088-7fe3bac4e1a1",
+          "round": "round-of-16",
+          "sort_order": 55,
+          "scheduled_at": "2027-01-02T15:50:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "16:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "2371200e-de9d-4392-b452-427a54b8cd38",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "b5ff825c-0302-4004-ad3f-bb0716e5f049",
+          "round": "round-of-16",
+          "sort_order": 56,
+          "scheduled_at": "2027-01-02T16:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "66e95749-996e-4003-9e6c-6b217659fae9",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "5eaa2a7e-7fa9-48b8-a700-45578f8c735c",
+          "round": "round-of-16",
+          "sort_order": 57,
+          "scheduled_at": "2027-01-02T16:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "66e95749-996e-4003-9e6c-6b217659fae9",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "b1891125-3d99-40b8-936b-ef9761e97392",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2027-01-02T16:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "458d036e-11c7-44ed-bedf-a9b07ac0af2f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "616ff171-f14b-4742-92c7-6885590a36bf",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2027-01-02T16:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "458d036e-11c7-44ed-bedf-a9b07ac0af2f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "2371200e-de9d-4392-b452-427a54b8cd38",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2027-01-02T16:20:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d2ac2a7e-7698-47db-8ae9-0a52fc568573",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "66e95749-996e-4003-9e6c-6b217659fae9",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2027-01-02T16:20:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d2ac2a7e-7698-47db-8ae9-0a52fc568573",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "458d036e-11c7-44ed-bedf-a9b07ac0af2f",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2027-01-02T16:30:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1e5ae9af-2dd6-44b0-8766-520b223bf263",
+          "loser_next_match_id": "dfc2e640-5a56-4b2b-9943-1a1604978f79"
+        },
+        {
+          "id": "d2ac2a7e-7698-47db-8ae9-0a52fc568573",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2027-01-02T16:30:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1e5ae9af-2dd6-44b0-8766-520b223bf263",
+          "loser_next_match_id": "dfc2e640-5a56-4b2b-9943-1a1604978f79"
+        },
+        {
+          "id": "dfc2e640-5a56-4b2b-9943-1a1604978f79",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2027-01-02T16:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "1e5ae9af-2dd6-44b0-8766-520b223bf263",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2027-01-02T16:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "17:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "a6344690-3748-434a-9dfd-d2ebc6f235c8",
+        "name": "U12 – Kreissparkassen Next Generation Cup",
+        "slug": "u12-kreissparkassen-next-generation-cup",
+        "date": "2027-01-02",
+        "start_time": "09:00:00",
+        "end_time": "13:30:00",
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 61,
+        "group": 45,
+        "knockout": 16,
+        "scheduled": 61,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2027-01-02T10:20:00+00:00",
+        "koEarliestScheduledAt": "2027-01-02T10:40:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 51,
+        "middayClockCount": 10,
+        "afternoonClockCount": 0,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "820a3d67-af62-4d2a-8825-98f0f43ce92d",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2027-01-02T08:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "7588fd81-1359-424c-8fa9-64048853f6f6",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2027-01-02T08:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "18380ecc-50c6-47a3-b580-2fbd1bb56800",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2027-01-02T08:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "0d4c4edc-82fd-4372-a4ec-8a2709e90f36",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2027-01-02T08:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "5e5e941f-0956-4857-96d9-e00e2bece948",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2027-01-02T08:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "a557e954-2ae0-4d15-a408-c80d949b080c",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2027-01-02T08:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "eae9e474-070d-416b-9236-c3936078fa93",
+          "round": "round-of-16",
+          "sort_order": 50,
+          "scheduled_at": "2027-01-02T10:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "11:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "3a7935b5-231f-4874-a62c-7ceef29a8a77",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "565f071b-8697-403b-b456-05c9c63c5fb4",
+          "round": "round-of-16",
+          "sort_order": 51,
+          "scheduled_at": "2027-01-02T10:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "11:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "3a7935b5-231f-4874-a62c-7ceef29a8a77",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "d156b911-3bc7-4a37-8192-62d1fe4f05a1",
+          "round": "round-of-16",
+          "sort_order": 52,
+          "scheduled_at": "2027-01-02T10:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "11:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d828e9e5-e71e-4159-a125-a3e1ab395492",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "a9781e8d-1cf6-4fa1-8b9d-6b7d90eeb07b",
+          "round": "round-of-16",
+          "sort_order": 53,
+          "scheduled_at": "2027-01-02T10:50:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "11:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "d828e9e5-e71e-4159-a125-a3e1ab395492",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "605d2805-2dbf-4e3e-a4a8-34b02322d476",
+          "round": "round-of-16",
+          "sort_order": 54,
+          "scheduled_at": "2027-01-02T10:50:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "11:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "4c6924f1-b0ab-499e-87f3-b6e534f07e67",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "eeca5e7f-186d-4f3b-a48b-c0cf8bd47a89",
+          "round": "round-of-16",
+          "sort_order": 55,
+          "scheduled_at": "2027-01-02T10:50:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "11:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "4c6924f1-b0ab-499e-87f3-b6e534f07e67",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "609bed2d-f504-42f8-ae47-e046e619a190",
+          "round": "round-of-16",
+          "sort_order": 56,
+          "scheduled_at": "2027-01-02T11:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "c60708b5-bdce-4ec1-9b5b-1f0269b78d1f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "41b3ef1d-cfc8-42bc-961e-0127873d8a21",
+          "round": "round-of-16",
+          "sort_order": 57,
+          "scheduled_at": "2027-01-02T11:00:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "c60708b5-bdce-4ec1-9b5b-1f0269b78d1f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "3a7935b5-231f-4874-a62c-7ceef29a8a77",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2027-01-02T11:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "c2ea69fb-dddc-4c00-b950-25485ed4aea9",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "d828e9e5-e71e-4159-a125-a3e1ab395492",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2027-01-02T11:10:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "c2ea69fb-dddc-4c00-b950-25485ed4aea9",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "4c6924f1-b0ab-499e-87f3-b6e534f07e67",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2027-01-02T11:20:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "49e82726-d7d3-4047-8f0a-40b925de4610",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "c60708b5-bdce-4ec1-9b5b-1f0269b78d1f",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2027-01-02T11:20:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "49e82726-d7d3-4047-8f0a-40b925de4610",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "c2ea69fb-dddc-4c00-b950-25485ed4aea9",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2027-01-02T11:30:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "90fe308c-a405-466a-872c-88247d549d0c",
+          "loser_next_match_id": "19c0cbb8-7ca0-41a4-9d90-a047dbf3c571"
+        },
+        {
+          "id": "49e82726-d7d3-4047-8f0a-40b925de4610",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2027-01-02T11:30:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "90fe308c-a405-466a-872c-88247d549d0c",
+          "loser_next_match_id": "19c0cbb8-7ca0-41a4-9d90-a047dbf3c571"
+        },
+        {
+          "id": "19c0cbb8-7ca0-41a4-9d90-a047dbf3c571",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2027-01-02T11:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "90fe308c-a405-466a-872c-88247d549d0c",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2027-01-02T11:40:00+00:00",
+          "berlin_date": "2027-01-02",
+          "berlin_clock": "12:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "308f82ec-7443-4979-9736-162ce2bf2007",
+        "name": "U10 – Kreissparkassen Next Generpation Cup",
+        "slug": "u10-kreissparkassen-next-generation-cup",
+        "date": "2027-01-03",
+        "start_time": "09:00:00",
+        "end_time": "14:30:00",
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 61,
+        "group": 45,
+        "knockout": 16,
+        "scheduled": 61,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [
+        "field_time_conflict"
+      ],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2027-01-03T10:20:00+00:00",
+        "koEarliestScheduledAt": "2027-01-03T10:40:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [
+          {
+            "field_id": "454f9e40-5525-4c4b-ab0a-08f4f4629729",
+            "a": "91dadadd-b89b-41cf-a36e-095fb01b20b6",
+            "b": "ddef53e3-b529-4b5f-a6b3-da57e73e3b01",
+            "a_at": "2027-01-03T10:20:00+00:00",
+            "b_at": "2027-01-03T10:20:00+00:00",
+            "overlap_seconds": 540
+          }
+        ],
+        "morningAfternoonMix": false,
+        "morningClockCount": 51,
+        "middayClockCount": 10,
+        "afternoonClockCount": 0,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "55b15562-7754-4a8e-ab22-8c7ce309ded8",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2027-01-03T08:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "a81d0d55-d512-438a-8a58-4638d42fe474",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2027-01-03T08:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "3e494f88-d4c9-4628-aae0-670420caa715",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2027-01-03T08:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "09:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "b48a41c6-68ce-4f96-b8f0-0af8586e8158",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2027-01-03T08:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "df6d7a14-d1af-4a9b-858b-731156bda212",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2027-01-03T08:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "74092214-6420-4cd5-87b6-e65890ae2e20",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2027-01-03T08:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "09:10",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "d1422a07-5497-4f54-bf9b-a628f1d7b086",
+          "round": "round-of-16",
+          "sort_order": 50,
+          "scheduled_at": "2027-01-03T10:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "11:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "a3ffff6e-2bb9-4ad4-bcfd-9e55574125ca",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "1d74200e-adf5-4a17-8aa4-fe6efa1eabeb",
+          "round": "round-of-16",
+          "sort_order": 51,
+          "scheduled_at": "2027-01-03T10:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "11:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "a3ffff6e-2bb9-4ad4-bcfd-9e55574125ca",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "c02fc2cd-c774-45d1-8c38-0fb52fe17812",
+          "round": "round-of-16",
+          "sort_order": 52,
+          "scheduled_at": "2027-01-03T10:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "11:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "f7fbc3d7-1c51-4dd6-bf79-6f086b089f19",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "3e67bcd0-ba27-407a-a1ca-370d68aed4cc",
+          "round": "round-of-16",
+          "sort_order": 53,
+          "scheduled_at": "2027-01-03T10:50:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "11:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "f7fbc3d7-1c51-4dd6-bf79-6f086b089f19",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "e062eed9-47be-4cbf-acf7-ccba02fdf41d",
+          "round": "round-of-16",
+          "sort_order": 54,
+          "scheduled_at": "2027-01-03T10:50:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "11:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "e5c38deb-0513-424d-8442-ee0713086cc8",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "17987221-485e-49e6-b1f7-425d7a0ecdaa",
+          "round": "round-of-16",
+          "sort_order": 55,
+          "scheduled_at": "2027-01-03T10:50:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "11:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "e5c38deb-0513-424d-8442-ee0713086cc8",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "72caea1e-da5a-41a3-9824-d598d9e08d0c",
+          "round": "round-of-16",
+          "sort_order": 56,
+          "scheduled_at": "2027-01-03T11:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "4bf9f957-0329-4474-b695-bdca3a088747",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "7500d3ed-eaaf-4d47-beb9-bf91baedd2b1",
+          "round": "round-of-16",
+          "sort_order": 57,
+          "scheduled_at": "2027-01-03T11:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "4bf9f957-0329-4474-b695-bdca3a088747",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "a3ffff6e-2bb9-4ad4-bcfd-9e55574125ca",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2027-01-03T11:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "6721f351-f62d-42bb-8540-4c5596f3cc9d",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "f7fbc3d7-1c51-4dd6-bf79-6f086b089f19",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2027-01-03T11:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "6721f351-f62d-42bb-8540-4c5596f3cc9d",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "e5c38deb-0513-424d-8442-ee0713086cc8",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2027-01-03T11:20:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "9aa25af7-477e-4cd6-a5a2-8fe5fb8d03df",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "4bf9f957-0329-4474-b695-bdca3a088747",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2027-01-03T11:20:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "9aa25af7-477e-4cd6-a5a2-8fe5fb8d03df",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "6721f351-f62d-42bb-8540-4c5596f3cc9d",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2027-01-03T11:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "22d8b95c-9076-4cb7-bdf0-d887b0993813",
+          "loser_next_match_id": "b5a8bb81-c26e-4da0-b854-86b76e21be59"
+        },
+        {
+          "id": "9aa25af7-477e-4cd6-a5a2-8fe5fb8d03df",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2027-01-03T11:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "22d8b95c-9076-4cb7-bdf0-d887b0993813",
+          "loser_next_match_id": "b5a8bb81-c26e-4da0-b854-86b76e21be59"
+        },
+        {
+          "id": "b5a8bb81-c26e-4da0-b854-86b76e21be59",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2027-01-03T11:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "22d8b95c-9076-4cb7-bdf0-d887b0993813",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2027-01-03T11:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "12:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "a084bd1e-4fb2-4014-8a6c-118a9d5b2308",
+        "name": "U11 – Kreissparkassen Next Generation Cup",
+        "slug": "u11-kreissparkassen-next-generation-cup",
+        "date": "2027-01-03",
+        "start_time": "14:00:00",
+        "end_time": "18:30:00",
+        "competition_format": "champions-league",
+        "status": "full",
+        "match_duration_minutes": 9
+      },
+      "counts": {
+        "total": 61,
+        "group": 45,
+        "knockout": 16,
+        "scheduled": 61,
+        "live": 0,
+        "completed": 0
+      },
+      "flags": [],
+      "anomalies": {
+        "wrongCalendarDayCount": 0,
+        "wrongCalendarDay": [],
+        "koBeforeGroupComplete": false,
+        "koAppearsBeforeAnyGroup": false,
+        "groupLatestScheduledAt": "2027-01-03T15:20:00+00:00",
+        "koEarliestScheduledAt": "2027-01-03T15:30:00+00:00",
+        "predecessorOrderIssues": [],
+        "fieldConflicts": [],
+        "morningAfternoonMix": false,
+        "morningClockCount": 0,
+        "middayClockCount": 0,
+        "afternoonClockCount": 61,
+        "prognosisDiffersCount": 0
+      },
+      "chronologicalHead": [
+        {
+          "id": "1535e758-caf3-4c02-a122-838815c8b698",
+          "phase": "group",
+          "round": null,
+          "sort_order": 0,
+          "scheduled_at": "2027-01-03T13:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "eadf82ce-754d-45a5-837a-077578640f45",
+          "phase": "group",
+          "round": null,
+          "sort_order": 1,
+          "scheduled_at": "2027-01-03T13:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "5b2ad934-5ea5-4599-935c-a1f771a1131b",
+          "phase": "group",
+          "round": null,
+          "sort_order": 2,
+          "scheduled_at": "2027-01-03T13:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "14:00",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "ae1d4f0e-f6de-4328-b1cb-59d34bc7e57d",
+          "phase": "group",
+          "round": null,
+          "sort_order": 3,
+          "scheduled_at": "2027-01-03T13:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "1a1a43a5-4cba-455e-8a9a-b78de0b588b2",
+          "phase": "group",
+          "round": null,
+          "sort_order": 4,
+          "scheduled_at": "2027-01-03T13:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        },
+        {
+          "id": "87661ca6-93b4-4870-9c8d-a8fe172f9223",
+          "phase": "group",
+          "round": null,
+          "sort_order": 5,
+          "scheduled_at": "2027-01-03T13:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "14:10",
+          "predicted_kickoff_at": null
+        }
+      ],
+      "koAll": [
+        {
+          "id": "177843f1-46f1-4b11-8ec5-9230825c6848",
+          "round": "round-of-16",
+          "sort_order": 50,
+          "scheduled_at": "2027-01-03T15:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "4fbee79d-1e99-4e17-b245-7d01b68b1ccf",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "92212748-65d0-496f-bbec-4ea95bc6cf06",
+          "round": "round-of-16",
+          "sort_order": 51,
+          "scheduled_at": "2027-01-03T15:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "4fbee79d-1e99-4e17-b245-7d01b68b1ccf",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "b073b5a8-09de-4a3b-b7df-cae726e6c90b",
+          "round": "round-of-16",
+          "sort_order": 52,
+          "scheduled_at": "2027-01-03T15:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": "9221b757-3d0d-4919-ad37-19bf81ededbd",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "d7d8b0b3-51bf-41cf-84ee-50bcb07b92d5",
+          "round": "round-of-16",
+          "sort_order": 53,
+          "scheduled_at": "2027-01-03T15:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "9221b757-3d0d-4919-ad37-19bf81ededbd",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "a5979e4e-f87a-466b-b404-ce8e0a7b61ef",
+          "round": "round-of-16",
+          "sort_order": 54,
+          "scheduled_at": "2027-01-03T15:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1a9797ef-33eb-4aa9-9dba-e0274dd6ed1f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "5599d5c4-d0fa-478d-88e9-6a70950b8672",
+          "round": "round-of-16",
+          "sort_order": 55,
+          "scheduled_at": "2027-01-03T15:40:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:40",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1a9797ef-33eb-4aa9-9dba-e0274dd6ed1f",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "a65d40a0-402f-40ce-ae08-ca8485b90671",
+          "round": "round-of-16",
+          "sort_order": 56,
+          "scheduled_at": "2027-01-03T15:50:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1cff31f0-a8b5-4b9c-9ddc-4f059e73d47b",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "566cb394-b07e-4c53-aa4c-dc472681024b",
+          "round": "round-of-16",
+          "sort_order": 57,
+          "scheduled_at": "2027-01-03T15:50:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "16:50",
+          "predicted_kickoff_at": null,
+          "next_match_id": "1cff31f0-a8b5-4b9c-9ddc-4f059e73d47b",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "4fbee79d-1e99-4e17-b245-7d01b68b1ccf",
+          "round": "quarterfinal",
+          "sort_order": 100,
+          "scheduled_at": "2027-01-03T16:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "0830be56-fd23-4292-a7c1-f6ee853aa5b1",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "9221b757-3d0d-4919-ad37-19bf81ededbd",
+          "round": "quarterfinal",
+          "sort_order": 101,
+          "scheduled_at": "2027-01-03T16:00:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:00",
+          "predicted_kickoff_at": null,
+          "next_match_id": "0830be56-fd23-4292-a7c1-f6ee853aa5b1",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "1a9797ef-33eb-4aa9-9dba-e0274dd6ed1f",
+          "round": "quarterfinal",
+          "sort_order": 102,
+          "scheduled_at": "2027-01-03T16:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "53a053f1-81a0-48da-a791-15de241eae60",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "1cff31f0-a8b5-4b9c-9ddc-4f059e73d47b",
+          "round": "quarterfinal",
+          "sort_order": 103,
+          "scheduled_at": "2027-01-03T16:10:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:10",
+          "predicted_kickoff_at": null,
+          "next_match_id": "53a053f1-81a0-48da-a791-15de241eae60",
+          "loser_next_match_id": null
+        },
+        {
+          "id": "0830be56-fd23-4292-a7c1-f6ee853aa5b1",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2027-01-03T16:20:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "aca43aae-e902-4a76-94b2-8081cef8529c",
+          "loser_next_match_id": "924c06fb-2ddc-4e57-afc8-d5cb9f46a0c2"
+        },
+        {
+          "id": "53a053f1-81a0-48da-a791-15de241eae60",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2027-01-03T16:20:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:20",
+          "predicted_kickoff_at": null,
+          "next_match_id": "aca43aae-e902-4a76-94b2-8081cef8529c",
+          "loser_next_match_id": "924c06fb-2ddc-4e57-afc8-d5cb9f46a0c2"
+        },
+        {
+          "id": "924c06fb-2ddc-4e57-afc8-d5cb9f46a0c2",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2027-01-03T16:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "aca43aae-e902-4a76-94b2-8081cef8529c",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2027-01-03T16:30:00+00:00",
+          "berlin_date": "2027-01-03",
+          "berlin_clock": "17:30",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    {
+      "tournament": {
+        "id": "52391f00-d8e7-4705-a9b4-f60b758f15ea",
+        "name": "Quali-Turnier zum NLZ-Cup",
+        "slug": "quali-turnier-zum-nlz-cup",
+        "date": "2027-03-27",
+        "status": "full"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "8f5df356-dd55-4bff-ba55-74dc6798b1a8",
+        "name": "U14-Sommercup 2027",
+        "slug": "u14-sommercup-2027",
+        "date": "2027-06-26",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "27801365-9524-4b94-8de5-bbe4640a9a6e",
+        "name": "U15-Sommercup 2027",
+        "slug": "u15-sommercup-2027",
+        "date": "2027-06-26",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "2420ffd7-8c0f-465c-a5e6-28ce73d0d768",
+        "name": "U12-Sommercup 2027",
+        "slug": "u12-sommercup-2027",
+        "date": "2027-06-27",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "ded58a72-27e2-4ce7-8415-f4bc4bb7b04b",
+        "name": "U13-Sommercup 2027",
+        "slug": "u13-sommercup-2027",
+        "date": "2027-06-27",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "7c2b62e3-ff13-4070-86ad-44fb9488d070",
+        "name": "U10-Sommercup 2027",
+        "slug": "u10-sommercup-2027",
+        "date": "2027-07-03",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "2afdcdf2-9307-4102-a4ad-c7ad3d9672f3",
+        "name": "U11-Juniorinnen-Sommercup 2027",
+        "slug": "u11-juniorinnen-sommercup-2027",
+        "date": "2027-07-04",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "27dac6dc-4ad6-4027-b06d-7da3535f9c86",
+        "name": "U13-Juniorinnen-Sommercup 2027",
+        "slug": "u13-juniorinnen-sommercup-2027",
+        "date": "2027-07-04",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "b1b8178c-ac1e-4b95-ab9d-cd3dae78c831",
+        "name": "U9-Sommerspieltag 2027 - vormittags",
+        "slug": "u9-sommerspieltag-2027",
+        "date": "2027-07-10",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "3a26e3e2-1da5-4a10-978f-e73f5e81491c",
+        "name": "U9-Sommerspieltag 2027 - nachmittags",
+        "slug": "u9-sommerspieltag-2027-nachmittags",
+        "date": "2027-07-10",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "2eb1c01d-8d1f-4c4e-84c4-a7e34862b26d",
+        "name": "U8-Sommerspieltag 2027 - nachmittags",
+        "slug": "u8-sommerspieltag-2027-nachmittags",
+        "date": "2027-07-11",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    },
+    {
+      "tournament": {
+        "id": "7855ddd1-b62c-444d-a667-32454c990b7a",
+        "name": "U8-Sommerspieltag 2027 - vormittags",
+        "slug": "u8-sommerspieltag-2027-vormittags",
+        "date": "2027-07-11",
+        "status": "active"
+      },
+      "counts": {
+        "total": 0
+      },
+      "flags": [
+        "no_matches"
+      ],
+      "anomalies": {}
+    }
+  ]
+}

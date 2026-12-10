@@ -19,6 +19,7 @@ import {
   normalizeHelperExpiryHours,
   normalizeHelperLabel,
 } from "@/lib/control/helper-tokens";
+import { runHelperMultiFieldChecks } from "@/lib/control/helper-multi-field-checks";
 
 const root = process.cwd();
 
@@ -375,7 +376,18 @@ export function runHelperTokenContractChecks() {
 
   const fieldPage = read("src/app/helper/feld/[fieldId]/page.tsx");
   assert(fieldPage.includes("resolveHelperContext"), "field page requires helper session");
-  assert(fieldPage.includes("context.fieldId !== fieldId"), "field page enforces field scope");
+  assert(
+    fieldPage.includes("resolveHelperViewField") &&
+      fieldPage.includes("fieldIds: resolved.context.fieldIds") &&
+      fieldPage.includes("redirect(helperFieldPath(access.redirectFieldId))"),
+    "field page enforces field scope (membership in granted fieldIds, else redirect to primary)",
+  );
+  assert(
+    fieldPage.includes("HelperFieldSwitcher") &&
+      !/exchange_tournament_helper_token|\/api\/helper\/exchange/.test(fieldPage),
+    "field page renders the picker and never re-runs the token exchange",
+  );
+  runHelperMultiFieldChecks();
   const board = read("src/components/helper/HelperFieldBoard.tsx");
   assert(board.includes("LiveAutoRefresh"), "board uses LiveAutoRefresh");
   assert(board.includes("navigator.onLine"), "board is offline-aware");

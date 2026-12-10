@@ -160,7 +160,10 @@ async function requireHelper(): Promise<
 }
 
 function revalidateHelperSurfaces(context: HelperContext) {
-  revalidatePath(`/helper/feld/${context.fieldId}`);
+  // Multi-field access: every granted field page may show this match's state.
+  for (const fieldId of new Set([context.fieldId, ...context.fieldIds])) {
+    revalidatePath(`/helper/feld/${fieldId}`);
+  }
   revalidatePath(`/admin/turniere/${context.tournamentId}/steuerung`);
   revalidatePath("/live");
 }

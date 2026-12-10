@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPermissionAccess } from "@/lib/rbac/action-access";
 import { requireEditableTournament } from "@/lib/db/require-editable-tournament";
-import { toUserFacingDbError } from "@/lib/db/errors";
+import { isMissingRelationError, toUserFacingDbError } from "@/lib/db/errors";
 import {
   HELPER_TOKENS_MIGRATION_UNAVAILABLE_MESSAGE,
   messageForMissingMigration,
@@ -23,6 +23,11 @@ import {
   normalizeHelperExpiryHours,
   normalizeHelperLabel,
 } from "@/lib/control/helper-tokens";
+import {
+  helperFieldIdsFromPayload,
+  isHelperFieldUuid,
+  normalizeHelperFieldIds,
+} from "@/lib/control/helper-field-access";
 import {
   invalidateHelperTokenReveals,
   listHelperTokenRevealSummaries,
@@ -43,7 +48,10 @@ import {
 
 export type HelperTokenSummary = {
   id: string;
+  /** Primary/default field (BC: `tournament_helper_tokens.field_id`). */
   fieldId: string;
+  /** All granted fields (always includes `fieldId`; single-field → `[fieldId]`). */
+  fieldIds: string[];
   label: string;
   expiresAt: string;
   lastUsedAt: string | null;
@@ -61,6 +69,7 @@ export type HelperTokenIssueResult = {
   accessUrl?: string;
   tokenId?: string;
   fieldId?: string;
+  fieldIds?: string[];
   label?: string;
   expiresAt?: string;
   /** Absolute end of the temporary admin QR/link redisplay window. */
@@ -134,15 +143,22 @@ function rpcErrorMessage(
   if (message.includes("Field does not belong")) {
     return "Das Feld gehört nicht zu diesem Turnier.";
   }
+  if (message.includes("At least one field")) {
+    return "Bitte mindestens ein Feld auswählen.";
+  }
   if (message.includes("Token not found")) {
     return "Der Helfer-Zugang wurde nicht gefunden.";
   }
   return toUserFacingDbError(fallback, error);
 }
 
+/**
+ * Issue one helper access (one QR/link) for >= 1 fields of the tournament.
+ * The primary/default field is chosen by the database (lowest sort_order).
+ */
 export async function issueHelperTokenAction(
   tournamentId: string,
-  fieldId: string,
+  fieldIds: string[],
   label: string,
   expiresInHours: number = 12,
 ): Promise<HelperTokenIssueResult> {
@@ -156,9 +172,17 @@ export async function issueHelperTokenAction(
     return serviceGate;
   }
 
-  if (!isUuid(tournamentId) || !isUuid(fieldId)) {
+  if (!isUuid(tournamentId)) {
     return { error: "Ungültiges Turnier oder Feld." };
   }
+  const requestedFieldIds = Array.isArray(fieldIds) ? fieldIds : [];
+  if (requestedFieldIds.length === 0) {
+    return { error: "Bitte mindestens ein Feld auswählen." };
+  }
+  if (!requestedFieldIds.every((id) => isHelperFieldUuid(id))) {
+    return { error: "Ungültiges Turnier oder Feld." };
+  }
+  const grantedFieldIds = normalizeHelperFieldIds(requestedFieldIds);
 
   const normalizedLabel = normalizeHelperLabel(label);
   if (!normalizedLabel) {
@@ -175,13 +199,26 @@ export async function issueHelperTokenAction(
   const accessExpiresAt = expiresAt.toISOString();
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("issue_tournament_helper_token", {
+  const tokenHash = hashHelperToken(plaintext);
+  let { data, error } = await supabase.rpc("issue_tournament_helper_token_multi", {
     p_tournament_id: tournamentId,
-    p_field_id: fieldId,
+    p_field_ids: grantedFieldIds,
     p_label: normalizedLabel,
-    p_token_hash: hashHelperToken(plaintext),
+    p_token_hash: tokenHash,
     p_expires_at: accessExpiresAt,
   });
+
+  // Multi-field migration not applied yet: single-field access keeps working via
+  // the legacy RPC (backward compatible); multi-field access fails closed.
+  if (error && isMissingRelationError(error) && grantedFieldIds.length === 1) {
+    ({ data, error } = await supabase.rpc("issue_tournament_helper_token", {
+      p_tournament_id: tournamentId,
+      p_field_id: grantedFieldIds[0],
+      p_label: normalizedLabel,
+      p_token_hash: tokenHash,
+      p_expires_at: accessExpiresAt,
+    }));
+  }
 
   if (error) {
     return {
@@ -189,15 +226,27 @@ export async function issueHelperTokenAction(
     };
   }
 
-  const payload = (data ?? {}) as { token_id?: string };
+  const payload = (data ?? {}) as {
+    token_id?: string;
+    field_id?: string;
+    field_ids?: unknown;
+  };
   const tokenId = payload.token_id;
+  // Primary field as decided by the DB; fall back for pre-migration payloads.
+  const primaryFieldId = isHelperFieldUuid(payload.field_id)
+    ? payload.field_id
+    : grantedFieldIds[0];
+  const issuedFieldIds = helperFieldIdsFromPayload({
+    field_id: primaryFieldId,
+    field_ids: payload.field_ids ?? grantedFieldIds,
+  });
   let revealExpiresAt: string | undefined;
   if (tokenId && access.session?.user.id) {
     const sealed = await upsertHelperTokenReveal({
       userId: access.session.user.id,
       tokenId,
       tournamentId,
-      fieldId,
+      fieldId: primaryFieldId,
       label: normalizedLabel,
       plaintext,
       accessExpiresAt,
@@ -212,7 +261,8 @@ export async function issueHelperTokenAction(
     error: null,
     accessUrl: buildHelperAccessUrl(await requestOrigin(), plaintext),
     tokenId,
-    fieldId,
+    fieldId: primaryFieldId,
+    fieldIds: issuedFieldIds,
     label: normalizedLabel,
     expiresAt: accessExpiresAt,
     revealExpiresAt,
@@ -263,6 +313,7 @@ export async function renewHelperTokenAction(
   const payload = (data ?? {}) as {
     token_id?: string;
     field_id?: string;
+    field_ids?: unknown;
     label?: string;
   };
   const newTokenId = payload.token_id;
@@ -294,6 +345,7 @@ export async function renewHelperTokenAction(
     accessUrl: buildHelperAccessUrl(await requestOrigin(), plaintext),
     tokenId: newTokenId,
     fieldId: payload.field_id,
+    fieldIds: payload.field_id ? helperFieldIdsFromPayload(payload) : undefined,
     label: payload.label,
     expiresAt: accessExpiresAt,
     revealExpiresAt,
@@ -386,13 +438,30 @@ export async function listHelperTokens(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const baseColumns =
+    "id, field_id, label, expires_at, last_used_at, revoked_at, created_at";
+  // Multi-field: embed granted fields from the join table. If the migration is
+  // not applied (relationship missing), fall back to the single-field columns.
+  const withFields = await supabase
     .from("tournament_helper_tokens")
-    .select(
-      "id, field_id, label, expires_at, last_used_at, revoked_at, created_at",
-    )
+    .select(`${baseColumns}, tournament_helper_token_fields(field_id)`)
     .eq("tournament_id", tournamentId)
     .order("created_at", { ascending: false });
+  const plain = withFields.error
+    ? await supabase
+        .from("tournament_helper_tokens")
+        .select(baseColumns)
+        .eq("tournament_id", tournamentId)
+        .order("created_at", { ascending: false })
+    : null;
+  const data = (plain ? plain.data : withFields.data) as
+    | Array<
+        Record<string, unknown> & {
+          tournament_helper_token_fields?: Array<{ field_id: unknown }> | null;
+        }
+      >
+    | null;
+  const error = plain ? plain.error : withFields.error;
 
   if (error) {
     const missing = messageForMissingMigration(
@@ -418,9 +487,17 @@ export async function listHelperTokens(
         : expiresMs - now <= warnMs
           ? "expiring"
           : "active";
+    const fieldId = String(row.field_id);
+    const fieldIds = helperFieldIdsFromPayload({
+      field_id: fieldId,
+      field_ids: (row.tournament_helper_token_fields ?? []).map((entry) =>
+        String(entry.field_id),
+      ),
+    });
     return {
       id: String(row.id),
-      fieldId: String(row.field_id),
+      fieldId,
+      fieldIds,
       label: String(row.label),
       expiresAt,
       lastUsedAt: row.last_used_at ? String(row.last_used_at) : null,

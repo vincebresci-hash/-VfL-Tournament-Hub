@@ -1,34 +1,28 @@
 ﻿# Release 7.1.1 Hotfix – Production Preflight
 
-Stand: 2026-12-09 · kein Merge · kein Prod-Deploy
+Stand: 2026-12-10 · kein Merge · kein Prod-Deploy · keine Remote-Migration ohne Freigabe
 
 ## Verdict
 
-**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
-
-Exact Acceptance Code HEAD: `f38ce1098395e45042e138716c9861ffd5dd9ca2`  
-Preview: https://vf-l-tournament-11renor66-briefscan-s-projects.vercel.app  
-Deployment: `9dL4CRVG9DzduCW8RfqQYPnoccAp` · READY
+**TECHNISCHER GO (Teil) – OWNER-ABNAHME AUSSTEHEND**  
+Offen: U8 KO-Datenkorrektur (Freigabe), Multi-Field Helper Migration-Apply (Freigabe), Browser-Abnahme.
 
 ## Dieser Stand (Delta)
 
-- U14: Anzeige Liga→KO über zentrale Phasen-Sortierung; KO-`scheduled_at`-Datum 2026-10-27 vs Turniertag 2026-12-27 dokumentiert, **nicht** mutiert
-- Partnerlogo Display-Remaps erhalten; JAKO-DB-URL unverändert
-- Temp-Scripts `_readonly-inspect-jako-ksk.mjs` / `_capture-partner-after.mjs` entfernt
-- Keine neue Migration · keine Spielplan-Neugenerierung · keine Paarungs-/Zeit-Writes
+- U14: Anzeige Liga→KO + produktive 8-Zeilen-Datums-Korrektur (`U14-SCHEDULE-DATA-CORRECTION.md`) — **erhalten**
+- U8 Nachmittag: RCA + Korrekturvorschlag dokumentiert — **keine** produktive Mutation (`U8-SCHEDULE-ORDER-REGRESSION.md`)
+- Systemweite Schedule-Audit: 25 Turniere, 2 Flags (`SYSTEMWIDE-SCHEDULE-DATA-AUDIT.md`)
+- Multi-Field Helper: Code + lokale Migration `20261210150000` — **Remote tip unverändert `20261208200000`**
+- Partnerlogo Display-Remaps / JAKO-DB-URL unverändert
+- Keine Schedule-Regeneration · keine Paarungs-Writes · keine Logo-Storage-Writes
 
-## CI (Exact HEAD `f38ce10`)
+## Migrationen (Remote)
 
-- Type check / lint / build / Node CL: **PASS**
-- Disposable PostgreSQL 17: **PASS**
-- Inbox SQL: **PASS**
-- E2E: **PASS** (PR + Push)
-- Vercel Preview: **PASS**
-
-## Migrationen
-
-`20261208160000` / `20261208190000` / `20261208200000` applied, unverändert.
+| Migration | Remote |
+|---|---|
+| `…160000` / `…190000` / `…200000` | applied |
+| `20261210150000_helper_multi_field_access` | **local only · NOT applied** |
 
 ## Freigabegrenzen
 
-Kein Merge · kein Prod-Deploy · keine weitere Migration · keine produktiven Daten-/Storage-Logo-Writes · Owner-Abnahme abwarten.
+Kein Merge · kein Prod-Deploy · kein Remote-`db push` für Multi-Field ohne separate Freigabe · keine U8/U10-Datenkorrektur ohne Freigabe · Owner-Abnahme abwarten.

@@ -3,34 +3,31 @@
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 
-**Exact Acceptance Code HEAD:** `f38ce1098395e45042e138716c9861ffd5dd9ca2`  
-**PR HEAD:** `f38ce1098395e45042e138716c9861ffd5dd9ca2`  
-**Immutable Preview:** https://vf-l-tournament-11renor66-briefscan-s-projects.vercel.app  
-**Vercel Deployment:** `9dL4CRVG9DzduCW8RfqQYPnoccAp` · READY  
+**Exact Acceptance Code HEAD:** _(nach Push/CI pin)_  
+**PR HEAD:** _(nach Push)_  
 **Feature-Freeze:** aktiv
 
 ## Gesamtstatus
 
-**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
+**TECHNISCHER TEIL-GO – OWNER-FREIGABEN AUSSTEHEND** (U8-Daten · Multi-Field Migration · Browser)
 
-## CI Exact HEAD `f38ce10`
-
-| Check | Run | Ergebnis |
-|---|---|---|
-| Typecheck/lint/build/CL | [48336340508](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48336340508) | PASS |
-| Disposable PostgreSQL 17 | same | PASS |
-| Inbox SQL | [48336340485](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48336340485) | PASS |
-| E2E | [48336340399](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48336340399) / [48336318452](https://github.com/vincebresci-hash/-VfL-Tournament-Hub/actions/runs/48336318452) | PASS |
-| Vercel | `9dL4CRVG9DzduCW8RfqQYPnoccAp` | READY |
-
-## Migrationsstand
+## Migrationsstand (Remote `ogopebvpojuvheimzged`)
 
 | Migration | Status |
 |---|---|
-| `…160000` / `…190000` / `…200000` | applied (unverändert) |
+| `…160000` / `…190000` / `…200000` | applied |
+| `20261210150000_helper_multi_field_access` | **local only · NOT on remote** |
+
+## Erledigt (dieser Stand)
+
+- U14 KO-Datumskorrektur (8 Zeilen) erhalten · `U14-SCHEDULE-DATA-CORRECTION.md`
+- U8 Nachmittag RCA + Korrekturvorschlag · `U8-SCHEDULE-ORDER-REGRESSION.md`
+- Systemweite Audit · `SYSTEMWIDE-SCHEDULE-DATA-AUDIT.md`
+- Multi-Field Helper Code + Security Docs + Prepared Migration · `MULTI-FIELD-HELPER-ACCESS.md` / `MULTI-FIELD-HELPER-SECURITY.md`
 
 ## Noch offen
 
-- Owner-Browser-Abnahme (U14 Live/Helfer Reihenfolge Liga→KO)
-- Optionale U14-KO-Datums-Korrektur nur mit separater Freigabe (`U14-SCHEDULE-ORDER-REGRESSION.md`)
+- Owner-Freigabe U8 KO `scheduled_at` (4 IDs)
+- Owner-Freigabe Remote-Apply Multi-Field Migration
+- Owner-Browser-Abnahme
 - Kein Merge / kein Prod-Deploy

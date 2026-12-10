@@ -324,6 +324,12 @@ export type TournamentHelperTokenRow = {
   updated_at: string;
 };
 
+/** Release 7.1.1 P1 — fields granted to a helper token (multi-field access). */
+export type TournamentHelperTokenFieldRow = {
+  token_id: string;
+  field_id: string;
+};
+
 /** Release 7.1E — live message (audience isolation enforced by RLS + server). */
 export type TournamentLiveMessageRow = {
   id: string;
@@ -1374,6 +1380,27 @@ export type Database = {
           },
         ]
       >;
+      tournament_helper_token_fields: Table<
+        TournamentHelperTokenFieldRow,
+        never,
+        never,
+        [
+          {
+            foreignKeyName: "tournament_helper_token_fields_token_id_fkey";
+            columns: ["token_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_helper_tokens";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tournament_helper_token_fields_field_id_fkey";
+            columns: ["field_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_fields";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       tournament_live_messages: Table<
         TournamentLiveMessageRow,
         Partial<TournamentLiveMessageRow> &
@@ -1406,6 +1433,17 @@ export type Database = {
         Args: {
           p_tournament_id: string;
           p_field_id: string;
+          p_label: string;
+          p_token_hash: string;
+          p_expires_at: string;
+        };
+        Returns: Json;
+      };
+      /** Release 7.1.1 P1 (multi-field) — missing until the migration is applied. */
+      issue_tournament_helper_token_multi: {
+        Args: {
+          p_tournament_id: string;
+          p_field_ids: string[];
           p_label: string;
           p_token_hash: string;
           p_expires_at: string;

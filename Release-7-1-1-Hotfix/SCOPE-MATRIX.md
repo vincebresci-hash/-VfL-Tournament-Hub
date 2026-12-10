@@ -1,10 +1,7 @@
 ﻿# Release 7.1.1 Hotfix – Scope-Matrix (verbindlich)
 
 **Branch:** `fix/release-7-1-1-hotfix-bambini-pdf-modes` · **PR #151** (Draft)  
-**Exact HEAD:** `f38ce1098395e45042e138716c9861ffd5dd9ca2`  
-**Preview:** https://vf-l-tournament-11renor66-briefscan-s-projects.vercel.app  
-**Gesamtstatus:** **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**  
-**Feature-Freeze:** aktiv
+**Feature-Freeze:** aktiv · **Gesamtstatus:** TECHNISCH TEIL-GO · OWNER-PENDING
 
 | Anforderung | Status | Nachweis |
 |---|---|---|
@@ -14,13 +11,18 @@
 | Session-Bind / Reset / PDF 14/14 | PASS | `PDF-ABNAHMEMATRIX.md` |
 | CI Supabase Port-Stabilität | PASS | `start-local-supabase.sh` |
 | P0 Öffentliche Prognosezeiten | PASS (technik) | `PUBLIC-SCHEDULE-PROGNOSIS-P0.md` |
-| Partner-/Sponsoren-Audit + Logo-Display | PASS (technik) | `PARTNER-SPONSOR-REGRESSION.md` · Remaps erhalten |
-| **U14 / Spielreihenfolge Liga vor KO** | **PASS (technik)** | `U14-SCHEDULE-ORDER-REGRESSION.md` · `match-center-checks` |
-| U14 produktive KO-Datumszeilen | **OPEN** | Datenkorrektur-Vorschlag, keine Mutation |
+| Partner-/Sponsoren-Audit + Logo-Display | PASS (technik) | `PARTNER-SPONSOR-REGRESSION.md` |
+| U14 / Spielreihenfolge Liga vor KO | PASS (technik) | `U14-SCHEDULE-ORDER-REGRESSION.md` |
+| U14 produktive KO-Datumszeilen | PASS | `U14-SCHEDULE-DATA-CORRECTION.md` |
+| **U8 Nachmittag KO-Zeiten RCA** | **PASS (RCA)** | `U8-SCHEDULE-ORDER-REGRESSION.md` · Korrektur **OPEN** (Freigabe) |
+| Systemweite Schedule-Audit | PASS (read-only) | `SYSTEMWIDE-SCHEDULE-DATA-AUDIT.md` |
+| **Multi-Field Helper Access (Code)** | **PASS (code/CI local)** | `MULTI-FIELD-HELPER-ACCESS.md` |
+| Multi-Field Helper Migration Remote | **STOP / Freigabe** | `…150000` not on remote · `MULTI-FIELD-HELPER-SECURITY.md` |
 | Owner-Browser | OWNER-PENDING | – |
 
 ## Offen
 
-- Owner-Abnahme U14 Live/Helfer/Public
-- Optionale DB-Korrektur KO-Datum U14 (Freigabe)
+- Owner-Freigabe U8 KO `scheduled_at` (4 Zeilen) + optional U10 Feld-Overlap Review
+- Owner-Freigabe Remote-Apply `20261210150000`
+- Owner-Browser-Abnahme (U14/U8/Multi-Field nach Apply)
 - Merge/Prod-Deploy nicht freigegeben

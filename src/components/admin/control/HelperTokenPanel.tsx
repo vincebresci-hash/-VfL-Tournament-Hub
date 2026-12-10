@@ -18,11 +18,15 @@ import {
   HELPER_TOKEN_REVEAL_MINUTES,
   formatHelperRevealCountdown,
 } from "@/lib/control/helper-token-reveal-constants";
+import { HELPER_EXPIRY_OPTION_HOURS } from "@/lib/control/helper-field-access";
 import { cn } from "@/lib/cn";
 import { ControlCollapsibleFrame } from "@/components/admin/control/ControlCollapsibleFrame";
 
 /**
  * Release 7.1B / 7.1.1 — admin panel for field helper access (QR / link).
+ *
+ * Multi-field: one access (one QR/link) may grant several fields; the primary field
+ * is chosen server-side. Fields added later get no automatic rights.
  *
  * Plaintext lives only in React state while shown, plus a short-lived sealed
  * HttpOnly admin cookie (30 minutes absolute). Never browser storage or DB plaintext.
@@ -51,12 +55,10 @@ type IssuedAccess = {
   revealExpiresAt: string | null;
 };
 
-const EXPIRY_OPTIONS = [
-  { hours: 6, label: "6 Stunden" },
-  { hours: 12, label: "12 Stunden" },
-  { hours: 24, label: "24 Stunden" },
-  { hours: 48, label: "48 Stunden" },
-] as const;
+const EXPIRY_OPTIONS = HELPER_EXPIRY_OPTION_HOURS.map((hours) => ({
+  hours,
+  label: hours === 1 ? "1 Stunde" : `${hours} Stunden`,
+}));
 
 const button =
   "inline-flex h-11 items-center justify-center border px-4 text-[12px] font-semibold tracking-[0.08em] uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:cursor-not-allowed disabled:opacity-50";
@@ -118,7 +120,7 @@ h1{font-size:28px;margin:0 0 4px}p{font-size:14px;margin:6px 0}img{width:320px;h
 ${access.qrDataUrl ? `<img src="${access.qrDataUrl}" alt="Helfer-QR">` : ""}
 <p>Gültig bis ${escapeHtml(formatDateTime(access.expiresAt))}</p>
 <p class="url">${escapeHtml(access.url)}</p>
-<p>Nur für Helfer an diesem Feld. Nicht weitergeben.</p>
+<p>Nur für Helfer an den genannten Feldern. Nicht weitergeben.</p>
 <script>window.onload=function(){window.print()}</script></body></html>`);
   win.document.close();
 }
@@ -138,7 +140,9 @@ export function HelperTokenPanel({
 }: HelperTokenPanelProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [fieldId, setFieldId] = useState(fields[0]?.id ?? "");
+  const [selectedFieldIds, setSelectedFieldIds] = useState<string[]>(() =>
+    fields[0] ? [fields[0].id] : [],
+  );
   const [label, setLabel] = useState("");
   const [hours, setHours] = useState<number>(12);
   const [error, setError] = useState<string | null>(loadError);
@@ -150,6 +154,25 @@ export function HelperTokenPanel({
 
   const fieldName = (id: string) =>
     fields.find((field) => field.id === id)?.name ?? "Feld";
+  /** Names of all granted fields in field order (fallback: given order). */
+  const fieldNames = (ids: readonly string[]) => {
+    const ordered = [
+      ...fields.filter((field) => ids.includes(field.id)).map((field) => field.id),
+      ...ids.filter((id) => !fields.some((field) => field.id === id)),
+    ];
+    return ordered.map(fieldName).join(", ");
+  };
+  const tokenFieldNames = (token: HelperTokenSummary) =>
+    fieldNames(token.fieldIds?.length ? token.fieldIds : [token.fieldId]);
+  const toggleField = (id: string) =>
+    setSelectedFieldIds((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  const selectAllFields = () =>
+    setSelectedFieldIds(fields.map((field) => field.id));
+  const clearFields = () => setSelectedFieldIds([]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -165,7 +188,10 @@ export function HelperTokenPanel({
     return () => window.clearInterval(timer);
   }, []);
 
-  async function showIssued(result: HelperTokenIssueResult, fallbackFieldId: string) {
+  async function showIssued(
+    result: HelperTokenIssueResult,
+    fallbackFieldIds: string[],
+  ) {
     if (!result.accessUrl || !result.expiresAt) return;
     let qrDataUrl: string | null = null;
     try {
@@ -182,7 +208,13 @@ export function HelperTokenPanel({
     const revealExpiresAt = result.revealExpiresAt ?? null;
     setIssued({
       tokenId: result.tokenId ?? null,
-      fieldName: fieldName(result.fieldId ?? fallbackFieldId),
+      fieldName: fieldNames(
+        result.fieldIds?.length
+          ? result.fieldIds
+          : result.fieldId
+            ? [result.fieldId]
+            : fallbackFieldIds,
+      ),
       label: result.label ?? "",
       url: result.accessUrl,
       qrDataUrl,
@@ -195,7 +227,7 @@ export function HelperTokenPanel({
           {
             tokenId: result.tokenId!,
             tournamentId,
-            fieldId: result.fieldId ?? fallbackFieldId,
+            fieldId: result.fieldId ?? fallbackFieldIds[0] ?? "",
             label: result.label ?? "",
             createdAt: new Date().toISOString(),
             revealExpiresAt,
@@ -228,7 +260,14 @@ export function HelperTokenPanel({
 
   function issue() {
     run(async () => {
-      const result = await issueHelperTokenAction(tournamentId, fieldId, label, hours);
+      const result = await issueHelperTokenAction(
+        tournamentId,
+        fields
+          .map((field) => field.id)
+          .filter((id) => selectedFieldIds.includes(id)),
+        label,
+        hours,
+      );
       if (result.error) {
         setError(result.error);
         return;
@@ -237,7 +276,7 @@ export function HelperTokenPanel({
       setNotice(
         `Helfer-Zugang erstellt. QR und Link sind ${HELPER_TOKEN_REVEAL_MINUTES} Minuten erneut abrufbar.`,
       );
-      await showIssued(result, fieldId);
+      await showIssued(result, selectedFieldIds);
     });
   }
 
@@ -251,7 +290,7 @@ export function HelperTokenPanel({
       setNotice(
         `Helfer-Zugang erneuert. Der alte Link ist ungültig. Neuer QR ${HELPER_TOKEN_REVEAL_MINUTES} Minuten abrufbar.`,
       );
-      await showIssued(result, token.fieldId);
+      await showIssued(result, token.fieldIds?.length ? token.fieldIds : [token.fieldId]);
     });
   }
 
@@ -292,7 +331,12 @@ export function HelperTokenPanel({
         setReveals((current) => current.filter((item) => item.tokenId !== tokenId));
         return;
       }
-      await showIssued(result, result.fieldId ?? fieldId);
+      await showIssued(
+        result,
+        result.fieldId
+          ? [result.fieldId]
+          : (tokens.find((token) => token.id === tokenId)?.fieldIds ?? []),
+      );
       setNotice("QR und Link erneut geladen (temporäre Abrufanzeige).");
     });
   }
@@ -314,6 +358,10 @@ export function HelperTokenPanel({
   const canIssue =
     !locked && helperServiceAvailable && fields.length > 0 && !pending;
   const revealByTokenId = new Map(reveals.map((item) => [item.tokenId, item]));
+  const revealFieldNames = (item: HelperTokenRevealSummary) => {
+    const token = tokens.find((entry) => entry.id === item.tokenId);
+    return token ? tokenFieldNames(token) : fieldName(item.fieldId);
+  };
   const revealCountdown =
     issued?.revealExpiresAt != null
       ? formatHelperRevealCountdown(issued.revealExpiresAt, nowMs)
@@ -323,7 +371,7 @@ export function HelperTokenPanel({
     <ControlCollapsibleFrame
       title="Helfer-Zugänge pro Feld"
       titleAs="h3"
-      description="Helfer erfassen den Zwischenstand per QR/Link ohne Konto – nur für ihr Feld. Das offizielle Ergebnis zählt erst mit „Spiel beenden“."
+      description="Helfer erfassen den Zwischenstand per QR/Link ohne Konto – nur für die freigegebenen Felder (ein oder mehrere). Das offizielle Ergebnis zählt erst mit „Spiel beenden“."
       ariaLabel="Helferzugänge"
       sectionProps={{ "data-helper-token-panel": "true" }}
       headerActions={
@@ -360,21 +408,62 @@ export function HelperTokenPanel({
           Es sind noch keine Felder angelegt. Helfer-Zugänge sind pro Feld möglich.
         </p>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-          <label className="grid gap-1 text-[12px] font-semibold text-ink">
-            Feld
-            <select
-              value={fieldId}
-              onChange={(event) => setFieldId(event.target.value)}
-              className="h-11 border border-line bg-white px-3 text-[14px] font-normal"
-            >
-              {fields.map((field) => (
-                <option key={field.id} value={field.id}>
-                  {field.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+          <fieldset
+            className="grid gap-2 border border-line bg-white px-3 py-3 sm:col-span-3"
+            data-helper-field-select="true"
+          >
+            <legend className="px-1 text-[12px] font-semibold text-ink">
+              Felder (mindestens eines)
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {fields.map((field) => {
+                const checked = selectedFieldIds.includes(field.id);
+                return (
+                  <label
+                    key={field.id}
+                    className={cn(
+                      "inline-flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-[14px] font-normal text-ink",
+                      checked
+                        ? "border-navy bg-surface"
+                        : "border-line bg-white hover:border-navy/25",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleField(field.id)}
+                      className="h-4 w-4 accent-navy"
+                    />
+                    {field.name}
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={selectAllFields}
+                disabled={selectedFieldIds.length === fields.length}
+                className={secondary}
+              >
+                Alle auswählen
+              </button>
+              <button
+                type="button"
+                onClick={clearFields}
+                disabled={selectedFieldIds.length === 0}
+                className={secondary}
+              >
+                Auswahl löschen
+              </button>
+              <span className="text-[12px] text-muted" aria-live="polite">
+                {selectedFieldIds.length === 0
+                  ? "Bitte mindestens ein Feld auswählen."
+                  : `${selectedFieldIds.length} von ${fields.length} Feld(ern) ausgewählt. Später angelegte Felder sind nicht enthalten.`}
+              </span>
+            </div>
+          </fieldset>
           <label className="grid gap-1 text-[12px] font-semibold text-ink">
             Bezeichnung
             <input
@@ -402,7 +491,11 @@ export function HelperTokenPanel({
           <button
             type="button"
             onClick={issue}
-            disabled={!canIssue || label.trim().length === 0}
+            disabled={
+              !canIssue ||
+              label.trim().length === 0 ||
+              selectedFieldIds.length === 0
+            }
             className={primary}
           >
             Zugang erstellen
@@ -493,7 +586,7 @@ export function HelperTokenPanel({
                 className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
               >
                 <p className="text-[13px] text-ink">
-                  {fieldName(item.fieldId)} · {item.label} · noch{" "}
+                  {revealFieldNames(item)} · {item.label} · noch{" "}
                   <span className="font-semibold tabular-nums">
                     {formatHelperRevealCountdown(item.revealExpiresAt, nowMs)}
                   </span>
@@ -540,7 +633,7 @@ export function HelperTokenPanel({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-semibold text-ink">
-                      {fieldName(token.fieldId)} · {token.label}
+                      {tokenFieldNames(token)} · {token.label}
                     </p>
                     <p className="text-[12px] text-muted">
                       {stateLabel[token.state]}

@@ -1,0 +1,949 @@
+{
+  "status": "READ_ONLY",
+  "focus": "u8-elektro-service-schulz-cup-nachmittags",
+  "u8_afternoon": {
+    "tournament": {
+      "id": "6d4914a0-4b09-480d-8932-81f41a5ef9a1",
+      "name": "U8 – Elektro-Service Schulz Cup (nachmittags)",
+      "slug": "u8-elektro-service-schulz-cup-nachmittags",
+      "date": "2026-12-28",
+      "start_time": "14:00:00",
+      "end_time": "18:30:00",
+      "competition_format": null,
+      "status": "full",
+      "match_duration_minutes": 9
+    },
+    "fields": [
+      {
+        "id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "name": "Feld 1",
+        "sort_order": 0
+      }
+    ],
+    "counts": {
+      "total": 24,
+      "group": 20,
+      "knockout": 4,
+      "scheduled": 24,
+      "live": 0,
+      "completed": 0
+    },
+    "anomalies": {
+      "wrongCalendarDayCount": 0,
+      "wrongCalendarDay": [],
+      "koBeforeGroupComplete": true,
+      "koAppearsBeforeAnyGroup": true,
+      "groupLatestScheduledAt": "2026-12-28T16:10:00+00:00",
+      "koEarliestScheduledAt": "2026-12-28T11:15:00+00:00",
+      "predecessorOrderIssues": [],
+      "fieldConflicts": [],
+      "morningAfternoonMix": false,
+      "morningClockCount": 0,
+      "middayClockCount": 4,
+      "afternoonClockCount": 20,
+      "prognosisDiffersCount": 0
+    },
+    "chronologicalHead": [
+      {
+        "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+        "phase": "knockout",
+        "round": "semifinal",
+        "sort_order": 200,
+        "scheduled_at": "2026-12-28T11:15:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:15",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+        "phase": "knockout",
+        "round": "semifinal",
+        "sort_order": 201,
+        "scheduled_at": "2026-12-28T11:25:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:25",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+        "phase": "knockout",
+        "round": "third-place",
+        "sort_order": 390,
+        "scheduled_at": "2026-12-28T11:35:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:35",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+        "phase": "knockout",
+        "round": "final",
+        "sort_order": 400,
+        "scheduled_at": "2026-12-28T11:45:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:45",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "b58f8ae6-753e-43bc-95c6-11576c442720",
+        "phase": "group",
+        "round": null,
+        "sort_order": 0,
+        "scheduled_at": "2026-12-28T13:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:00",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "f3845eaa-edcb-468d-b407-13dcd2d59851",
+        "phase": "group",
+        "round": null,
+        "sort_order": 1,
+        "scheduled_at": "2026-12-28T13:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:10",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "4afc0494-09b4-4329-ae2a-ed68742a2cf1",
+        "phase": "group",
+        "round": null,
+        "sort_order": 2,
+        "scheduled_at": "2026-12-28T13:20:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:20",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "82d6d5f5-f91c-484f-ba7d-49c6539810b7",
+        "phase": "group",
+        "round": null,
+        "sort_order": 3,
+        "scheduled_at": "2026-12-28T13:30:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:30",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "c8b81d98-a55b-4c72-8116-c046a40ca20a",
+        "phase": "group",
+        "round": null,
+        "sort_order": 4,
+        "scheduled_at": "2026-12-28T13:40:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:40",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "7fa379ad-76a8-462a-88ff-bb41057b94c9",
+        "phase": "group",
+        "round": null,
+        "sort_order": 5,
+        "scheduled_at": "2026-12-28T13:50:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:50",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "3c6d9339-a194-4c3e-a081-2043efe7d932",
+        "phase": "group",
+        "round": null,
+        "sort_order": 6,
+        "scheduled_at": "2026-12-28T14:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:00",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "10d54815-dd38-4c34-ac51-cf863e5c82c4",
+        "phase": "group",
+        "round": null,
+        "sort_order": 7,
+        "scheduled_at": "2026-12-28T14:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:10",
+        "predicted_kickoff_at": null
+      }
+    ],
+    "byPhaseSort": {
+      "groupHead": [
+        {
+          "id": "b58f8ae6-753e-43bc-95c6-11576c442720",
+          "sort_order": 0,
+          "scheduled_at": "2026-12-28T13:00:00+00:00",
+          "berlin_clock": "14:00"
+        },
+        {
+          "id": "f3845eaa-edcb-468d-b407-13dcd2d59851",
+          "sort_order": 1,
+          "scheduled_at": "2026-12-28T13:10:00+00:00",
+          "berlin_clock": "14:10"
+        },
+        {
+          "id": "4afc0494-09b4-4329-ae2a-ed68742a2cf1",
+          "sort_order": 2,
+          "scheduled_at": "2026-12-28T13:20:00+00:00",
+          "berlin_clock": "14:20"
+        },
+        {
+          "id": "82d6d5f5-f91c-484f-ba7d-49c6539810b7",
+          "sort_order": 3,
+          "scheduled_at": "2026-12-28T13:30:00+00:00",
+          "berlin_clock": "14:30"
+        },
+        {
+          "id": "c8b81d98-a55b-4c72-8116-c046a40ca20a",
+          "sort_order": 4,
+          "scheduled_at": "2026-12-28T13:40:00+00:00",
+          "berlin_clock": "14:40"
+        }
+      ],
+      "koAll": [
+        {
+          "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+          "round": "semifinal",
+          "sort_order": 200,
+          "scheduled_at": "2026-12-28T11:15:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:15",
+          "predicted_kickoff_at": null,
+          "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c"
+        },
+        {
+          "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+          "round": "semifinal",
+          "sort_order": 201,
+          "scheduled_at": "2026-12-28T11:25:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:25",
+          "predicted_kickoff_at": null,
+          "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c"
+        },
+        {
+          "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+          "round": "third-place",
+          "sort_order": 390,
+          "scheduled_at": "2026-12-28T11:35:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:35",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        },
+        {
+          "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+          "round": "final",
+          "sort_order": 400,
+          "scheduled_at": "2026-12-28T11:45:00+00:00",
+          "berlin_date": "2026-12-28",
+          "berlin_clock": "12:45",
+          "predicted_kickoff_at": null,
+          "next_match_id": null,
+          "loser_next_match_id": null
+        }
+      ]
+    },
+    "all": [
+      {
+        "id": "b58f8ae6-753e-43bc-95c6-11576c442720",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 0,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T13:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:00",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "62e66807-5cee-42f6-8cdf-825b12e46931",
+        "away": "38214180-d9bf-4f10-81c4-1a8fed2829a8",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "f3845eaa-edcb-468d-b407-13dcd2d59851",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 1,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T13:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:10",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "2d279d8c-479c-4c70-8679-bb1c0840a73d",
+        "away": "65e1cd82-ad2a-4f16-afa6-ad07e3309564",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "4afc0494-09b4-4329-ae2a-ed68742a2cf1",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 2,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T13:20:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:20",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "7bf2bf53-9cc2-4c93-a200-099383907e18",
+        "away": "d9ec4b28-723b-4ed3-92d4-1b7d58e4220e",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "82d6d5f5-f91c-484f-ba7d-49c6539810b7",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 3,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T13:30:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:30",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "6ae69cc6-184a-45dc-8b06-d779da56b3bc",
+        "away": "6cd04de9-a2c7-44de-bcbb-2ca238286e1c",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "c8b81d98-a55b-4c72-8116-c046a40ca20a",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 4,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T13:40:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:40",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "38214180-d9bf-4f10-81c4-1a8fed2829a8",
+        "away": "162e4fd6-6f4f-477b-82e2-7ba2b58159cb",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "7fa379ad-76a8-462a-88ff-bb41057b94c9",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 5,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T13:50:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "14:50",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "65e1cd82-ad2a-4f16-afa6-ad07e3309564",
+        "away": "25f72618-dcb2-4c8e-a025-6ebf88453795",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "3c6d9339-a194-4c3e-a081-2043efe7d932",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 6,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T14:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:00",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "7bf2bf53-9cc2-4c93-a200-099383907e18",
+        "away": "62e66807-5cee-42f6-8cdf-825b12e46931",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "10d54815-dd38-4c34-ac51-cf863e5c82c4",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 7,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T14:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:10",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "6ae69cc6-184a-45dc-8b06-d779da56b3bc",
+        "away": "2d279d8c-479c-4c70-8679-bb1c0840a73d",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "82bc4c14-d287-4c25-a306-65309c460b11",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 8,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T14:20:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:20",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "162e4fd6-6f4f-477b-82e2-7ba2b58159cb",
+        "away": "d9ec4b28-723b-4ed3-92d4-1b7d58e4220e",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "9993a15d-0eee-4ac6-b8fc-c2b1c661a40b",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 9,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T14:30:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:30",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "25f72618-dcb2-4c8e-a025-6ebf88453795",
+        "away": "6cd04de9-a2c7-44de-bcbb-2ca238286e1c",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "efb9a094-74f8-48b0-9a24-282300824d94",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 10,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T14:40:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:40",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "38214180-d9bf-4f10-81c4-1a8fed2829a8",
+        "away": "7bf2bf53-9cc2-4c93-a200-099383907e18",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "263519e6-0914-4dc0-887a-21296225833e",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 11,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T14:50:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "15:50",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "65e1cd82-ad2a-4f16-afa6-ad07e3309564",
+        "away": "6ae69cc6-184a-45dc-8b06-d779da56b3bc",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "8e9fc68b-d5f9-4f43-bd30-50f5abd54c9e",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 12,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T15:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "16:00",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "7bf2bf53-9cc2-4c93-a200-099383907e18",
+        "away": "162e4fd6-6f4f-477b-82e2-7ba2b58159cb",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "e7f03b60-2b22-4f2d-bb10-c5b017965784",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 13,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T15:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "16:10",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "6ae69cc6-184a-45dc-8b06-d779da56b3bc",
+        "away": "25f72618-dcb2-4c8e-a025-6ebf88453795",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "8b6bb55d-17fb-4e12-a4ac-fd8a06baa696",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 14,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T15:20:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "16:20",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "62e66807-5cee-42f6-8cdf-825b12e46931",
+        "away": "d9ec4b28-723b-4ed3-92d4-1b7d58e4220e",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "282813e3-1a81-433d-9f80-fd31657f71e9",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 15,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T15:30:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "16:30",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "2d279d8c-479c-4c70-8679-bb1c0840a73d",
+        "away": "6cd04de9-a2c7-44de-bcbb-2ca238286e1c",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "15b9a9a3-0296-4c1f-9c97-67e9b5b8b1c0",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 16,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T15:40:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "16:40",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "162e4fd6-6f4f-477b-82e2-7ba2b58159cb",
+        "away": "62e66807-5cee-42f6-8cdf-825b12e46931",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "bb2c5866-5381-4f34-936f-25d785aa6bc2",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 17,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T15:50:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "16:50",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "25f72618-dcb2-4c8e-a025-6ebf88453795",
+        "away": "2d279d8c-479c-4c70-8679-bb1c0840a73d",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "7b15a42e-7ffe-4d44-83b2-f59661ddcf55",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 18,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T16:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "17:00",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "d9ec4b28-723b-4ed3-92d4-1b7d58e4220e",
+        "away": "38214180-d9bf-4f10-81c4-1a8fed2829a8",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "9cdcc3d5-90a6-4b17-8458-38da067e7006",
+        "phase": "group",
+        "round": null,
+        "status": "scheduled",
+        "sort_order": 19,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T16:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "17:10",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": "6cd04de9-a2c7-44de-bcbb-2ca238286e1c",
+        "away": "65e1cd82-ad2a-4f16-afa6-ad07e3309564",
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+        "phase": "knockout",
+        "round": "semifinal",
+        "status": "scheduled",
+        "sort_order": 200,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T11:15:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:15",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": null,
+        "away": null,
+        "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+        "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c"
+      },
+      {
+        "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+        "phase": "knockout",
+        "round": "semifinal",
+        "status": "scheduled",
+        "sort_order": 201,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T11:25:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:25",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": null,
+        "away": null,
+        "next_match_id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+        "loser_next_match_id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c"
+      },
+      {
+        "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+        "phase": "knockout",
+        "round": "third-place",
+        "status": "scheduled",
+        "sort_order": 390,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T11:35:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:35",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": null,
+        "away": null,
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+        "phase": "knockout",
+        "round": "final",
+        "status": "scheduled",
+        "sort_order": 400,
+        "field_id": "66a79148-d937-47cc-94c0-0f188b844c43",
+        "scheduled_at": "2026-12-28T11:45:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:45",
+        "predicted_kickoff_at": null,
+        "predicted_berlin_clock": null,
+        "home": null,
+        "away": null,
+        "next_match_id": null,
+        "loser_next_match_id": null
+      }
+    ]
+  },
+  "u8_morning": {
+    "tournament": {
+      "id": "64711cf5-f026-43a5-bd8c-d4b9cbe88e8d",
+      "name": "U8 – Elektro-Service Schulz Cup (vormittags)",
+      "slug": "u8-elektro-service-schulz-cup-vormittags",
+      "date": "2026-12-28",
+      "start_time": "09:00:00",
+      "end_time": "13:30:00",
+      "competition_format": null,
+      "status": "full",
+      "match_duration_minutes": 9
+    },
+    "counts": {
+      "total": 24,
+      "group": 20,
+      "knockout": 4,
+      "scheduled": 24,
+      "live": 0,
+      "completed": 0
+    },
+    "anomalies": {
+      "wrongCalendarDayCount": 0,
+      "wrongCalendarDay": [],
+      "koBeforeGroupComplete": false,
+      "koAppearsBeforeAnyGroup": false,
+      "groupLatestScheduledAt": "2026-12-28T11:10:00+00:00",
+      "koEarliestScheduledAt": "2026-12-28T11:25:00+00:00",
+      "predecessorOrderIssues": [],
+      "fieldConflicts": [],
+      "morningAfternoonMix": false,
+      "morningClockCount": 18,
+      "middayClockCount": 6,
+      "afternoonClockCount": 0,
+      "prognosisDiffersCount": 0
+    },
+    "koAll": [
+      {
+        "id": "b0919d37-ab61-4c26-b5fe-4473ba77f3ac",
+        "round": "semifinal",
+        "sort_order": 200,
+        "scheduled_at": "2026-12-28T11:25:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:25",
+        "predicted_kickoff_at": null,
+        "next_match_id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+        "loser_next_match_id": "2d436d59-ea5c-4945-8c45-b7653e412845"
+      },
+      {
+        "id": "d9f9389b-5935-426b-880f-464d6a2dcdb2",
+        "round": "semifinal",
+        "sort_order": 201,
+        "scheduled_at": "2026-12-28T11:35:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:35",
+        "predicted_kickoff_at": null,
+        "next_match_id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+        "loser_next_match_id": "2d436d59-ea5c-4945-8c45-b7653e412845"
+      },
+      {
+        "id": "2d436d59-ea5c-4945-8c45-b7653e412845",
+        "round": "third-place",
+        "sort_order": 390,
+        "scheduled_at": "2026-12-28T11:45:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:45",
+        "predicted_kickoff_at": null,
+        "next_match_id": null,
+        "loser_next_match_id": null
+      },
+      {
+        "id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+        "round": "final",
+        "sort_order": 400,
+        "scheduled_at": "2026-12-28T11:55:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "12:55",
+        "predicted_kickoff_at": null,
+        "next_match_id": null,
+        "loser_next_match_id": null
+      }
+    ],
+    "chronologicalHead": [
+      {
+        "id": "12a1b145-aa01-4b67-8857-81381b6f720f",
+        "phase": "group",
+        "round": null,
+        "sort_order": 0,
+        "scheduled_at": "2026-12-28T08:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "09:00",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "56febd1d-5da3-46ba-aaf3-c441508ce833",
+        "phase": "group",
+        "round": null,
+        "sort_order": 1,
+        "scheduled_at": "2026-12-28T08:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "09:10",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "22eace4a-5fc3-46e2-8b5f-e66eba702aae",
+        "phase": "group",
+        "round": null,
+        "sort_order": 2,
+        "scheduled_at": "2026-12-28T08:20:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "09:20",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "20e5c070-0404-4a4b-997f-7fb403574570",
+        "phase": "group",
+        "round": null,
+        "sort_order": 3,
+        "scheduled_at": "2026-12-28T08:30:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "09:30",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "dbdd6137-87f3-4974-b90d-4d2b6a235fa2",
+        "phase": "group",
+        "round": null,
+        "sort_order": 4,
+        "scheduled_at": "2026-12-28T08:40:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "09:40",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "7e0da746-e25f-4dbb-a46c-28b7d3af72f6",
+        "phase": "group",
+        "round": null,
+        "sort_order": 5,
+        "scheduled_at": "2026-12-28T08:50:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "09:50",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "add3ef45-a966-4eb7-8848-6286df978e1f",
+        "phase": "group",
+        "round": null,
+        "sort_order": 6,
+        "scheduled_at": "2026-12-28T09:00:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "10:00",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "6204fc98-90c1-4c25-886d-45302fca3d4d",
+        "phase": "group",
+        "round": null,
+        "sort_order": 7,
+        "scheduled_at": "2026-12-28T09:10:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "10:10",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "6a2d057f-2609-4a74-9fbb-864093fbb16b",
+        "phase": "group",
+        "round": null,
+        "sort_order": 8,
+        "scheduled_at": "2026-12-28T09:20:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "10:20",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "6c3ffe62-ba65-459b-a9cd-a082f8ba70cf",
+        "phase": "group",
+        "round": null,
+        "sort_order": 9,
+        "scheduled_at": "2026-12-28T09:30:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "10:30",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "2ffd9820-d50e-49b7-8219-45cb4c6c5600",
+        "phase": "group",
+        "round": null,
+        "sort_order": 10,
+        "scheduled_at": "2026-12-28T09:40:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "10:40",
+        "predicted_kickoff_at": null
+      },
+      {
+        "id": "f2a62824-3b99-4442-bcce-8caa483218f2",
+        "phase": "group",
+        "round": null,
+        "sort_order": 11,
+        "scheduled_at": "2026-12-28T09:50:00+00:00",
+        "berlin_date": "2026-12-28",
+        "berlin_clock": "10:50",
+        "predicted_kickoff_at": null
+      }
+    ]
+  },
+  "morning_vs_afternoon_ko_clocks": [
+    {
+      "afternoon": {
+        "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+        "round": "semifinal",
+        "berlin_clock": "12:15",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:15:00+00:00",
+        "sort_order": 200
+      },
+      "morning_same_index": {
+        "id": "b0919d37-ab61-4c26-b5fe-4473ba77f3ac",
+        "round": "semifinal",
+        "berlin_clock": "12:25",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:25:00+00:00",
+        "sort_order": 200
+      },
+      "clocks_equal": false
+    },
+    {
+      "afternoon": {
+        "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+        "round": "semifinal",
+        "berlin_clock": "12:25",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:25:00+00:00",
+        "sort_order": 201
+      },
+      "morning_same_index": {
+        "id": "d9f9389b-5935-426b-880f-464d6a2dcdb2",
+        "round": "semifinal",
+        "berlin_clock": "12:35",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:35:00+00:00",
+        "sort_order": 201
+      },
+      "clocks_equal": false
+    },
+    {
+      "afternoon": {
+        "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+        "round": "third-place",
+        "berlin_clock": "12:35",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:35:00+00:00",
+        "sort_order": 390
+      },
+      "morning_same_index": {
+        "id": "2d436d59-ea5c-4945-8c45-b7653e412845",
+        "round": "third-place",
+        "berlin_clock": "12:45",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:45:00+00:00",
+        "sort_order": 390
+      },
+      "clocks_equal": false
+    },
+    {
+      "afternoon": {
+        "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+        "round": "final",
+        "berlin_clock": "12:45",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:45:00+00:00",
+        "sort_order": 400
+      },
+      "morning_same_index": {
+        "id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+        "round": "final",
+        "berlin_clock": "12:55",
+        "berlin_date": "2026-12-28",
+        "scheduled_at": "2026-12-28T11:55:00+00:00",
+        "sort_order": 400
+      },
+      "clocks_equal": false
+    }
+  ],
+  "root_cause_hypothesis": {
+    "classification": "ko_scheduled_before_group_chrono",
+    "detail": "KO scheduled_at values chronologically precede group matches on the same tournament date; public ISO sort shows KO first.",
+    "flags": [
+      "ko_before_group_chrono",
+      "ko_interleaved_or_before_group_end"
+    ]
+  }
+}

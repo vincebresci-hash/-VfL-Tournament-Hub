@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runHelperTokenContractChecks } from "@/lib/control/helper-token-checks";
+import { runHelperMultiFieldChecks } from "@/lib/control/helper-multi-field-checks";
 import {
   HELPER_TOKEN_REVEAL_MINUTES,
   formatHelperRevealCountdown,
@@ -17,6 +18,10 @@ import {
 
 test("Release 7.1B helper tokens: hash-only, scoped, no service role in client", () => {
   runHelperTokenContractChecks();
+});
+
+test("Release 7.1.1 P1 multi-field helper access: membership, single-field BC, migration, wiring", () => {
+  runHelperMultiFieldChecks();
 });
 
 test("Release 7.1.1 helper token reveal: absolute 30-minute MM:SS countdown", () => {

@@ -1,19 +1,20 @@
 ﻿# Release 7.1.1 Hotfix – Abnahme
 
-**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
+**TECHNISCHER TEIL-GO – OWNER-ABNAHME / FREIGABEN AUSSTEHEND**
 
-Exact Acceptance Code HEAD: `f38ce1098395e45042e138716c9861ffd5dd9ca2`  
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
-Immutable Preview: https://vf-l-tournament-11renor66-briefscan-s-projects.vercel.app  
-Vercel: `9dL4CRVG9DzduCW8RfqQYPnoccAp` · READY
+Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`
 
 | Gate | Status |
 |---|---|
 | P0 Live-Prognose | PASS (technik) |
 | Partner-/Sponsoren + Logo-Display | PASS (technik) · JAKO-DB-URL unverändert |
-| U14 Spielreihenfolge (Anzeige) | PASS (technik) · KO-Datum in DB OPEN |
-| PDF 14/14 | PASS |
-| E2E / CL / Inbox | PASS @ `f38ce10` |
+| U14 Spielreihenfolge (Anzeige) | PASS (technik) |
+| U14 KO-Datums-Korrektur (8 Zeilen) | PASS · `U14-SCHEDULE-DATA-CORRECTION.md` |
+| U8 Nachmittag KO RCA | PASS · Korrekturvorschlag bereit · **keine Mutation** |
+| Systemweite Schedule-Audit | PASS (read-only) · U8 P0 + U10 Hinweis |
+| Multi-Field Helper Code | PASS (lokal/CI) · Remote-Migration **STOP** |
+| PDF 14/14 | PASS (Prior) |
 | Owner-Browser | OWNER-PENDING |
 
-**STOP – finale Owner-Abnahme abwarten.** Kein Merge, kein Prod-Deploy, keine Migration, keine produktive U14-Datenkorrektur.
+**STOP.** Kein Merge, kein Prod-Deploy, kein Remote-Migration-Apply, keine U8-Datenkorrektur ohne Freigabe.

@@ -5,6 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role";
 import { readHelperSessionHash } from "@/lib/control/helper-session";
 import {
+  buildHelperFieldSwitcherItems,
+  helperCanAccessField,
+  helperFieldIdsFromPayload,
+  type HelperFieldSwitcherItem,
+} from "@/lib/control/helper-field-access";
+import {
   alignHelperSessionToTokenExpiry,
   loadHelperTokenAccessWindow,
 } from "@/lib/control/helper-session-align";
@@ -43,7 +49,10 @@ import type {
 
 export type HelperContext = {
   tournamentId: string;
+  /** Primary/default granted field (BC: old clients read only this). */
   fieldId: string;
+  /** All granted fields (always includes `fieldId`). */
+  fieldIds: string[];
   tokenId: string;
   sessionHash: string;
   accessCreatedAt: string;
@@ -83,6 +92,7 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
   const payload = data as {
     tournament_id?: string;
     field_id?: string;
+    field_ids?: unknown;
     token_id?: string;
     expires_at?: string;
     token_expires_at?: string;
@@ -91,6 +101,8 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
   if (!payload.tournament_id || !payload.field_id || !payload.token_id) {
     return { ok: false, reason: "invalid" };
   }
+  // Multi-field access: field_ids from the RPC, else [field_id] (pre-migration DB).
+  const fieldIds = helperFieldIdsFromPayload(payload);
 
   const access = await loadHelperTokenAccessWindow(admin, payload.token_id);
   if (access) {
@@ -104,6 +116,7 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
       context: {
         tournamentId: payload.tournament_id,
         fieldId: payload.field_id,
+        fieldIds,
         tokenId: payload.token_id,
         sessionHash,
         accessCreatedAt: access.createdAt,
@@ -127,6 +140,7 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
       context: {
         tournamentId: payload.tournament_id,
         fieldId: payload.field_id,
+        fieldIds,
         tokenId: payload.token_id,
         sessionHash,
         accessCreatedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
@@ -145,6 +159,7 @@ export async function resolveHelperContext(): Promise<HelperContextResult> {
     context: {
       tournamentId: payload.tournament_id,
       fieldId: payload.field_id,
+      fieldIds,
       tokenId: payload.token_id,
       sessionHash,
       accessCreatedAt: rpcCreated,
@@ -216,8 +231,14 @@ export type HelperMatchView = {
 export type HelperFieldView = {
   tournamentId: string;
   tournamentName: string;
+  /** Field this view is scoped to (one of the token's granted fields). */
   fieldId: string;
   fieldName: string;
+  /**
+   * Granted fields with names + live/paused badge. Only populated when the access
+   * grants more than one field (single-field access: empty → no picker).
+   */
+  grantedFields: HelperFieldSwitcherItem[];
   scoringEnabled: boolean;
   /** Server timestamp at load time (Release 7.1C countdown base). */
   serverNowIso: string;
@@ -491,9 +512,20 @@ async function loadHelperTeamIdentities(
 }
 
 /** Field-scoped view for a validated helper session. Public reads + session RPC. */
+/**
+ * `viewFieldId` selects which granted field to show (multi-field access). It must
+ * be one of `context.fieldIds`; omitted → the primary field. Read-only: never
+ * touches the session, token or any match.
+ */
 export async function loadHelperFieldView(
   context: HelperContext,
+  viewFieldId?: string,
 ): Promise<HelperFieldView | null> {
+  const fieldId = viewFieldId ?? context.fieldId;
+  if (!helperCanAccessField(context.fieldIds, fieldId)) {
+    return null;
+  }
+
   // Public client: matches production GRANTs (anon/authenticated), not service_role.
   const supabase = await createClient();
 
@@ -503,6 +535,7 @@ export async function loadHelperFieldView(
     matchesResult,
     tournamentMatchesResult,
     extraTimeResult,
+    grantedFieldsResult,
   ] = await Promise.all([
       supabase
         .from("tournaments")
@@ -512,14 +545,14 @@ export async function loadHelperFieldView(
       supabase
         .from("tournament_fields")
         .select("id, name")
-        .eq("id", context.fieldId)
+        .eq("id", fieldId)
         .eq("tournament_id", context.tournamentId)
         .maybeSingle(),
       supabase
         .from("tournament_matches")
         .select("*")
         .eq("tournament_id", context.tournamentId)
-        .eq("field_id", context.fieldId)
+        .eq("field_id", fieldId)
         .order("scheduled_at", { ascending: true, nullsFirst: false })
         .order("sort_order", { ascending: true }),
       // Same public SELECT as before (was KO-only); now all phases so the
@@ -537,6 +570,14 @@ export async function loadHelperFieldView(
         .select("extra_time_minutes")
         .eq("id", context.tournamentId)
         .maybeSingle(),
+      // Names of all granted fields for the picker (multi-field access only).
+      context.fieldIds.length > 1
+        ? supabase
+            .from("tournament_fields")
+            .select("id, name")
+            .eq("tournament_id", context.tournamentId)
+            .in("id", context.fieldIds)
+        : Promise.resolve(null),
     ]);
 
   if (
@@ -598,6 +639,22 @@ export async function loadHelperFieldView(
     durationMinutes: Number(row.duration_minutes ?? 0),
     pauseTotalSeconds: Number(row.pause_total_seconds ?? 0),
   }));
+
+  const grantedNames = new Map<string, string>();
+  for (const row of (grantedFieldsResult?.data ?? []) as Array<{
+    id: string;
+    name: string;
+  }>) {
+    grantedNames.set(String(row.id), String(row.name));
+  }
+  const grantedFields: HelperFieldSwitcherItem[] =
+    context.fieldIds.length > 1
+      ? buildHelperFieldSwitcherItems({
+          fieldIds: context.fieldIds,
+          names: grantedNames,
+          matches: tournamentMatches,
+        })
+      : [];
 
   const scoringEnabled = scoringEnabledFromTournamentRow(tournamentResult.data);
   const extraTimeMinutes =
@@ -670,8 +727,9 @@ export async function loadHelperFieldView(
   return {
     tournamentId: context.tournamentId,
     tournamentName: String(tournamentResult.data.name),
-    fieldId: context.fieldId,
+    fieldId,
     fieldName: String(fieldResult.data.name),
+    grantedFields,
     scoringEnabled,
     serverNowIso: new Date().toISOString(),
     accessCreatedAt: context.accessCreatedAt,

@@ -437,7 +437,9 @@ for (const scenario of SCENARIOS) {
         await expect(panel.getByRole("button", { name: "Alle deaktivieren" })).toBeDisabled();
       }
       const tokenLabel = `E2E Helfer ${tag} ${stamp}`;
-      await panel.locator("label").filter({ hasText: /^Feld/ }).locator("select").selectOption({ label: field1.name });
+      // Multi-field select (R7.1.1 P1): exactly this one field → single-field access.
+      await panel.getByRole("button", { name: "Auswahl löschen" }).click();
+      await panel.getByRole("checkbox", { name: field1.name, exact: true }).check();
       const issueButton = panel.getByRole("button", { name: "Zugang erstellen" });
       await expect(issueButton).toBeDisabled(); // label required
       await panel.locator("label").filter({ hasText: /^Bezeichnung/ }).locator("input").fill(tokenLabel);

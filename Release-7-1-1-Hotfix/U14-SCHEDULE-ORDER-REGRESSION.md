@@ -5,7 +5,8 @@ Turnier: **U14 – Kreissparkassen Next Generation Cup**
 ID: `82971268-89d3-4f5d-8542-b1c591aa89e3` · Slug: `u14-kreissparkassen-next-generation-cup`  
 Format: `champions-league` · Datum: **2026-12-27** · Start: **14:30** · 30 Spiele (22 Ligaphase + 8 KO), alle `scheduled`
 
-**Datenpolitik:** keine produktiven Spielzeiten/Paarungen mutiert · kein Plan neu generiert · keine Spiele gelöscht.
+**Datenpolitik (Code-Hotfix):** keine Paarungen mutiert · kein Plan neu generiert · keine Spiele gelöscht.  
+**Separat freigegebene Datenkorrektur:** 8 KO-`scheduled_at`-Kalendertage → 2026-12-27 · Nachweis `U14-SCHEDULE-DATA-CORRECTION.md`.
 
 Lesendes Inventar: `artifacts/u14-schedule/readonly-inventory.json`
 
@@ -20,17 +21,18 @@ Lesendes Inventar: `artifacts/u14-schedule/readonly-inventory.json`
 
 ### Datenproblem (primär)
 
-Alle **8 KO-Spiele** speichern `scheduled_at` am **2026-10-27** (Uhrzeiten 17:20–18:30 UTC ≈ 18:20–19:30 Berlin im Oktober).  
-Alle **22 Ligaspiel** speichern `scheduled_at` am **2026-12-27** (ab 13:30 UTC ≈ 14:30 Berlin).
+**Vor der freigegebenen Datenkorrektur** speicherten alle **8 KO-Spiele** `scheduled_at` am **2026-10-27** (Uhrzeiten 17:20–18:30 UTC ≈ 18:20–19:30 Berlin).  
+Alle **22 Ligaspiel** speichern `scheduled_at` am **2026-12-27** (ab 13:30 UTC ≈ 14:30 Berlin).  
+**Nach Korrektur (2026-12-09):** KO ebenfalls am **2026-12-27**, Berlin-Uhren unverändert (18:20–19:30).
 
-Beispiel:
+Beispiel (historischer Fehlerzustand / Ursache):
 
-| Rolle | Match-ID | phase | scheduled_at (DB) | Berlin-Uhr |
+| Rolle | Match-ID | phase | scheduled_at (DB, vor Fix) | Berlin-Uhr |
 |---|---|---|---|---|
 | Erstes KO (QF) | `0e4f672d-…` | knockout | `2026-10-27T17:20:00+00:00` | 18:20 |
 | Erstes Liga | `2cb5aff1-…` | group | `2026-12-27T13:30:00+00:00` | 14:30 |
 
-Reines ISO-Sortieren nach `scheduled_at` stellt daher KO vor die Liga. Prognose-Felder sind `null` – die frühere Prognose-Korrektur ist **nicht** die Ursache, wirkt aber korrekt (kein „Prognose ≈ now“).
+Reines ISO-Sortieren nach `scheduled_at` stellte daher KO vor die Liga. Prognose-Felder sind `null` – die frühere Prognose-Korrektur ist **nicht** die Ursache, wirkt aber korrekt (kein „Prognose ≈ now“).
 
 ### Code-/Darstellung (sekundär)
 
@@ -64,17 +66,16 @@ Nachher (Phase→Zeit) auf allen 30 scheduled Rows:
 
 Automatisiert: U14-Konstellation in `match-center-checks.ts`.
 
-## 5. Separater Datenkorrektur-Vorschlag (Owner-Freigabe nötig)
+## 5. Separater Datenkorrektur-Status · PASS
 
-Ziel: KO-`scheduled_at`-**Datum** auf Turniertag `2026-12-27` setzen, **Uhrzeiten unverändert** (UTC-Offsets für CET beachten).
+Ziel erreicht: KO-`scheduled_at`-**Datum** auf Turniertag `2026-12-27`, Berlin-Uhren 18:20–19:30 unverändert.
 
-| Aktuell (KO) | Erwartet (Vorschlag) |
+| Vorher (KO) | Nachher |
 |---|---|
-| `2026-10-27T17:20:00+00:00` … `18:30:00+00:00` | `2026-12-27T17:20:00+00:00` … `18:30:00+00:00` *oder* Berlin-äquivalent 18:20–19:30 CET |
+| `2026-10-27T17:20:00+00:00` … `18:30:00+00:00` | `2026-12-27T17:20:00+00:00` … `18:30:00+00:00` |
 
-Auswirkung bei Freigabe: Admin/PDF/Exports zeigen konsistentes Kalenderdatum; Anzeige-Sortierung bleibt auch ohne Datenfix korrekt durch Phasenregel.
-
-**Nicht ausgeführt** in diesem Hotfix.
+Vollständiger Ablauf (Backup → Dry-Run → Apply → Verify): `U14-SCHEDULE-DATA-CORRECTION.md`.  
+Anzeige-Sortierung bleibt zusätzlich durch Phasenregel abgesichert.
 
 ## 6. Partner-/Prognose-Wechselwirkung
 
