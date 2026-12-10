@@ -5,8 +5,11 @@
 Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151  
 Branch: `fix/release-7-1-1-hotfix-bambini-pdf-modes`  
 Exact Acceptance Code HEAD (functional): `07bf31c57900a59b84dd175252c1317319703593`  
-Layout HEAD / Preview / Deploy: see STATUS.md (pinned after push)  
-Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
+Layout / PR-HEAD: `504d54599e74e3927ebab9c14c57bc8a4bbf9956`  
+Immutable Preview: `https://vf-l-tournament-mv8qg1lgd-briefscan-s-projects.vercel.app`  
+Deployment-ID: `8452820976`  
+Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`  
+CI @ layout HEAD: **PASS** (CL, inbox SQL, PG17, E2E×2, Vercel)
 
 | Gate | Status |
 |---|---|
@@ -17,7 +20,7 @@ Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
 | Multi-Field layout Helper + Public live | PASS (technik) · Owner visual pending |
 | Layout fixture regression 320–3440 L+D | PASS |
 | PDF matrix | PASS 14/14 |
-| Isolated E2E 2-field overview | CI after push |
+| Isolated E2E (control + multi-field) | PASS (CI ×2) |
 | Owner-Browser (layout) | OWNER-PENDING |
 
 **STOP.** Kein Merge, kein Prod-Deploy ohne finale Owner-Freigabe.

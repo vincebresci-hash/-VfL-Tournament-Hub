@@ -8,17 +8,17 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Multi-field layout optimization (Helper Übersicht + Public live equal cards) landed. Functional Exact Acceptance preserved. Owner visual re-acceptance required.
+Multi-field layout optimization (Helper Übersicht + Public live equal cards) landed and CI-green. Functional Exact Acceptance preserved. Owner visual re-acceptance required.
 
 ## Exact Acceptance Pins
 
 | Pin | Value |
 |---|---|
 | Exact Acceptance Code HEAD (functional multi-field) | `07bf31c57900a59b84dd175252c1317319703593` (`07bf31c`) |
-| PR #151 HEAD (layout) | _pin after push_ |
-| Immutable Preview | _pin after Vercel deploy_ |
-| Deployment-ID | _pin after deploy_ |
-| CI @ layout HEAD | _pin after CI_ |
+| PR #151 HEAD (layout) | `504d54599e74e3927ebab9c14c57bc8a4bbf9956` (`504d545`) |
+| Immutable Preview | `https://vf-l-tournament-mv8qg1lgd-briefscan-s-projects.vercel.app` |
+| Deployment-ID | `8452820976` · Vercel `7k71ukmgBUNDqzcYWVJy35WJYxhi` |
+| CI @ layout HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
 
 ## Productive freigaben
 
