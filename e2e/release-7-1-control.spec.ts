@@ -822,6 +822,13 @@ test.describe("Release 7.1.1 Helfer · Multi-Field", () => {
     const accessText = (await issued.locator("p.break-all").first().textContent())?.trim() ?? "";
     expect(accessText).toContain("/helper?token=");
     const accessUrl = new URL(accessText);
+    // Assert multi-field listing immediately (same pattern as single-field E2E).
+    const tokenRow = panel
+      .locator('li[data-helper-token-state="active"]')
+      .filter({ hasText: tokenLabel });
+    await expect(tokenRow).toHaveCount(1);
+    await expect(tokenRow).toContainText(field1.name);
+    await expect(tokenRow).toContainText(field2.name);
 
     const helperContext = await browser.newContext({
       viewport: page.viewportSize() ?? { width: 1280, height: 900 },
@@ -848,16 +855,12 @@ test.describe("Release 7.1.1 Helfer · Multi-Field", () => {
     await expect(helper.locator('[data-helper-overview="true"]')).toBeVisible();
     await helperContext.close();
 
-    // Admin page may be stale after the helper session; reload Steuerung before revoke.
     await page.goto(controlPath(slug));
     const panelAfter = page.locator('[data-helper-token-panel="true"]');
-    const tokenRow = panelAfter
-      .locator('li[data-helper-token-state="active"]')
-      .filter({ hasText: tokenLabel });
-    await expect(tokenRow).toHaveCount(1);
-    await expect(tokenRow).toContainText(field1.name);
-    await expect(tokenRow).toContainText(field2.name);
-    await tokenRow.getByRole("button", { name: "Widerrufen" }).click();
+    await expect(panelAfter.getByRole("heading", { name: "Helfer-Zugänge pro Feld" })).toBeVisible();
+    const rowAfter = panelAfter.locator("li").filter({ hasText: tokenLabel }).first();
+    await expect(rowAfter).toBeVisible();
+    await rowAfter.getByRole("button", { name: "Widerrufen" }).click();
     await expect(
       panelAfter.locator('li[data-helper-token-state="revoked"]').filter({ hasText: tokenLabel }),
     ).toBeVisible();
