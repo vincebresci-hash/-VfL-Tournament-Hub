@@ -8,30 +8,26 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Public-live card polish (teams above score) + competition-mode phase labels landed and CI-green. Helper Übersicht layout kept. Owner visual re-acceptance required.
+Public-live layout RCA: Owner saw **Production** still on old `side-by-side` grid. Fix hardened on Preview; Helper unchanged.
 
 ## Exact Acceptance Pins
 
 | Pin | Value |
 |---|---|
 | Exact Acceptance Code HEAD (functional multi-field) | `07bf31c57900a59b84dd175252c1317319703593` (`07bf31c`) |
-| Prior Helper-layout HEAD | `504d54599e74e3927ebab9c14c57bc8a4bbf9956` (`504d545`) |
-| PR #151 HEAD (public-live polish) | `7fabd6c862c43f888854899cd61f27090409beb9` (`7fabd6c`) |
-| Immutable Preview | `https://vf-l-tournament-65lmpfo2j-briefscan-s-projects.vercel.app` |
-| Deployment-ID | `8454162661` · Vercel `7WY5iPmSbovfj3PN5DP9JGkwXFCs` |
-| CI @ polish HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
+| Exact Acceptance HEAD (public-live layout fix) | `60c6ddbccfad4a561262cfc32166af3d293b2991` (`60c6ddb`) |
+| Immutable Preview | `https://vf-l-tournament-hwca2c1dz-briefscan-s-projects.vercel.app` |
+| Deployment-ID | `8455873443` · Vercel `6S1eWrbB8thEkHAZ2ZeZAHmVRSpx` |
+| CI @ layout HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
+| Remote tip | `20261210150000` · `ogopebvpojuvheimzged` |
 
-## Productive freigaben
+## Notes
 
-| Item | Status |
-|---|---|
-| U8 KO 4/4 | **PASS** |
-| Migration `20261210150000` tip | **PASS** (no correction migration) |
-| U14 preserved | **PASS** |
-| Multi-field Realtime + Helper layout | **PASS** · Owner Helper visual accept (3-field) |
-| Public-live teams-above-score + phase labels | **PASS (technik)** · Owner visual pending |
+- Production (`vf-l-tournament-hub.vercel.app`) remains on Dec-7 SHA until Owner freigabe deploy — will still show broken layout.
+- Preview is Vercel SSO protected.
+- Live inventory (read-only): 3 U13 live/paused matches — **no resets**.
 
 ## Offen
 
-- Owner-Browser-Re-Abnahme (Public live long names + Ligaphase/Gruppenphase)
+- Owner-Browser-Abnahme on **new Preview** (not Production)
 - Kein Merge / kein Prod-Deploy

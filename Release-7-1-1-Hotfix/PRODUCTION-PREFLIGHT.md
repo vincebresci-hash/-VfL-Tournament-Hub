@@ -8,32 +8,26 @@ Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
 
 ## Exact Acceptance Pins
 
-- Functional Exact Acceptance HEAD: `07bf31c57900a59b84dd175252c1317319703593`
-- Public-live polish HEAD: `7fabd6c862c43f888854899cd61f27090409beb9`
-- Immutable Preview: `https://vf-l-tournament-65lmpfo2j-briefscan-s-projects.vercel.app`
-- Deployment-ID: `8454162661`
+- Layout Exact Acceptance HEAD: `60c6ddbccfad4a561262cfc32166af3d293b2991`
+- Immutable Preview: `https://vf-l-tournament-hwca2c1dz-briefscan-s-projects.vercel.app`
+- Deployment-ID: `8455873443`
+- CI @ layout HEAD: **PASS**
 - Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
-- CI @ polish HEAD: **PASS**
 
-## Productive changes this freigabe
+## Read-only live inventory (no resets)
 
-1. U8 afternoon: 4 KO `scheduled_at` only (17:25–17:55 Berlin)
-2. Migration `20261210150000_helper_multi_field_access` applied on `ogopebvpojuvheimzged`
-3. **No further productive data changes** in the public-live layout polish
-
-## Read-only: productive matches possibly started for testing
-
-Artifact: `Release-7-1-1-Hotfix/artifacts/productive-live-match-inventory.json`  
-Script: `scripts/release-7-1-1/_readonly-live-match-inventory.mjs` (anon/public RLS)
+Artifact: `Release-7-1-1-Hotfix/artifacts/productive-live-match-inventory.json`
 
 | Check | Result |
 |---|---|
-| `status = live` | **0** |
-| `actual_started_at` in last 36h | **0** |
-| Auto-reset | **NOT performed** (forbidden) |
+| Live matches | **3** (U13 – Kreissparkassen Next Generation Cup, all paused) |
+| Tournament | `23050efa-5b9a-442b-bd73-5210c696beb4` · champions-league |
+| Auto-reset | **NOT performed** |
 
-Owner may still decide any manual cleanup if private/test starts are known outside public RLS visibility.
+## Important
 
-## Freigabegrenzen remaining
+Production site still serves the **pre-polish** card layout until Owner freigabe deploy. Visual acceptance of this fix = Preview only.
 
-Kein Merge · kein Prod-Deploy · keine weiteren Migrationen/Daten · Owner-Browser-Abnahme
+## Freigabegrenzen
+
+Kein Merge · kein Prod-Deploy · keine Migration · keine Datenänderungen
