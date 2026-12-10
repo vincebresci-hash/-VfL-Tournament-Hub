@@ -165,7 +165,8 @@ function TeamBlock({
       )}
       <p
         className={cn(
-          "w-full max-w-[11rem] text-balance break-words font-semibold leading-snug sm:max-w-[14rem]",
+          // Prefer wrap at spaces; avoid mid-word hyphenation / logo overlap.
+          "w-full min-w-0 max-w-full text-balance hyphens-none break-normal [overflow-wrap:anywhere] font-semibold leading-snug",
           // Always helper ink tokens — never global text-ink (dark-on-dark risk).
           onDark ? "text-helper-panel-ink" : "text-helper-ink",
           isPlaceholder && "italic opacity-90",
@@ -859,17 +860,18 @@ function officialLabel(match: HelperMatchView) {
 function UpcomingRow({ match }: { match: HelperMatchView }) {
   return (
     <li className="flex items-start gap-3 rounded-xl border border-helper-line bg-helper-card px-3 py-3">
-      <span className="w-[4.75rem] shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums text-helper-muted">
+      <span className="w-[4.25rem] shrink-0 whitespace-nowrap text-[12px] font-semibold tabular-nums text-helper-muted">
         {formatBerlinClock(match.scheduledAt) ?? "–"}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {match.roundLabel ? (
           <span className="text-[10px] font-semibold tracking-[0.1em] text-helper-muted uppercase">
             {match.roundLabel}
           </span>
         ) : null}
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
-          <div className="flex min-w-0 items-center justify-self-start gap-2">
+        {/* Logo above name — prevents logo/text overlap with long team names. */}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1">
+          <div className="flex min-w-0 flex-col items-center gap-1 justify-self-stretch text-center">
             {match.homeIsPlaceholder || !match.homeLogoUrl ? (
               <NeutralLogoPlaceholder compact />
             ) : (
@@ -877,30 +879,22 @@ function UpcomingRow({ match }: { match: HelperMatchView }) {
                 logoUrl={match.homeLogoUrl}
                 clubName={match.homeClubName}
                 size="sm"
-                className="shrink-0 border border-helper-line bg-white"
+                className="h-8 w-8 shrink-0 border border-helper-line bg-white"
               />
             )}
             <span
               className={cn(
-                "min-w-0 text-left text-[13px] font-semibold leading-snug break-words text-helper-ink",
+                "w-full min-w-0 text-[12px] font-semibold leading-snug hyphens-none break-normal [overflow-wrap:anywhere] text-helper-ink",
                 match.homeIsPlaceholder && "italic",
               )}
             >
               {match.homeLabel}
             </span>
           </div>
-          <span className="shrink-0 text-[11px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
+          <span className="self-center shrink-0 text-[11px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
             VS
           </span>
-          <div className="flex min-w-0 items-center justify-self-end gap-2">
-            <span
-              className={cn(
-                "min-w-0 text-right text-[13px] font-semibold leading-snug break-words text-helper-ink",
-                match.awayIsPlaceholder && "italic",
-              )}
-            >
-              {match.awayLabel}
-            </span>
+          <div className="flex min-w-0 flex-col items-center gap-1 justify-self-stretch text-center">
             {match.awayIsPlaceholder || !match.awayLogoUrl ? (
               <NeutralLogoPlaceholder compact />
             ) : (
@@ -908,9 +902,17 @@ function UpcomingRow({ match }: { match: HelperMatchView }) {
                 logoUrl={match.awayLogoUrl}
                 clubName={match.awayClubName}
                 size="sm"
-                className="shrink-0 border border-helper-line bg-white"
+                className="h-8 w-8 shrink-0 border border-helper-line bg-white"
               />
             )}
+            <span
+              className={cn(
+                "w-full min-w-0 text-[12px] font-semibold leading-snug hyphens-none break-normal [overflow-wrap:anywhere] text-helper-ink",
+                match.awayIsPlaceholder && "italic",
+              )}
+            >
+              {match.awayLabel}
+            </span>
           </div>
         </div>
       </div>
@@ -1121,14 +1123,20 @@ export function HelperFieldBoard({
   const furtherAndLast = (
     <>
       {laterScheduled.length > 0 ? (
-        <section
-          className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-4"
+        <details
+          className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-3 open:pb-4"
           data-helper-further-matches="true"
+          open={!isOverviewCard && laterScheduled.length <= 4}
         >
-          <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
-            Weitere Spiele
-          </h2>
-          <ul className="grid gap-2">
+          <summary className="cursor-pointer list-none text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex w-full items-center justify-between gap-2">
+              <span>Weitere Spiele · {laterScheduled.length}</span>
+              <span className="text-[11px] font-semibold tracking-normal text-helper-accent normal-case">
+                Ein-/ausklappen
+              </span>
+            </span>
+          </summary>
+          <ul className="mt-3 grid gap-2">
             {furtherVisible.map((match) => (
               <UpcomingRow key={match.id} match={match} />
             ))}
@@ -1136,7 +1144,7 @@ export function HelperFieldBoard({
           {furtherHiddenCount > 0 || showAllFurther ? (
             <button
               type="button"
-              className="relative z-10 mt-3 mb-2 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
+              className="relative z-10 mt-3 mb-1 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
               onClick={() => setShowAllFurther((open) => !open)}
               data-helper-further-toggle={showAllFurther ? "collapse" : "expand"}
             >
@@ -1145,7 +1153,7 @@ export function HelperFieldBoard({
                 : `Alle weiteren Spiele anzeigen (${furtherHiddenCount})`}
             </button>
           ) : null}
-        </section>
+        </details>
       ) : null}
 
       <section
@@ -1156,14 +1164,14 @@ export function HelperFieldBoard({
           Zuletzt beendet
         </h2>
         {lastCompleted ? (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2">
             <div className="min-w-0">
               {lastCompleted.roundLabel ? (
                 <p className="text-[10px] font-semibold tracking-[0.1em] text-helper-muted uppercase">
                   {lastCompleted.roundLabel}
                 </p>
               ) : null}
-              <p className="text-[14px] font-semibold break-words text-helper-ink">
+              <p className="text-[14px] font-semibold hyphens-none break-normal [overflow-wrap:anywhere] text-helper-ink">
                 {lastCompleted.homeLabel}{" "}
                 <span className="text-helper-muted">vs</span> {lastCompleted.awayLabel}
               </p>
@@ -1172,7 +1180,7 @@ export function HelperFieldBoard({
               </p>
             </div>
             <p
-              className="shrink-0 font-display text-xl font-bold tabular-nums text-helper-ink"
+              className="font-display text-xl font-bold tabular-nums text-helper-ink"
               data-helper-last-official="true"
             >
               {view.scoringEnabled ? officialLabel(lastCompleted) : "Beendet"}
@@ -1209,8 +1217,8 @@ export function HelperFieldBoard({
             ) : null}
             <h1
               className={cn(
-                "font-display font-bold tracking-wide text-helper-panel-ink uppercase",
-                isOverviewCard ? "text-2xl" : "mt-1 text-3xl",
+                "min-w-0 hyphens-none break-normal [overflow-wrap:anywhere] font-display font-bold tracking-wide text-helper-panel-ink uppercase",
+                isOverviewCard ? "text-2xl leading-tight" : "mt-1 text-3xl",
               )}
             >
               {view.fieldName}
@@ -1287,9 +1295,17 @@ export function HelperFieldBoard({
         </p>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <div className="flex flex-col gap-5">{liveAndNext}</div>
-        <div className="flex flex-col gap-5">{furtherAndLast}</div>
+      <div
+        className={cn(
+          "grid gap-5",
+          // Overview cards: stack Weitere/Zuletzt below controls (never beside).
+          // Standalone single-field: keep two-column desktop layout unchanged.
+          isOverviewCard ? "grid-cols-1" : "lg:grid-cols-2 lg:items-start",
+        )}
+        data-helper-board-layout={isOverviewCard ? "overview-stack" : "standalone"}
+      >
+        <div className="flex min-w-0 flex-col gap-5">{liveAndNext}</div>
+        <div className="flex min-w-0 flex-col gap-5">{furtherAndLast}</div>
       </div>
     </div>
   );

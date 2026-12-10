@@ -41,13 +41,22 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function overviewShellClass(fieldCount: number) {
+  // Multi-field: use available desktop/ultrawide width; single-field redirects away.
+  if (fieldCount >= 3) return "mx-auto w-full max-w-[100rem]";
+  if (fieldCount === 2) return "mx-auto w-full max-w-[90rem]";
+  return "mx-auto w-full max-w-7xl";
+}
+
 function overviewGridClass(fieldCount: number) {
   if (fieldCount <= 1) return "grid grid-cols-1 gap-5";
   if (fieldCount === 2) {
+    // Two equal columns from tablet up.
     return "grid grid-cols-1 gap-5 md:grid-cols-2";
   }
   if (fieldCount === 3) {
-    return "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
+    // Three equal columns on desktop; stack on phone/tablet.
+    return "grid grid-cols-1 gap-5 lg:grid-cols-3";
   }
   return "grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
 }
@@ -106,7 +115,7 @@ export default async function HelperOverviewPage() {
       className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(11,74,160,0.16),_transparent_34%),linear-gradient(180deg,var(--helper-page-bg),var(--helper-page-surface))] px-3 py-4 sm:px-6 sm:py-8"
       data-helper-overview="true"
     >
-      <div className="mx-auto mb-4 w-full max-w-7xl">
+      <div className={cn("mb-4", overviewShellClass(views.length))}>
         <p className="text-[10px] font-semibold tracking-[0.14em] text-helper-accent uppercase">
           VfL Tournament Hub · Helfer
         </p>
@@ -166,7 +175,7 @@ export default async function HelperOverviewPage() {
       />
 
       <div
-        className={cn("mx-auto w-full max-w-7xl", overviewGridClass(views.length))}
+        className={cn(overviewShellClass(views.length), overviewGridClass(views.length))}
         data-helper-overview-grid={views.length}
       >
         {views.map((view) => (

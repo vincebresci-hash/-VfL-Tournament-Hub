@@ -123,12 +123,36 @@ export function runHelperMultiFieldChecks() {
       overviewPage.includes('data-helper-overview-live="true"'),
     "overview page embeds field boards + one shared LiveAutoRefresh; single-field redirects",
   );
+  assert(
+    overviewPage.includes("max-w-[90rem]") &&
+      overviewPage.includes("max-w-[100rem]") &&
+      overviewPage.includes("md:grid-cols-2") &&
+      overviewPage.includes("lg:grid-cols-3") &&
+      !overviewPage.includes('max-w-7xl", overviewGridClass'),
+    "overview uses wider shells + equal 2/3-column grids (not narrow max-w-7xl only)",
+  );
   const boardSrc = read("src/components/helper/HelperFieldBoard.tsx");
   assert(
     boardSrc.includes('chrome?: "standalone" | "overview-card"') &&
       boardSrc.includes("!isOverviewCard") &&
       boardSrc.includes("N cards must not"),
     "overview-card boards do not mount their own LiveAutoRefresh (no channel clash)",
+  );
+  assert(
+    boardSrc.includes('data-helper-board-layout={isOverviewCard ? "overview-stack"') &&
+      boardSrc.includes("overview-stack") &&
+      boardSrc.includes("<details") &&
+      boardSrc.includes('data-helper-further-matches="true"') &&
+      boardSrc.includes("hyphens-none"),
+    "overview stacks Weitere/Zuletzt below; Weitere collapsible; no mid-word hyphenation class",
+  );
+  const livePage = read("src/components/live/LivePageView.tsx");
+  assert(
+    livePage.includes("selectLiveMatches") &&
+      livePage.includes('data-live-equal-grid="true"') &&
+      livePage.includes("multiLive") &&
+      !livePage.includes("Läuft jetzt"),
+    "public live: equal multi-live grid under Läuft gerade (no secondary Läuft jetzt)",
   );
   const exchange = read("src/app/api/helper/exchange/route.ts");
   assert(

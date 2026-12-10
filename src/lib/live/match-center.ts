@@ -79,13 +79,15 @@ export function selectPrimaryMatchMoment(
   return { kind: "none", match: null };
 }
 
+export function selectLiveMatches(matches: TournamentMatchRecord[]) {
+  return matches.filter((match) => match.status === "live").sort(matchSortAsc);
+}
+
 export function selectOtherLiveMatches(
   matches: TournamentMatchRecord[],
   primaryId: string | null,
 ) {
-  return matches
-    .filter((match) => match.status === "live" && match.id !== primaryId)
-    .sort(matchSortAsc);
+  return selectLiveMatches(matches).filter((match) => match.id !== primaryId);
 }
 
 export function selectNextMatches(

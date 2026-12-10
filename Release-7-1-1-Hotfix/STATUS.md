@@ -8,17 +8,17 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-P0 multi-field helper overview fix landed and CI-green. Owner browser re-acceptance required.
+Multi-field layout optimization (Helper Übersicht + Public live equal cards) landed. Functional Exact Acceptance preserved. Owner visual re-acceptance required.
 
 ## Exact Acceptance Pins
 
 | Pin | Value |
 |---|---|
-| Exact Acceptance Code HEAD | `07bf31c57900a59b84dd175252c1317319703593` (`07bf31c`) |
-| PR #151 HEAD | `07bf31c57900a59b84dd175252c1317319703593` |
-| Immutable Preview | `https://vf-l-tournament-75u11otuo-briefscan-s-projects.vercel.app` |
-| Deployment-ID | `NFwA3HW7did4S1JbYtD9gtL4gXsA` · GH deploy `8447297052` |
-| CI @ Exact HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
+| Exact Acceptance Code HEAD (functional multi-field) | `07bf31c57900a59b84dd175252c1317319703593` (`07bf31c`) |
+| PR #151 HEAD (layout) | _pin after push_ |
+| Immutable Preview | _pin after Vercel deploy_ |
+| Deployment-ID | _pin after deploy_ |
+| CI @ layout HEAD | _pin after CI_ |
 
 ## Productive freigaben
 
@@ -27,9 +27,10 @@ P0 multi-field helper overview fix landed and CI-green. Owner browser re-accepta
 | U8 KO 4/4 | **PASS** |
 | Migration `20261210150000` tip | **PASS** (no correction migration) |
 | U14 preserved | **PASS** |
-| Multi-field P0 overview fix | **PASS (technik)** · `MULTI-FIELD-HELPER-OWNER-REGRESSION.md` |
+| Multi-field P0 overview Realtime fix | **PASS (technik)** · Owner functional re-accept |
+| Multi-field layout optimization | **PASS (technik)** · `MULTI-FIELD-HELPER-UI-REGRESSION.md` / `MULTI-FIELD-PUBLIC-LIVE-REGRESSION.md` |
 
 ## Offen
 
-- Owner-Browser-Re-Abnahme (Helper 2/3-field overview)
+- Owner-Browser-Re-Abnahme (layout 2/3-field Helper + Public live)
 - Kein Merge / kein Prod-Deploy

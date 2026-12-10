@@ -21,8 +21,8 @@ import {
   nextMatchForParticipant,
   upcomingMatchesFromLabel,
   primaryMomentEmptyCopy,
+  selectLiveMatches,
   selectNextMatches,
-  selectOtherLiveMatches,
   selectPrimaryMatchMoment,
   selectRecentResults,
 } from "@/lib/live/match-center";
@@ -178,8 +178,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const matches = stage?.matches ?? [];
   const primaryMoment = selectPrimaryMatchMoment(matches);
   const primaryMatchId = primaryMoment.match?.id ?? null;
-  const otherLive = selectOtherLiveMatches(matches, primaryMatchId);
-  const nextMatches = selectNextMatches(matches, primaryMatchId, 5);
+  const liveMatches = selectLiveMatches(matches);
+  const multiLive = liveMatches.length >= 2;
+  // When multiple live: exclude all live IDs from "next" so no live card repeats below.
+  const nextExcludeId = multiLive ? null : primaryMatchId;
+  const nextMatches = selectNextMatches(
+    multiLive ? matches.filter((match) => match.status !== "live") : matches,
+    nextExcludeId,
+    5,
+  );
   const recentResults = selectRecentResults(matches, 5);
   const hasLiveMatch = matches.some((match) => match.status === "live");
   const hasPausedMatch = matches.some((match) => match.status === "live" && match.pausedAt);
@@ -537,9 +544,54 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                   delayMinutes={progressDelayMinutes}
                 />
 
-                {/* 2 Current match(es) */}
-                <section id="live-now" className="scroll-mt-24 sm:scroll-mt-20" aria-label="Hauptspiel">
-                  {primaryMoment.match ? (
+                {/* 2 Current match(es) — multi-live: equal cards under shared heading */}
+                <section
+                  id="live-now"
+                  className="scroll-mt-24 sm:scroll-mt-20"
+                  aria-label={multiLive ? "Laufende Spiele" : "Hauptspiel"}
+                >
+                  {multiLive ? (
+                    <>
+                      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                        <SectionHeading>Läuft gerade</SectionHeading>
+                      </div>
+                      <div
+                        className={cn(
+                          "grid items-stretch gap-3",
+                          liveMatches.length === 2
+                            ? "sm:grid-cols-2"
+                            : liveMatches.length === 3
+                              ? "sm:grid-cols-2 xl:grid-cols-3"
+                              : "sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
+                        )}
+                        data-live-simultaneous-fields={liveMatches.length}
+                        data-live-equal-grid="true"
+                      >
+                        {liveMatches.map((match) => (
+                          <LiveMatchCard
+                            key={match.id}
+                            match={displayMatch(match)}
+                            home={resolveLiveTeam(
+                              teamMap,
+                              match.homeApplicationId,
+                              match.homeExternalTeamId ?? null,
+                            )}
+                            away={resolveLiveTeam(
+                              teamMap,
+                              match.awayApplicationId,
+                              match.awayExternalTeamId ?? null,
+                            )}
+                            variant="live"
+                            fieldLabel={fieldLabel(match, fieldNameById)}
+                            groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
+                            featured
+                            hideScore={hideScores}
+                            serverNowIso={serverNowIso}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  ) : primaryMoment.match ? (
                     <>
                       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                         <SectionHeading>
@@ -587,45 +639,6 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                     </div>
                   )}
                 </section>
-
-                {otherLive.length > 0 ? (
-                  <section aria-label="Weitere laufende Spiele">
-                    <SectionHeading>Läuft jetzt</SectionHeading>
-                    <div
-                      className={cn(
-                        "mt-4 grid gap-3",
-                        fieldCount >= 3
-                          ? "sm:grid-cols-2 xl:grid-cols-3"
-                          : fieldCount === 2
-                            ? "sm:grid-cols-2"
-                            : "",
-                      )}
-                      data-live-simultaneous-fields={fieldCount}
-                    >
-                      {otherLive.map((match) => (
-                        <LiveMatchCard
-                          key={match.id}
-                          match={displayMatch(match)}
-                          home={resolveLiveTeam(
-                            teamMap,
-                            match.homeApplicationId,
-                            match.homeExternalTeamId ?? null,
-                          )}
-                          away={resolveLiveTeam(
-                            teamMap,
-                            match.awayApplicationId,
-                            match.awayExternalTeamId ?? null,
-                          )}
-                          variant="live"
-                          fieldLabel={fieldLabel(match, fieldNameById)}
-                          groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
-                          hideScore={hideScores}
-                          serverNowIso={serverNowIso}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
 
                 {/* 3 Next match(es) */}
                 {nextMatches.length > 0 ? (

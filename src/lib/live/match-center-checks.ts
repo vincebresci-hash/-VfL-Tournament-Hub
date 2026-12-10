@@ -6,6 +6,7 @@ import {
   primaryMomentEmptyCopy,
   matchSortAsc,
   selectNextMatches,
+  selectLiveMatches,
   selectOtherLiveMatches,
   selectPrimaryMatchMoment,
   selectRecentResults,
@@ -100,9 +101,14 @@ export function runMatchCenterDesignChecks() {
   // D) no matches
   assert(selectPrimaryMatchMoment([]).kind === "none", "D: empty matches");
 
-  // E) other live fields
+  // E) other live fields + equal multi-live list
   const others = selectOtherLiveMatches([live, live2, next], "live-1");
   assert(others.length === 1 && others[0]?.id === "live-2", "E: other live");
+  const allLive = selectLiveMatches([live, live2, next, done]);
+  assert(
+    allLive.length === 2 && allLive[0]?.id === "live-1" && allLive[1]?.id === "live-2",
+    "E2: selectLiveMatches returns all live sorted, no duplicates",
+  );
 
   // F/G labels
   assert(publicTeamLabel("VfL Kirchheim", "VfL Kirchheim") === "VfL Kirchheim", "G: no duplicate label");
@@ -272,8 +278,14 @@ export function runMatchCenterDesignChecks() {
   const card = readFileSync(join(process.cwd(), "src/components/live/LiveMatchCard.tsx"), "utf8");
   assert(card.includes('variant === "live"'), "live variant");
   assert(card.includes('variant === "next"') || card.includes('variant === "completed"'), "variants");
-  assert(card.includes("sm:hidden"), "mobile stack preserved");
-  assert(card.includes("break-words"), "long names wrap");
+  assert(
+    card.includes('data-live-match-grid="side-by-side"'),
+    "side-by-side match grid (logo above name, all widths)",
+  );
+  assert(
+    card.includes("hyphens-none") && card.includes("[overflow-wrap:anywhere]"),
+    "long names wrap without mid-word hyphenation",
+  );
   assert(card.includes("min-w-0"), "min-w-0 shrink");
   assert(
     card.includes("PAUSE") || card.includes("SPIEL PAUSIERT"),

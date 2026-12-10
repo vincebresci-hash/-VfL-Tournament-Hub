@@ -26,7 +26,7 @@ export type LiveMatchCardProps = {
 /**
  * R7.1B: live variant shows the interim score (display only); completed shows
  * the official score. Interim is never written to or promoted to official.
- * R7.1.1: live cards reuse computeMatchCountdown via LiveMatchClock.
+ * R7.1.1: live cards reuse shared countdown math via LiveMatchClock.
  * R7.1.1 P0: one compact side-by-side grid at all widths (home | score | away).
  */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
@@ -97,14 +97,14 @@ export function LiveMatchCard({
   );
 
   const nameClass = cn(
-    "min-w-0 max-w-full break-words font-medium leading-snug text-ink",
+    "min-w-0 max-w-full hyphens-none break-normal [overflow-wrap:anywhere] font-medium leading-snug text-ink",
     featured ? "text-[13px] sm:text-[15px]" : "text-[12px] sm:text-[14px]",
   );
 
   return (
     <article
       className={cn(
-        "w-full min-w-0 max-w-full bg-white",
+        "flex h-full w-full min-w-0 max-w-full flex-col bg-white",
         featured ? "border-2 border-navy p-2.5 sm:p-5 lg:p-7" : "border border-line p-2.5 sm:p-4",
         variant === "live" && !featured && !isPaused && "border-l-4 border-l-brand-yellow",
         isPaused && !featured && "border-l-4 border-l-amber-400",
