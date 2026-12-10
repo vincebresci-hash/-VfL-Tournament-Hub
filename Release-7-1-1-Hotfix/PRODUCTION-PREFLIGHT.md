@@ -8,10 +8,11 @@ Stand: 2026-12-11 · kein Merge · kein Prod-Deploy
 
 ## Exact Acceptance Pins
 
-- Exact Acceptance HEAD: `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
-- Immutable Preview: `PENDING_DEPLOY`
-- Deployment-ID: `PENDING`
-- CI @ Acceptance HEAD: pending after push
+- Exact Acceptance HEAD (code): `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
+- Docs/pin tip: `fab27cee01a5eaad4b2cb6dcedc4720726a94777`
+- Immutable Preview: `https://vf-l-tournament-epggcsbcf-briefscan-s-projects.vercel.app`
+- Deployment-ID: `8457662328`
+- CI @ tip: CL / inbox / PG17 / Vercel **PASS** · E2E pending
 - Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
 - PDF matrix: **14/14 PASS**
 
@@ -33,7 +34,7 @@ Artifact: `Release-7-1-1-Hotfix/artifacts/productive-live-match-inventory.json`
 
 ## Important
 
-Production still serves pre-fix layout until Owner freigabe deploy. Visual acceptance = Preview only.
+Production still serves pre-fix layout until Owner freigabe deploy. Visual acceptance = Preview only (SSO).
 
 ## Freigabegrenzen
 

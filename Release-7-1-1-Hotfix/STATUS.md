@@ -15,9 +15,9 @@ Mobile „Weitere Spiele“ overlap fixed; systemwide layouts preserved.
 | Pin | Value |
 |---|---|
 | Exact Acceptance HEAD | `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`) |
-| Immutable Preview | `PENDING_DEPLOY` |
-| Deployment-ID | `PENDING` |
-| CI | pending after push |
+| Immutable Preview | `https://vf-l-tournament-epggcsbcf-briefscan-s-projects.vercel.app` |
+| Deployment-ID | `8457662328` |
+| CI | CL / inbox / PG17 / Vercel PASS · E2E pending |
 | Remote tip | `20261210150000` · `ogopebvpojuvheimzged` |
 | PDF | 14/14 PASS |
 
