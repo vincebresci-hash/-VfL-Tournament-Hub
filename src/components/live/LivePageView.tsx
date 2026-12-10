@@ -595,6 +595,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                             fieldLabel={fieldLabel(match, fieldNameById)}
                             groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
                             featured
+                            equalMultiLive
                             hideScore={hideScores}
                             serverNowIso={serverNowIso}
                           />

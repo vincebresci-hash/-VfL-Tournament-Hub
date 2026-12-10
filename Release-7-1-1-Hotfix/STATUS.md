@@ -8,26 +8,21 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 **TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
 
-Public-live layout RCA: Owner saw **Production** still on old `side-by-side` grid. Fix hardened on Preview; Helper unchanged.
+Optical-only multi-live polish: subtle centered **VS** (+ hairlines), uniform meta/score bands for equal card alignment. Single-field + Helper unchanged.
 
 ## Exact Acceptance Pins
 
 | Pin | Value |
 |---|---|
-| Exact Acceptance Code HEAD (functional multi-field) | `07bf31c57900a59b84dd175252c1317319703593` (`07bf31c`) |
-| Exact Acceptance HEAD (public-live layout fix) | `60c6ddbccfad4a561262cfc32166af3d293b2991` (`60c6ddb`) |
-| Immutable Preview | `https://vf-l-tournament-hwca2c1dz-briefscan-s-projects.vercel.app` |
-| Deployment-ID | `8455873443` · Vercel `6S1eWrbB8thEkHAZ2ZeZAHmVRSpx` |
-| CI @ layout HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
+| Exact Acceptance HEAD (VS optical polish) | _pin after push_ |
+| Immutable Preview | _pin after deploy_ |
+| Deployment-ID | _pin after deploy_ |
+| Prior layout Exact Acceptance | `60c6ddbccfad4a561262cfc32166af3d293b2991` |
+| Functional multi-field | `07bf31c57900a59b84dd175252c1317319703593` |
+| CI | _pin after green_ |
 | Remote tip | `20261210150000` · `ogopebvpojuvheimzged` |
-
-## Notes
-
-- Production (`vf-l-tournament-hub.vercel.app`) remains on Dec-7 SHA until Owner freigabe deploy — will still show broken layout.
-- Preview is Vercel SSO protected.
-- Live inventory (read-only): 3 U13 live/paused matches — **no resets**.
 
 ## Offen
 
-- Owner-Browser-Abnahme on **new Preview** (not Production)
+- Owner Preview visual (VS + equal bands)
 - Kein Merge / kein Prod-Deploy

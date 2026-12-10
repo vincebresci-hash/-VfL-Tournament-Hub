@@ -158,8 +158,15 @@ export function runHelperMultiFieldChecks() {
   assert(
     liveCard.includes('data-live-match-grid="teams-above-score"') &&
       liveCard.includes("hyphens-none") &&
-      liveCard.includes("@container"),
-    "public live cards: teams above score, no mid-word hyphenation, container queries",
+      liveCard.includes("@container") &&
+      liveCard.includes('data-live-team-vs="true"') &&
+      liveCard.includes("equalMultiLive"),
+    "public live cards: teams above score, subtle VS (multi-live), container queries",
+  );
+  assert(
+    livePage.includes("equalMultiLive") &&
+      livePage.includes('data-live-equal-grid="true"'),
+    "multi-live equal grid enables equalMultiLive optical alignment",
   );
   const phaseLabel = read("src/lib/schedule/competition-phase-label.ts");
   assert(

@@ -42,6 +42,7 @@ async function measure(page) {
       const away = card.querySelector('[data-live-team="away"]')?.getBoundingClientRect();
       return {
         grid,
+        hasVs: Boolean(card.querySelector('[data-live-team-vs="true"]')),
         cardW: Math.round(card.getBoundingClientRect().width),
         teamsBottom: tr ? Math.round(tr.bottom) : null,
         scoreTop: sr ? Math.round(sr.top) : null,
@@ -97,6 +98,10 @@ for (const theme of themes) {
         if (row.teamsBottom != null && row.scoreTop != null && row.scoreTop < row.teamsBottom - 4) {
           report.ok = false;
           report.failures.push({ label, card: i, reason: "score-overlaps-or-above-teams", row });
+        }
+        if (!row.hasVs) {
+          report.ok = false;
+          report.failures.push({ label, card: i, reason: "missing-team-vs", row });
         }
       }
       await page.close();

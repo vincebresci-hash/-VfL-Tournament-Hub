@@ -21,6 +21,11 @@ export type LiveMatchCardProps = {
   hideScore?: boolean;
   /** Server now for public countdown skew correction (live variant only). */
   serverNowIso?: string;
+  /**
+   * Multi-live equal grid only: subtle VS between teams + uniform meta/score
+   * band heights so side-by-side cards align. Single-field stays unchanged.
+   */
+  equalMultiLive?: boolean;
 };
 
 /**
@@ -63,6 +68,35 @@ function kickoffMeta(match: TournamentMatchRecord) {
   return { planned, predicted, showPredicted };
 }
 
+function TeamVsDivider({ stacked }: { stacked?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center self-center",
+        stacked ? "w-full gap-3 py-0.5" : "gap-2 px-0.5",
+      )}
+      data-live-team-vs="true"
+      aria-hidden="true"
+    >
+      <span
+        className={cn(
+          "bg-line",
+          stacked ? "h-px w-8" : "hidden h-px w-3 @min-[22rem]:block sm:w-4",
+        )}
+      />
+      <span className="text-[10px] font-semibold tracking-[0.16em] text-muted uppercase sm:text-[11px]">
+        VS
+      </span>
+      <span
+        className={cn(
+          "bg-line",
+          stacked ? "h-px w-8" : "hidden h-px w-3 @min-[22rem]:block sm:w-4",
+        )}
+      />
+    </div>
+  );
+}
+
 export function LiveMatchCard({
   match,
   home,
@@ -73,6 +107,7 @@ export function LiveMatchCard({
   featured = false,
   hideScore = false,
   serverNowIso,
+  equalMultiLive = false,
 }: LiveMatchCardProps) {
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
   const score = hideScore ? "VS" : scoreText(match, variant);
@@ -84,6 +119,7 @@ export function LiveMatchCard({
     match.status === "live" &&
     Boolean(match.actualStartedAt) &&
     Boolean(serverNowIso);
+  const showTeamVs = equalMultiLive;
 
   const scoreNode = (
     <LiveScoreFlash
@@ -106,6 +142,11 @@ export function LiveMatchCard({
     featured ? "text-[13px] sm:text-[15px]" : "text-[12px] sm:text-[14px]",
   );
 
+  const teamColumnClass = cn(
+    "flex min-w-0 flex-col items-center gap-1.5 text-center",
+    equalMultiLive && "h-full justify-start",
+  );
+
   return (
     <article
       className={cn(
@@ -119,15 +160,23 @@ export function LiveMatchCard({
       data-match-paused={isPaused ? "true" : undefined}
       data-live-match-card={featured ? "featured" : variant}
       data-live-layout="teams-above-score"
+      data-live-equal-multi={equalMultiLive ? "true" : undefined}
     >
-      {/* 1–2: LIVE + field + phase */}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+      {/* 1–2: LIVE + field + phase — fixed band height for equal multi-live rows */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-wrap items-start justify-between gap-2",
+          equalMultiLive && "min-h-[3.25rem] sm:min-h-[3.5rem]",
+        )}
+        data-live-match-meta="true"
+      >
         <div className={cn(LIVE_TYPO.meta, "min-w-0 flex-1 text-muted")}>
           {variant === "live" ? (
             <span className="inline-flex flex-wrap items-center gap-2">
               <span
                 className={cn(
                   LIVE_TYPO.badge,
+                  "shrink-0",
                   isPaused
                     ? "border border-amber-400 bg-amber-50 text-amber-950"
                     : "bg-brand-yellow text-navy",
@@ -139,7 +188,9 @@ export function LiveMatchCard({
                 {isPaused ? "PAUSE" : "LIVE"}
               </span>
               {metaParts.length > 0 ? (
-                <span className="tracking-[0.04em] text-muted uppercase">{metaParts.join(" · ")}</span>
+                <span className="min-w-0 tracking-[0.04em] text-muted uppercase">
+                  {metaParts.join(" · ")}
+                </span>
               ) : null}
             </span>
           ) : (
@@ -163,28 +214,29 @@ export function LiveMatchCard({
       {/*
         Vertical stack only — NEVER home | score | away.
         Teams may be 1-col or 2-col based on CARD width (@container ≥ 22rem).
+        equalMultiLive: grow teams band + pin score band so sibling cards align.
       */}
       <div
         className={cn(
-          "mt-2.5 flex w-full min-w-0 flex-col sm:mt-3",
+          "mt-2.5 flex w-full min-w-0 flex-1 flex-col sm:mt-3",
           featured ? "gap-3 sm:gap-4" : "gap-2.5 sm:gap-3",
         )}
         data-live-match-grid="teams-above-score"
         data-live-match-stack="vertical"
       >
-        {/* 3: logos + full team names */}
+        {/* 3: logos + full team names (+ optional subtle VS) */}
         <div
           className={cn(
             "grid w-full min-w-0 items-start gap-3",
-            // 22rem ≈ room for two readable name columns; below that → stack teams.
-            "grid-cols-1 @min-[22rem]:grid-cols-2 @min-[22rem]:gap-x-4",
+            equalMultiLive && "flex-1 content-start",
+            showTeamVs
+              ? // Narrow: stack home → VS → away. Wide: home | VS | away.
+                "grid-cols-1 @min-[22rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[22rem]:items-center @min-[22rem]:gap-x-2"
+              : "grid-cols-1 @min-[22rem]:grid-cols-2 @min-[22rem]:gap-x-4",
           )}
           data-live-match-teams="true"
         >
-          <div
-            className="flex min-w-0 flex-col items-center gap-1.5 text-center"
-            data-live-team="home"
-          >
+          <div className={teamColumnClass} data-live-team="home">
             <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
             <span
               className={cn(
@@ -197,10 +249,20 @@ export function LiveMatchCard({
             </span>
           </div>
 
-          <div
-            className="flex min-w-0 flex-col items-center gap-1.5 text-center"
-            data-live-team="away"
-          >
+          {showTeamVs ? (
+            <>
+              {/* Stacked VS (narrow cards) */}
+              <div className="@min-[22rem]:hidden">
+                <TeamVsDivider stacked />
+              </div>
+              {/* Side VS with hairlines (wide cards) */}
+              <div className="hidden @min-[22rem]:flex @min-[22rem]:items-center @min-[22rem]:justify-center">
+                <TeamVsDivider />
+              </div>
+            </>
+          ) : null}
+
+          <div className={teamColumnClass} data-live-team="away">
             <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
             <span
               className={cn(
@@ -216,7 +278,10 @@ export function LiveMatchCard({
 
         {/* 4–6: centered score → rest time → progress (never beside teams) */}
         <div
-          className="flex w-full min-w-0 flex-col items-center justify-center text-center"
+          className={cn(
+            "flex w-full min-w-0 flex-col items-center justify-center text-center",
+            equalMultiLive && "mt-auto min-h-[5.75rem] justify-start pt-1 sm:min-h-[6.25rem]",
+          )}
           data-live-match-score-block="true"
         >
           {scoreNode}
