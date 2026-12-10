@@ -1120,40 +1120,57 @@ export function HelperFieldBoard({
     </>
   );
 
+  const furtherList = (
+    <>
+      <ul className={cn("grid gap-2", isOverviewCard && "mt-3")}>
+        {furtherVisible.map((match) => (
+          <UpcomingRow key={match.id} match={match} />
+        ))}
+      </ul>
+      {furtherHiddenCount > 0 || showAllFurther ? (
+        <button
+          type="button"
+          className="relative z-10 mt-3 mb-1 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
+          onClick={() => setShowAllFurther((open) => !open)}
+          data-helper-further-toggle={showAllFurther ? "collapse" : "expand"}
+        >
+          {showAllFurther
+            ? "Weniger anzeigen"
+            : `Alle weiteren Spiele anzeigen (${furtherHiddenCount})`}
+        </button>
+      ) : null}
+    </>
+  );
+
   const furtherAndLast = (
     <>
       {laterScheduled.length > 0 ? (
-        <details
-          className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-3 open:pb-4"
-          data-helper-further-matches="true"
-          open={!isOverviewCard && laterScheduled.length <= 4}
-        >
-          <summary className="cursor-pointer list-none text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase [&::-webkit-details-marker]:hidden">
-            <span className="inline-flex w-full items-center justify-between gap-2">
-              <span>Weitere Spiele · {laterScheduled.length}</span>
-              <span className="text-[11px] font-semibold tracking-normal text-helper-accent normal-case">
-                Ein-/ausklappen
+        isOverviewCard ? (
+          <details
+            className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-3 open:pb-4"
+            data-helper-further-matches="true"
+          >
+            <summary className="cursor-pointer list-none text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex w-full items-center justify-between gap-2">
+                <span>Weitere Spiele · {laterScheduled.length}</span>
+                <span className="text-[11px] font-semibold tracking-normal text-helper-accent normal-case">
+                  Ein-/ausklappen
+                </span>
               </span>
-            </span>
-          </summary>
-          <ul className="mt-3 grid gap-2">
-            {furtherVisible.map((match) => (
-              <UpcomingRow key={match.id} match={match} />
-            ))}
-          </ul>
-          {furtherHiddenCount > 0 || showAllFurther ? (
-            <button
-              type="button"
-              className="relative z-10 mt-3 mb-1 min-h-11 w-full rounded-xl border border-helper-line bg-helper-card px-3 text-[13px] font-semibold text-helper-ink"
-              onClick={() => setShowAllFurther((open) => !open)}
-              data-helper-further-toggle={showAllFurther ? "collapse" : "expand"}
-            >
-              {showAllFurther
-                ? "Weniger anzeigen"
-                : `Alle weiteren Spiele anzeigen (${furtherHiddenCount})`}
-            </button>
-          ) : null}
-        </details>
+            </summary>
+            {furtherList}
+          </details>
+        ) : (
+          <section
+            className="rounded-[1.25rem] border border-helper-line bg-helper-surface/70 p-4"
+            data-helper-further-matches="true"
+          >
+            <h2 className="mb-3 text-[10px] font-semibold tracking-[0.14em] text-helper-muted uppercase">
+              Weitere Spiele
+            </h2>
+            {furtherList}
+          </section>
+        )
       ) : null}
 
       <section
