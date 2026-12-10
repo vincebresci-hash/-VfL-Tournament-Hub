@@ -18,20 +18,48 @@ export function isHelperFieldUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_RE.test(value);
 }
 
+function coerceHelperFieldId(value: unknown): string | null {
+  if (isHelperFieldUuid(value)) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim().replace(/^\{|\}$/g, "");
+    return isHelperFieldUuid(trimmed) ? trimmed : null;
+  }
+  return null;
+}
+
 /**
  * Normalize requested field ids: keeps only UUID strings, drops duplicates,
  * preserves first-seen order. Returns [] when nothing valid remains.
+ * Also accepts a JSON-stringified array or a Postgres `{uuid,uuid}` literal.
  */
 export function normalizeHelperFieldIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+  let source: unknown = value;
+  if (typeof source === "string") {
+    const trimmed = source.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        source = JSON.parse(trimmed);
+      } catch {
+        source = trimmed;
+      }
+    } else if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+      source = trimmed
+        .slice(1, -1)
+        .split(",")
+        .map((part) => part.trim().replace(/^"|"$/g, ""))
+        .filter(Boolean);
+    }
+  }
+  if (!Array.isArray(source)) return [];
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const item of value) {
-    if (!isHelperFieldUuid(item)) continue;
-    const key = item.toLowerCase();
+  for (const item of source) {
+    const id = coerceHelperFieldId(item);
+    if (!id) continue;
+    const key = id.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push(item);
+    out.push(id);
   }
   return out;
 }
@@ -45,12 +73,12 @@ export function helperFieldIdsFromPayload(payload: {
   field_id?: unknown;
   field_ids?: unknown;
 }): string[] {
-  const primary = isHelperFieldUuid(payload.field_id) ? payload.field_id : null;
+  const primary = coerceHelperFieldId(payload.field_id);
   const listed = normalizeHelperFieldIds(payload.field_ids);
   if (listed.length === 0) {
     return primary ? [primary] : [];
   }
-  if (primary && !listed.includes(primary)) {
+  if (primary && !listed.some((id) => id.toLowerCase() === primary.toLowerCase())) {
     return [primary, ...listed];
   }
   return listed;
@@ -60,7 +88,8 @@ export function helperCanAccessField(
   fieldIds: readonly string[],
   fieldId: string,
 ): boolean {
-  return fieldIds.includes(fieldId);
+  const needle = fieldId.toLowerCase();
+  return fieldIds.some((id) => id.toLowerCase() === needle);
 }
 
 /**

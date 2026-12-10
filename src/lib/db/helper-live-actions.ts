@@ -164,6 +164,9 @@ function revalidateHelperSurfaces(context: HelperContext) {
   for (const fieldId of new Set([context.fieldId, ...context.fieldIds])) {
     revalidatePath(`/helper/feld/${fieldId}`);
   }
+  if (context.fieldIds.length > 1) {
+    revalidatePath("/helper/uebersicht");
+  }
   revalidatePath(`/admin/turniere/${context.tournamentId}/steuerung`);
   revalidatePath("/live");
 }

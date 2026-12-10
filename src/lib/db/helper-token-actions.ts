@@ -561,12 +561,26 @@ export async function revealHelperTokenAccessAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const withFields = await supabase
     .from("tournament_helper_tokens")
-    .select("id, field_id, label, expires_at, revoked_at")
+    .select("id, field_id, label, expires_at, revoked_at, tournament_helper_token_fields(field_id)")
     .eq("id", tokenId)
     .eq("tournament_id", tournamentId)
     .maybeSingle();
+  const plain = withFields.error
+    ? await supabase
+        .from("tournament_helper_tokens")
+        .select("id, field_id, label, expires_at, revoked_at")
+        .eq("id", tokenId)
+        .eq("tournament_id", tournamentId)
+        .maybeSingle()
+    : null;
+  const data = (plain ? plain.data : withFields.data) as
+    | (Record<string, unknown> & {
+        tournament_helper_token_fields?: Array<{ field_id: unknown }> | null;
+      })
+    | null;
+  const error = plain ? plain.error : withFields.error;
 
   if (error) {
     return {
@@ -591,11 +605,20 @@ export async function revealHelperTokenAccessAction(
     return { error: "Der Helfer-Zugang ist abgelaufen." };
   }
 
+  const fieldId = String(data.field_id);
+  const fieldIds = helperFieldIdsFromPayload({
+    field_id: fieldId,
+    field_ids: (data.tournament_helper_token_fields ?? []).map((entry) =>
+      String(entry.field_id),
+    ),
+  });
+
   return {
     error: null,
     accessUrl: buildHelperAccessUrl(await requestOrigin(), sealed.plaintext),
     tokenId: sealed.tokenId,
-    fieldId: String(data.field_id),
+    fieldId,
+    fieldIds,
     label: String(data.label),
     expiresAt: String(data.expires_at),
     revealExpiresAt: sealed.revealExpiresAt,

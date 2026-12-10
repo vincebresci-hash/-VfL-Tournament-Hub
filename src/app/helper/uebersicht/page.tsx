@@ -6,6 +6,7 @@ import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
 import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
+import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
 import { computeHelperTournamentProgress } from "@/lib/control/helper-tournament-progress";
 import {
   loadHelperFieldView,
@@ -144,6 +145,17 @@ export default async function HelperOverviewPage() {
         ) : null}
         <div className="mt-3">
           <HelperMessages messages={messages} />
+        </div>
+        <div
+          className="mt-3 rounded-[1.1rem] border border-helper-line bg-helper-card px-4 py-3 [&_button]:border-helper-line [&_button]:bg-helper-surface [&_button]:text-helper-ink"
+          data-connection-panel
+          data-helper-overview-live="true"
+        >
+          <LiveAutoRefresh
+            enabled
+            tournamentId={context.tournamentId}
+            intervalMs={15_000}
+          />
         </div>
       </div>
 

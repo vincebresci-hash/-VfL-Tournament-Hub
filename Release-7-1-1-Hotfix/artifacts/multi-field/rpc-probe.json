@@ -1,0 +1,24 @@
+{
+  "multi_fn": {
+    "oid": "21598",
+    "identity_args": "p_tournament_id uuid, p_field_ids uuid[], p_label text, p_token_hash text, p_expires_at timestamp with time zone",
+    "prosecdef": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  "single_fn": {
+    "identity_args": "p_tournament_id uuid, p_field_id uuid, p_label text, p_token_hash text, p_expires_at timestamp with time zone",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  "authenticated_exec_multi": true,
+  "anon_exec_multi": false,
+  "authenticated_exec_single": true,
+  "label_uidx": "CREATE UNIQUE INDEX tournament_helper_tokens_active_label_uidx ON public.tournament_helper_tokens USING btree (tournament_id, label) WHERE (revoked_at IS NULL)",
+  "active_label_dupes": [],
+  "join_vs_tokens": {
+    "tokens": 32,
+    "join_rows": 35,
+    "tokens_with_join": 32,
+    "multi_grant_tokens": 2
+  },
+  "pgrst_schema_reloads_recent": 0
+}

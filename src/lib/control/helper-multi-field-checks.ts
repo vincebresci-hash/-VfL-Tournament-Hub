@@ -51,8 +51,17 @@ export function runHelperMultiFieldChecks() {
   assert.deepEqual(helperFieldIdsFromPayload({ field_id: F2, field_ids: [F1, F2] }), [F1, F2]);
   assert.deepEqual(helperFieldIdsFromPayload({ field_id: F2, field_ids: [F1] }), [F2, F1]);
   assert.deepEqual(helperFieldIdsFromPayload({}), []);
-
+  // Defensive: JSON-string / Postgres array literal / case-insensitive membership.
+  assert.deepEqual(
+    helperFieldIdsFromPayload({ field_id: F1, field_ids: JSON.stringify([F1, F2]) }),
+    [F1, F2],
+  );
+  assert.deepEqual(
+    helperFieldIdsFromPayload({ field_id: F1, field_ids: `{${F1},${F2}}` }),
+    [F1, F2],
+  );
   assert.equal(helperCanAccessField([F1, F2], F2), true);
+  assert.equal(helperCanAccessField([F1, F2], F2.toUpperCase()), true);
   assert.equal(helperCanAccessField([F1, F2], F3), false, "ungranted field is not accessible");
   assert.equal(helperCanAccessField([F1], F2), false, "single-field: other field denied");
 
@@ -109,8 +118,17 @@ export function runHelperMultiFieldChecks() {
   assert(
     overviewPage.includes('data-helper-overview="true"') &&
       overviewPage.includes('chrome="overview-card"') &&
-      overviewPage.includes("redirect(helperFieldPath"),
-    "overview page embeds field boards; single-field redirects to detail",
+      overviewPage.includes("redirect(helperFieldPath") &&
+      overviewPage.includes("LiveAutoRefresh") &&
+      overviewPage.includes('data-helper-overview-live="true"'),
+    "overview page embeds field boards + one shared LiveAutoRefresh; single-field redirects",
+  );
+  const boardSrc = read("src/components/helper/HelperFieldBoard.tsx");
+  assert(
+    boardSrc.includes('chrome?: "standalone" | "overview-card"') &&
+      boardSrc.includes("!isOverviewCard") &&
+      boardSrc.includes("N cards must not"),
+    "overview-card boards do not mount their own LiveAutoRefresh (no channel clash)",
   );
   const exchange = read("src/app/api/helper/exchange/route.ts");
   assert(

@@ -1,0 +1,10 @@
+{
+  "scope_lines": [
+    "    OR NOT public.helper_ctx_allows_field(v_ctx, v_match.field_id)\r",
+    "    RAISE EXCEPTION 'Field scope violation' USING ERRCODE = '42501';\r",
+    "    v_match.field_id,\r"
+  ],
+  "has_membership": true,
+  "has_old_equality": false,
+  "has_any_ctx_field_id_text": false
+}

@@ -6,34 +6,28 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 
 ## Gesamtstatus
 
-**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
+**NO-GO – FEHLER NOCH VORHANDEN** → fix pushed; **Owner-Re-Abnahme ausstehend** (technischer Fix landed; await CI + Exact HEAD pin after green)
 
-## Exact Acceptance Pins (code stand)
+P0 multi-field helper: root cause fixed in app (see `MULTI-FIELD-HELPER-OWNER-REGRESSION.md`).  
+Await CI green + Owner browser re-acceptance before TECHNISCHER GO.
 
-| Pin | Value |
-|---|---|
-| Exact Acceptance Code HEAD | `9894815ef0db815fa45057613aad5aa3ac27521f` (`9894815`) |
-| PR #151 headRefOid (at CI green) | `9894815ef0db815fa45057613aad5aa3ac27521f` |
-| Immutable Preview | `https://vf-l-tournament-bojferuey-briefscan-s-projects.vercel.app` |
-| Deployment-ID | `9jekYzUavDqsBEyqDbWYMfp4f8B3` · GH deploy `8445157315` |
-| CI @ Exact HEAD | **PASS** · CL / inbox SQL / PG17 / E2E×2 / Vercel |
-
-## Productive freigaben (dieses Paket)
+## Productive freigaben (unverändert)
 
 | Item | Status |
 |---|---|
-| U8 KO 4/4 kickoff correction | **PASS** · `U8-SCHEDULE-DATA-CORRECTION.md` |
-| Migration `20261210150000` remote tip | **PASS** · `MULTI-FIELD-HELPER-MIGRATION-REPORT.md` |
+| U8 KO 4/4 kickoff correction | **PASS** |
+| Migration `20261210150000` remote tip | **PASS** (unchanged; no new migration) |
 | U14 correction preserved | **PASS** |
-| Multi-field Helper/Public UI | **PASS (technik)** · Owner-Browser pending |
+| Multi-field Helper UI (Owner) | **FIX LANDED** · re-acceptance pending |
 
 ## Migrationsstand (Remote `ogopebvpojuvheimzged`)
 
 | Tip | Status |
 |---|---|
-| `20261210150000_helper_multi_field_access` | **applied** (local ≡ remote; SHA `F6DFA6BE…0A15969`) |
+| `20261210150000_helper_multi_field_access` | **applied** · no correction migration needed |
 
 ## Offen
 
-- Owner-Browser-Abnahme (Helper overview 2/3+, Public multi-field live, U8/U14 schedules)
+- CI green on fix commit → pin Exact Acceptance HEAD / Preview / Deploy  
+- Owner-Browser-Abnahme multi-field 2/3  
 - Kein Merge / kein Prod-Deploy

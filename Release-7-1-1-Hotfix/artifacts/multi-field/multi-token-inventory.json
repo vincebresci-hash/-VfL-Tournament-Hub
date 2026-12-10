@@ -1,0 +1,62 @@
+{
+  "multi_tokens": [
+    {
+      "token_id": "2473a5f3-7543-461f-8c33-aa97674f7051",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "tournament_name": "U13 – Kreissparkassen Next Generation Cup",
+      "primary_field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+      "label": "test 2",
+      "revoked": false,
+      "not_expired": true,
+      "created_at": "2026-12-10T16:04:35.87013+00:00",
+      "field_count": 2,
+      "fields": [
+        {
+          "field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+          "name": "Kreissparkasse Esslingen-Nürtingen Court",
+          "sort_order": 0
+        },
+        {
+          "field_id": "15e112e5-f1fa-4853-895c-19b2cbe3a05d",
+          "name": "Scaffidi Markisen Court",
+          "sort_order": 1
+        }
+      ],
+      "active_sessions": 2,
+      "field_ids_fn": "{3939feb9-2870-4811-ab8f-e0a52ec09b7b,15e112e5-f1fa-4853-895c-19b2cbe3a05d}"
+    },
+    {
+      "token_id": "3b936db6-baa0-4a48-a91d-0cdde6976a88",
+      "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+      "tournament_name": "U13 – Kreissparkassen Next Generation Cup",
+      "primary_field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+      "label": "test",
+      "revoked": true,
+      "not_expired": true,
+      "created_at": "2026-12-10T16:01:05.594376+00:00",
+      "field_count": 3,
+      "fields": [
+        {
+          "field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+          "name": "Kreissparkasse Esslingen-Nürtingen Court",
+          "sort_order": 0
+        },
+        {
+          "field_id": "15e112e5-f1fa-4853-895c-19b2cbe3a05d",
+          "name": "Scaffidi Markisen Court",
+          "sort_order": 1
+        },
+        {
+          "field_id": "e0fc9a7d-26e4-4e67-a6a2-642fcff46844",
+          "name": "Dälken KLE Court",
+          "sort_order": 2
+        }
+      ],
+      "active_sessions": 0,
+      "field_ids_fn": "{3939feb9-2870-4811-ab8f-e0a52ec09b7b,15e112e5-f1fa-4853-895c-19b2cbe3a05d,e0fc9a7d-26e4-4e67-a6a2-642fcff46844}"
+    }
+  ],
+  "exchange_returns_field_ids": true,
+  "resolve_returns_field_ids": true,
+  "helper_token_field_ids_def_ok": true
+}

@@ -1008,13 +1008,15 @@ export function HelperFieldBoard({
   const refresh = useCallback(() => router.refresh(), [router]);
 
   useEffect(() => {
+    // Overview keeps a single shared LiveAutoRefresh; avoid N× router.refresh storms.
+    if (isOverviewCard) return;
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible" && navigator.onLine) {
         router.refresh();
       }
     }, 30_000);
     return () => window.clearInterval(id);
-  }, [router]);
+  }, [isOverviewCard, router]);
 
   const [showAllFurther, setShowAllFurther] = useState(false);
   // Server-anchored clock for progress classification (00:00 → decision).
@@ -1262,12 +1264,16 @@ export function HelperFieldBoard({
         {!isOverviewCard && tournamentProgress.total > 0 ? (
           <TournamentProgressStrip progress={tournamentProgress} />
         ) : null}
-        <div
-          className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
-          data-connection-panel
-        >
-          <LiveAutoRefresh enabled tournamentId={view.tournamentId} intervalMs={15_000} />
-        </div>
+        {/* Overview mounts one shared LiveAutoRefresh centrally — N cards must not
+            open the same singleton Realtime channel topic (breaks 2+/multi-field). */}
+        {!isOverviewCard ? (
+          <div
+            className="px-4 py-3 sm:px-5 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-helper-panel-ink [&_p]:text-helper-panel-muted"
+            data-connection-panel
+          >
+            <LiveAutoRefresh enabled tournamentId={view.tournamentId} intervalMs={15_000} />
+          </div>
+        ) : null}
       </header>
 
       {!online ? (

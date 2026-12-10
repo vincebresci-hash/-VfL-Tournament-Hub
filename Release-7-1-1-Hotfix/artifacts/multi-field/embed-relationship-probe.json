@@ -1,0 +1,32 @@
+{
+  "db": {
+    "fks": [
+      {
+        "constraint_name": "tournament_helper_token_fields_field_id_fkey",
+        "column_name": "field_id",
+        "foreign_table": "tournament_fields",
+        "foreign_column": "id"
+      },
+      {
+        "constraint_name": "tournament_helper_token_fields_token_id_fkey",
+        "column_name": "token_id",
+        "foreign_table": "tournament_helper_tokens",
+        "foreign_column": "id"
+      }
+    ],
+    "grants_authenticated_select": true,
+    "sample_multi_token": {
+      "token_id": "2473a5f3-7543-461f-8c33-aa97674f7051",
+      "primary_field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+      "join_field_ids": [
+        "15e112e5-f1fa-4853-895c-19b2cbe3a05d",
+        "3939feb9-2870-4811-ab8f-e0a52ec09b7b"
+      ]
+    }
+  },
+  "restEmbed": {
+    "http": 401,
+    "mentions_join_table": false,
+    "mentions_tokens": false
+  }
+}
