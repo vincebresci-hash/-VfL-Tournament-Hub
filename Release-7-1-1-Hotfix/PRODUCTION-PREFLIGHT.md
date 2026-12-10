@@ -9,9 +9,11 @@ Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
 ## Exact Acceptance Pins
 
 - Functional Exact Acceptance HEAD: `07bf31c57900a59b84dd175252c1317319703593`
-- Public-live polish HEAD / Preview / Deploy: see `STATUS.md` after push
+- Public-live polish HEAD: `7fabd6c862c43f888854899cd61f27090409beb9`
+- Immutable Preview: `https://vf-l-tournament-65lmpfo2j-briefscan-s-projects.vercel.app`
+- Deployment-ID: `8454162661`
 - Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
-- CI: pin after green CI on polish HEAD
+- CI @ polish HEAD: **PASS**
 
 ## Productive changes this freigabe
 
