@@ -327,7 +327,11 @@ export function LiveMatchCard({
   return (
     <article
       className={cn(
-        "@container flex h-full w-full min-w-0 max-w-full flex-col bg-white",
+        "@container flex w-full min-w-0 max-w-full flex-col bg-white",
+        // Only stretch inside equal multi-live grids. Featured next/live heroes must
+        // size to content — h-full on a section sibling of a heading overflows the
+        // section and overlaps the following „Weitere Spiele“ heading on mobile.
+        equalMultiLive && "h-full",
         featured || equalMultiLive
           ? "border-2 border-navy p-2.5 sm:p-5 lg:p-7"
           : "border border-line p-2.5 sm:p-4",

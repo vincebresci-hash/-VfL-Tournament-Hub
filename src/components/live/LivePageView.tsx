@@ -557,12 +557,13 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 {/* 2 Current match(es) — multi-live: equal cards under shared heading */}
                 <section
                   id="live-now"
-                  className="scroll-mt-24 sm:scroll-mt-20"
+                  className="flex flex-col gap-4 scroll-mt-24 sm:scroll-mt-20"
                   aria-label={multiLive ? "Laufende Spiele" : "Hauptspiel"}
+                  data-live-primary-section="true"
                 >
                   {multiLive ? (
                     <>
-                      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-end justify-between gap-3">
                         <SectionHeading>Läuft gerade</SectionHeading>
                       </div>
                       <div
@@ -604,7 +605,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                     </>
                   ) : primaryMoment.match ? (
                     <>
-                      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-end justify-between gap-3">
                         <SectionHeading>
                           {primaryMoment.kind === "live"
                             ? primaryMoment.match.pausedAt

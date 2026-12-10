@@ -1,6 +1,6 @@
 ﻿# Release 7.1.1 Hotfix – Production Preflight
 
-Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
+Stand: 2026-12-11 · kein Merge · kein Prod-Deploy
 
 ## Verdict
 
@@ -8,11 +8,18 @@ Stand: 2026-12-10 · kein Merge · kein Prod-Deploy
 
 ## Exact Acceptance Pins
 
-- Layout Exact Acceptance HEAD: `60c6ddbccfad4a561262cfc32166af3d293b2991`
-- Immutable Preview: `https://vf-l-tournament-hwca2c1dz-briefscan-s-projects.vercel.app`
-- Deployment-ID: `8455873443`
-- CI @ layout HEAD: **PASS**
+- Exact Acceptance HEAD: `PENDING_COMMIT` (mobile section-gap fix)
+- Immutable Preview: `PENDING_DEPLOY`
+- Deployment-ID: `PENDING`
+- CI @ Acceptance HEAD: pending after push
 - Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
+- PDF matrix: **14/14 PASS**
+
+## Mobile section-gap (Owner finding)
+
+- RCA: `Release-7-1-1-Hotfix/MOBILE-SECTION-GAP-RCA.md`
+- Automated DOM overlap checks: **24/24 PASS**
+- Proof shots: `Release-7-1-1-Hotfix/artifacts/multi-field-layout/acceptance-next-gap-*-w390.png`, `section-gap-next-primary-*`
 
 ## Read-only live inventory (no resets)
 
@@ -20,14 +27,14 @@ Artifact: `Release-7-1-1-Hotfix/artifacts/productive-live-match-inventory.json`
 
 | Check | Result |
 |---|---|
-| Live matches | **3** (U13 – Kreissparkassen Next Generation Cup, all paused) |
-| Tournament | `23050efa-5b9a-442b-bd73-5210c696beb4` · champions-league |
 | Auto-reset | **NOT performed** |
+| Migrations | **NOT applied** |
+| Prod data | **unchanged** |
 
 ## Important
 
-Production site still serves the **pre-polish** card layout until Owner freigabe deploy. Visual acceptance of this fix = Preview only.
+Production still serves pre-fix layout until Owner freigabe deploy. Visual acceptance = Preview only.
 
 ## Freigabegrenzen
 
-Kein Merge · kein Prod-Deploy · keine Migration · keine Datenänderungen
+Kein Merge · kein Prod-Deploy · keine Migration · keine Datenänderungen · keine Auto-Resets
