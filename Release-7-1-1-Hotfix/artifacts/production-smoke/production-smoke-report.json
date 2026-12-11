@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "failures": [],
+  "checks": [
+    {
+      "name": "home-canonical",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "title": "VfL Kirchheim Tournament Hub"
+      }
+    },
+    {
+      "name": "home-deploy",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "title": "Login – Vercel"
+      }
+    },
+    {
+      "name": "tournaments",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "len": 4447
+      }
+    },
+    {
+      "name": "admin-login",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "hasLogin": true
+      }
+    },
+    {
+      "name": "live-u13-desktop",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "cards": 67,
+        "overlapHeading": 1,
+        "snippet": "Zum Inhalt springen\nVfL Kirchheim/Teck\nTOURNAMENT HUB\nTURNIERE\nLIVE\nFÜR VEREINE\nÜBER UNS\nKONTAKT\nLOGIN\nTURNIERE\nTURNIER "
+      }
+    },
+    {
+      "name": "live-u13-phone-placeholder",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "live-phone-gap-light",
+      "ok": true,
+      "detail": {
+        "present": true,
+        "gap": 20,
+        "overlaps": false,
+        "heading": "Weitere Spiele"
+      }
+    },
+    {
+      "name": "live-phone-gap-dark",
+      "ok": true,
+      "detail": {
+        "present": true,
+        "gap": 20,
+        "overlaps": false,
+        "heading": "Weitere Spiele"
+      }
+    },
+    {
+      "name": "no-live-matches",
+      "ok": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "u13-reset",
+      "ok": true,
+      "detail": {
+        "count": 3
+      }
+    },
+    {
+      "name": "u8-ko",
+      "ok": true,
+      "detail": {
+        "u8ok": 4
+      }
+    },
+    {
+      "name": "u14-ko",
+      "ok": true,
+      "detail": {
+        "u14ok": 8
+      }
+    },
+    {
+      "name": "helper-route-/helfer",
+      "ok": true,
+      "detail": 404
+    },
+    {
+      "name": "helper-route-/helper",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "live-tablet",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "schedule": 1,
+        "spielplan": 1,
+        "logos": 164,
+        "cards": 67
+      }
+    }
+  ],
+  "prod": "https://vf-l-tournament-hub.vercel.app",
+  "deploy": "https://vf-l-tournament-ir9b2tpki-briefscan-s-projects.vercel.app",
+  "mergeSha": "a8c42f4058dfecbdb2b36c6166b60bed0953c83a",
+  "generatedAt": "2026-12-11T10:22:00.448Z"
+}

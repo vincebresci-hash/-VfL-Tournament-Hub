@@ -169,3 +169,11 @@ Dump path: `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-multi-fi
 
 **STOP.** No merge · no prod deploy · no migrations · no data changes · no 7.1.2+.
 
+
+
+---
+
+## Production completion
+
+**RELEASE 7.1.1 HOTFIX – PRODUCTION LIVE – FINAL PASS** · Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468446709` · URL `https://vf-l-tournament-hub.vercel.app` · See `PRODUCTION-LIVE.md`.
+
