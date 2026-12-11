@@ -9,10 +9,10 @@ Stand: 2026-12-11 · kein Merge · kein Prod-Deploy
 ## Exact Acceptance Pins
 
 - Exact Acceptance HEAD (code): `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
-- Docs/pin tip: `fab27cee01a5eaad4b2cb6dcedc4720726a94777`
-- Immutable Preview: `https://vf-l-tournament-epggcsbcf-briefscan-s-projects.vercel.app`
-- Deployment-ID: `8457662328`
-- CI @ tip: CL / inbox / PG17 / Vercel **PASS** · E2E pending
+- Branch tip: `c1f3ef4f386567bd12ba6578ec75803aa17b58e2`
+- Immutable Preview: `https://vf-l-tournament-6ngh646gu-briefscan-s-projects.vercel.app`
+- Deployment-ID: `8457724923`
+- CI: CL / inbox / PG17 / E2E / Vercel **PASS**
 - Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
 - PDF matrix: **14/14 PASS**
 
