@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { TournamentControlCenter } from "@/components/admin/TournamentControlCenter";
 import { TournamentControlCenterPanels } from "@/components/admin/TournamentControlCenterPanels";
@@ -128,7 +128,10 @@ export default async function AdminTournamentControlCenterPage({
     redirect(`/admin/steuerung?tournament=${encodeURIComponent(selectedId)}`);
   }
 
-  let detailSlot: ReactNode = null;
+  // Load detail data without constructing JSX inside try/catch (eslint react-hooks/error-boundaries).
+  type DetailPanelsProps = ComponentProps<typeof TournamentControlCenterPanels>;
+  let detailProps: DetailPanelsProps | null = null;
+  let detailLoadError: string | null = null;
 
   if (selectedId) {
     try {
@@ -206,56 +209,58 @@ export default async function AdminTournamentControlCenterPage({
 
         const helperConfigured = isHelperServiceConfigured();
 
-        detailSlot = (
-          <TournamentControlCenterPanels
-            tournamentId={tournament.id}
-            model={model}
-            stageReady={stage.ready}
-            matches={stage.matches}
-            teamMarks={teamMarks}
-            fields={stage.fields.map((field) => ({
-              id: field.id,
-              name: field.name,
-            }))}
-            tokens={helperTokens.tokens}
-            reveals={helperReveals.reveals}
-            helperLoadError={helperTokens.error ?? helperReveals.error}
-            helperServiceAvailable={helperConfigured}
-            helperServiceMessage={
-              helperConfigured ? null : helperServiceUnavailableMessage()
-            }
-            realtimeEnabled={realtimeEnabled}
-            liveControlReady={liveControlReady}
-            tournamentCompleted={tournamentCompleted}
-            serverNowIso={new Date().toISOString()}
-          />
-        );
+        detailProps = {
+          tournamentId: tournament.id,
+          model,
+          stageReady: stage.ready,
+          matches: stage.matches,
+          teamMarks,
+          fields: stage.fields.map((field) => ({
+            id: field.id,
+            name: field.name,
+          })),
+          tokens: helperTokens.tokens,
+          reveals: helperReveals.reveals,
+          helperLoadError: helperTokens.error ?? helperReveals.error,
+          helperServiceAvailable: helperConfigured,
+          helperServiceMessage: helperConfigured
+            ? null
+            : helperServiceUnavailableMessage(),
+          realtimeEnabled,
+          liveControlReady,
+          tournamentCompleted,
+          serverNowIso: new Date().toISOString(),
+        };
       }
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? "Steuerungsdaten für dieses Turnier konnten nicht geladen werden. Bitte erneut versuchen oder ein anderes Turnier wählen."
-          : "Steuerungsdaten für dieses Turnier konnten nicht geladen werden.";
-      detailSlot = (
-        <TournamentControlCenterPanels
-          tournamentId={selectedId}
-          model={null}
-          stageReady={false}
-          matches={[]}
-          teamMarks={{}}
-          fields={[]}
-          tokens={[]}
-          reveals={[]}
-          helperLoadError={null}
-          helperServiceAvailable={false}
-          realtimeEnabled={false}
-          liveControlReady={false}
-          tournamentCompleted={false}
-          serverNowIso={new Date().toISOString()}
-          loadError={message}
-        />
-      );
+    } catch {
+      detailLoadError =
+        "Steuerungsdaten für dieses Turnier konnten nicht geladen werden. Bitte erneut versuchen oder ein anderes Turnier wählen.";
     }
+  }
+
+  let detailSlot: ReactNode = null;
+  if (detailLoadError && selectedId) {
+    detailSlot = (
+      <TournamentControlCenterPanels
+        tournamentId={selectedId}
+        model={null}
+        stageReady={false}
+        matches={[]}
+        teamMarks={{}}
+        fields={[]}
+        tokens={[]}
+        reveals={[]}
+        helperLoadError={null}
+        helperServiceAvailable={false}
+        realtimeEnabled={false}
+        liveControlReady={false}
+        tournamentCompleted={false}
+        serverNowIso={new Date().toISOString()}
+        loadError={detailLoadError}
+      />
+    );
+  } else if (detailProps) {
+    detailSlot = <TournamentControlCenterPanels {...detailProps} />;
   }
 
   return (

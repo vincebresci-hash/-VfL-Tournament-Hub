@@ -65,8 +65,21 @@ assert(
 );
 const steuerungPage = read("src/app/admin/steuerung/page.tsx");
 assert(
-  steuerungPage.includes("try {") && steuerungPage.includes("loadError"),
-  "steuerung page isolates detail load failures",
+  steuerungPage.includes("try {") &&
+    steuerungPage.includes("detailLoadError") &&
+    steuerungPage.includes("loadError={detailLoadError}"),
+  "steuerung page isolates detail load failures without JSX in try/catch",
+);
+assert(
+  steuerungPage.includes("detailProps = {") &&
+    /} catch \{[\s\S]*detailSlot = \(\s*<TournamentControlCenterPanels/.test(
+      steuerungPage,
+    ),
+  "P0 lint: JSX for panels is assigned only after try/catch (not inside try)",
+);
+assert(
+  !/try\s*\{[^}]*detailSlot\s*=\s*</.test(steuerungPage),
+  "P0 lint: detailSlot JSX not assigned inside try block",
 );
 assert(
   steuerungPage.includes("redirect(") &&

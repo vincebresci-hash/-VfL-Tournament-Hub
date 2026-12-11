@@ -1,8 +1,11 @@
-# Release 7.1.2 – Phase 1 Owner Review Corrections
+﻿# Release 7.1.2 – Phase 1 Owner Review Corrections
 
 Stand: 2026-12-11  
 Branch: `feature/release-7-1-2-smart-tournament-management`  
-Feature baseline: `ef7a3b7`
+Feature baseline: `ef7a3b7`  
+Corrections commit: `7e86b81cf007a67928be29169cae8cc83ef272fb`  
+Immutable Vercel Preview: https://vf-l-tournament-86dwv4lfj-briefscan-s-projects.vercel.app  
+Preview deploy: `8470804238`
 
 ## P0 – Page crash — root cause
 
@@ -14,6 +17,7 @@ Feature baseline: `ef7a3b7`
 - Control center: `enableLiveRefresh={false}` on QuickControl (HQ owns the single refresh).
 - Distinct `channelKey` on LiveAutoRefresh (`control-hq` / `quick-control`) as belt-and-suspenders.
 - Remount panels by `tournamentId`; isolate detail load with try/catch so one bad tournament cannot crash the page.
+- Data load remains try/catch; JSX rendered **outside** try/catch (eslint eact-hooks/error-boundaries).
 - Regression assertions in `tournament-quick-actions-checks.ts`.
 
 ## P1 – Helper service
@@ -47,3 +51,4 @@ Authenticated viewport screenshots: Preview SSO-gated — document only; Owner r
 ## Hard limits honored
 
 No merge · no prod deploy · no DB push · no remote migration · no productive data / helper tokens / score / match mutations · Module B not started.
+
