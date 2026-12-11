@@ -2,7 +2,10 @@
 
 Stand: 2026-12-11  
 Branch: `feature/release-7-1-2-smart-tournament-management`  
-Base (Phase 0 tip): `0738f2f`
+Base (Phase 0 tip): `0738f2f`  
+Phase-1 commit: `ef7a3b7f39760968fcec1ef65bd53df24b1dde26`  
+Immutable Vercel Preview: https://vf-l-tournament-mdrxyyytj-briefscan-s-projects.vercel.app  
+Vercel deploy: `8469185432`
 
 ## Implemented
 
@@ -42,8 +45,9 @@ Base (Phase 0 tip): `0738f2f`
 ## Known limitations
 
 - Readiness chip is provisional stub only (Phase 2).
-- Authenticated viewport screenshots (desktop/tablet/phone × light/dark) require Owner Preview login; capture paths under `Release-7-1-2/artifacts/phase-1/` when session available.
+- Vercel Preview is SSO-protected; authenticated viewport screenshots (desktop/tablet/phone × light/dark) require Owner SSO + admin login. Capture into `Release-7-1-2/artifacts/phase-1/` after login (see folder README).
 - No DB migration; no schedule/score mutations in this phase.
+- Module B not started.
 
 ## Hard safety
 

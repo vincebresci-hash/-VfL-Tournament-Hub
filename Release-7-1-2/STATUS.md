@@ -5,6 +5,9 @@
 | Phase | **1 – Module A (Dashboard / Overview / Steuerung)** |
 | Branch | `feature/release-7-1-2-smart-tournament-management` |
 | Phase-0 tip | `0738f2ff3256c08210c2388cfee9f727a8f1933f` |
+| Phase-1 commit | `ef7a3b7f39760968fcec1ef65bd53df24b1dde26` |
+| Preview deploy | `8469185432` |
+| Preview URL | https://vf-l-tournament-mdrxyyytj-briefscan-s-projects.vercel.app |
 | Prod merge baseline | `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` |
 | Prod deploy | `8468446709` |
 | Tip | `20261210150000` |
