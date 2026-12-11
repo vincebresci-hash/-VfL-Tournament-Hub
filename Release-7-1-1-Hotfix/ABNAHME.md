@@ -1,21 +1,24 @@
 ﻿# Release 7.1.1 Hotfix – Abnahme
 
-**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
+**RELEASE GO – FINALE OWNER-FREIGABE AUSSTEHEND**
 
-Exact Acceptance HEAD: `348309441f30e2bca87286bec3d145dad0ea14f5`  
-Immutable Preview: `https://vf-l-tournament-6ngh646gu-briefscan-s-projects.vercel.app`  
-Deployment-ID: `8457724923`  
-RCA mobile gap: `Release-7-1-1-Hotfix/MOBILE-SECTION-GAP-RCA.md`  
-RCA layouts: `Release-7-1-1-Hotfix/PUBLIC-MATCH-LAYOUT-SYSTEMWIDE-RCA.md`
+Exact Release / Acceptance Code: `348309441f30e2bca87286bec3d145dad0ea14f5`  
+Last verified PR tip (docs): `cf756045bb5efd129e800fb61dd31cc7013ae7b8`  
+Immutable Preview: `https://vf-l-tournament-fig1nmbq1-briefscan-s-projects.vercel.app`  
+Deployment-ID (Preview): `8457914329`  
+Production now: `537ea3e` / `8346678852`  
+Gate: `Release-7-1-1-Hotfix/FINAL-RELEASE-GATE.md`
 
 | Gate | Status |
 |---|---|
-| Mobile „Weitere Spiele“ gap | PASS (DOM 24/24 + screenshots) |
-| Layout variants A/B/C/D | PASS (preserved) |
-| Helper UI | PASS (unchanged) |
-| Systemwide geometry | PASS |
+| Owner visual acceptance | **8/8 PASS** (binding freeze) |
+| Mobile „Weitere Spiele“ gap | PASS (DOM 24/24) |
+| Layout variants A–D / Helper / Live | PASS (frozen) |
 | PDF 14/14 | PASS |
-| CI (CL/inbox/PG17/E2E/Vercel) | PASS |
-| Owner Preview visual | OWNER-PENDING |
+| CI full | PASS |
+| U13 test matches reset | PASS (read-only) |
+| U8 KO 4/4 · U14 KO 8/8 | PASS |
+| DB tip / security / backup listing | PASS |
+| Owner merge/deploy freigabe | **PENDING** |
 
 **STOP.** Kein Merge, kein Prod-Deploy.

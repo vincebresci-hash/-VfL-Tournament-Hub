@@ -1,41 +1,38 @@
 ﻿# Release 7.1.1 Hotfix – Production Preflight
 
-Stand: 2026-12-11 · kein Merge · kein Prod-Deploy
+Stand: 2026-12-11 · **RELEASE GO** · kein Merge/Deploy ohne Owner-Freigabe
 
 ## Verdict
 
-**TECHNISCHER GO – FINALE OWNER-ABNAHME AUSSTEHEND**
+**RELEASE GO – FINALE OWNER-FREIGABE AUSSTEHEND**
 
 ## Exact Acceptance Pins
 
-- Exact Acceptance HEAD (code): `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
-- Branch tip: `c1f3ef4f386567bd12ba6578ec75803aa17b58e2`
-- Immutable Preview: `https://vf-l-tournament-6ngh646gu-briefscan-s-projects.vercel.app`
-- Deployment-ID: `8457724923`
+- Exact Release / Acceptance Code: `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
+- Docs tip last ChatGPT-verified: `cf75604`
+- Immutable Preview: `https://vf-l-tournament-fig1nmbq1-briefscan-s-projects.vercel.app`
+- Preview Deployment-ID: `8457914329`
+- Current Production SHA: `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` (`537ea3e`)
+- Current Production Deployment-ID: `8346678852`
 - CI: CL / inbox / PG17 / E2E / Vercel **PASS**
-- Remote tip: `20261210150000` · Project `ogopebvpojuvheimzged`
-- PDF matrix: **14/14 PASS**
+- Remote tip: `20261210150000` · `ogopebvpojuvheimzged`
+- PDF 14/14 · Mobile DOM 24/24 · Owner visual 8/8
 
-## Mobile section-gap (Owner finding)
+## Productive data (read-only)
 
-- RCA: `Release-7-1-1-Hotfix/MOBILE-SECTION-GAP-RCA.md`
-- Automated DOM overlap checks: **24/24 PASS**
-- Proof shots: `Release-7-1-1-Hotfix/artifacts/multi-field-layout/acceptance-next-gap-*-w390.png`, `section-gap-next-primary-*`
+- Inventory: `artifacts/release-gate-match-inventory.json`
+- Live count **0** · U13 trio **reset PASS** · U8 **4/4** · U14 **8/8**
+- **No resets / no data changes performed**
 
-## Read-only live inventory (no resets)
+## Backup / rollback
 
-Artifact: `Release-7-1-1-Hotfix/artifacts/productive-live-match-inventory.json`
-
-| Check | Result |
-|---|---|
-| Auto-reset | **NOT performed** |
-| Migrations | **NOT applied** |
-| Prod data | **unchanged** |
-
-## Important
-
-Production still serves pre-fix layout until Owner freigabe deploy. Visual acceptance = Preview only (SSO).
+- Dump: `release-7-1-1-hotfix-multi-field-mig-202612101516380.dump`
+- SHA-256 `BAA402C75740F5A50E163712A8A23A6D40EE5D2A273A6DCC05B7AA8822D916BC` · `pg_restore -l` TABLE DATA 46
+- App rollback target: Production `537ea3e` / `8346678852`
+- DB rollback: isolation-only restore; no auto-migrate on deploy
 
 ## Freigabegrenzen
 
-Kein Merge · kein Prod-Deploy · keine Migration · keine Datenänderungen · keine Auto-Resets
+Kein Merge · kein Prod-Deploy · keine Migration · keine Datenänderungen · keine Auto-Resets · kein 7.1.2+
+
+Full report: `FINAL-RELEASE-GATE.md`
