@@ -1,6 +1,6 @@
 ﻿# Release 7.1.2 – Master Plan
 
-Stand: 2026-04-11 (Phase 0)  
+Stand: 2026-12-11 (Phase 0)  
 Branch: `feature/release-7-1-2-smart-tournament-management`  
 Base: `dcbacfc65300394947559625533e558f5d613aeb` (freigegebenes `main`)  
 Production code: Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468446709`  
@@ -86,3 +86,11 @@ Siehe [ARCHITECTURE.md](./ARCHITECTURE.md) und [TASKS.md](./TASKS.md). Highlight
 
 Owner review of this plan → Freigabe Phase 1 entry (Module A).  
 **STOP until freigabe.**
+
+## Owner freigabe clarifications (binding, 2026-12-11)
+
+1. **Dashboard quick actions** are the full agreed per-tournament action set (Spielsteuerung, Helferzugänge, Helfer-QR, Public Live, Live-Link kopieren, Public QR, Spielplan, Spielplan-PDF, Öffnen, Bearbeiten, Bewerbungen) — **not** only a single link to Control HQ.
+2. **Later optimizer/substitute persists must be fully atomic** (all-or-nothing). No partial persist. If existing apply mechanisms cannot guarantee atomicity, propose a safe solution separately for Owner freigabe (document only until then).
+3. **Optimizer must never alter** finished (completed), live, or paused matches (including kickoff/field moves via optimize).
+4. Documentation date for Phase 0/1 planning: **2026-12-11**.
+

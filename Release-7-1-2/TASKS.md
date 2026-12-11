@@ -33,3 +33,16 @@ Exit: unit nav checks + manual smoke; STATUS update; still no merge/prod.
 ## Later phases
 
 See MASTER-PLAN.md phases 2–7.
+
+## Phase 1 (Module A) – done 2026-12-11
+
+- [x] Docs clarifications (date, full quick actions, atomic apply, freeze live/paused/finished)
+- [x] A1 Dashboard quick actions
+- [x] A2 Turniere list shared actions
+- [x] A3 Sidebar Turniersteuerung
+- [x] A4 `/admin/steuerung` central control
+- [x] A5 Public vs helper QR distinction
+- [x] A6 Readiness stub only
+- [x] Local typecheck/lint/build + Module A checks + helper/HQ regression
+- [ ] Owner Phase-1 freigabe ← **STOP**
+- [ ] Module B — not started

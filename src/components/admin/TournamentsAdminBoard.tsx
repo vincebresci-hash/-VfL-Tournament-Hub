@@ -32,15 +32,21 @@ import {
   subscribeAdminTournamentFilters,
   writeAdminTournamentFilters,
 } from "@/lib/admin-tournament-filters-store";
+import { compareTournamentsForQuickControl } from "@/lib/admin/tournament-quick-actions";
+import type { TournamentQuickActionCapabilities } from "@/lib/admin/tournament-quick-actions";
 import { toBoardTournament } from "@/lib/tournaments";
 import { AGE_GROUPS } from "@/types/tournament";
 import type { AdminTournamentRecord } from "@/types/admin";
 
 type TournamentsAdminBoardProps = {
   tournaments: AdminTournamentRecord[];
+  capabilities: TournamentQuickActionCapabilities;
 };
 
-export function TournamentsAdminBoard({ tournaments }: TournamentsAdminBoardProps) {
+export function TournamentsAdminBoard({
+  tournaments,
+  capabilities,
+}: TournamentsAdminBoardProps) {
   const { applications, externalTeams, databaseReady } = useAdminData();
   const filters = useSyncExternalStore(
     subscribeAdminTournamentFilters,
@@ -62,7 +68,14 @@ export function TournamentsAdminBoard({ tournaments }: TournamentsAdminBoardProp
   const years = useMemo(() => collectAdminTournamentYears(items), [items]);
 
   const visible = useMemo(() => {
-    return sortAdminTournamentList(filterAdminTournamentList(items, filters), filters.sort);
+    const sorted = sortAdminTournamentList(
+      filterAdminTournamentList(items, filters),
+      filters.sort,
+    );
+    // Live-published first, then keep chronological / selected sort order.
+    return sorted.slice().sort((a, b) =>
+      compareTournamentsForQuickControl(a.tournament, b.tournament),
+    );
   }, [filters, items]);
 
   const filtersAreDefault = areAdminTournamentFiltersDefault(filters);
@@ -291,6 +304,7 @@ export function TournamentsAdminBoard({ tournaments }: TournamentsAdminBoardProp
               waitlistCount={item.waitlistCount}
               newCount={item.newCount}
               underReviewCount={item.underReviewCount}
+              capabilities={capabilities}
             />
           ))
         )}

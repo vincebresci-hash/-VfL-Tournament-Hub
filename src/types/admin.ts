@@ -169,6 +169,8 @@ export type AdminDashboardTournament = {
   waitlistCount: number;
   underReviewCount: number;
   applicationsCount: number;
+  /** Present when public live is published — used for live-first sorting. */
+  livePublishedAt: string | null;
 };
 
 export type AdminDashboardApplication = {

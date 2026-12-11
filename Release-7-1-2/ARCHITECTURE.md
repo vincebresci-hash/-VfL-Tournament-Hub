@@ -1,6 +1,6 @@
 ﻿# Release 7.1.2 – Architecture
 
-Stand: 2026-04-11 (Phase 0)
+Stand: 2026-12-11 (Phase 0)
 
 ## System boundaries
 
@@ -159,3 +159,11 @@ New pure package: `src/lib/schedule/optimize/` (proposed):
 
 - Optimizer CPU-bound pure TS; bound search (time/iteration caps) — see PERFORMANCE.md
 - No streaming LLM; no extra Realtime channels required for A–E (optional reuse LiveAutoRefresh on control pages only)
+
+## Owner freigabe clarifications (binding, 2026-12-11)
+
+1. **Dashboard quick actions** are the full agreed per-tournament action set (Spielsteuerung, Helferzugänge, Helfer-QR, Public Live, Live-Link kopieren, Public QR, Spielplan, Spielplan-PDF, Öffnen, Bearbeiten, Bewerbungen) — **not** only a single link to Control HQ.
+2. **Later optimizer/substitute persists must be fully atomic** (all-or-nothing). No partial persist. If existing apply mechanisms cannot guarantee atomicity, propose a safe solution separately for Owner freigabe (document only until then).
+3. **Optimizer must never alter** finished (completed), live, or paused matches (including kickoff/field moves via optimize).
+4. Documentation date for Phase 0/1 planning: **2026-12-11**.
+

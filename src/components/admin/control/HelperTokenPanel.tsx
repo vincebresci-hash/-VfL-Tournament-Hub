@@ -373,7 +373,11 @@ export function HelperTokenPanel({
       titleAs="h3"
       description="Helfer erfassen den Zwischenstand per QR/Link ohne Konto – nur für die freigegebenen Felder (ein oder mehrere). Das offizielle Ergebnis zählt erst mit „Spiel beenden“."
       ariaLabel="Helferzugänge"
-      sectionProps={{ "data-helper-token-panel": "true" }}
+      sectionProps={{
+        id: "helfer-zugaenge",
+        "data-helper-token-panel": "true",
+        "data-helper-qr-protected": "true",
+      }}
       headerActions={
         <button
           type="button"

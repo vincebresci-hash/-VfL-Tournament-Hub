@@ -737,7 +737,16 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         waitlistCount: waitlistCounts.get(row.id) ?? 0,
         underReviewCount: underReviewCounts.get(row.id) ?? 0,
         applicationsCount: applicationCounts.get(row.id) ?? 0,
+        livePublishedAt: row.live_published_at ?? null,
       };
+    })
+    .sort((a, b) => {
+      const aLive = Boolean(a.livePublishedAt);
+      const bLive = Boolean(b.livePublishedAt);
+      if (aLive !== bLive) return aLive ? -1 : 1;
+      const dateCmp = a.date.localeCompare(b.date);
+      if (dateCmp !== 0) return dateCmp;
+      return a.name.localeCompare(b.name, "de");
     });
 
   const latestApplications: AdminDashboardApplication[] = applications.slice(0, 6).map((row) => {

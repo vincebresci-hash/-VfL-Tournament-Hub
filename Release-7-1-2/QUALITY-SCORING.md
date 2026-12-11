@@ -1,6 +1,6 @@
 ﻿# Quality Scoring (Module D)
 
-Stand: 2026-04-11 (Phase 0)
+Stand: 2026-12-11 (Phase 0)
 
 ## Goal
 

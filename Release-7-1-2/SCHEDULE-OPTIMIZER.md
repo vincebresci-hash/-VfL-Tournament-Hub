@@ -1,6 +1,6 @@
 ﻿# Schedule Optimizer (Module C)
 
-Stand: 2026-04-11 (Phase 0 – contract only; no implementation)
+Stand: 2026-12-11 (Phase 0 – contract only; no implementation)
 
 ## Goal
 
@@ -83,3 +83,9 @@ No partial silent apply across tournaments.
 - Preview UI: Spielplan + Control HQ panel „Optimierungsvorschlag“
 - Reuse conflict assistant patterns (propose → impact → confirm)
 - Quality Module D consumes same evaluation functions
+
+## Owner clarifications (2026-12-11)
+
+- Never alter finished/live/paused matches (hard freeze includes paused live).
+- Apply path must be fully atomic; if batch apply cannot be atomic with current RPCs, stop and propose a dedicated atomic RPC/migration for Owner freigabe before shipping apply.
+
