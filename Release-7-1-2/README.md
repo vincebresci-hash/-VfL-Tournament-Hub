@@ -1,0 +1,52 @@
+﻿# Release 7.1.2 – Smart Tournament Management
+
+**Phase:** 0 – Architecture & Implementation Plan  
+**Status:** **READY FOR OWNER REVIEW**  
+**Branch:** `feature/release-7-1-2-smart-tournament-management`  
+**Base (freigegebenes main):** `dcbacfc65300394947559625533e558f5d613aeb`  
+**Production baseline:** Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468446709` · tip `20261210150000`  
+**Prod URL:** https://vf-l-tournament-hub.vercel.app
+
+## What this release is
+
+Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix:
+
+| Module | Focus |
+|---|---|
+| **A** | Dashboard quick actions, tournament list, sidebar „Turniersteuerung“, central control page — **reuse 7.1.1 Helper fully** |
+| **B** | Automatic readiness check (readable statuses; unknown when unreliable; never mask critical conflicts) |
+| **C** | Intelligent schedule optimization (hard rules, pauses, soft goals, Bambini dual 3v3, CL specials, preview-before-save) |
+| **D** | Quality analysis 0–100 + team breakdown |
+| **E** | Team substitute without needless regen + partial optimization + consistent republish |
+
+## Hard safety (binding)
+
+- Shared Production≡Preview Supabase — treat carefully  
+- **NO** Production deploy · **NO** merge to main · **NO** Supabase DB push · **NO** remote migration without separate freigabe  
+- **NO** productive data / auto starts / resets / score changes / real emails in automated tests  
+- Full backward compatibility with **7.1.1**
+
+## Docs in this folder
+
+| Doc | Purpose |
+|---|---|
+| [MASTER-PLAN.md](./MASTER-PLAN.md) | Goals, phases 1–7, delivery sequence |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System design, reuse map, module boundaries |
+| [SCHEDULE-OPTIMIZER.md](./SCHEDULE-OPTIMIZER.md) | Module C algorithm contract |
+| [QUALITY-SCORING.md](./QUALITY-SCORING.md) | Module D scoring model |
+| [SECURITY.md](./SECURITY.md) | AuthZ, secrets, shared-DB rules |
+| [TEST-MATRIX.md](./TEST-MATRIX.md) | Test strategy outline |
+| [PERFORMANCE.md](./PERFORMANCE.md) | Pure TS optimizer, no paid AI |
+| [REGRESSION.md](./REGRESSION.md) | 7.1.1 freeze must not break |
+| [TASKS.md](./TASKS.md) | Phase-0 inventory + Phase-1 entry |
+| [STATUS.md](./STATUS.md) | Current status |
+| [ABNAHME.md](./ABNAHME.md) | Acceptance stub |
+| [PRODUCTION-PREFLIGHT.md](./PRODUCTION-PREFLIGHT.md) | Preflight stub |
+| [ROLLBACK.md](./ROLLBACK.md) | App/DB rollback notes |
+| [FINAL-RELEASE-GATE.md](./FINAL-RELEASE-GATE.md) | Gate stub (Phase 0) |
+
+## STOP
+
+**RELEASE 7.1.2 – PHASE 0 ARCHITECTURE & IMPLEMENTATION PLAN – READY FOR OWNER REVIEW**
+
+No feature implementation until architecture freigabe.
