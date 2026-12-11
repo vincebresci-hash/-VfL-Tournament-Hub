@@ -4,10 +4,12 @@ import {
   adminTextLinkClass,
 } from "@/components/admin/AdminPanel";
 import { ReadinessStubChip } from "@/components/admin/ReadinessStubChip";
+import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
 import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
 import { TournamentStatusCapacityNotice } from "@/components/admin/TournamentStatusCapacityNotice";
 import { formatDateDe, formatTimeDe } from "@/lib/format";
+import type { TournamentOpsStatus } from "@/lib/admin/tournament-ops-status";
 import type { TournamentQuickActionCapabilities } from "@/lib/admin/tournament-quick-actions";
 import type { AdminTournamentRecord } from "@/types/admin";
 import Link from "next/link";
@@ -21,6 +23,7 @@ type TournamentAdminCardProps = {
   newCount: number;
   underReviewCount: number;
   capabilities: TournamentQuickActionCapabilities;
+  opsStatus: TournamentOpsStatus;
 };
 
 export function TournamentAdminCard({
@@ -32,6 +35,7 @@ export function TournamentAdminCard({
   newCount,
   underReviewCount,
   capabilities,
+  opsStatus,
 }: TournamentAdminCardProps) {
   const start = formatTimeDe(tournament.startTime);
   const capacityLabel =
@@ -44,6 +48,7 @@ export function TournamentAdminCard({
       className={`${adminCardShellClass} p-4 sm:p-5`}
       data-tournament-id={tournament.id}
       data-live-published={tournament.livePublishedAt ? "true" : "false"}
+      data-ops-status={opsStatus}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -63,11 +68,7 @@ export function TournamentAdminCard({
               Archiviert
             </span>
           ) : null}
-          {tournament.livePublishedAt ? (
-            <span className={`${adminStatusBadgeClass} bg-brand-yellow/80 text-navy`}>
-              Live
-            </span>
-          ) : null}
+          <TournamentOpsStatusBadge status={opsStatus} />
           <StatusBadge status={tournament.status} />
           <ReadinessStubChip tournamentId={tournament.id} />
         </div>

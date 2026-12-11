@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { TournamentsAdminBoard } from "@/components/admin/TournamentsAdminBoard";
 import { getAuthSession } from "@/lib/auth/session";
 import { canManageSystem } from "@/lib/auth/roles";
-import { listAdminTournamentRecords } from "@/lib/db/admin-queries";
+import {
+  listAdminTournamentRecords,
+  listTournamentMatchOpsSignals,
+} from "@/lib/db/admin-queries";
 import { loadUserAuthorization } from "@/lib/rbac/queries";
 import { hasEffectivePermission } from "@/lib/rbac/admin-access";
 
@@ -15,6 +18,9 @@ export default async function AdminTournamentsPage() {
     listAdminTournamentRecords(),
     getAuthSession(),
   ]);
+  const matchOps = await listTournamentMatchOpsSignals(
+    tournaments.map((tournament) => tournament.id),
+  );
   const authorization = session
     ? await loadUserAuthorization(session.user.id)
     : { permissions: [] as const };
@@ -24,6 +30,7 @@ export default async function AdminTournamentsPage() {
   return (
     <TournamentsAdminBoard
       tournaments={tournaments}
+      matchOps={matchOps}
       capabilities={{
         canManageTournaments: hasEffectivePermission(
           permissionSet,

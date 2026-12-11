@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   AdminEmpty,
@@ -10,9 +16,9 @@ import {
   adminFilterControlClass,
   adminFilterShellClass,
   adminSecondaryButtonClass,
-  adminStatusBadgeClass,
 } from "@/components/admin/AdminPanel";
 import { ReadinessStubChip } from "@/components/admin/ReadinessStubChip";
+import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
 import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
 import {
@@ -37,14 +43,6 @@ type TournamentControlCenterProps = {
   detailSlot?: ReactNode;
 };
 
-function parseInitialFilters(selectedId: string | null): ControlCenterFilters {
-  return {
-    ...DEFAULT_CONTROL_CENTER_FILTERS,
-    // keep selected visible even if filters would hide it — filters start open
-    ...(selectedId ? {} : {}),
-  };
-}
-
 export function TournamentControlCenter({
   tournaments,
   selectedId,
@@ -55,8 +53,8 @@ export function TournamentControlCenter({
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
-  const [filters, setFilters] = useState<ControlCenterFilters>(() =>
-    parseInitialFilters(selectedId),
+  const [filters, setFilters] = useState<ControlCenterFilters>(
+    DEFAULT_CONTROL_CENTER_FILTERS,
   );
 
   const visible = useMemo(
@@ -64,17 +62,29 @@ export function TournamentControlCenter({
     [tournaments, filters, todayIso],
   );
 
-  function selectTournament(id: string) {
-    const params = new URLSearchParams();
-    params.set("tournament", id);
-    startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    });
-  }
+  const selected =
+    tournaments.find((item) => item.id === selectedId) ?? null;
 
-  function clearSelection() {
+  // Auto-select first matching when URL has no valid tournament.
+  useEffect(() => {
+    if (selectedId && tournaments.some((item) => item.id === selectedId)) {
+      return;
+    }
+    const first = visible[0];
+    if (!first) return;
     startTransition(() => {
-      router.replace(pathname, { scroll: false });
+      router.replace(`${pathname}?tournament=${encodeURIComponent(first.id)}`, {
+        scroll: false,
+      });
+    });
+  }, [pathname, router, selectedId, tournaments, visible]);
+
+  function selectTournament(id: string) {
+    if (id === selectedId) return;
+    startTransition(() => {
+      router.replace(`${pathname}?tournament=${encodeURIComponent(id)}`, {
+        scroll: false,
+      });
     });
   }
 
@@ -85,14 +95,22 @@ export function TournamentControlCenter({
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
+  const dateOptions = useMemo(() => {
+    const dates = [...new Set(tournaments.map((item) => item.date))].sort();
+    return dates;
+  }, [tournaments]);
+
   return (
-    <div data-testid="tournament-control-center">
+    <div data-testid="tournament-control-center" className="min-h-0">
       <AdminPageHeader
         title="Turniersteuerung"
-        description="Zentrale Steuerung: Turnier wählen, schnell wechseln, Helfer und Live ohne zweite Statusmaschine."
+        description="Alle wichtigen Turnierfunktionen zentral verwalten."
       />
 
-      <div className={`mt-6 ${adminFilterShellClass}`} data-testid="control-center-filters">
+      <div
+        className={`mt-6 ${adminFilterShellClass}`}
+        data-testid="control-center-filters"
+      >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="block min-w-0 sm:col-span-2">
             <span className="text-[11px] font-semibold tracking-[0.1em] text-ink uppercase">
@@ -120,6 +138,24 @@ export function TournamentControlCenter({
               {AGE_GROUPS.map((group) => (
                 <option key={group} value={group}>
                   {group}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block min-w-0">
+            <span className="text-[11px] font-semibold tracking-[0.1em] text-ink uppercase">
+              Datum
+            </span>
+            <select
+              value={filters.date}
+              onChange={(event) => updateFilter("date", event.target.value)}
+              className={`${adminFilterControlClass} mt-2`}
+              data-testid="control-center-date"
+            >
+              <option value="all">Alle Daten</option>
+              {dateOptions.map((date) => (
+                <option key={date} value={date}>
+                  {formatDateDe(date)}
                 </option>
               ))}
             </select>
@@ -184,9 +220,35 @@ export function TournamentControlCenter({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      {/* Mobile picker */}
+      <div className="mt-4 lg:hidden" data-testid="control-center-mobile-picker">
+        <label className="block min-w-0">
+          <span className="text-[11px] font-semibold tracking-[0.1em] text-ink uppercase">
+            Turnier
+          </span>
+          <select
+            className={`${adminFilterControlClass} mt-2`}
+            value={selectedId ?? ""}
+            onChange={(event) => {
+              if (event.target.value) selectTournament(event.target.value);
+            }}
+          >
+            {visible.length === 0 ? (
+              <option value="">Keine Treffer</option>
+            ) : (
+              visible.map((tournament) => (
+                <option key={tournament.id} value={tournament.id}>
+                  {tournament.name} · {formatDateDe(tournament.date)}
+                </option>
+              ))
+            )}
+          </select>
+        </label>
+      </div>
+
+      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
         <section
-          className="min-w-0"
+          className="hidden min-w-0 lg:block"
           aria-label="Turnierliste"
           data-testid="control-center-list"
         >
@@ -195,23 +257,24 @@ export function TournamentControlCenter({
             {visible.length === 1 ? "Turnier" : "Turniere"}
             {pending ? " · Wechsel…" : ""}
           </p>
-          <div className="grid gap-2">
+          <div className="max-h-[min(70vh,52rem)] space-y-2 overflow-y-auto overscroll-contain pr-1">
             {visible.length === 0 ? (
               <AdminEmpty>Keine Turniere für die Filterauswahl.</AdminEmpty>
             ) : (
               visible.map((tournament) => {
-                const selected = tournament.id === selectedId;
+                const isSelected = tournament.id === selectedId;
                 return (
                   <button
                     key={tournament.id}
                     type="button"
                     onClick={() => selectTournament(tournament.id)}
                     data-tournament-id={tournament.id}
-                    data-selected={selected ? "true" : "false"}
+                    data-selected={isSelected ? "true" : "false"}
+                    data-ops-status={tournament.opsStatus}
                     className={cn(
                       `${adminCardShellClass} w-full p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow`,
-                      selected
-                        ? "border-brand-yellow ring-1 ring-brand-yellow/60"
+                      isSelected
+                        ? "border-brand-yellow bg-[#fffbeb] ring-1 ring-brand-yellow/70"
                         : "hover:border-navy/20",
                     )}
                   >
@@ -219,18 +282,13 @@ export function TournamentControlCenter({
                       <p className="min-w-0 truncate font-display text-[14px] font-bold tracking-wide text-ink uppercase">
                         {tournament.name}
                       </p>
-                      {tournament.livePublishedAt ? (
-                        <span
-                          className={`${adminStatusBadgeClass} bg-brand-yellow/80 text-navy`}
-                        >
-                          Live
-                        </span>
-                      ) : null}
-                      <StatusBadge status={tournament.status} />
-                      <ReadinessStubChip tournamentId={tournament.id} />
+                      <TournamentOpsStatusBadge status={tournament.opsStatus} />
                     </div>
                     <p className="mt-1 text-[12px] text-muted">
-                      {formatDateDe(tournament.date)} · {tournament.ageGroup}
+                      {formatDateDe(tournament.date)}
+                      {tournament.startTime ? ` · ${tournament.startTime}` : ""}
+                      {" · "}
+                      {tournament.ageGroup}
                     </p>
                   </button>
                 );
@@ -244,79 +302,52 @@ export function TournamentControlCenter({
           aria-label="Ausgewähltes Turnier"
           data-testid="control-center-detail"
         >
-          {!selectedId ? (
+          {visible.length === 0 && !selected ? (
+            <div className={`${adminCardShellClass} p-5`}>
+              <AdminEmpty>Keine Turniere für die Filterauswahl.</AdminEmpty>
+            </div>
+          ) : !selected ? (
             <div className={`${adminCardShellClass} p-5`}>
               <p className="font-display text-lg font-bold tracking-wide text-ink uppercase">
-                Turnier wählen
-              </p>
-              <p className="mt-2 text-[14px] text-muted">
-                Wähle links ein Turnier für Spielsteuerung, Helferzugänge und
-                Schnellaktionen. Die URL bleibt mit{" "}
-                <code className="text-[12px]">?tournament=…</code> stabil.
+                Turnier wird geladen…
               </p>
             </div>
           ) : (
             <div className="grid gap-4">
-              {(() => {
-                const selected =
-                  tournaments.find((item) => item.id === selectedId) ?? null;
-                if (!selected) {
-                  return (
-                    <div className={`${adminCardShellClass} p-5`}>
-                      <p className="text-[14px] text-muted">
-                        Ausgewähltes Turnier nicht gefunden.
-                      </p>
-                      <button
-                        type="button"
-                        className={`${adminSecondaryButtonClass} mt-3`}
-                        onClick={clearSelection}
-                      >
-                        Auswahl löschen
-                      </button>
-                    </div>
-                  );
-                }
-                return (
-                  <div className={`${adminCardShellClass} p-4 sm:p-5`}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-display text-xl font-bold tracking-wide text-ink uppercase">
-                          {selected.name}
-                        </p>
-                        <p className="mt-1 text-[13px] text-muted">
-                          {formatDateDe(selected.date)} · {selected.ageGroup}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Link
-                          href={`/admin/turniere/${selected.id}/steuerung`}
-                          className={adminSecondaryButtonClass}
-                        >
-                          Volle Steuerung
-                        </Link>
-                        <button
-                          type="button"
-                          className={adminSecondaryButtonClass}
-                          onClick={clearSelection}
-                        >
-                          Auswahl lösen
-                        </button>
-                      </div>
-                    </div>
-                    <div className="mt-4">
-                      <TournamentQuickActionsBar
-                        target={{ id: selected.id, slug: selected.slug }}
-                        capabilities={capabilities}
-                      />
-                    </div>
-                    <p className="mt-3 text-[12px] text-muted">
-                      Public QR = öffentlicher Live-QR. Helfer-QR = geschützter
-                      Admin-Zugang (Token/Session) — keine Tokens in Links hier.
+              <div className={`${adminCardShellClass} p-4 sm:p-5`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-xl font-bold tracking-wide text-ink uppercase">
+                      {selected.name}
                     </p>
+                    <p className="mt-1 text-[13px] text-muted">
+                      {formatDateDe(selected.date)}
+                      {selected.startTime ? ` · ${selected.startTime}` : ""}
+                      {" · "}
+                      {selected.ageGroup}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <TournamentOpsStatusBadge status={selected.opsStatus} />
+                      <StatusBadge status={selected.status} />
+                      <ReadinessStubChip tournamentId={selected.id} />
+                    </div>
                   </div>
-                );
-              })()}
-              {detailSlot}
+                  <Link
+                    href={`/admin/turniere/${selected.id}/steuerung`}
+                    className={adminSecondaryButtonClass}
+                  >
+                    Volle Steuerung
+                  </Link>
+                </div>
+                <div className="mt-4">
+                  <TournamentQuickActionsBar
+                    target={{ id: selected.id, slug: selected.slug }}
+                    capabilities={capabilities}
+                  />
+                </div>
+              </div>
+              {/* Remount panels cleanly on tournament switch */}
+              <div key={selected.id}>{detailSlot}</div>
             </div>
           )}
         </section>

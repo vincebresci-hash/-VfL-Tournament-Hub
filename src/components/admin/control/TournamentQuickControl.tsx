@@ -36,6 +36,11 @@ type TournamentQuickControlProps = {
   liveControlReady: boolean;
   serverNowIso: string;
   tournamentCompleted?: boolean;
+  /**
+   * When false, skip LiveAutoRefresh (use when Control HQ already owns the
+   * single Realtime subscription for this tournament — e.g. /admin/steuerung).
+   */
+  enableLiveRefresh?: boolean;
 };
 
 const touchBtn =
@@ -439,6 +444,7 @@ export function TournamentQuickControl({
   liveControlReady,
   serverNowIso,
   tournamentCompleted = false,
+  enableLiveRefresh = true,
 }: TournamentQuickControlProps) {
   const progress = progressFromMatchStatuses(matches);
   const paused = progress.paused;
@@ -460,9 +466,15 @@ export function TournamentQuickControl({
             Fortschritt und Live-Aktionen pro Feld — dieselbe Statuslogik wie die Turniersteuerung.
           </p>
         </div>
-        <div className="min-w-[200px]">
-          <LiveAutoRefresh enabled={realtimeEnabled} tournamentId={model.tournamentId} />
-        </div>
+        {enableLiveRefresh ? (
+          <div className="min-w-[200px]">
+            <LiveAutoRefresh
+              enabled={realtimeEnabled}
+              tournamentId={model.tournamentId}
+              channelKey="quick-control"
+            />
+          </div>
+        ) : null}
       </div>
 
       <div

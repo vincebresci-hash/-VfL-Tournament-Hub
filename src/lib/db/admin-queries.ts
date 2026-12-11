@@ -527,6 +527,43 @@ export async function listAdminTournamentRecords(): Promise<AdminTournamentRecor
   return rows.map(toAdminTournamentRecord);
 }
 
+/**
+ * Read-only match ops signals for admin list badges/sorting.
+ * Never mutates data. Missing table → empty map (fail soft).
+ */
+export async function listTournamentMatchOpsSignals(
+  tournamentIds: readonly string[],
+): Promise<Map<string, { runningMatchCount: number; pausedMatchCount: number }>> {
+  const empty = new Map<string, { runningMatchCount: number; pausedMatchCount: number }>();
+  if (tournamentIds.length === 0) {
+    return empty;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tournament_matches")
+    .select("tournament_id, status, paused_at")
+    .in("tournament_id", [...tournamentIds])
+    .eq("status", "live");
+
+  if (error || !data) {
+    return empty;
+  }
+
+  const { aggregateMatchOpsByTournament } = await import(
+    "@/lib/admin/tournament-ops-status"
+  );
+  return aggregateMatchOpsByTournament(
+    (data as Array<{ tournament_id: string; status: string; paused_at: string | null }>).map(
+      (row) => ({
+        tournamentId: row.tournament_id,
+        status: row.status,
+        pausedAt: row.paused_at,
+      }),
+    ),
+  );
+}
+
 export async function getAdminTournamentBySlug(
   slug: string,
 ): Promise<AdminTournamentRecord | null> {
@@ -715,14 +752,34 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     }
   }
 
-  const tournaments: AdminDashboardTournament[] = tournamentRows
-    .filter((row) => row.status !== "completed" && !row.archived_at)
+  const activeRows = tournamentRows.filter(
+    (row) => row.status !== "completed" && !row.archived_at,
+  );
+  const matchOps = await listTournamentMatchOpsSignals(activeRows.map((row) => row.id));
+  const { deriveTournamentOpsStatus } = await import("@/lib/admin/tournament-ops-status");
+  const { compareTournamentsForQuickControl } = await import(
+    "@/lib/admin/tournament-quick-actions"
+  );
+
+  const tournaments: AdminDashboardTournament[] = activeRows
     .map((row) => {
       const confirmedTeams = countConfirmedParticipants({
         acceptedApplicationIds: acceptedByTournament.get(row.id) ?? [],
         externalTeams: externalTeamsByTournament.get(row.id) ?? [],
       });
       const availableSlots = getAvailableSlots(row.max_teams, confirmedTeams);
+      const ops = matchOps.get(row.id) ?? {
+        runningMatchCount: 0,
+        pausedMatchCount: 0,
+      };
+      const livePublishedAt = row.live_published_at ?? null;
+      const opsStatus = deriveTournamentOpsStatus({
+        registrationStatus: row.status,
+        livePublishedAt,
+        archivedAt: row.archived_at ?? null,
+        runningMatchCount: ops.runningMatchCount,
+        pausedMatchCount: ops.pausedMatchCount,
+      });
 
       return {
         id: row.id,
@@ -730,6 +787,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         name: row.name,
         ageGroup: row.age_group,
         date: row.date,
+        startTime: row.start_time ?? null,
         status: row.status,
         maxTeams: row.max_teams,
         confirmedTeams,
@@ -737,17 +795,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         waitlistCount: waitlistCounts.get(row.id) ?? 0,
         underReviewCount: underReviewCounts.get(row.id) ?? 0,
         applicationsCount: applicationCounts.get(row.id) ?? 0,
-        livePublishedAt: row.live_published_at ?? null,
+        livePublishedAt,
+        opsStatus,
       };
     })
-    .sort((a, b) => {
-      const aLive = Boolean(a.livePublishedAt);
-      const bLive = Boolean(b.livePublishedAt);
-      if (aLive !== bLive) return aLive ? -1 : 1;
-      const dateCmp = a.date.localeCompare(b.date);
-      if (dateCmp !== 0) return dateCmp;
-      return a.name.localeCompare(b.name, "de");
-    });
+    .sort(compareTournamentsForQuickControl);
 
   const latestApplications: AdminDashboardApplication[] = applications.slice(0, 6).map((row) => {
     const club = Array.isArray(row.clubs) ? row.clubs[0] : row.clubs;

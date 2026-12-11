@@ -162,6 +162,7 @@ export type AdminDashboardTournament = {
   name: string;
   ageGroup: string;
   date: string;
+  startTime: string | null;
   status: "coming-soon" | "active" | "full" | "completed";
   maxTeams: number | null;
   confirmedTeams: number;
@@ -169,8 +170,15 @@ export type AdminDashboardTournament = {
   waitlistCount: number;
   underReviewCount: number;
   applicationsCount: number;
-  /** Present when public live is published — used for live-first sorting. */
+  /** Present when public live page is published — not the same as running. */
   livePublishedAt: string | null;
+  /** Derived ops badge: running | paused | live-published | upcoming | completed */
+  opsStatus:
+    | "running"
+    | "paused"
+    | "live-published"
+    | "upcoming"
+    | "completed";
 };
 
 export type AdminDashboardApplication = {

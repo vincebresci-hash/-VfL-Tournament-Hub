@@ -43,6 +43,8 @@ type HelperTokenPanelProps = {
   locked?: boolean;
   /** Server-computed: exchange/mutations available on this deployment. */
   helperServiceAvailable?: boolean;
+  /** Optional override for the unavailable banner (e.g. Preview-specific copy). */
+  unavailableMessage?: string | null;
 };
 
 type IssuedAccess = {
@@ -137,6 +139,7 @@ export function HelperTokenPanel({
   loadError = null,
   locked = false,
   helperServiceAvailable = true,
+  unavailableMessage = null,
 }: HelperTokenPanelProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -393,11 +396,10 @@ export function HelperTokenPanel({
         <p
           role="alert"
           data-helper-service-unavailable="true"
-          className="mt-3 border border-red-300 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-800"
+          className="mt-3 border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-950"
         >
-          Der Helfer-Dienst ist auf dieser Umgebung nicht verfügbar. Neue Zugänge
-          werden nicht erstellt. Bitte eine Umgebung mit konfiguriertem
-          Helfer-Dienst nutzen oder den Betrieb informieren.
+          {unavailableMessage?.trim() ||
+            "Der Helfer-Dienst ist auf dieser Umgebung nicht verfügbar. Neue Zugänge werden nicht erstellt. Bitte eine Umgebung mit konfiguriertem Helfer-Dienst nutzen oder den Betrieb informieren."}
         </p>
       ) : null}
 

@@ -13,6 +13,7 @@ import {
   adminTextLinkClass,
 } from "@/components/admin/AdminPanel";
 import { ReadinessStubChip } from "@/components/admin/ReadinessStubChip";
+import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
 import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { formatDateDe } from "@/lib/format";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
@@ -346,6 +347,7 @@ export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboa
                   className={`${adminCardShellClass} flex flex-col gap-4 p-4 sm:p-5`}
                   data-tournament-id={tournament.id}
                   data-live-published={tournament.livePublishedAt ? "true" : "false"}
+                  data-ops-status={tournament.opsStatus}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
@@ -354,11 +356,7 @@ export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboa
                           {tournament.name}
                         </p>
                         <StatusBadge status={tournament.status} />
-                        {tournament.livePublishedAt ? (
-                          <span className="inline-flex items-center rounded-md bg-brand-yellow/80 px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.06em] text-navy uppercase">
-                            Live
-                          </span>
-                        ) : null}
+                        <TournamentOpsStatusBadge status={tournament.opsStatus} />
                         <ReadinessStubChip tournamentId={tournament.id} />
                       </div>
                       <p className="mt-1 text-[13px] text-muted">

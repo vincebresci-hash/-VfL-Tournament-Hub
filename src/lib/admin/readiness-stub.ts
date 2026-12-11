@@ -27,7 +27,7 @@ export type ReadinessChipModel = {
 
 export const READINESS_STUB_CHIP: ReadinessChipModel = {
   code: "unknown",
-  label: "Status folgt",
+  label: "Noch nicht geprüft",
   provisional: true,
   scorePercent: null,
 };

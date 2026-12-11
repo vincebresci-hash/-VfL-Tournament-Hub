@@ -3,6 +3,11 @@
  * Pure helpers only (no React, no DB). URLs never embed helper secrets.
  */
 
+import {
+  compareTournamentsByOps,
+  type TournamentOpsStatus,
+} from "@/lib/admin/tournament-ops-status";
+
 export type TournamentQuickActionId =
   | "spielsteuerung"
   | "helferzugaenge"
@@ -24,8 +29,10 @@ export type TournamentQuickActionDef = {
   /** Security / audience note for UI + tests. */
   audience: "admin" | "public" | "helper-admin";
   kind: TournamentQuickActionKind;
-  /** Shown inline (true) vs Mehr menu (false). */
+  /** Always shown inline on all breakpoints. */
   primary: boolean;
+  /** Extra inline on xl+; folded into Mehr on smaller screens. */
+  primaryWide?: boolean;
   /** Optional permission gate beyond tournaments.view. */
   requires?: "tournaments.manage" | "applications.view";
 };
@@ -47,11 +54,35 @@ export const TOURNAMENT_QUICK_ACTION_DEFS: readonly TournamentQuickActionDef[] =
     primary: true,
   },
   {
+    id: "helfer-qr",
+    label: "Helfer-QR-Code",
+    audience: "helper-admin",
+    kind: "link",
+    primary: false,
+    primaryWide: true,
+  },
+  {
     id: "public-live",
-    label: "Public Live",
+    label: "Live-Ansicht",
     audience: "public",
     kind: "external",
     primary: true,
+  },
+  {
+    id: "copy-live-link",
+    label: "Live-Link kopieren",
+    audience: "public",
+    kind: "copy",
+    primary: false,
+    primaryWide: true,
+  },
+  {
+    id: "public-qr",
+    label: "Öffentlicher QR-Code",
+    audience: "public",
+    kind: "external",
+    primary: false,
+    primaryWide: true,
   },
   {
     id: "spielplan",
@@ -61,36 +92,15 @@ export const TOURNAMENT_QUICK_ACTION_DEFS: readonly TournamentQuickActionDef[] =
     primary: true,
   },
   {
-    id: "oeffnen",
-    label: "Öffnen",
-    audience: "admin",
-    kind: "link",
-    primary: true,
-  },
-  {
-    id: "helfer-qr",
-    label: "Helfer-QR",
-    audience: "helper-admin",
-    kind: "link",
-    primary: false,
-  },
-  {
-    id: "copy-live-link",
-    label: "Live-Link kopieren",
-    audience: "public",
-    kind: "copy",
-    primary: false,
-  },
-  {
-    id: "public-qr",
-    label: "Public QR",
-    audience: "public",
-    kind: "external",
-    primary: false,
-  },
-  {
     id: "spielplan-pdf",
     label: "Spielplan-PDF",
+    audience: "admin",
+    kind: "link",
+    primary: false,
+  },
+  {
+    id: "oeffnen",
+    label: "Öffnen",
     audience: "admin",
     kind: "link",
     primary: false,
@@ -180,23 +190,33 @@ export function buildTournamentQuickActionHref(
   }
 }
 
-/** Sort: live-published first, then chronological by date ascending, name. */
+/** Sort for dashboard/list: running first, then upcoming by date+start, then finished. */
 export function compareTournamentsForQuickControl<
   T extends {
     name: string;
     date: string;
+    startTime?: string | null;
+    opsStatus?: TournamentOpsStatus;
     livePublishedAt?: string | null;
     status?: string;
   },
 >(a: T, b: T): number {
-  const aLive = Boolean(a.livePublishedAt);
-  const bLive = Boolean(b.livePublishedAt);
-  if (aLive !== bLive) {
-    return aLive ? -1 : 1;
-  }
-  const dateCmp = a.date.localeCompare(b.date);
-  if (dateCmp !== 0) {
-    return dateCmp;
-  }
-  return a.name.localeCompare(b.name, "de");
+  const aOps =
+    a.opsStatus ??
+    (a.status === "completed"
+      ? "completed"
+      : a.livePublishedAt
+        ? "live-published"
+        : "upcoming");
+  const bOps =
+    b.opsStatus ??
+    (b.status === "completed"
+      ? "completed"
+      : b.livePublishedAt
+        ? "live-published"
+        : "upcoming");
+  return compareTournamentsByOps(
+    { name: a.name, date: a.date, startTime: a.startTime, opsStatus: aOps },
+    { name: b.name, date: b.date, startTime: b.startTime, opsStatus: bOps },
+  );
 }

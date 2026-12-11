@@ -26,6 +26,7 @@ import {
   filterAdminTournamentList,
   sortAdminTournamentList,
   type AdminTournamentListFilters,
+  type AdminTournamentListItem,
 } from "@/lib/admin-tournament-filters";
 import {
   getAdminTournamentFiltersSnapshot,
@@ -34,18 +35,26 @@ import {
 } from "@/lib/admin-tournament-filters-store";
 import { compareTournamentsForQuickControl } from "@/lib/admin/tournament-quick-actions";
 import type { TournamentQuickActionCapabilities } from "@/lib/admin/tournament-quick-actions";
+import {
+  deriveTournamentOpsStatus,
+  type TournamentOpsStatus,
+} from "@/lib/admin/tournament-ops-status";
 import { toBoardTournament } from "@/lib/tournaments";
 import { AGE_GROUPS } from "@/types/tournament";
 import type { AdminTournamentRecord } from "@/types/admin";
 
+type BoardItem = AdminTournamentListItem & { opsStatus: TournamentOpsStatus };
+
 type TournamentsAdminBoardProps = {
   tournaments: AdminTournamentRecord[];
   capabilities: TournamentQuickActionCapabilities;
+  matchOps?: Map<string, { runningMatchCount: number; pausedMatchCount: number }>;
 };
 
 export function TournamentsAdminBoard({
   tournaments,
   capabilities,
+  matchOps,
 }: TournamentsAdminBoardProps) {
   const { applications, externalTeams, databaseReady } = useAdminData();
   const filters = useSyncExternalStore(
@@ -54,27 +63,43 @@ export function TournamentsAdminBoard({
     () => DEFAULT_ADMIN_TOURNAMENT_FILTERS,
   );
 
-  const items = useMemo(() => {
+  const items = useMemo((): BoardItem[] => {
     return tournaments.map((tournament) => {
       const summary = getTournamentAdminSummary(
         toBoardTournament(tournament),
         applications,
         externalTeams.filter((team) => team.tournamentId === tournament.id),
       );
-      return buildAdminTournamentListItem(tournament, summary);
+      const ops = matchOps?.get(tournament.id) ?? {
+        runningMatchCount: 0,
+        pausedMatchCount: 0,
+      };
+      const opsStatus: TournamentOpsStatus = deriveTournamentOpsStatus({
+        registrationStatus: tournament.status,
+        livePublishedAt: tournament.livePublishedAt,
+        archivedAt: tournament.archivedAt,
+        runningMatchCount: ops.runningMatchCount,
+        pausedMatchCount: ops.pausedMatchCount,
+      });
+      return {
+        ...buildAdminTournamentListItem(tournament, summary),
+        opsStatus,
+      };
     });
-  }, [applications, externalTeams, tournaments]);
+  }, [applications, externalTeams, matchOps, tournaments]);
 
   const years = useMemo(() => collectAdminTournamentYears(items), [items]);
 
-  const visible = useMemo(() => {
+  const visible = useMemo((): BoardItem[] => {
     const sorted = sortAdminTournamentList(
       filterAdminTournamentList(items, filters),
       filters.sort,
-    );
-    // Live-published first, then keep chronological / selected sort order.
+    ) as BoardItem[];
     return sorted.slice().sort((a, b) =>
-      compareTournamentsForQuickControl(a.tournament, b.tournament),
+      compareTournamentsForQuickControl(
+        { ...a.tournament, opsStatus: a.opsStatus },
+        { ...b.tournament, opsStatus: b.opsStatus },
+      ),
     );
   }, [filters, items]);
 
@@ -305,6 +330,7 @@ export function TournamentsAdminBoard({
               newCount={item.newCount}
               underReviewCount={item.underReviewCount}
               capabilities={capabilities}
+              opsStatus={item.opsStatus}
             />
           ))
         )}

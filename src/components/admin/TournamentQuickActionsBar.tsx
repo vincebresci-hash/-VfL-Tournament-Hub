@@ -22,7 +22,6 @@ type TournamentQuickActionsBarProps = {
   target: TournamentQuickActionTarget;
   capabilities: TournamentQuickActionCapabilities;
   className?: string;
-  /** denser layout for dashboard rows */
   compact?: boolean;
 };
 
@@ -36,7 +35,6 @@ export function TournamentQuickActionsBar({
   target,
   capabilities,
   className,
-  compact = false,
 }: TournamentQuickActionsBarProps) {
   const menuId = useId();
   const [open, setOpen] = useState(false);
@@ -46,7 +44,8 @@ export function TournamentQuickActionsBar({
   const allowed = TOURNAMENT_QUICK_ACTION_DEFS.filter((def) =>
     isQuickActionAllowed(def, capabilities),
   );
-  const primary = allowed.filter((def) => def.primary);
+  const alwaysPrimary = allowed.filter((def) => def.primary);
+  const widePrimary = allowed.filter((def) => !def.primary && def.primaryWide);
   const mehr = allowed.filter((def) => !def.primary);
 
   useEffect(() => {
@@ -79,22 +78,27 @@ export function TournamentQuickActionsBar({
     setOpen(false);
   }
 
-  function renderAction(def: TournamentQuickActionDef, inMenu: boolean) {
+  function renderAction(
+    def: TournamentQuickActionDef,
+    opts: { inMenu: boolean; wideOnly?: boolean },
+  ) {
     const href = buildTournamentQuickActionHref(def.id, target);
-    const className = inMenu
+    const className = opts.inMenu
       ? "block w-full px-3 py-2 text-left text-[12px] font-semibold tracking-[0.04em] text-ink uppercase hover:bg-surface"
-      : def.id === "spielsteuerung" || def.id === "oeffnen"
+      : def.id === "spielsteuerung"
         ? adminCompactPrimaryButtonClass
         : adminCompactSecondaryButtonClass;
 
     const dataAudience = audienceDataAttr(def);
+    const wideClass = opts.wideOnly ? "hidden xl:inline-flex" : undefined;
+    const menuOnlyWide = opts.inMenu ? "xl:hidden" : undefined;
 
     if (def.kind === "copy") {
       return (
         <button
-          key={def.id}
+          key={`${def.id}-${opts.inMenu ? "menu" : "bar"}`}
           type="button"
-          className={className}
+          className={cn(className, wideClass, menuOnlyWide)}
           data-quick-action={def.id}
           data-action-audience={dataAudience}
           onClick={() => void copyLiveLink()}
@@ -109,22 +113,20 @@ export function TournamentQuickActionsBar({
     const external = def.kind === "external";
     return (
       <Link
-        key={def.id}
+        key={`${def.id}-${opts.inMenu ? "menu" : "bar"}`}
         href={href}
-        className={cn(className, inMenu && "no-underline")}
+        className={cn(className, opts.inMenu && "no-underline", wideClass, menuOnlyWide)}
         data-quick-action={def.id}
         data-action-audience={dataAudience}
-        {...(external
-          ? { target: "_blank", rel: "noopener noreferrer" }
-          : {})}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
         {def.label}
-        {def.audience === "helper-admin" && inMenu ? (
+        {def.audience === "helper-admin" && opts.inMenu ? (
           <span className="mt-0.5 block text-[10px] font-medium normal-case tracking-normal text-muted">
             Geschützt · Admin-Helferzugang
           </span>
         ) : null}
-        {def.audience === "public" && def.id === "public-qr" && inMenu ? (
+        {def.id === "public-qr" && opts.inMenu ? (
           <span className="mt-0.5 block text-[10px] font-medium normal-case tracking-normal text-muted">
             Öffentlicher Live-QR (kein Helfer-Token)
           </span>
@@ -136,15 +138,14 @@ export function TournamentQuickActionsBar({
   return (
     <div
       ref={rootRef}
-      className={cn(
-        "flex min-w-0 flex-col gap-2",
-        compact ? "" : "",
-        className,
-      )}
+      className={cn("flex min-w-0 flex-col gap-2", className)}
       data-testid="tournament-quick-actions"
     >
       <div className="flex flex-wrap items-center gap-2">
-        {primary.map((def) => renderAction(def, false))}
+        {alwaysPrimary.map((def) => renderAction(def, { inMenu: false }))}
+        {widePrimary.map((def) =>
+          renderAction(def, { inMenu: false, wideOnly: true }),
+        )}
         {mehr.length > 0 ? (
           <div className="relative">
             <button
@@ -161,11 +162,11 @@ export function TournamentQuickActionsBar({
               <div
                 id={menuId}
                 role="menu"
-                className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-lg border border-line bg-white shadow-[0_8px_24px_rgba(16,24,40,0.12)]"
+                className="absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-lg border border-line bg-white shadow-[0_8px_24px_rgba(16,24,40,0.12)]"
               >
                 {mehr.map((def) => (
                   <div key={def.id} role="menuitem">
-                    {renderAction(def, true)}
+                    {renderAction(def, { inMenu: true })}
                   </div>
                 ))}
               </div>
@@ -174,7 +175,11 @@ export function TournamentQuickActionsBar({
         ) : null}
       </div>
       {copyNotice ? (
-        <p className="text-[12px] text-ink" role="status" data-testid="live-link-copy-status">
+        <p
+          className="text-[12px] text-ink"
+          role="status"
+          data-testid="live-link-copy-status"
+        >
           {copyNotice}
         </p>
       ) : null}

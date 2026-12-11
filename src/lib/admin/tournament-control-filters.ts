@@ -3,7 +3,12 @@
  * Pure; Berlin calendar day via explicit `todayIso` (YYYY-MM-DD).
  */
 
-import { compareTournamentsForQuickControl } from "@/lib/admin/tournament-quick-actions";
+import {
+  compareTournamentsByOps,
+  deriveTournamentOpsStatus,
+  isActuallyRunning,
+  type TournamentOpsStatus,
+} from "@/lib/admin/tournament-ops-status";
 
 export const CONTROL_SCOPE_FILTERS = [
   "all",
@@ -29,14 +34,20 @@ export type ControlCenterTournament = {
   name: string;
   ageGroup: string;
   date: string;
+  startTime: string | null;
   status: "coming-soon" | "active" | "full" | "completed";
   livePublishedAt: string | null;
   archivedAt: string | null;
+  opsStatus: TournamentOpsStatus;
+  runningMatchCount: number;
+  pausedMatchCount: number;
 };
 
 export type ControlCenterFilters = {
   query: string;
-  ageGroup: string; // "all" or age group label
+  ageGroup: string;
+  /** YYYY-MM-DD or empty/"all" */
+  date: string;
   scope: ControlScopeFilter;
   status: "all" | ControlCenterTournament["status"];
 };
@@ -44,6 +55,7 @@ export type ControlCenterFilters = {
 export const DEFAULT_CONTROL_CENTER_FILTERS: ControlCenterFilters = {
   query: "",
   ageGroup: "all",
+  date: "all",
   scope: "all",
   status: "all",
 };
@@ -69,16 +81,15 @@ function matchesScope(
     case "today":
       return tournament.date === todayIso;
     case "live":
-      return Boolean(tournament.livePublishedAt) && tournament.status !== "completed";
+      // Actually running — not merely live-published.
+      return isActuallyRunning(tournament.opsStatus);
     case "upcoming":
       return (
-        tournament.status !== "completed" &&
-        !tournament.archivedAt &&
-        tournament.date >= todayIso &&
-        !tournament.livePublishedAt
+        tournament.opsStatus === "upcoming" ||
+        tournament.opsStatus === "live-published"
       );
     case "completed":
-      return tournament.status === "completed";
+      return tournament.opsStatus === "completed";
     default: {
       const _exhaustive: never = scope;
       return _exhaustive;
@@ -97,6 +108,9 @@ export function filterControlCenterTournaments(
       if (filters.ageGroup !== "all" && tournament.ageGroup !== filters.ageGroup) {
         return false;
       }
+      if (filters.date !== "all" && filters.date !== "" && tournament.date !== filters.date) {
+        return false;
+      }
       if (filters.status !== "all" && tournament.status !== filters.status) {
         return false;
       }
@@ -104,5 +118,49 @@ export function filterControlCenterTournaments(
       return true;
     })
     .slice()
-    .sort(compareTournamentsForQuickControl);
+    .sort(compareTournamentsByOps);
+}
+
+export function resolveControlCenterSelection(
+  tournaments: readonly ControlCenterTournament[],
+  requestedId: string | null,
+  filters: ControlCenterFilters,
+  todayIso: string,
+): string | null {
+  const visible = filterControlCenterTournaments(tournaments, filters, todayIso);
+  if (requestedId && visible.some((item) => item.id === requestedId)) {
+    return requestedId;
+  }
+  if (requestedId && tournaments.some((item) => item.id === requestedId)) {
+    // Explicit URL selection remains valid even if filters hide it.
+    return requestedId;
+  }
+  return visible[0]?.id ?? null;
+}
+
+/** Build list items with derived ops status from match aggregates. */
+export function buildControlCenterTournament(
+  input: Omit<
+    ControlCenterTournament,
+    "opsStatus" | "runningMatchCount" | "pausedMatchCount"
+  > & {
+    runningMatchCount?: number;
+    pausedMatchCount?: number;
+  },
+): ControlCenterTournament {
+  const runningMatchCount = input.runningMatchCount ?? 0;
+  const pausedMatchCount = input.pausedMatchCount ?? 0;
+  const opsStatus = deriveTournamentOpsStatus({
+    registrationStatus: input.status,
+    livePublishedAt: input.livePublishedAt,
+    archivedAt: input.archivedAt,
+    runningMatchCount,
+    pausedMatchCount,
+  });
+  return {
+    ...input,
+    runningMatchCount,
+    pausedMatchCount,
+    opsStatus,
+  };
 }
