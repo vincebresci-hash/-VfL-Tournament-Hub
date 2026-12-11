@@ -11,6 +11,8 @@ import {
   adminSetLiveScoreAction,
   adminStartMatchAction,
 } from "@/lib/db/admin-live-actions";
+import { resetMatchResultAction } from "@/lib/db/result-reset-actions";
+import { ADMIN_LIVE_MATCH_RESET_CONFIRM } from "@/lib/control/live-match-reset";
 import {
   controlHqDisplayStatus,
   type ControlHqFieldBoard,
@@ -41,6 +43,25 @@ const touchBtn =
 const primaryBtn = `${touchBtn} border-navy bg-navy text-white hover:bg-navy-soft`;
 const quietBtn = `${touchBtn} border-line bg-white text-ink hover:border-navy/30`;
 const yellowBtn = `${touchBtn} border-brand-yellow bg-brand-yellow text-navy hover:brightness-95`;
+const resetBtn = `${touchBtn} border-navy/35 bg-transparent text-navy hover:border-navy hover:bg-navy/5`;
+
+function ResetIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
 
 function fieldGridClass(fieldCount: number) {
   if (fieldCount <= 1) return "grid grid-cols-1 gap-3";
@@ -80,6 +101,7 @@ function QuickFieldCard({
   const [error, setError] = useState<string | null>(null);
   const [liveHome, setLiveHome] = useState<string>("");
   const [liveAway, setLiveAway] = useState<string>("");
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const active = matches.find(
     (match) => match.fieldId === board.fieldId && match.status === "live",
@@ -282,7 +304,7 @@ function QuickFieldCard({
               <button
                 type="button"
                 className={quietBtn}
-                disabled={!canAct}
+                disabled={!canAct || confirmReset}
                 onClick={() =>
                   run(() => adminPauseResumeMatchAction(tournamentId, active.id, rowVersion, true))
                 }
@@ -294,7 +316,7 @@ function QuickFieldCard({
               <button
                 type="button"
                 className={yellowBtn}
-                disabled={!canAct}
+                disabled={!canAct || confirmReset}
                 onClick={() =>
                   run(() => adminPauseResumeMatchAction(tournamentId, active.id, rowVersion, false))
                 }
@@ -306,7 +328,7 @@ function QuickFieldCard({
               <button
                 type="button"
                 className={primaryBtn}
-                disabled={!canAct}
+                disabled={!canAct || confirmReset}
                 onClick={() => {
                   const home = Number(
                     liveHome !== "" ? liveHome : (active.liveHomeScore ?? 0),
@@ -321,6 +343,71 @@ function QuickFieldCard({
               >
                 Spiel beenden
               </button>
+            ) : null}
+            {active ? (
+              confirmReset ? (
+                <div
+                  className="w-full border border-navy/25 bg-surface/60 px-3 py-3"
+                  role="alertdialog"
+                  aria-labelledby={`qc-reset-title-${active.id}`}
+                  aria-describedby={`qc-reset-desc-${active.id}`}
+                  data-quick-control-reset-confirm="true"
+                >
+                  <p
+                    id={`qc-reset-title-${active.id}`}
+                    className="text-[12px] font-semibold tracking-[0.08em] text-navy uppercase"
+                  >
+                    Spiel zurücksetzen?
+                  </p>
+                  <p
+                    id={`qc-reset-desc-${active.id}`}
+                    className="mt-1 text-[12px] leading-relaxed text-muted whitespace-pre-line"
+                  >
+                    {ADMIN_LIVE_MATCH_RESET_CONFIRM}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className={quietBtn}
+                      disabled={pending}
+                      onClick={() => setConfirmReset(false)}
+                    >
+                      Abbrechen
+                    </button>
+                    <button
+                      type="button"
+                      className={resetBtn}
+                      disabled={!canAct}
+                      data-quick-control-reset-confirm-action="true"
+                      onClick={() => {
+                        setConfirmReset(false);
+                        run(() =>
+                          resetMatchResultAction(tournamentId, active.id, rowVersion),
+                        );
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <ResetIcon className="h-4 w-4" />
+                        Spiel zurücksetzen
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={resetBtn}
+                  disabled={!canAct}
+                  data-quick-control-reset="true"
+                  aria-label="Spiel zurücksetzen"
+                  onClick={() => setConfirmReset(true)}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <ResetIcon className="h-4 w-4" />
+                    Spiel zurücksetzen
+                  </span>
+                </button>
+              )
             ) : null}
           </div>
         </div>

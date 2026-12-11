@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT = join(ROOT, "Release-7-1-1", "artifacts", "admin-fidelity");
+const OUT = join(ROOT, "Release-7-1-1-Hotfix", "artifacts", "admin-fidelity");
 
 const NAVY = "#0b2a5e";
 const BLUE = "#0b4aa0";
@@ -52,6 +52,8 @@ function printCss() {
     .pdf-root h2 { break-after: avoid; page-break-after: avoid; margin: 0 0 4px; color: ${NAVY}; font-size: 12px; border-left: 4px solid ${YELLOW}; padding-left: 8px; }
     .pdf-secondary-at-knockout .pdf-knockout-section { break-before: page; page-break-before: always; }
     .pdf-force-knockout-page.pdf-secondary-at-knockout .pdf-knockout-section { break-before: page; page-break-before: always; }
+    .pdf-secondary-at-standings .pdf-standings-section { break-before: page; page-break-before: always; }
+    .pdf-secondary-at-standings .pdf-knockout-section { break-before: avoid; page-break-before: avoid; }
     .pdf-keep-standings .pdf-standings-table { break-inside: avoid; page-break-inside: avoid; }
     .pdf-related-block, .pdf-qualification-hint { break-inside: avoid; page-break-inside: avoid; }
     .pdf-qualification-hint { break-before: avoid; page-break-before: avoid; font-size: 9.5px; color: #5a6a85; margin: 6px 0 0; }
@@ -67,8 +69,15 @@ function printCss() {
     .pdf-pack-primary-page th { padding-top: 2px; padding-bottom: 2px; font-size: 7.6px; }
     .pdf-pack-primary-page td { padding-top: 1px; padding-bottom: 1px; font-size: 7.7px; line-height: 1.05; }
     .pdf-pack-primary-page .pdf-result-box { width: 18px !important; height: 13px !important; }
-    .pdf-pack-primary-page .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
+    .pdf-pack-primary-page:not(.pdf-secondary-at-standings) .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
     .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
+    .pdf-pack-secondary-page .pdf-standings-section { margin-top: 4px; }
+    .pdf-pack-secondary-page .pdf-standings-table th { padding: 0 2px; font-size: 6.8px; }
+    .pdf-pack-secondary-page .pdf-standings-table td { padding: 0 2px; font-size: 7.2px; line-height: 1.02; }
+    .pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 0 2px; font-size: 6.8px; }
+    .pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 0 2px; font-size: 7.2px; line-height: 1.02; }
+    .pdf-pack-secondary-page .pdf-result-box { width: 14px !important; height: 10px !important; }
+    .pdf-pack-secondary-page .pdf-partner-logo { height: 40px; }
     .pdf-document-header { display: flex; align-items: center; gap: 9px; border-bottom: 3px solid ${YELLOW}; padding-bottom: 6px; }
     .pdf-club-logo { width: 62px; height: 62px; background: ${BLUE_ROW}; border: 1px solid ${BORDER}; display:flex; align-items:center; justify-content:center; font-weight: 800; color: ${NAVY}; }
     .pdf-main-sponsor { width: 245px; text-align: center; flex: none; }
@@ -117,6 +126,8 @@ async function main() {
     hasStandings: true,
   });
   assert.equal(plan.packPrimaryPage, true);
+  assert.equal(plan.secondaryPageStartsAt, "standings");
+  assert.equal(plan.packSecondaryPage, true);
   assert.equal(plan.expectedMaxPages, 2);
 
   const league = Array.from({ length: 22 }, (_, i) => {
@@ -132,10 +143,10 @@ async function main() {
     "pdf-layout-cl-single",
     plan.densityClass,
     "pdf-force-knockout-page",
-    "pdf-secondary-at-knockout",
+    "pdf-secondary-at-standings",
     "pdf-keep-standings",
     "pdf-pack-primary-page",
-    "pdf-hint-with-knockout",
+    "pdf-pack-secondary-page",
   ].join(" ");
 
   const hint =
@@ -251,7 +262,18 @@ async function main() {
   await browser.close();
 
   assert.equal(pages, 2, `U15 admin-fidelity must be 2 pages, got ${pages}`);
-  assert.ok((texts[0] ?? "").includes("Gesamttabelle") || (texts[0] ?? "").includes("Pkt"), "page 1 standings");
+  assert.ok(
+    (texts[0] ?? "").includes("Ligaphase") || (texts[0] ?? "").includes("Anstoß"),
+    "page 1 league schedule",
+  );
+  assert.ok(
+    !(texts[0] ?? "").includes("Gesamttabelle"),
+    "page 1 must not start Gesamttabelle (secondary@standings)",
+  );
+  assert.ok(
+    (texts[1] ?? "").includes("Gesamttabelle") || (texts[1] ?? "").includes("Pkt"),
+    "page 2 standings",
+  );
   assert.ok(
     (texts[1] ?? "").includes("Endrunden") || (texts[1] ?? "").includes("Viertelfinale"),
     "page 2 knockout",

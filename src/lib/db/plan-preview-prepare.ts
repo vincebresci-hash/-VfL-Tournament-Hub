@@ -81,12 +81,22 @@ async function loadTournamentForPlanPreview(tournamentId: string) {
   return { tournament: data as PlanPreviewTournamentRow, error: null };
 }
 
+export type PrepareTournamentPlanOptions = {
+  /**
+   * Draft competition format for preview/apply before the mode is stored.
+   * Only `bambini` is supported — it maps to classic RR/groups generation
+   * without requiring the tournament to already be saved as Bambini.
+   */
+  draftCompetitionFormat?: "bambini" | null;
+};
+
 /**
  * Server-authoritative re-read + C6-B policy + C6-A preview from current DB.
  * No INSERT/UPDATE/DELETE/RPC/revalidatePath.
  */
 export async function prepareTournamentPlanFromDb(
   tournamentId: string,
+  options: PrepareTournamentPlanOptions = {},
 ): Promise<PreparedTournamentPlan> {
   const loaded = await loadTournamentForPlanPreview(tournamentId);
   if (!loaded.tournament) {
@@ -137,8 +147,27 @@ export async function prepareTournamentPlanFromDb(
       blockCode: "COMPETITION_FORMAT_READ_FAILED",
     };
   }
+  const storedFormat =
+    formatRead.status === "missing_column" ? null : formatRead.competitionFormat;
+  // Bambini draft may preview/apply before the format column is written. Block
+  // only when an incompatible stored mode already owns the tournament.
+  if (
+    options.draftCompetitionFormat === "bambini" &&
+    (storedFormat === "champions-league")
+  ) {
+    return {
+      tournament: loaded.tournament,
+      stage,
+      policy,
+      preview: null,
+      error:
+        "Dieses Turnier ist als Champions League gespeichert. Bambini kann den gespeicherten Wettbewerbsmodus nicht überschreiben.",
+      blockCode: "BAMBINI_DRAFT_BLOCKED_BY_CHAMPIONS_LEAGUE",
+    };
+  }
   const generation = resolveGenerationMode({
-    competitionFormat: formatRead.status === "missing_column" ? null : formatRead.competitionFormat,
+    competitionFormat:
+      options.draftCompetitionFormat === "bambini" ? "bambini" : storedFormat,
     groupCount: groups.length,
   });
   if (!generation.ok) {

@@ -1,0 +1,12 @@
+{
+  "distinct_from_count": 2,
+  "distinct_snippets": [
+    " IF v_match.tournament_id::text IS DISTINCT FROM (v_ctx->>'tournament_id')",
+    " IF v_match.row_version IS DISTINCT FROM p_expected_row_version THEN"
+  ],
+  "allows_count": 1,
+  "field_id_text_refs": [
+    " OR NOT public.helper_ctx_allows_field(v_ctx, v_match.field_id)",
+    " v_match.field_id,"
+  ]
+}

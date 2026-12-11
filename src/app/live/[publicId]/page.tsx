@@ -37,7 +37,7 @@ export default async function TournamentLivePage({ params }: Props) {
   const { publicId } = await params;
 
   if (isLiveMobileAbnahmeFixture(publicId)) {
-    const { data, sponsors } = buildLiveMobileAbnahmeFixture();
+    const { data, sponsors } = buildLiveMobileAbnahmeFixture(publicId);
     return (
       <div className="min-h-screen min-w-0 max-w-full bg-surface">
         <SiteHeader variant="solid" />

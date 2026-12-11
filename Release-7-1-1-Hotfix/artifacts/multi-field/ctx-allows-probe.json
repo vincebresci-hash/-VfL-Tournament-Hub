@@ -1,0 +1,15 @@
+{
+  "ctx": {
+    "ok": true,
+    "field_id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+    "field_ids": [
+      "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+      "15e112e5-f1fa-4853-895c-19b2cbe3a05d"
+    ],
+    "tournament_id": "23050efa-5b9a-442b-bd73-5210c696beb4"
+  },
+  "allows_primary": true,
+  "allows_secondary": true,
+  "allows_foreign": false,
+  "allows_null": false
+}

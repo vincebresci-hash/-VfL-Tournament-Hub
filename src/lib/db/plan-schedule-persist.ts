@@ -51,6 +51,8 @@ export type PersistPreparedGroupScheduleInput = {
   preview: TournamentPlanPreview;
   policy: RegenerationPolicyResult;
   confirmReplace?: boolean;
+  /** Persist Bambini as stored competition_format after a successful apply. */
+  persistCompetitionFormat?: "bambini" | null;
   successNotice?: (count: number) => string;
 };
 
@@ -227,12 +229,15 @@ export async function persistPreparedGroupSchedule(
       { policy, fingerprint },
     );
   }
+  const persistCompetitionFormat =
+    input.persistCompetitionFormat === "bambini" ? "bambini" : null;
   const persistenceGuard = decidePersistenceGuard({
     previewMode: preview.mode,
     groupKeys: preview.matches.map((match) => match.groupKey),
     formatRead,
     groupCount: groupRows.data.length,
     knownGroupIds: groupRows.data.map((group) => group.id),
+    persistCompetitionFormat,
   });
   if (!persistenceGuard.allowDelete) {
     return result("blocked", persistenceGuard.message, { policy, fingerprint });
@@ -256,6 +261,25 @@ export async function persistPreparedGroupSchedule(
     );
   }
 
+  // Bambini never carries a KO bracket — clear resultless knockout rows on mode takeover.
+  if (persistCompetitionFormat === "bambini") {
+    const { error: knockoutDeleteError } = await supabase
+      .from("tournament_matches")
+      .delete()
+      .eq("tournament_id", tournamentId)
+      .eq("phase", "knockout");
+    if (knockoutDeleteError) {
+      return result(
+        "persistence_error",
+        constraintMessage(
+          knockoutDeleteError,
+          "Die bestehende K.-o.-Runde konnte beim Bambini-Wechsel nicht entfernt werden.",
+        ),
+        { policy, fingerprint },
+      );
+    }
+  }
+
   const { error: insertError } = await supabase.from("tournament_matches").insert(rows);
 
   if (insertError) {
@@ -267,6 +291,28 @@ export async function persistPreparedGroupSchedule(
       ),
       { policy, fingerprint },
     );
+  }
+
+  if (persistCompetitionFormat === "bambini") {
+    const { error: formatError } = await supabase
+      .from("tournaments")
+      .update({
+        competition_format: "bambini",
+        league_matches_per_team: null,
+        knockout_cutoff: null,
+        restrict_same_club: false,
+      })
+      .eq("id", tournamentId);
+    if (formatError) {
+      return result(
+        "persistence_error",
+        constraintMessage(
+          formatError,
+          "Der Spielplan wurde geschrieben, der Wettbewerbsmodus Bambini konnte aber nicht gespeichert werden.",
+        ),
+        { policy, fingerprint, persistedCount: rows.length },
+      );
+    }
   }
 
   revalidateStage(tournament);

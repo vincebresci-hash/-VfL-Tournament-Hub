@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "failures": [],
+  "shots": [
+    "after-helper-2-w1440-light.png",
+    "after-helper-3-w1440-light.png",
+    "after-live-2-w1440-light.png",
+    "after-live-3-w1440-light.png",
+    "after-helper-2-w1920-light.png",
+    "after-helper-3-w1920-light.png",
+    "after-live-2-w1920-light.png",
+    "after-live-3-w1920-light.png",
+    "after-helper-2-w3440-light.png",
+    "after-helper-3-w3440-light.png",
+    "after-live-2-w3440-light.png",
+    "after-live-3-w3440-light.png",
+    "after-helper-3-w390-dark.png",
+    "after-helper-3-w768-dark.png"
+  ],
+  "checks": 64
+}

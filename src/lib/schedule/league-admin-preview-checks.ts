@@ -9,6 +9,7 @@ import {
   expectedLeagueKnockoutMatchCount,
   parseMatchesPerTeam,
   SCHEDULE_CONFIG_LOCKED_MESSAGE,
+  draftPreviewBypassesSavedMode,
   savedCompetitionMode,
   scheduleClearEnabled,
   scheduleEditingEnabled,
@@ -187,10 +188,15 @@ export function runLeagueAdminPreviewChecks() {
   // scheduleEditingEnabled gates classic ops (direct generate); clear is separate.
   assert(scheduleEditingEnabled("round-robin", "round-robin"), "saved round robin keeps classic schedule ops");
   assert(scheduleEditingEnabled("groups-knockout", "groups-knockout"), "saved groups mode keeps classic schedule ops");
+  assert(scheduleEditingEnabled("bambini", "bambini"), "saved Bambini keeps classic schedule ops after takeover");
+  assert(!scheduleEditingEnabled("bambini", "groups-knockout"), "unsaved Bambini draft is not a classic generate path");
   assert(!scheduleEditingEnabled("champions-league", "champions-league"), "champions league never uses the classic schedule path");
   assert(!scheduleEditingEnabled("champions-league", "groups-knockout"), "champions league is not a classic schedule op");
   assert(!scheduleEditingEnabled("groups-knockout", "round-robin"), "the other unsaved legacy mode is not a classic op here");
   assert(!scheduleEditingEnabled("round-robin", "groups-knockout"), "the other unsaved legacy mode is not a classic op here");
+  assert(draftPreviewBypassesSavedMode("bambini"), "Bambini draft may preview before the mode is saved");
+  assert(draftPreviewBypassesSavedMode("champions-league"), "CL draft may preview before the mode is saved");
+  assert(!draftPreviewBypassesSavedMode("groups-knockout"), "classic groups draft does not bypass saved mode");
   assert(scheduleClearEnabled("round-robin", "round-robin"), "classic clear stays available for saved round robin");
   assert(scheduleClearEnabled("groups-knockout", "groups-knockout"), "classic clear stays available for saved groups");
   assert(scheduleClearEnabled("champions-league", "champions-league"), "CL clear is allowed for the saved CL mode");

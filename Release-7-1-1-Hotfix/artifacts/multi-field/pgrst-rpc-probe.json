@@ -1,0 +1,18 @@
+{
+  "project_host": "ogopebvpojuvheimzged.supabase.co",
+  "multi": {
+    "http": 401,
+    "code": "42501",
+    "class": "found_auth_rejected",
+    "message_snip": "permission denied for function issue_tournament_helper_token_multi",
+    "hint": null
+  },
+  "single": {
+    "http": 401,
+    "code": "42501",
+    "class": "found_auth_rejected",
+    "message_snip": "permission denied for function issue_tournament_helper_token",
+    "hint": null
+  },
+  "diagnosis": "BOTH_VISIBLE_AUTH_GATE"
+}

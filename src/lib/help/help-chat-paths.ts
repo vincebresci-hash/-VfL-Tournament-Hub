@@ -1,5 +1,6 @@
 const EXCLUDED_PREFIXES = [
   "/admin",
+  "/helper",
   "/verein",
   "/teilnahme",
   "/mitteilung",

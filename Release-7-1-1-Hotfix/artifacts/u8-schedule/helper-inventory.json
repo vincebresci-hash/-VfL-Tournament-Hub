@@ -1,0 +1,11 @@
+{
+  "tokens_total": 28,
+  "tokens_active": 1,
+  "tokens_revoked": 25,
+  "sessions_active": 2,
+  "sessions_total": 36,
+  "u8_tokens": 0,
+  "has_token_fields_table": true,
+  "live_matches_global": 1,
+  "paused_matches_global": 1
+}

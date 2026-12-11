@@ -854,8 +854,11 @@ function runStructuralChecks() {
     "deleteTournamentScheduleAction loads stage so KO rows are visible",
   );
   assert(
-    scheduleActions.includes('"id, slug, status, date, start_time') ||
-      scheduleActions.includes("id, slug, status, date, start_time"),
+    scheduleActions.includes("id, slug, status") &&
+      scheduleActions.includes("start_time") &&
+      (scheduleActions.includes("lifecycle_state") ||
+        scheduleActions.includes('"id, slug, status, date, start_time') ||
+        scheduleActions.includes("id, slug, status, date, start_time")),
     "loadTournament selects tournaments.status for COMPLETED policy",
   );
 

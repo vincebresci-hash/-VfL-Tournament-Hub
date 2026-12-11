@@ -1,0 +1,20 @@
+{
+  "policies_fields": [
+    {
+      "policy": "tournament_fields_select_public",
+      "cmd": "r",
+      "roles": "{16484,16485}",
+      "qual": "(EXISTS ( SELECT 1\n   FROM tournaments\n  WHERE ((tournaments.id = tournament_fields.tournament_id) AND can_view_archived_tournament(tournaments.archived_at))))"
+    },
+    {
+      "policy": "tournament_fields_write_admin",
+      "cmd": "*",
+      "roles": "{16485}",
+      "qual": "has_rbac_permission('schedule.manage'::text)"
+    }
+  ],
+  "anon_select_count": 3,
+  "anon_can_select": true,
+  "auth_can_select": true,
+  "rls_enabled": true
+}

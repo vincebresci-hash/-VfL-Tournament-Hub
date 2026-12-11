@@ -57,6 +57,7 @@ test("the extensible image registry has stable unique IDs and the exact requeste
     "sommercup",
     "nlz-cup",
     "juniorinnen-sommercup",
+    "sponsor-cup",
   ]);
   assert.deepEqual(
     TOURNAMENT_IMAGES.filter((image) => image.category === "ksk").map((image) => image.ageGroup),

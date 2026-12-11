@@ -147,6 +147,8 @@ export type TournamentRow = {
   archived_at: string | null;
   live_published_at?: string | null;
   match_duration_minutes?: number | null;
+  /** NULL/0 = off. 1–30 = formal KO extra-time minutes (migration 20261208200000). */
+  extra_time_minutes?: number | null;
   break_minutes?: number | null;
   minimum_rest_minutes?: number | null;
   lunch_break_start?: string | null;
@@ -299,6 +301,10 @@ export type TournamentMatchRow = {
   pause_total_seconds?: number | null;
   predicted_kickoff_at?: string | null;
   row_version?: number | null;
+  /** Release 7.1.1 extra time (PREPARED SQL only; absent until applied). */
+  extra_time_started_at?: string | null;
+  extra_time_minutes?: number | null;
+  extra_time_pause_base_seconds?: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -316,6 +322,12 @@ export type TournamentHelperTokenRow = {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+};
+
+/** Release 7.1.1 P1 — fields granted to a helper token (multi-field access). */
+export type TournamentHelperTokenFieldRow = {
+  token_id: string;
+  field_id: string;
 };
 
 /** Release 7.1E — live message (audience isolation enforced by RLS + server). */
@@ -1368,6 +1380,27 @@ export type Database = {
           },
         ]
       >;
+      tournament_helper_token_fields: Table<
+        TournamentHelperTokenFieldRow,
+        never,
+        never,
+        [
+          {
+            foreignKeyName: "tournament_helper_token_fields_token_id_fkey";
+            columns: ["token_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_helper_tokens";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tournament_helper_token_fields_field_id_fkey";
+            columns: ["field_id"];
+            isOneToOne: false;
+            referencedRelation: "tournament_fields";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       tournament_live_messages: Table<
         TournamentLiveMessageRow,
         Partial<TournamentLiveMessageRow> &
@@ -1400,6 +1433,17 @@ export type Database = {
         Args: {
           p_tournament_id: string;
           p_field_id: string;
+          p_label: string;
+          p_token_hash: string;
+          p_expires_at: string;
+        };
+        Returns: Json;
+      };
+      /** Release 7.1.1 P1 (multi-field) — missing until the migration is applied. */
+      issue_tournament_helper_token_multi: {
+        Args: {
+          p_tournament_id: string;
+          p_field_ids: string[];
           p_label: string;
           p_token_hash: string;
           p_expires_at: string;
@@ -1473,6 +1517,23 @@ export type Database = {
           p_decided_by?: string;
           p_home_penalties?: number | null;
           p_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      helper_reset_live_match_to_unplayed: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+        };
+        Returns: Json;
+      };
+      /** Release 7.1.1 PREPARED SQL only — missing until Owner-Freigabe apply. */
+      helper_start_extra_time: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
         };
         Returns: Json;
       };

@@ -23,6 +23,29 @@ const rotateTokenFile = path.join(repoRoot, "supabase", "tests", "rotate_partici
 const clubPublicIdentityFile = path.join(repoRoot, "supabase", "tests", "club_public_identity.sql");
 const release71File = path.join(repoRoot, "supabase", "tests", "release_7_1_helper_control.sql");
 const release71ResultResetFile = path.join(repoRoot, "supabase", "tests", "release_7_1_result_reset.sql");
+const release711SessionBindFile = path.join(
+  repoRoot,
+  "supabase",
+  "tests",
+  "release_7_1_1_helper_session_bind.sql",
+);
+// Loads Release-7-1-1-Hotfix/PREPARED-20261208200000_helper_extra_time_period.sql
+// into this disposable cluster only; never part of supabase/migrations.
+const release711ExtraTimeFile = path.join(
+  repoRoot,
+  "supabase",
+  "tests",
+  "release_7_1_1_helper_extra_time.sql",
+);
+
+// Re-applies Release-7-1-1-Hotfix/PREPARED-20261210150000_helper_multi_field_access.sql
+// (idempotent) after the older PREPARED helper RPC suites, disposable cluster only.
+const release711MultiFieldFile = path.join(
+  repoRoot,
+  "supabase",
+  "tests",
+  "release_7_1_1_helper_multi_field.sql",
+);
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -149,6 +172,21 @@ try {
     release71ResultResetFile,
     "release-7-1-result-reset",
   );
+  const release711SessionBind = await runContract(
+    cluster,
+    release711SessionBindFile,
+    "release-7-1-1-session-bind",
+  );
+  const release711ExtraTime = await runContract(
+    cluster,
+    release711ExtraTimeFile,
+    "release-7-1-1-extra-time",
+  );
+  const release711MultiField = await runContract(
+    cluster,
+    release711MultiFieldFile,
+    "release-7-1-1-multi-field",
+  );
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -206,6 +244,9 @@ try {
     ...clubPublicIdentity,
     ...release71,
     ...release71ResultReset,
+    ...release711SessionBind,
+    ...release711ExtraTime,
+    ...release711MultiField,
     ...concurrency,
     ...release71Concurrency,
     ...release71Pg52,

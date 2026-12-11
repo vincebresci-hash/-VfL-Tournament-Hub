@@ -11,6 +11,51 @@
   --line: #e6e8ec;
   --background: #f7f7f8;
   --foreground: #14181f;
+  /* Helper-only tokens (defaults). Dark adaptation is scoped under [data-helper-theme]. */
+  --helper-card: #ffffff;
+  --helper-panel: #0b1220;
+  --helper-panel-ink: #f5f7fb;
+  --helper-panel-muted: #a8b0bd;
+  --helper-page-bg: #f7f7f8;
+  --helper-page-surface: #f4f5f7;
+  --helper-ink: #14181f;
+  --helper-heading: #070b12;
+  --helper-muted: #5f6873;
+  --helper-line: #e6e8ec;
+  --helper-surface: #f4f5f7;
+  --helper-accent: #0b4aa0;
+  --helper-danger-bg: #fef2f2;
+  --helper-danger-border: #fca5a5;
+  --helper-danger-ink: #991b1b;
+  --helper-notice-bg: #fff8e0;
+}
+
+/*
+ * IMPORTANT: Do NOT override global --surface/--ink/--background/--line here.
+ * Public (Turnierkarten), Admin, Club, Live and Login stay on the light
+ * design tokens from before the Helfer-UI polish. Helper dark polish is
+ * confined to [data-helper-theme] so OS dark mode cannot break the app.
+ */
+@media (prefers-color-scheme: dark) {
+  [data-helper-theme] {
+    --helper-card: #121926;
+    --helper-panel: #0a101b;
+    --helper-panel-ink: #f5f7fb;
+    --helper-panel-muted: #9aa3b2;
+    --helper-page-bg: #070b12;
+    --helper-page-surface: #121926;
+    --helper-ink: #f5f7fb;
+    --helper-heading: #f5f7fb;
+    --helper-muted: #9aa3b2;
+    --helper-line: #2a3446;
+    --helper-surface: #0f1622;
+    --helper-accent: #7db2ff;
+    --helper-danger-bg: #2a1215;
+    --helper-danger-border: #b4474f;
+    --helper-danger-ink: #fecaca;
+    --helper-notice-bg: #2b2410;
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
@@ -24,6 +69,20 @@
   --color-line: var(--line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-helper-card: var(--helper-card);
+  --color-helper-panel: var(--helper-panel);
+  --color-helper-panel-ink: var(--helper-panel-ink);
+  --color-helper-panel-muted: var(--helper-panel-muted);
+  --color-helper-ink: var(--helper-ink);
+  --color-helper-heading: var(--helper-heading);
+  --color-helper-muted: var(--helper-muted);
+  --color-helper-line: var(--helper-line);
+  --color-helper-surface: var(--helper-surface);
+  --color-helper-accent: var(--helper-accent);
+  --color-helper-danger-bg: var(--helper-danger-bg);
+  --color-helper-danger-border: var(--helper-danger-border);
+  --color-helper-danger-ink: var(--helper-danger-ink);
+  --color-helper-notice-bg: var(--helper-notice-bg);
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-barlow);
 }
@@ -41,4 +100,66 @@ body {
 ::selection {
   background: var(--brand-yellow);
   color: var(--navy);
+}
+
+/* Helper-only canvas: keeps Notice/entry pages readable when OS dark is active. */
+[data-helper-theme] {
+  min-height: 100vh;
+  background: var(--helper-page-bg);
+  color: var(--helper-ink);
+}
+
+/* Harden contrast on helper surfaces: never inherit global dark ink. */
+[data-helper-theme] h1,
+[data-helper-theme] h2,
+[data-helper-theme] h3 {
+  color: var(--helper-heading);
+}
+
+[data-helper-theme] .bg-helper-card,
+[data-helper-theme] [class*="bg-helper-card"],
+[data-helper-theme] .bg-helper-surface,
+[data-helper-theme] [class*="bg-helper-surface"] {
+  color: var(--helper-ink);
+}
+
+[data-helper-theme] .bg-helper-panel,
+[data-helper-theme] [class*="bg-helper-panel"] {
+  color: var(--helper-panel-ink);
+}
+
+/* Field title on navy helper header must stay light (mobile light-mode + Samsung dark auto). */
+[data-helper-theme] .bg-helper-panel h1,
+[data-helper-theme] [class*="bg-helper-panel"] h1,
+[data-helper-theme] .bg-helper-panel h2,
+[data-helper-theme] [class*="bg-helper-panel"] h2,
+[data-helper-theme] .bg-helper-panel h3,
+[data-helper-theme] [class*="bg-helper-panel"] h3 {
+  color: var(--helper-panel-ink);
+  -webkit-text-fill-color: var(--helper-panel-ink);
+}
+
+[data-helper-theme] .bg-helper-panel [data-helper-reset="true"],
+[data-helper-theme] [class*="bg-helper-panel"] [data-helper-reset="true"] {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+
+/* Desktop dark: force readable team/status text even if a utility leaks global ink. */
+@media (prefers-color-scheme: dark) {
+  [data-helper-theme] .text-helper-ink {
+    color: var(--helper-ink) !important;
+  }
+  [data-helper-theme] .text-helper-heading {
+    color: var(--helper-heading) !important;
+  }
+  [data-helper-theme] .text-helper-muted {
+    color: var(--helper-muted) !important;
+  }
+  [data-helper-theme] .text-helper-panel-ink {
+    color: var(--helper-panel-ink) !important;
+  }
+  [data-helper-theme] .text-helper-panel-muted {
+    color: var(--helper-panel-muted) !important;
+  }
 }

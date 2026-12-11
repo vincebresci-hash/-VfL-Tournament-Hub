@@ -1,0 +1,541 @@
+{
+  "status": "OK",
+  "tournament": {
+    "id": "82971268-89d3-4f5d-8542-b1c591aa89e3",
+    "name": "U14 – Kreissparkassen Next Generation Cup",
+    "slug": "u14-kreissparkassen-next-generation-cup",
+    "date": "2026-12-27",
+    "start_time": "14:30:00",
+    "competition_format": "champions-league",
+    "status": "full"
+  },
+  "matchCount": 30,
+  "byPhase": {
+    "knockout": 8,
+    "group": 22
+  },
+  "byStatus": {
+    "scheduled": 30
+  },
+  "firstByScheduledAt": {
+    "id": "0e4f672d-d2ed-49b6-ab30-0a540b46f582",
+    "phase": "knockout",
+    "round": "quarterfinal",
+    "scheduled_at": "2026-10-27T17:20:00+00:00",
+    "sort_order": 100,
+    "predicted_kickoff_at": null
+  },
+  "firstLeague": {
+    "id": "2cb5aff1-b0ff-4ef2-a706-3d53db005964",
+    "scheduled_at": "2026-12-27T13:30:00+00:00",
+    "sort_order": 0
+  },
+  "firstKo": {
+    "id": "0e4f672d-d2ed-49b6-ab30-0a540b46f582",
+    "round": "quarterfinal",
+    "scheduled_at": "2026-10-27T17:20:00+00:00",
+    "sort_order": 100
+  },
+  "chronologicalHead": [
+    {
+      "id": "0e4f672d-d2ed-49b6-ab30-0a540b46f582",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "scheduled_at": "2026-10-27T17:20:00+00:00",
+      "sort_order": 100,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "4f8b2cb3-a451-4b00-bcc2-2608cc1d2fe7",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "scheduled_at": "2026-10-27T17:30:00+00:00",
+      "sort_order": 101,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "62b551aa-875e-4714-ba68-efe042e93180",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "scheduled_at": "2026-10-27T17:40:00+00:00",
+      "sort_order": 102,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "8470d975-64af-4356-bf4d-0ef10289c92b",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "scheduled_at": "2026-10-27T17:50:00+00:00",
+      "sort_order": 103,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "1fb34916-3d9b-4849-8fc0-45405f21df20",
+      "phase": "knockout",
+      "round": "semifinal",
+      "scheduled_at": "2026-10-27T18:00:00+00:00",
+      "sort_order": 200,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "bf1bb6fb-3c4f-4c27-aaab-82853f13c3d5",
+      "phase": "knockout",
+      "round": "semifinal",
+      "scheduled_at": "2026-10-27T18:10:00+00:00",
+      "sort_order": 201,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "69386226-4193-44ea-82aa-ae53d9a85f05",
+      "phase": "knockout",
+      "round": "third-place",
+      "scheduled_at": "2026-10-27T18:20:00+00:00",
+      "sort_order": 390,
+      "predicted_kickoff_at": null
+    },
+    {
+      "id": "59de03f4-d1f2-4226-8f76-1342eb842a2b",
+      "phase": "knockout",
+      "round": "final",
+      "scheduled_at": "2026-10-27T18:30:00+00:00",
+      "sort_order": 400,
+      "predicted_kickoff_at": null
+    }
+  ],
+  "chronologicalTail": [
+    {
+      "id": "309b6a3b-9020-4bd4-80fe-860a47e17924",
+      "phase": "group",
+      "round": null,
+      "scheduled_at": "2026-12-27T16:10:00+00:00",
+      "sort_order": 16
+    },
+    {
+      "id": "4a20e636-27f1-4037-a96f-e4aef2400346",
+      "phase": "group",
+      "round": null,
+      "scheduled_at": "2026-12-27T16:20:00+00:00",
+      "sort_order": 17
+    },
+    {
+      "id": "3f25d055-87e4-4e8a-b699-96eed2bd7cd1",
+      "phase": "group",
+      "round": null,
+      "scheduled_at": "2026-12-27T16:30:00+00:00",
+      "sort_order": 18
+    },
+    {
+      "id": "3d3cfe7f-acb0-4bd3-8b4e-c2b388f9e75b",
+      "phase": "group",
+      "round": null,
+      "scheduled_at": "2026-12-27T16:40:00+00:00",
+      "sort_order": 19
+    },
+    {
+      "id": "af3b7b1d-0e78-4081-bbe5-fe71cc9e5034",
+      "phase": "group",
+      "round": null,
+      "scheduled_at": "2026-12-27T16:50:00+00:00",
+      "sort_order": 20
+    },
+    {
+      "id": "e49d60da-5b8a-430e-87b9-95b3f1f49a27",
+      "phase": "group",
+      "round": null,
+      "scheduled_at": "2026-12-27T17:00:00+00:00",
+      "sort_order": 21
+    }
+  ],
+  "all": [
+    {
+      "id": "0e4f672d-d2ed-49b6-ab30-0a540b46f582",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T17:20:00+00:00",
+      "sort_order": 100,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "4f8b2cb3-a451-4b00-bcc2-2608cc1d2fe7",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T17:30:00+00:00",
+      "sort_order": 101,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "62b551aa-875e-4714-ba68-efe042e93180",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T17:40:00+00:00",
+      "sort_order": 102,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "8470d975-64af-4356-bf4d-0ef10289c92b",
+      "phase": "knockout",
+      "round": "quarterfinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T17:50:00+00:00",
+      "sort_order": 103,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "1fb34916-3d9b-4849-8fc0-45405f21df20",
+      "phase": "knockout",
+      "round": "semifinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T18:00:00+00:00",
+      "sort_order": 200,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "bf1bb6fb-3c4f-4c27-aaab-82853f13c3d5",
+      "phase": "knockout",
+      "round": "semifinal",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T18:10:00+00:00",
+      "sort_order": 201,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "69386226-4193-44ea-82aa-ae53d9a85f05",
+      "phase": "knockout",
+      "round": "third-place",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T18:20:00+00:00",
+      "sort_order": 390,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "59de03f4-d1f2-4226-8f76-1342eb842a2b",
+      "phase": "knockout",
+      "round": "final",
+      "status": "scheduled",
+      "scheduled_at": "2026-10-27T18:30:00+00:00",
+      "sort_order": 400,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": null,
+      "away": null
+    },
+    {
+      "id": "2cb5aff1-b0ff-4ef2-a706-3d53db005964",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T13:30:00+00:00",
+      "sort_order": 0,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "f9fe3a16-020d-4b21-849e-3254b2de379a",
+      "away": "6ece1f41-e426-48fb-810b-6af74c3ae408"
+    },
+    {
+      "id": "ffbe5b65-d70e-4fc2-905a-5d8c05b297bc",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T13:40:00+00:00",
+      "sort_order": 1,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "dc24e3e8-ace6-437b-a549-733ccad4c472",
+      "away": "7c1603e0-f08a-4b39-87bf-93401940542b"
+    },
+    {
+      "id": "ceed7f57-80c7-4ea3-90b5-0c37a786c815",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T13:50:00+00:00",
+      "sort_order": 2,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "b89cd30f-bbfa-483f-b9c6-08963991a54b",
+      "away": "953e122f-565d-464e-b51e-8cbb3a83a2ce"
+    },
+    {
+      "id": "b85884fd-7423-4677-9f1c-4658f3a74ef9",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T14:00:00+00:00",
+      "sort_order": 3,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "5289f6ff-6678-4630-ae8d-1a4f1a29cb46",
+      "away": "f561d87a-1e79-4914-93d4-9c821bd1f5af"
+    },
+    {
+      "id": "e226e26a-844f-477b-b1e5-baabf792a0e4",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T14:10:00+00:00",
+      "sort_order": 4,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "6ece1f41-e426-48fb-810b-6af74c3ae408",
+      "away": "6939b9ee-7ea4-469e-8cd8-7a5fd5e41f97"
+    },
+    {
+      "id": "f51aeab5-600b-484c-a82f-d3cc48302a25",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T14:20:00+00:00",
+      "sort_order": 5,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "f9fe3a16-020d-4b21-849e-3254b2de379a",
+      "away": "dc24e3e8-ace6-437b-a549-733ccad4c472"
+    },
+    {
+      "id": "ee6418a9-a1ea-44db-a52c-6f06065ab983",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T14:30:00+00:00",
+      "sort_order": 6,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "7c1603e0-f08a-4b39-87bf-93401940542b",
+      "away": "d14e2aea-b654-405d-bab4-a97d9e6ab124"
+    },
+    {
+      "id": "1899f493-7c23-4379-a6b4-ba69254fa893",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T14:40:00+00:00",
+      "sort_order": 7,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "953e122f-565d-464e-b51e-8cbb3a83a2ce",
+      "away": "786a0962-ecd0-48a6-ac54-214eaccb3acf"
+    },
+    {
+      "id": "0702cd47-f578-4981-9132-58879407e187",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T14:50:00+00:00",
+      "sort_order": 8,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "b89cd30f-bbfa-483f-b9c6-08963991a54b",
+      "away": "5289f6ff-6678-4630-ae8d-1a4f1a29cb46"
+    },
+    {
+      "id": "61522a4b-6fb7-4bd0-8fb5-4704ec82ca49",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T15:00:00+00:00",
+      "sort_order": 9,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "6939b9ee-7ea4-469e-8cd8-7a5fd5e41f97",
+      "away": "f561d87a-1e79-4914-93d4-9c821bd1f5af"
+    },
+    {
+      "id": "fd89909f-4334-41bb-88eb-be6634711acf",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T15:10:00+00:00",
+      "sort_order": 10,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "7c1603e0-f08a-4b39-87bf-93401940542b",
+      "away": "f9fe3a16-020d-4b21-849e-3254b2de379a"
+    },
+    {
+      "id": "32485502-f07d-465c-b999-403e3a8e603b",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T15:20:00+00:00",
+      "sort_order": 11,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "6ece1f41-e426-48fb-810b-6af74c3ae408",
+      "away": "dc24e3e8-ace6-437b-a549-733ccad4c472"
+    },
+    {
+      "id": "c32a999a-7f4a-4a4b-9756-e22fc2de6815",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T15:30:00+00:00",
+      "sort_order": 12,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "d14e2aea-b654-405d-bab4-a97d9e6ab124",
+      "away": "953e122f-565d-464e-b51e-8cbb3a83a2ce"
+    },
+    {
+      "id": "50107c10-8508-4fe9-b428-b24d408352b2",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T15:40:00+00:00",
+      "sort_order": 13,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "786a0962-ecd0-48a6-ac54-214eaccb3acf",
+      "away": "f9fe3a16-020d-4b21-849e-3254b2de379a"
+    },
+    {
+      "id": "1254b2a0-3213-432d-95ae-3cf49e74014c",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T15:50:00+00:00",
+      "sort_order": 14,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "f561d87a-1e79-4914-93d4-9c821bd1f5af",
+      "away": "b89cd30f-bbfa-483f-b9c6-08963991a54b"
+    },
+    {
+      "id": "d793e568-384c-469d-8293-f4c297590f30",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T16:00:00+00:00",
+      "sort_order": 15,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "6939b9ee-7ea4-469e-8cd8-7a5fd5e41f97",
+      "away": "7c1603e0-f08a-4b39-87bf-93401940542b"
+    },
+    {
+      "id": "309b6a3b-9020-4bd4-80fe-860a47e17924",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T16:10:00+00:00",
+      "sort_order": 16,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "953e122f-565d-464e-b51e-8cbb3a83a2ce",
+      "away": "5289f6ff-6678-4630-ae8d-1a4f1a29cb46"
+    },
+    {
+      "id": "4a20e636-27f1-4037-a96f-e4aef2400346",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T16:20:00+00:00",
+      "sort_order": 17,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "dc24e3e8-ace6-437b-a549-733ccad4c472",
+      "away": "d14e2aea-b654-405d-bab4-a97d9e6ab124"
+    },
+    {
+      "id": "3f25d055-87e4-4e8a-b699-96eed2bd7cd1",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T16:30:00+00:00",
+      "sort_order": 18,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "786a0962-ecd0-48a6-ac54-214eaccb3acf",
+      "away": "b89cd30f-bbfa-483f-b9c6-08963991a54b"
+    },
+    {
+      "id": "3d3cfe7f-acb0-4bd3-8b4e-c2b388f9e75b",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T16:40:00+00:00",
+      "sort_order": 19,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "f561d87a-1e79-4914-93d4-9c821bd1f5af",
+      "away": "6ece1f41-e426-48fb-810b-6af74c3ae408"
+    },
+    {
+      "id": "af3b7b1d-0e78-4081-bbe5-fe71cc9e5034",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T16:50:00+00:00",
+      "sort_order": 20,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "6939b9ee-7ea4-469e-8cd8-7a5fd5e41f97",
+      "away": "d14e2aea-b654-405d-bab4-a97d9e6ab124"
+    },
+    {
+      "id": "e49d60da-5b8a-430e-87b9-95b3f1f49a27",
+      "phase": "group",
+      "round": null,
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T17:00:00+00:00",
+      "sort_order": 21,
+      "predicted_kickoff_at": null,
+      "actual_started_at": null,
+      "actual_ended_at": null,
+      "home": "5289f6ff-6678-4630-ae8d-1a4f1a29cb46",
+      "away": "786a0962-ecd0-48a6-ac54-214eaccb3acf"
+    }
+  ]
+}

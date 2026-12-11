@@ -21,8 +21,8 @@ import {
   nextMatchForParticipant,
   upcomingMatchesFromLabel,
   primaryMomentEmptyCopy,
+  selectLiveMatches,
   selectNextMatches,
-  selectOtherLiveMatches,
   selectPrimaryMatchMoment,
   selectRecentResults,
 } from "@/lib/live/match-center";
@@ -34,6 +34,7 @@ import {
 } from "@/lib/live/live-qualification";
 import { isChampionsLeaguePhaseComplete } from "@/lib/tournaments/champions-league-public";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
+import { leaguePhaseDisplayLabel } from "@/lib/schedule/competition-phase-label";
 import { knockoutHasResults, knockoutRoundLabel } from "@/lib/schedule/knockout";
 import { formatDateDe, formatTimeDe } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site";
@@ -178,8 +179,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const matches = stage?.matches ?? [];
   const primaryMoment = selectPrimaryMatchMoment(matches);
   const primaryMatchId = primaryMoment.match?.id ?? null;
-  const otherLive = selectOtherLiveMatches(matches, primaryMatchId);
-  const nextMatches = selectNextMatches(matches, primaryMatchId, 5);
+  const liveMatches = selectLiveMatches(matches);
+  const multiLive = liveMatches.length >= 2;
+  // When multiple live: exclude all live IDs from "next" so no live card repeats below.
+  const nextExcludeId = multiLive ? null : primaryMatchId;
+  const nextMatches = selectNextMatches(
+    multiLive ? matches.filter((match) => match.status !== "live") : matches,
+    nextExcludeId,
+    5,
+  );
   const recentResults = selectRecentResults(matches, 5);
   const hasLiveMatch = matches.some((match) => match.status === "live");
   const hasPausedMatch = matches.some((match) => match.status === "live" && match.pausedAt);
@@ -191,14 +199,33 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     matches.length > 0
       ? buildTimePredictionModel(matches, { now: serverNowIso })
       : null;
+  // Public Prognose overlay only after real play (live/completed). Pre-start
+  // always shows planned kickoffs — never wall-clock "Prognose ≈ now".
+  const allowForecastOverlay =
+    (timeModel?.summary.liveCount ?? 0) > 0 ||
+    (timeModel?.summary.completedCount ?? 0) > 0;
   const displayMatch = (match: TournamentMatchRecord): TournamentMatchRecord => {
+    if (!allowForecastOverlay) {
+      // Clear stale stored predictions for display; never writes DB.
+      return match.predictedKickoffAt == null
+        ? match
+        : { ...match, predictedKickoffAt: null };
+    }
     const prediction = timeModel?.matches.find((row) => row.matchId === match.id);
     if (!prediction || prediction.delayMinutes <= 0 || !prediction.predictedKickoff) {
-      return match;
+      return match.predictedKickoffAt == null
+        ? match
+        : { ...match, predictedKickoffAt: null };
     }
     // Display-only overlay; never writes predicted_kickoff_at.
     return { ...match, predictedKickoffAt: prediction.predictedKickoff };
   };
+  const progressPredictedEnd = allowForecastOverlay
+    ? (timeModel?.summary.predictedTournamentEnd ?? null)
+    : null;
+  const progressDelayMinutes = allowForecastOverlay
+    ? (timeModel?.summary.tournamentDelayMinutes ?? 0)
+    : 0;
   const tournamentDayFinished = !hasLiveMatch && !hasScheduledMatch && hasCompletedMatch;
   const hasLivePrimary = primaryMoment.kind === "live";
   const heroCompact = !hasLivePrimary;
@@ -212,10 +239,17 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     (stageGroups.length === 1 &&
       matches.some((match) => match.phase === "knockout") &&
       participants.length >= 8);
+  // Prefer stored competition_format; heuristic only when format is unset.
+  const leaguePhaseLabel =
+    league.competitionFormat != null
+      ? leaguePhaseDisplayLabel(league.competitionFormat)
+      : looksLikeChampionsLeague
+        ? "Ligaphase"
+        : null;
   const groupNameById = new Map(
     stageGroups.map((group) => [
       group.id,
-      looksLikeChampionsLeague ? "Ligaphase" : group.name,
+      leaguePhaseLabel === "Ligaphase" ? "Ligaphase" : group.name,
     ]),
   );
   const firstRoundKoCount = matches.filter(
@@ -320,7 +354,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   for (const entry of stage?.roster ?? []) {
     const id = entry.externalTeamId ?? entry.applicationId;
     const normalizedGroupName =
-      looksLikeChampionsLeague && (entry.groupName ?? "").trim()
+      leaguePhaseLabel === "Ligaphase" && (entry.groupName ?? "").trim()
         ? "Ligaphase"
         : (entry.groupName ?? "");
     if (entry.groupName) {
@@ -328,7 +362,9 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     } else if (entry.groupId) {
       groupNameByParticipantId.set(
         id,
-        looksLikeChampionsLeague ? "Ligaphase" : (groupNameById.get(entry.groupId) ?? "Gruppe"),
+        leaguePhaseLabel === "Ligaphase"
+          ? "Ligaphase"
+          : (groupNameById.get(entry.groupId) ?? "Gruppe"),
       );
     }
   }
@@ -514,15 +550,62 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                 <LiveTournamentProgress
                   matches={matches}
                   plannedEndIso={timeModel?.summary.plannedTournamentEnd ?? null}
-                  predictedEndIso={timeModel?.summary.predictedTournamentEnd ?? null}
-                  delayMinutes={timeModel?.summary.tournamentDelayMinutes ?? 0}
+                  predictedEndIso={progressPredictedEnd}
+                  delayMinutes={progressDelayMinutes}
                 />
 
-                {/* 2 Current match(es) */}
-                <section id="live-now" className="scroll-mt-24 sm:scroll-mt-20" aria-label="Hauptspiel">
-                  {primaryMoment.match ? (
+                {/* 2 Current match(es) — multi-live: equal cards under shared heading */}
+                <section
+                  id="live-now"
+                  className="flex flex-col gap-4 scroll-mt-24 sm:scroll-mt-20"
+                  aria-label={multiLive ? "Laufende Spiele" : "Hauptspiel"}
+                  data-live-primary-section="true"
+                >
+                  {multiLive ? (
                     <>
-                      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-end justify-between gap-3">
+                        <SectionHeading>Läuft gerade</SectionHeading>
+                      </div>
+                      <div
+                        className={cn(
+                          "grid items-stretch gap-3",
+                          liveMatches.length === 2
+                            ? "sm:grid-cols-2"
+                            : liveMatches.length === 3
+                              ? "sm:grid-cols-2 xl:grid-cols-3"
+                              : "sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
+                        )}
+                        data-live-simultaneous-fields={liveMatches.length}
+                        data-live-equal-grid="true"
+                      >
+                        {liveMatches.map((match) => (
+                          <LiveMatchCard
+                            key={match.id}
+                            match={displayMatch(match)}
+                            home={resolveLiveTeam(
+                              teamMap,
+                              match.homeApplicationId,
+                              match.homeExternalTeamId ?? null,
+                            )}
+                            away={resolveLiveTeam(
+                              teamMap,
+                              match.awayApplicationId,
+                              match.awayExternalTeamId ?? null,
+                            )}
+                            variant="live"
+                            fieldLabel={fieldLabel(match, fieldNameById)}
+                            groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
+                            featured
+                            equalMultiLive
+                            hideScore={hideScores}
+                            serverNowIso={serverNowIso}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  ) : primaryMoment.match ? (
+                    <>
+                      <div className="flex flex-wrap items-end justify-between gap-3">
                         <SectionHeading>
                           {primaryMoment.kind === "live"
                             ? primaryMoment.match.pausedAt
@@ -568,35 +651,6 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                     </div>
                   )}
                 </section>
-
-                {otherLive.length > 0 ? (
-                  <section aria-label="Weitere laufende Spiele">
-                    <SectionHeading>Läuft jetzt</SectionHeading>
-                    <div className="mt-4 grid gap-3">
-                      {otherLive.map((match) => (
-                        <LiveMatchCard
-                          key={match.id}
-                          match={displayMatch(match)}
-                          home={resolveLiveTeam(
-                            teamMap,
-                            match.homeApplicationId,
-                            match.homeExternalTeamId ?? null,
-                          )}
-                          away={resolveLiveTeam(
-                            teamMap,
-                            match.awayApplicationId,
-                            match.awayExternalTeamId ?? null,
-                          )}
-                          variant="live"
-                          fieldLabel={fieldLabel(match, fieldNameById)}
-                          groupOrRoundLabel={groupOrRoundLabel(match, groupNameById)}
-                          hideScore={hideScores}
-                          serverNowIso={serverNowIso}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
 
                 {/* 3 Next match(es) */}
                 {nextMatches.length > 0 ? (
@@ -709,7 +763,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       {groups.map((group) => (
                         <article key={group.id} className="min-w-0 max-w-full bg-white p-4 ring-1 ring-line sm:p-5">
                           <h3 className="font-display text-base font-bold tracking-wide text-ink uppercase sm:text-lg">
-                            {looksLikeChampionsLeague ? "Ligaphase" : group.name}
+                            {leaguePhaseLabel === "Ligaphase" ? "Ligaphase" : group.name}
                           </h3>
                           {group.standings.length > 0 ? (
                             <div className="mt-4 min-w-0 max-w-full overflow-x-auto">

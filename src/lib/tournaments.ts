@@ -1,3 +1,4 @@
+import { resolveSponsorCupImageBySlug } from "@/data/tournament-images";
 import { ageGroupImageSrc } from "@/data/tournaments";
 import { getAvailableSlots, isTournamentFull } from "@/lib/tournament-capacity";
 import { optimizePublicImageSrc } from "@/lib/public-images";
@@ -49,6 +50,7 @@ const TOURNAMENT_SELECT = [
   "archived_at",
   "live_published_at",
   "match_duration_minutes",
+  "extra_time_minutes",
   "break_minutes",
   "minimum_rest_minutes",
   "lunch_break_start",
@@ -122,6 +124,19 @@ export function fallbackTournamentImage(ageGroup: AgeGroup, imageUrl?: string | 
   }
 
   return ageGroupImageSrc[ageGroup];
+}
+
+/** Public/admin display image: slug-bound sponsor cups win over stored image_url. */
+export function resolveTournamentDisplayImage(input: {
+  slug?: string | null;
+  ageGroup: AgeGroup;
+  imageUrl?: string | null;
+}) {
+  const sponsor = resolveSponsorCupImageBySlug(input.slug);
+  if (sponsor) {
+    return optimizePublicImageSrc(sponsor);
+  }
+  return fallbackTournamentImage(input.ageGroup, input.imageUrl);
 }
 
 export function slugifyTournamentName(name: string) {
@@ -248,7 +263,11 @@ export function toTournamentFromRow(
     ageGroup,
     date: row.date,
     location: row.location ?? "",
-    image: fallbackTournamentImage(ageGroup, row.image_url),
+    image: resolveTournamentDisplayImage({
+      slug: row.slug,
+      ageGroup,
+      imageUrl: row.image_url,
+    }),
     description: row.description ?? row.short_description ?? "",
     status: asTournamentStatus(row.status),
     maxTeams,
@@ -299,6 +318,13 @@ export function toAdminTournamentRecord(row: TournamentRow): AdminTournamentReco
     archivedAt: row.archived_at ?? null,
     livePublishedAt: row.live_published_at ?? null,
     matchDurationMinutes: asPositiveInt(row.match_duration_minutes, 12),
+    extraTimeMinutes: (() => {
+      const raw = row.extra_time_minutes;
+      if (typeof raw !== "number" || !Number.isInteger(raw) || raw <= 0 || raw > 30) {
+        return null;
+      }
+      return raw;
+    })(),
     breakMinutes: asPositiveInt(row.break_minutes, 3, true),
     minimumRestMinutes: asPositiveInt(row.minimum_rest_minutes, 15, true),
     lunchBreakStart: normalizeTimeValue(row.lunch_break_start),
@@ -325,7 +351,11 @@ export function toBoardTournament(record: AdminTournamentRecord): Tournament {
     ageGroup,
     date: record.date,
     location: record.location ?? "",
-    image: fallbackTournamentImage(ageGroup, record.imageUrl),
+    image: resolveTournamentDisplayImage({
+      slug: record.slug,
+      ageGroup,
+      imageUrl: record.imageUrl,
+    }),
     description: record.description ?? "",
     status: record.status,
     maxTeams: record.maxTeams,

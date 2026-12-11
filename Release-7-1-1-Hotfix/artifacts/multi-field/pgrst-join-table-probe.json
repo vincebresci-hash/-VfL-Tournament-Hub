@@ -1,0 +1,21 @@
+{
+  "join_table": {
+    "http": 401,
+    "code": "42501",
+    "class": "visible_but_rls_or_auth",
+    "message_snip": "permission denied for table tournament_helper_token_fields"
+  },
+  "tokens_table": {
+    "http": 401,
+    "code": "42501",
+    "class": "visible_but_rls_or_auth",
+    "message_snip": "permission denied for table tournament_helper_tokens"
+  },
+  "embed": {
+    "http": 401,
+    "code": "42501",
+    "class": "visible_but_rls_or_auth",
+    "message_snip": "permission denied for table tournament_helper_tokens"
+  },
+  "diagnosis": "JOIN_TABLE_VISIBLE"
+}

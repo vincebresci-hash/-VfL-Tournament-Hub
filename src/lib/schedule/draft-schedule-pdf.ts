@@ -37,6 +37,11 @@ type DraftPdfInput = {
   fields: ReadonlyArray<{ id: string; name: string }>;
   matchesPerTeam: number | null;
   knockoutCutoff: 4 | 8 | 16 | null;
+  /**
+   * Explicit draft competition format. Bambini previews reuse classic generation
+   * modes internally — pass `bambini` so the PDF stays schedule-only.
+   */
+  competitionFormat?: "round-robin" | "groups-knockout" | "champions-league" | "bambini" | null;
 };
 
 function dateLabel(value: string) {
@@ -239,7 +244,7 @@ export function buildClassicBracketRows(groupCount: number): PdfMatchRow[] {
 export function buildDraftSchedulePdfDocument(input: DraftPdfInput): SchedulePdfDocumentProps {
   const matches = input.editedMatches ?? input.preview.matches;
   const layout = resolvePdfLayout({
-    competitionFormat: input.preview.mode,
+    competitionFormat: input.competitionFormat ?? input.preview.mode,
     groupCount: input.preview.groups.length,
     fieldCount: input.fields.length,
     ageGroup: input.tournament.ageGroup,

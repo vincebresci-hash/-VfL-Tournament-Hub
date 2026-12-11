@@ -1,6 +1,10 @@
 import Image from "next/image";
 import type { PublicPartner, TournamentSponsors } from "@/types/partner";
 import { cn } from "@/lib/cn";
+import {
+  partnerLogoWellClassName,
+  partnerNeedsSoftLogoPlate,
+} from "@/lib/partners/partner";
 
 function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className?: string }) {
   const content = sponsor.logoUrl ? (
@@ -8,7 +12,7 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
       src={sponsor.logoUrl}
       alt={`${sponsor.name} Logo`}
       fill
-      className="object-contain"
+      className="object-contain p-1"
       sizes="(max-width: 640px) 220px, 380px"
       unoptimized
     />
@@ -18,7 +22,13 @@ function SponsorLink({ sponsor, className }: { sponsor: PublicPartner; className
     </span>
   );
 
-  const classes = cn("relative flex items-center justify-center overflow-hidden bg-white", className);
+  const classes = cn(
+    "relative flex items-center justify-center overflow-hidden",
+    partnerLogoWellClassName({
+      contrast: partnerNeedsSoftLogoPlate(sponsor) ? "soft" : "default",
+    }),
+    className,
+  );
   return sponsor.websiteUrl ? (
     <a
       href={sponsor.websiteUrl}

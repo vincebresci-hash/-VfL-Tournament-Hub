@@ -1,3 +1,4 @@
+import { matchSortAsc } from "@/lib/live/match-center";
 import type { MatchStatus, TournamentMatchRecord } from "@/types/schedule";
 
 export type LiveMatchPriority = "live" | "next" | "recent";
@@ -5,10 +6,6 @@ export type LiveMatchPriority = "live" | "next" | "recent";
 export type LiveMatchHighlight = TournamentMatchRecord & {
   priority: LiveMatchPriority;
 };
-
-function matchSortKey(match: TournamentMatchRecord) {
-  return match.scheduledAt ?? `9999-${String(match.sortOrder).padStart(4, "0")}`;
-}
 
 /**
  * Compact "Jetzt / Als Nächstes" list:
@@ -24,7 +21,7 @@ export function selectLiveMatchHighlights(
 
   const live = eligible
     .filter((match) => match.status === "live")
-    .sort((a, b) => matchSortKey(a).localeCompare(matchSortKey(b)))
+    .sort(matchSortAsc)
     .map((match) => ({ ...match, priority: "live" as const }));
 
   const selected: LiveMatchHighlight[] = [...live];
@@ -35,7 +32,7 @@ export function selectLiveMatchHighlights(
 
   const scheduled = eligible
     .filter((match) => match.status === "scheduled")
-    .sort((a, b) => matchSortKey(a).localeCompare(matchSortKey(b)))
+    .sort(matchSortAsc)
     .map((match) => ({ ...match, priority: "next" as const }));
 
   for (const match of scheduled) {
@@ -51,7 +48,7 @@ export function selectLiveMatchHighlights(
 
   const completed = eligible
     .filter((match) => match.status === "completed")
-    .sort((a, b) => matchSortKey(b).localeCompare(matchSortKey(a)))
+    .sort((a, b) => matchSortAsc(b, a))
     .map((match) => ({ ...match, priority: "recent" as const }));
 
   for (const match of completed) {

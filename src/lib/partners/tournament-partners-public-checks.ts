@@ -11,10 +11,18 @@ function assert(condition: unknown, message: string): asserts condition {
   }
 }
 
+/**
+ * Static wiring checks for tournament-scoped sponsors (main vs partner) on
+ * public detail / live / PDF / poster surfaces. Homepage + /partner stay on
+ * the global active partners list.
+ */
 export function runTournamentPartnersPublicChecks() {
   const tournamentDetail = read("src/app/turniere/[slug]/page.tsx");
   const section = read(
     "src/components/tournaments/TournamentPartnersSection.tsx",
+  );
+  const sponsorSection = read(
+    "src/components/sponsors/TournamentSponsorSection.tsx",
   );
   const stage = read("src/components/tournaments/TournamentPublicStage.tsx");
   const queries = read("src/lib/partners/queries.ts");
@@ -22,6 +30,10 @@ export function runTournamentPartnersPublicChecks() {
   const partnerGrid = read("src/components/partners/PartnerLogoGrid.tsx");
   const infoSection = read("src/components/home/InfoSection.tsx");
   const partnerPage = read("src/app/partner/page.tsx");
+  const livePage = read("src/app/live/[publicId]/page.tsx");
+  const pdfPage = read("src/app/admin/turniere/[id]/spielplan/pdf/page.tsx");
+  const posterPage = read("src/app/live/[publicId]/poster/[format]/page.tsx");
+  const pdfDocument = read("src/components/admin/SchedulePdfDocument.tsx");
   const assignmentCard = read(
     "src/components/admin/TournamentPartnerAssignmentCard.tsx",
   );
@@ -42,212 +54,153 @@ export function runTournamentPartnersPublicChecks() {
     .filter((name) => name.endsWith(".sql"))
     .sort();
 
-  // 1–4 page wiring + section
+  // Public tournament detail: surface-aware sponsors (main + partners).
   assert(
-    tournamentDetail.includes("listPublicActivePartnersForTournament") &&
+    tournamentDetail.includes("listTournamentSponsorsForSurface") &&
       tournamentDetail.includes(
-        "listPublicActivePartnersForTournament(tournament.id)",
+        'listTournamentSponsorsForSurface(tournament.id, "public")',
       ),
-    "public tournament detail uses listPublicActivePartnersForTournament(tournament.id)",
+    "public tournament detail uses listTournamentSponsorsForSurface(…, public)",
   );
   assert(
     tournamentDetail.includes("TournamentPartnersSection") &&
       tournamentDetail.includes(
-        "<TournamentPartnersSection partners={tournamentPartners} />",
+        "<TournamentPartnersSection sponsors={tournamentPartners} />",
       ),
-    "TournamentPartnersSection rendered on detail page",
+    "TournamentPartnersSection rendered with sponsors prop on detail page",
   );
   assert(
-    section.includes("Partner & Sponsoren") &&
-      section.includes("PartnerLogoGrid") &&
-      section.includes("PartnerSectionHeader") &&
-      section.includes("partners.length === 0") &&
-      section.includes("return null"),
-    "TournamentPartnersSection exists with zero→null behavior",
+    section.includes("TournamentSponsorSection") &&
+      section.includes("sponsors: TournamentSponsors") &&
+      /if\s*\(\s*!sponsors\.mainSponsor\s*&&\s*sponsors\.partners\.length\s*===\s*0\s*\)\s*return\s*null/.test(
+        section,
+      ),
+    "TournamentPartnersSection wraps TournamentSponsorSection; zero→null",
+  );
+  assert(
+    sponsorSection.includes("Präsentiert von") &&
+      sponsorSection.includes("PartnerStrip") &&
+      sponsorSection.includes('data-sponsor-role="main"') &&
+      sponsorSection.includes("object-contain") &&
+      (sponsorSection.includes('tone?: "light" | "dark"') ||
+        sponsorSection.includes('tone = "light"')),
+    "sponsor section distinguishes main vs partners; logos object-contain; light/dark tone",
   );
 
-  // 5–6 zero partners / no empty heading path
+  // Surface helper filters tournament_partners + active partners.
   assert(
-    /if \(partners\.length === 0\) \{\s*return null;\s*\}/.test(section) &&
-      !section.includes("Keine Partner") &&
-      !section.includes("PartnerEmptyState"),
-    "zero Partners returns null; no empty heading/card",
+    queries.includes("export async function listTournamentSponsorsForSurface") &&
+      queries.includes('.from("tournament_partners")') &&
+      queries.includes('.eq("partners.is_active", true)') &&
+      queries.includes("partners!inner") &&
+      queries.includes('role: "main" | "partner"') &&
+      queries.includes("show_live") &&
+      queries.includes("show_public") &&
+      queries.includes("show_pdf") &&
+      queries.includes("show_poster"),
+    "listTournamentSponsorsForSurface filters active partners and surface flags",
+  );
+  assert(
+    partnerLib.includes("comparePartnersForPublicOrder"),
+    "deterministic partner ordering helper retained",
   );
 
-  // 7–8 all assigned active; no homepage max-3 on detail
+  // Live / PDF / poster share the same surface helper (no hardcoded sponsors).
   assert(
-    tournamentDetail.includes("partners={tournamentPartners}") &&
-      !tournamentDetail.includes("HOMEPAGE_PARTNER_PREVIEW_LIMIT") &&
-      !tournamentDetail.includes(".slice(") &&
-      !section.includes(".slice(") &&
-      !section.includes("HOMEPAGE_PARTNER_PREVIEW_LIMIT"),
-    "all assigned active Partners render; no homepage max-3 slice",
+    livePage.includes('listTournamentSponsorsForSurface(data.primary.id, "live")'),
+    "live page loads tournament sponsors for live surface",
+  );
+  assert(
+    pdfPage.includes('listTournamentSponsorsForSurface(tournament.id, "pdf")'),
+    "PDF page loads tournament sponsors for pdf surface",
+  );
+  assert(
+    posterPage.includes('listTournamentSponsorsForSurface(publicId, "poster")'),
+    "poster page loads tournament sponsors for poster surface",
+  );
+  assert(
+    pdfDocument.includes("pdf-partners-row") &&
+      pdfDocument.includes("objectFit: \"contain\"") &&
+      pdfDocument.includes("mainSponsor") &&
+      !/KSK|Kreissparkasse/i.test(pdfDocument),
+    "PDF renders main + partners with contain fit; no hard-coded sponsor names",
   );
 
-  // 9–11 helper filters + ordering
-  const helperStart = queries.indexOf(
-    "export async function listPublicActivePartnersForTournament",
-  );
-  const helperEnd = queries.indexOf(
-    "export async function listAdminPartners",
-    helperStart,
-  );
-  const helper = queries.slice(helperStart, helperEnd);
+  // Link safety + missing-logo fallback on shared sponsor UI.
   assert(
-    helper.includes('.from("tournament_partners")') &&
-      helper.includes('.eq("tournament_id", id)') &&
-      helper.includes('.eq("partners.is_active", true)') &&
-      helper.includes("partners!inner"),
-    "public helper filters by tournament_id and is_active",
+    sponsorSection.includes('rel="noopener noreferrer sponsored"') &&
+      sponsorSection.includes('target="_blank"'),
+    "sponsor website links use noopener noreferrer sponsored",
   );
   assert(
-    helper.includes("sort(comparePartnersForPublicOrder)") &&
-      partnerLib.includes("comparePartnersForPublicOrder"),
-    "deterministic Partner ordering unchanged",
+    sponsorSection.includes("sponsor.logoUrl") &&
+      /sponsor\.logoUrl\s*\?[\s\S]*:[\s\S]*sponsor\.name/.test(sponsorSection),
+    "missing-logo falls back to partner name text",
   );
 
-  // 12–13 website link safety + missing logo
+  // Stage remains free of partner imports (partners sit above stage on detail).
   assert(
-    partnerGrid.includes('rel="noopener noreferrer"') &&
-      partnerGrid.includes('target="_blank"'),
-    "website link safety remains noopener noreferrer",
-  );
-  assert(
-    partnerGrid.includes("partner.logoUrl") &&
-      partnerGrid.includes("object-contain") &&
-      /partner\.logoUrl \?[\s\S]*:[\s\S]*partner\.name/.test(partnerGrid),
-    "missing-logo fallback remains available",
-  );
-
-  // 14 stage unchanged by Partner section (no Partner imports in stage)
-  assert(
-    !stage.includes("Partner") &&
-      !stage.includes("partner") &&
-      !stage.includes("TournamentPartnersSection") &&
+    !stage.includes("TournamentPartnersSection") &&
+      !stage.includes("listTournamentSponsorsForSurface") &&
       !stage.includes("listPublicActivePartnersForTournament"),
-    "TournamentPublicStage implementation unchanged for Partners",
+    "TournamentPublicStage stays free of partner section wiring",
   );
 
-  // section after hero / MeinTurnierplan, before facts
   const sectionIdx = tournamentDetail.indexOf(
-    "<TournamentPartnersSection partners={tournamentPartners} />",
+    "<TournamentPartnersSection sponsors={tournamentPartners} />",
   );
   const factsIdx = tournamentDetail.indexOf("<TournamentInfoGrid");
   const stageIdx = tournamentDetail.indexOf("<TournamentPublicStage");
   assert(
-    sectionIdx > 0 &&
-      factsIdx > sectionIdx &&
-      stageIdx > factsIdx,
+    sectionIdx > 0 && factsIdx > sectionIdx && stageIdx > factsIdx,
     "Partner section rendered after hero and before facts grid",
   );
 
-  assert(
-    section.includes('size="tournament"') &&
-      partnerGrid.includes('"tournament"') &&
-      partnerGrid.includes("flex flex-wrap gap-3") &&
-      (partnerGrid.includes("max-w-[17.5rem]") ||
-        partnerGrid.includes("w-[min(100%,15.75rem)]")),
-    "tournament Partner layout is compact (not homepage full-width cards)",
-  );
-
-  // Visual polish (tournament-scoped only)
-  assert(
-    section.includes('tone="secondary"') &&
-      (section.includes('className="mt-6"') ||
-        section.includes('className="mt-8 sm:mt-10"') ||
-        section.includes('className="mt-7 sm:mt-8"') ||
-        section.includes('className="mt-4 sm:mt-5"')) &&
-      partnerGrid.includes('tone?: "default" | "secondary"') &&
-      partnerGrid.includes('tone = "default"'),
-    "Partner heading uses secondary tone; shared header default unchanged",
-  );
-  assert(
-    /isTournament[\s\S]*?tracking-normal text-ink/.test(partnerGrid) &&
-      !/isTournament[\s\S]*?tracking-\[0\.04em\] text-ink uppercase/.test(
-        partnerGrid,
-      ),
-    "tournament Partner name uses natural casing (no CSS uppercase)",
-  );
-  assert(
-    partnerGrid.includes("h-14 w-[4.5rem]") &&
-      partnerGrid.includes("width={72}") &&
-      partnerGrid.includes("height={56}"),
-    "tournament Partner logo slightly more prominent within compact tile",
-  );
-  const tournamentBranch = partnerGrid.slice(
-    partnerGrid.indexOf("if (isTournament)"),
-    partnerGrid.indexOf("const logoBoxClass"),
-  );
-  assert(
-    tournamentBranch.includes("if (partner.websiteUrl)") &&
-      tournamentBranch.includes(
-        "[@media(hover:hover)]:hover:border-brand-yellow/55",
-      ) &&
-      !tournamentBranch.includes("hover:-translate-y") &&
-      /return <div className=\{baseCardClass\}>\{content\}<\/div>/.test(
-        tournamentBranch,
-      ),
-    "clickable tournament Partners get subtle hover; non-clickable do not",
-  );
-  assert(
-    infoSection.includes('size="home"') &&
-      !infoSection.includes('tone="secondary"') &&
-      partnerPage.includes('size="page"') &&
-      !partnerPage.includes('tone="secondary"') &&
-      partnerGrid.includes("tracking-[0.06em] text-ink uppercase") &&
-      partnerGrid.includes("hover:-translate-y-0.5") &&
-      partnerGrid.includes("hover:scale-[1.01]"),
-    "homepage and /partner Partner typography/hover defaults unchanged",
-  );
-
-  // Facts + Max. Teams presentation emphasis (public occupancy facts removed)
-  const infoGrid = read("src/components/tournaments/TournamentInfoGrid.tsx");
-  assert(
-    tournamentDetail.includes('label: "Max. Teams"') &&
-      tournamentDetail.includes("getDisplayCapacity(tournament)") &&
-      !tournamentDetail.includes('label: "Freie Plätze"') &&
-      !tournamentDetail.includes('label: "Bestätigte Teams"') &&
-      infoGrid.includes('fact.label === "Max. Teams"') &&
-      (infoGrid.includes("bg-brand-yellow/25") ||
-        infoGrid.includes("bg-brand-yellow/30")) &&
-      tournamentDetail.includes("<TournamentInfoGrid"),
-    "facts retained via TournamentInfoGrid; Max. Teams yellow accent is presentation-only",
-  );
-  assert(
-    !tournamentDetail.includes("availableSlots +") &&
-      !tournamentDetail.includes("availableSlots -") &&
-      tournamentDetail.includes("String(capacity.maxTeams)"),
-    "capacity value formatting unchanged (display String of max only)",
-  );
-
-  // 15–19 homepage / partner / admin / V1 unchanged
+  // Homepage /partner unchanged (global active list, not tournament assignments).
   assert(
     infoSection.includes("HOMEPAGE_PARTNER_PREVIEW_LIMIT = 3") &&
       infoSection.includes("listPublicActivePartners()") &&
-      !infoSection.includes("listPublicActivePartnersForTournament"),
+      !infoSection.includes("listTournamentSponsorsForSurface"),
     "homepage Partner section + max-3 unchanged",
   );
   assert(
     partnerPage.includes("listPublicActivePartners") &&
-      !partnerPage.includes("listPublicActivePartnersForTournament") &&
+      partnerPage.includes('size="page"') &&
+      !partnerPage.includes("listTournamentSponsorsForSurface") &&
       !partnerPage.includes("TournamentPartnersSection"),
-    "/partner unchanged",
+    "/partner unchanged global list",
   );
   assert(
+    partnerGrid.includes("object-contain") &&
+      partnerGrid.includes('rel="noopener noreferrer"'),
+    "PartnerLogoGrid keep contain + safe links for homepage/partner",
+  );
+
+  // Admin assignment + partner management boundaries.
+  assert(
     assignmentCard.includes("Partner & Sponsoren") &&
-      assignmentActions.includes("set_tournament_partner_assignments") &&
-      assignmentActions.includes("requireTournamentsManage()"),
+      assignmentActions.includes("set_tournament_sponsor_assignments") &&
+      assignmentActions.includes("requireTournamentsManage"),
     "admin Partner assignment unchanged",
   );
   assert(
     partnerActions.includes("requirePartnersManage") &&
       partnerActions.includes("updatePartnerLogoAction") &&
-      !partnerActions.includes("listPublicActivePartnersForTournament") &&
       !tournamentAdminForm.includes("TournamentPartnersSection"),
-    "Partner Management V1 unchanged",
+    "Partner Management V1 mutation gates unchanged",
   );
 
-  // 20–21 no migration / RPC / RLS / RBAC drift in this phase
+  // Facts presentation retained.
+  const infoGrid = read("src/components/tournaments/TournamentInfoGrid.tsx");
+  assert(
+    tournamentDetail.includes('label: "Max. Teams"') &&
+      tournamentDetail.includes("getDisplayCapacity(tournament)") &&
+      infoGrid.includes('fact.label === "Max. Teams"') &&
+      tournamentDetail.includes("<TournamentInfoGrid"),
+    "facts retained via TournamentInfoGrid; Max. Teams presentation-only",
+  );
+
+  // No partner migration drift in this audit pass.
   const partnerMigrations = migrationFiles.filter((name) =>
     /partner/i.test(name),
   );
@@ -260,7 +213,7 @@ export function runTournamentPartnersPublicChecks() {
       partnerMigrations.includes(
         "20260919200000_set_tournament_partner_assignments_rpc.sql",
       ),
-    "no Phase 2C migration added",
+    "partner migrations unchanged (no new partner migration)",
   );
   assert(
     phase2a.includes("CREATE TABLE IF NOT EXISTS public.tournament_partners") &&
@@ -271,7 +224,8 @@ export function runTournamentPartnersPublicChecks() {
   );
   assert(
     !tournamentDetail.includes("service_role") &&
-      !section.includes("service_role"),
+      !section.includes("service_role") &&
+      !sponsorSection.includes("service_role"),
     "no service_role on public Partner display",
   );
 

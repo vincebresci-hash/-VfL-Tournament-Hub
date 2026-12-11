@@ -335,8 +335,10 @@ function checkPublicSurfaceContracts() {
   const helperPage = read("src/app/helper/feld/[fieldId]/page.tsx");
   assert(helperPage.includes("listForHelper"), "helper page loads helper messages");
   assert(
-    /listForHelper\(\{\s*tournamentId: resolved\.context\.tournamentId,\s*fieldId: resolved\.context\.fieldId,/.test(helperPage),
-    "helper messages are scoped by the validated session, not the URL",
+    /listForHelper\(\{\s*tournamentId: resolved\.context\.tournamentId,\s*fieldId: view\.fieldId,/.test(helperPage) &&
+      helperPage.includes("resolveHelperViewField") &&
+      helperPage.includes("fieldIds: resolved.context.fieldIds"),
+    "helper messages are scoped to a field granted by the validated session (membership-checked), not the raw URL",
   );
   const helperList = read("src/components/helper/HelperMessages.tsx");
   assert(!helperList.includes("dangerouslySetInnerHTML"), "helper list renders plain text only");

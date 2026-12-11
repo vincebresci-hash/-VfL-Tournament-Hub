@@ -47,6 +47,7 @@ import {
   savedCompetitionMode,
   savedTournamentPlanTiming,
   SCHEDULE_CONFIG_LOCKED_MESSAGE,
+  draftPreviewBypassesSavedMode,
   scheduleClearEnabled,
   scheduleEditingEnabled,
   scheduleParametersEditable,
@@ -196,6 +197,9 @@ export function TournamentScheduleBoard({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [duration, setDuration] = useState(String(tournament.matchDurationMinutes));
+  const [extraTimeMinutes, setExtraTimeMinutes] = useState(
+    tournament.extraTimeMinutes != null ? String(tournament.extraTimeMinutes) : "",
+  );
   const [breakMinutes, setBreakMinutes] = useState(String(tournament.breakMinutes));
   const [restMinutes, setRestMinutes] = useState(String(tournament.minimumRestMinutes));
   const [lunchStart, setLunchStart] = useState(tournament.lunchBreakStart ?? "");
@@ -295,7 +299,29 @@ export function TournamentScheduleBoard({
   const sameClubIdentityBlocked =
     competitionMode === "champions-league" && restrictSameClub && sameClubUnverifiedCount > 0;
   const previewAllowed =
-    (competitionMode === "champions-league" || classicModeActive) && !sameClubIdentityBlocked;
+    (draftPreviewBypassesSavedMode(competitionMode) || classicModeActive) &&
+    !sameClubIdentityBlocked &&
+    parametersEditable;
+  const previewDisabledReason = !parametersEditable
+    ? (regenerationPolicy.reason ?? SCHEDULE_CONFIG_LOCKED_MESSAGE)
+    : sameClubIdentityBlocked
+      ? "Bitte ordne zuerst jeder bestätigten Mannschaft einen Verein zu."
+      : !previewAllowed
+        ? competitionMode === "bambini"
+          ? "Bambini-Vorschau ist in diesem Zustand nicht verfügbar."
+          : "Vorschau ist nur für den gespeicherten Wettbewerbsmodus oder als Bambini-/Champions-League-Übernahme verfügbar."
+        : null;
+  const generateDisabledReason = !generateAllowed
+    ? competitionMode === "bambini" && competitionMode !== savedMode
+      ? "„Direkt generieren“ bleibt für Bambini deaktiviert. Bitte zuerst eine Vorschau erstellen und mit „Spielplan übernehmen“ speichern."
+      : competitionMode === "champions-league"
+        ? "Champions League verwendet keine Direktgenerierung. Bitte die Vorschau prüfen und übernehmen."
+        : competitionMode !== savedMode
+          ? `„Direkt generieren“ gilt nur für den gespeicherten Modus („${ADMIN_COMPETITION_MODE_LABELS[savedMode]}“).`
+          : scheduleConfigLocked
+            ? (regenerationPolicy.reason ?? SCHEDULE_CONFIG_LOCKED_MESSAGE)
+            : null
+    : null;
   const championsLeagueApplyBlockReasonText =
     competitionMode === "champions-league"
       ? championsLeagueApplyBlockReason({
@@ -338,7 +364,8 @@ export function TournamentScheduleBoard({
       handleChampionsLeaguePreview();
       return;
     }
-    if (competitionMode !== savedMode) {
+    const bambiniDraft = competitionMode === "bambini" && competitionMode !== savedMode;
+    if (competitionMode !== savedMode && !bambiniDraft) {
       setPreview(null);
       setPreviewPolicy(null);
       setPreviewApplyLocked(false);
@@ -356,7 +383,12 @@ export function TournamentScheduleBoard({
     setPreviewApplyLocked(false);
     setPreviewStatusMessage(null);
     setConfirmApplyReplace(false);
-    const result = await previewTournamentPlanAction(tournament.id);
+    const result = await previewTournamentPlanAction(
+      tournament.id,
+      bambiniDraft || competitionMode === "bambini"
+        ? { draftCompetitionFormat: "bambini" }
+        : {},
+    );
     setPreviewLoading(false);
     if (result.error) {
       setPreviewError(result.error);
@@ -597,6 +629,7 @@ export function TournamentScheduleBoard({
         fields: leagueFields,
         matchesPerTeam: parseMatchesPerTeam(leagueMatchesPerTeam),
         knockoutCutoff: preview.mode === "champions-league" ? leagueCutoff : null,
+        competitionFormat: competitionMode,
       })
     : null;
 
@@ -640,7 +673,7 @@ export function TournamentScheduleBoard({
       setError(message);
       return;
     }
-    if (preview.mode !== "champions-league" && !classicModeActive) {
+    if (preview.mode !== "champions-league" && !classicModeActive && competitionMode !== "bambini") {
       return;
     }
     const fingerprint = preview.inputFingerprint;
@@ -669,7 +702,12 @@ export function TournamentScheduleBoard({
                 }))
               : undefined,
           })
-        : await applyTournamentPlanAction(tournament.id, fingerprint, confirmReplace);
+        : await applyTournamentPlanAction(
+            tournament.id,
+            fingerprint,
+            confirmReplace,
+            competitionMode === "bambini" ? { persistCompetitionFormat: "bambini" } : {},
+          );
     setPending(false);
 
     if (result.status === "success") {
@@ -818,6 +856,8 @@ export function TournamentScheduleBoard({
         lunchBreakStart: lunchStart,
         lunchBreakEnd: lunchEnd,
         fieldNames,
+        // Bambini never stores formal extra time.
+        extraTimeMinutes: competitionMode === "bambini" ? "" : extraTimeMinutes,
       }),
     );
   }
@@ -911,6 +951,34 @@ export function TournamentScheduleBoard({
                 onChange={(event) => changeScheduleSetting(() => setDuration(event.target.value))}
                 className="disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
               />
+            </Field>
+            <Field
+              id="extra-time"
+              label="Verlängerung (K.-o., Minuten)"
+              optional
+              hint={
+                competitionMode === "bambini"
+                  ? "Im Bambini-Modus gibt es keine Verlängerung und kein Elfmeterschießen."
+                  : "Nur bei Unentschieden nach regulärer Spielzeit im K.-o.-Spiel. Leer = keine Verlängerung; Helfer bietet dann direkt das Elfmeterschießen an. Speichern ändert nur dieses Turnier."
+              }
+            >
+              <SelectInput
+                id="extra-time"
+                value={extraTimeMinutes}
+                disabled={!parametersEditable || competitionMode === "bambini"}
+                onChange={(event) =>
+                  changeScheduleSetting(() => setExtraTimeMinutes(event.target.value))
+                }
+                className="disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
+                data-admin-extra-time-minutes="true"
+              >
+                <option value="">Keine (direkt Elfmeterschießen)</option>
+                {[5, 10, 15, 20, 25, 30].map((minutes) => (
+                  <option key={minutes} value={String(minutes)}>
+                    {minutes} Minuten
+                  </option>
+                ))}
+              </SelectInput>
             </Field>
             <Field id="break" label="Pause zwischen Spielen">
               <TextInput
@@ -1046,7 +1114,14 @@ export function TournamentScheduleBoard({
           <button
             type="button"
             disabled={pending || previewLoading || !previewAllowed}
-            aria-describedby={sameClubIdentityBlocked ? "same-club-identity-block" : undefined}
+            aria-describedby={
+              previewDisabledReason
+                ? "schedule-preview-disabled-hint"
+                : sameClubIdentityBlocked
+                  ? "same-club-identity-block"
+                  : undefined
+            }
+            title={previewDisabledReason ?? undefined}
             onClick={() => void handlePreview()}
             className={adminPrimaryButtonClass}
             aria-busy={previewLoading}
@@ -1060,6 +1135,8 @@ export function TournamentScheduleBoard({
           <button
             type="button"
             disabled={pending || previewLoading || !generateAllowed}
+            aria-describedby={generateDisabledReason ? "schedule-generate-disabled-hint" : undefined}
+            title={generateDisabledReason ?? undefined}
             onClick={() =>
               groupMatches.length > 0
                 ? setConfirmGenerate(true)
@@ -1097,12 +1174,38 @@ export function TournamentScheduleBoard({
             „Spielplan löschen“ ist deaktiviert: {deleteScheduleDisabledReason}
           </p>
         ) : null}
+        {previewDisabledReason ? (
+          <p
+            id="schedule-preview-disabled-hint"
+            className="mt-2 text-[13px] leading-relaxed text-muted"
+            data-testid="schedule-preview-disabled-hint"
+          >
+            „Vorschau erstellen“ ist deaktiviert: {previewDisabledReason}
+          </p>
+        ) : null}
+        {generateDisabledReason ? (
+          <p
+            id="schedule-generate-disabled-hint"
+            className="mt-2 text-[13px] leading-relaxed text-muted"
+            data-testid="schedule-generate-disabled-hint"
+          >
+            „Direkt generieren“ ist deaktiviert: {generateDisabledReason}
+          </p>
+        ) : null}
         {competitionMode === "champions-league" ? (
           <p className="mt-3 text-[13px] leading-relaxed text-muted">
             Champions League verwendet eine gemeinsame Ligaphase (keine Gruppenphase).
             „Direkt generieren“ bleibt deaktiviert. Die geprüfte Vorschau wird mit
             „Spielplan übernehmen“ als Wettbewerbsmodus dauerhaft gespeichert.
             Ein gespeicherter Ligaplan ohne Ergebnisse kann hier gelöscht werden.
+          </p>
+        ) : competitionMode === "bambini" ? (
+          <p className="mt-3 text-[13px] leading-relaxed text-muted">
+            Bambini / Kinderfestival ist ein eigenständiger Modus ohne Wertung, Tabellen und
+            K.-o.-Runde. „Direkt generieren“ bleibt beim ersten Speichern deaktiviert. Die
+            geprüfte Vorschau wird mit „Spielplan übernehmen“ als Wettbewerbsmodus dauerhaft
+            gespeichert. Danach bleiben Spielplan, Teilnehmer, Gruppen und Spielfelder
+            bearbeitbar — ohne Ergebniswertung.
           </p>
         ) : competitionMode === savedMode ? (
           <p className="mt-3 text-[13px] text-muted">
@@ -1120,11 +1223,11 @@ export function TournamentScheduleBoard({
             >
               Gruppenverwaltung
             </a>{" "}
-            anpassen. Champions League lässt sich dagegen direkt hier als Vorschau
-            erstellen und übernehmen.
+            anpassen. Bambini und Champions League lassen sich direkt hier als Vorschau
+            erstellen und mit „Spielplan übernehmen“ speichern.
           </p>
         )}
-        {classicModeActive ? (
+        {classicModeActive && competitionMode !== "bambini" ? (
           <p className="mt-1.5 text-[13px] text-muted">
             „Direkt generieren“ erstellt und speichert den Gruppenspielplan ohne Vorschau.
           </p>

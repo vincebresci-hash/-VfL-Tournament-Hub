@@ -123,6 +123,8 @@ export function decidePersistenceGuard(input: {
   formatRead: CompetitionFormatReadResult;
   groupCount: number;
   knownGroupIds: readonly string[];
+  /** When applying a Bambini draft, generation is resolved as Bambini. */
+  persistCompetitionFormat?: "bambini" | null;
 }): PersistenceGuardDecision {
   if (input.previewMode === "champions-league") {
     return {
@@ -145,8 +147,18 @@ export function decidePersistenceGuard(input: {
     };
   }
 
-  const competitionFormat =
+  const storedFormat =
     input.formatRead.status === "missing_column" ? null : input.formatRead.competitionFormat;
+  if (input.persistCompetitionFormat === "bambini" && storedFormat === "champions-league") {
+    return {
+      allowDelete: false,
+      code: "BAMBINI_DRAFT_BLOCKED_BY_CHAMPIONS_LEAGUE",
+      message:
+        "Dieses Turnier ist als Champions League gespeichert. Bambini kann den gespeicherten Wettbewerbsmodus nicht überschreiben.",
+    };
+  }
+  const competitionFormat =
+    input.persistCompetitionFormat === "bambini" ? "bambini" : storedFormat;
   const generation = resolveGenerationMode({
     competitionFormat,
     groupCount: input.groupCount,

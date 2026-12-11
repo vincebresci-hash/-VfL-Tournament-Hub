@@ -92,9 +92,11 @@ export function runRelease711Checks() {
   assert.ok(card.includes("LiveMatchClock"), "cards mount public clock");
   assert.ok(card.includes("LiveScoreFlash"), "score flash wired");
   assert.ok(
-    card.includes('data-live-match-grid="side-by-side"') &&
-      card.includes('gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)"'),
-    "cards use compact side-by-side grid",
+    card.includes('data-live-match-grid="stack-vertical"') &&
+      card.includes('data-live-match-grid="row-vs"') &&
+      card.includes('data-live-match-grid="row-score"') &&
+      card.includes("@container"),
+    "cards use explicit stack-vertical / row-vs / row-score layouts",
   );
   assert.ok(card.includes("w-full min-w-0 max-w-full"), "cards constrain width");
   assert.ok(!card.includes("sm:hidden"), "no dual mobile/desktop card layouts");
@@ -106,6 +108,10 @@ export function runRelease711Checks() {
   assert.ok(liveView.includes("serverNowIso"), "live page supplies server now");
   assert.ok(liveView.includes("buildTimePredictionModel"), "live reuses forecast engine");
   assert.ok(
+    liveView.includes("allowForecastOverlay"),
+    "live gates Prognose overlay until live/completed play",
+  );
+  assert.ok(
     !liveView.includes("predicted_kickoff_at:") && !liveView.includes(".update("),
     "live page does not mutate kickoffs",
   );
@@ -116,6 +122,10 @@ export function runRelease711Checks() {
   assert.ok(progressUi.includes("bg-amber-400"), "segmented paused");
   assert.ok(sponsors.includes("Präsentiert von"), "generic presenter label");
   assert.ok(!/KSK|Kreissparkasse/i.test(sponsors), "no hard-coded KSK");
+  assert.ok(
+    sponsors.includes("partnerLogoWellClassName"),
+    "sponsor logos use scoped logo well (not global CSS)",
+  );
   assert.ok(sponsors.includes("max-w-[380px]"), "live header main sponsor ~380 wide");
   assert.ok(sponsors.includes("h-[6rem]") || sponsors.includes("h-[6.15rem]"), "live header main sponsor ~125 tall");
   assert.ok(sponsors.includes('data-sponsor-target={compact ? "380x125"'), "live header target marked");

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
+import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
+import { resolveHelperViewField } from "@/lib/control/helper-field-access";
 import { listForHelper } from "@/lib/db/live-message-queries";
 import {
   loadHelperFieldView,
@@ -25,13 +27,13 @@ type HelperFieldPageProps = {
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main id="inhalt" className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-5 py-10">
-      <p className="text-[10px] font-semibold tracking-[0.14em] text-brand-blue uppercase">
+      <p className="text-[10px] font-semibold tracking-[0.14em] text-helper-accent uppercase">
         VfL Tournament Hub · Helfer
       </p>
-      <h1 className="font-display text-3xl font-bold tracking-wide text-navy uppercase">
+      <h1 className="font-display text-3xl font-bold tracking-wide text-helper-heading uppercase">
         {title}
       </h1>
-      <p className="border border-line bg-white px-4 py-4 text-[15px] leading-6 text-ink">
+      <p className="border border-helper-line bg-helper-card px-4 py-4 text-[15px] leading-6 text-helper-ink">
         {children}
       </p>
     </main>
@@ -55,12 +57,18 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     );
   }
 
-  // Sessions are field-scoped: never render another field.
-  if (resolved.context.fieldId !== fieldId) {
-    redirect(helperFieldPath(resolved.context.fieldId));
+  // Sessions grant a set of fields (>= 1): never render a field outside it,
+  // fall back to the primary field. Read-only: no exchange, no session extension.
+  const access = resolveHelperViewField({
+    requestedFieldId: fieldId,
+    primaryFieldId: resolved.context.fieldId,
+    fieldIds: resolved.context.fieldIds,
+  });
+  if (!access.allowed) {
+    redirect(helperFieldPath(access.redirectFieldId));
   }
 
-  const view = await loadHelperFieldView(resolved.context);
+  const view = await loadHelperFieldView(resolved.context, access.fieldId);
   if (!view) {
     return (
       <Notice title="Feld nicht gefunden">
@@ -73,15 +81,22 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
   // Release 7.1E: public + helpers + THIS field's messages (session-scoped).
   const messages = await listForHelper({
     tournamentId: resolved.context.tournamentId,
-    fieldId: resolved.context.fieldId,
+    fieldId: view.fieldId,
   });
 
   return (
-    <main id="inhalt" className="min-h-screen bg-surface px-3 py-4 sm:px-6 sm:py-8">
+    <main
+      id="inhalt"
+      className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(11,74,160,0.16),_transparent_34%),linear-gradient(180deg,var(--helper-page-bg),var(--helper-page-surface))] px-3 py-4 sm:px-6 sm:py-8"
+    >
+      <HelperFieldSwitcher
+        fields={view.grantedFields}
+        activeFieldId={view.fieldId}
+      />
       <div className="mx-auto mb-5 w-full max-w-3xl">
         <HelperMessages messages={messages} />
       </div>
-      <HelperFieldBoard view={view} />
+      <HelperFieldBoard key={view.fieldId} view={view} />
     </main>
   );
 }

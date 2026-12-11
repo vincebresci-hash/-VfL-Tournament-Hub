@@ -58,10 +58,16 @@ function result(
  * 4. fingerprint mismatch → stale_preview
  * 5–9. shared persist core (C6-B, confirmation, fields, matches, map, DELETE/INSERT)
  */
+export type ApplyTournamentPlanOptions = {
+  /** Persist Bambini as the stored competition format on successful apply. */
+  persistCompetitionFormat?: "bambini" | null;
+};
+
 export async function applyTournamentPlanAction(
   tournamentId: string,
   previewFingerprint: string,
   confirmReplace?: boolean,
+  options: ApplyTournamentPlanOptions = {},
 ): Promise<ApplyTournamentPlanActionResult> {
   const access = await requireScheduleManage();
   if (access.error) {
@@ -78,6 +84,9 @@ export async function applyTournamentPlanAction(
     return result("validation_error", "Vorschau-Fingerprint fehlt.");
   }
 
+  const persistCompetitionFormat =
+    options.persistCompetitionFormat === "bambini" ? "bambini" : null;
+
   // R7 Phase D: completed/archived tournaments are read-only until reopened.
   const editable = await requireEditableTournament(id);
   if (editable.error) {
@@ -85,7 +94,9 @@ export async function applyTournamentPlanAction(
   }
 
   // Server-authoritative re-read + recompute preview/policy (same mapping as C6-C).
-  const prepared = await prepareTournamentPlanFromDb(id);
+  const prepared = await prepareTournamentPlanFromDb(id, {
+    draftCompetitionFormat: persistCompetitionFormat,
+  });
   if (
     prepared.error ||
     !prepared.tournament ||
@@ -117,7 +128,11 @@ export async function applyTournamentPlanAction(
     preview,
     policy,
     confirmReplace,
-    successNotice: (count) => `${count} Gruppenspiele übernommen.`,
+    persistCompetitionFormat,
+    successNotice: (count) =>
+      persistCompetitionFormat === "bambini"
+        ? `${count} Begegnungen übernommen. Wettbewerbsmodus „Bambini / Kinderfestival“ gespeichert.`
+        : `${count} Gruppenspiele übernommen.`,
   });
 
   return result(persisted.status, persisted.error, {

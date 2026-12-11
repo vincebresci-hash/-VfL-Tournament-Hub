@@ -6,6 +6,10 @@ import { LiveScoreFlash } from "@/components/live/LiveScoreFlash";
 import type { LiveTeamRef } from "@/lib/db/live-queries";
 import { displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { LIVE_TYPO, type MatchCardVariant } from "@/lib/live/match-center";
+import {
+  resolvePublicMatchLayout,
+  type PublicMatchLayout,
+} from "@/lib/live/public-match-layout";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { cn } from "@/lib/cn";
 import type { TournamentMatchRecord } from "@/types/schedule";
@@ -21,29 +25,24 @@ export type LiveMatchCardProps = {
   hideScore?: boolean;
   /** Server now for public countdown skew correction (live variant only). */
   serverNowIso?: string;
+  /**
+   * Multi-live equal grid only → stack-vertical with uniform bands + VS.
+   * Single-field featured does not set this flag.
+   */
+  equalMultiLive?: boolean;
 };
 
-/**
- * R7.1B: live variant shows the interim score (display only); completed shows
- * the official score. Interim is never written to or promoted to official.
- * R7.1.1: live cards reuse computeMatchCountdown via LiveMatchClock.
- * R7.1.1 P0: one compact side-by-side grid at all widths (home | score | away).
- */
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
   return displayScoreForLiveCard(match, variant);
 }
 
 function homeWon(match: TournamentMatchRecord) {
-  if (match.homeScore == null || match.awayScore == null) {
-    return false;
-  }
+  if (match.homeScore == null || match.awayScore == null) return false;
   return match.homeScore > match.awayScore;
 }
 
 function awayWon(match: TournamentMatchRecord) {
-  if (match.homeScore == null || match.awayScore == null) {
-    return false;
-  }
+  if (match.homeScore == null || match.awayScore == null) return false;
   return match.awayScore > match.homeScore;
 }
 
@@ -59,6 +58,30 @@ function kickoffMeta(match: TournamentMatchRecord) {
   return { planned, predicted, showPredicted };
 }
 
+function TeamVsMark({ compact = false }: { compact?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center gap-2 self-center",
+        compact ? "px-1" : "gap-2.5 px-1",
+      )}
+      data-live-team-vs="true"
+      aria-hidden="true"
+    >
+      <span className={cn("h-px bg-line", compact ? "w-3" : "w-4 sm:w-5")} />
+      <span
+        className={cn(
+          "font-semibold tracking-[0.16em] text-muted uppercase",
+          compact ? "text-[10px]" : "text-[10px] sm:text-[11px]",
+        )}
+      >
+        VS
+      </span>
+      <span className={cn("h-px bg-line", compact ? "w-3" : "w-4 sm:w-5")} />
+    </div>
+  );
+}
+
 export function LiveMatchCard({
   match,
   home,
@@ -69,10 +92,17 @@ export function LiveMatchCard({
   featured = false,
   hideScore = false,
   serverNowIso,
+  equalMultiLive = false,
 }: LiveMatchCardProps) {
+  const layout: PublicMatchLayout = resolvePublicMatchLayout({
+    variant,
+    featured,
+    equalMultiLive,
+  });
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
   const score = hideScore ? "VS" : scoreText(match, variant);
-  const logoSize = featured ? "md" : variant === "live" ? "md" : "sm";
+  const logoSize =
+    featured || equalMultiLive ? "md" : variant === "live" ? "md" : "sm";
   const isPaused = variant === "live" && Boolean(match.pausedAt);
   const { planned, predicted, showPredicted } = kickoffMeta(match);
   const showClock =
@@ -88,7 +118,9 @@ export function LiveMatchCard({
       enabled={variant === "live" && !hideScore}
       className={cn(
         "inline-block max-w-full font-display font-bold tabular-nums text-ink",
-        featured ? "text-3xl sm:text-4xl lg:text-5xl" : "text-xl sm:text-2xl",
+        featured || equalMultiLive
+          ? "text-3xl sm:text-4xl lg:text-5xl"
+          : "text-xl sm:text-2xl",
         variant === "live" && "text-navy",
       )}
     >
@@ -97,22 +129,46 @@ export function LiveMatchCard({
   );
 
   const nameClass = cn(
-    "min-w-0 max-w-full break-words font-medium leading-snug text-ink",
-    featured ? "text-[13px] sm:text-[15px]" : "text-[12px] sm:text-[14px]",
+    "w-full min-w-0 max-w-full whitespace-normal hyphens-none break-normal [overflow-wrap:normal] [word-break:normal] font-medium leading-snug text-ink",
+    featured || equalMultiLive
+      ? "text-[13px] sm:text-[15px]"
+      : "text-[12px] sm:text-[14px]",
   );
 
-  return (
-    <article
+  const teamColumn = (
+    side: "home" | "away",
+    team: LiveTeamRef,
+    won: boolean,
+  ) => (
+    <div
       className={cn(
-        "w-full min-w-0 max-w-full bg-white",
-        featured ? "border-2 border-navy p-2.5 sm:p-5 lg:p-7" : "border border-line p-2.5 sm:p-4",
-        variant === "live" && !featured && !isPaused && "border-l-4 border-l-brand-yellow",
-        isPaused && !featured && "border-l-4 border-l-amber-400",
-        variant === "completed" && "opacity-95",
+        "flex min-w-0 flex-col items-center gap-1.5 text-center",
+        equalMultiLive && layout === "stack-vertical" && "h-full justify-start",
       )}
-      aria-label={`${home.label} gegen ${away.label}, Stand ${score}${isPaused ? ", pausiert" : ""}`}
-      data-match-paused={isPaused ? "true" : undefined}
-      data-live-match-card={featured ? "featured" : variant}
+      data-live-team={side}
+    >
+      <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size={logoSize} />
+      <span
+        className={cn(
+          nameClass,
+          !hideScore && variant === "completed" && won && "font-semibold",
+          (featured || equalMultiLive) && "sm:text-base",
+        )}
+      >
+        {team.label}
+      </span>
+    </div>
+  );
+
+  const metaBlock = (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col justify-start gap-1.5",
+        // Uniform meta band so long sponsor field names do not offset sibling cards.
+        equalMultiLive && "min-h-[3.5rem] sm:min-h-[3.75rem]",
+        layout !== "stack-vertical" && "min-h-0",
+      )}
+      data-live-match-meta="true"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className={cn(LIVE_TYPO.meta, "min-w-0 flex-1 text-muted")}>
@@ -121,6 +177,7 @@ export function LiveMatchCard({
               <span
                 className={cn(
                   LIVE_TYPO.badge,
+                  "shrink-0",
                   isPaused
                     ? "border border-amber-400 bg-amber-50 text-amber-950"
                     : "bg-brand-yellow text-navy",
@@ -131,14 +188,19 @@ export function LiveMatchCard({
                 ) : null}
                 {isPaused ? "PAUSE" : "LIVE"}
               </span>
-              {metaParts.length > 0 ? (
-                <span className="tracking-[0.04em] text-muted uppercase">{metaParts.join(" · ")}</span>
+              {!equalMultiLive && metaParts.length > 0 ? (
+                <span className="min-w-0 tracking-[0.04em] text-muted uppercase">
+                  {metaParts.join(" · ")}
+                </span>
               ) : null}
             </span>
           ) : (
             <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
               {showPredicted && predicted ? (
-                <span className="tabular-nums font-semibold text-navy" title={planned ? `Geplant ${planned}` : undefined}>
+                <span
+                  className="tabular-nums font-semibold text-navy"
+                  title={planned ? `Geplant ${planned}` : undefined}
+                >
                   Prognose {predicted}
                 </span>
               ) : planned ? (
@@ -152,64 +214,139 @@ export function LiveMatchCard({
           <span className={cn(LIVE_TYPO.badge, "shrink-0 bg-surface text-muted")}>Beendet</span>
         ) : null}
       </div>
+      {/* Multi-live: field+phase on a second line with reserved height */}
+      {equalMultiLive && metaParts.length > 0 ? (
+        <p
+          className="min-h-[2.25rem] text-[11px] leading-snug tracking-[0.04em] text-muted uppercase sm:min-h-[2.5rem] sm:text-[12px]"
+          data-live-match-fieldline="true"
+        >
+          {metaParts.join(" · ")}
+        </p>
+      ) : null}
+    </div>
+  );
 
-      {/*
-        Single responsive grid for all widths — Owner P0:
-        [Heimlogo]  VS/score  [Gastlogo]
-        Heimname              Gastname
-        Clock sits under the score in the center column when live.
-      */}
+  const clockNode =
+    showClock && serverNowIso ? (
+      <LiveMatchClock
+        actualStartedAt={match.actualStartedAt}
+        durationMinutes={match.durationMinutes}
+        pauseTotalSeconds={match.pauseTotalSeconds}
+        pausedAt={match.pausedAt}
+        serverNowIso={serverNowIso}
+        featured={featured || equalMultiLive}
+        className={cn(
+          "w-full",
+          layout === "stack-vertical"
+            ? "mt-1.5 max-w-[12rem] sm:max-w-[14rem]"
+            : "mt-1 max-w-[7.5rem] sm:max-w-[9rem]",
+        )}
+      />
+    ) : null;
+
+  /** A — vertical multi-live / featured stack */
+  const stackBody = (
+    <div
+      className={cn(
+        "mt-2.5 flex w-full min-w-0 flex-1 flex-col sm:mt-3",
+        featured || equalMultiLive ? "gap-3 sm:gap-4" : "gap-2.5 sm:gap-3",
+      )}
+      data-live-match-grid="stack-vertical"
+      data-live-match-stack="vertical"
+    >
       <div
         className={cn(
-          "mt-2.5 grid w-full min-w-0 items-start sm:mt-3",
-          featured ? "gap-2 sm:gap-4" : "gap-1.5 sm:gap-3",
+          "grid w-full min-w-0 grid-cols-1 items-start gap-3",
+          // Narrow: home → VS → away. Wide enough card: home | VS | away.
+          "@min-[22rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[22rem]:items-center @min-[22rem]:gap-x-2",
+          equalMultiLive && "flex-1 content-start",
         )}
-        style={{
-          gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)",
-        }}
-        data-live-match-grid="side-by-side"
+        data-live-match-teams="true"
       >
-        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          <ParticipantClubLogo logoUrl={home.logoUrl} clubName={home.clubName} size={logoSize} />
-          <span
-            className={cn(
-              nameClass,
-              !hideScore && variant === "completed" && homeWon(match) && "font-semibold",
-              featured && "sm:text-base",
-            )}
-          >
-            {home.label}
-          </span>
+        {teamColumn("home", home, homeWon(match))}
+        <div className="flex items-center justify-center py-0.5 @min-[22rem]:py-0">
+          <TeamVsMark />
         </div>
-
-        <div className="flex min-w-0 shrink-0 flex-col items-center justify-center self-center px-1 text-center">
-          {scoreNode}
-          {showClock && serverNowIso ? (
-            <LiveMatchClock
-              actualStartedAt={match.actualStartedAt}
-              durationMinutes={match.durationMinutes}
-              pauseTotalSeconds={match.pauseTotalSeconds}
-              pausedAt={match.pausedAt}
-              serverNowIso={serverNowIso}
-              featured={featured}
-              className="mt-1.5 w-full max-w-[7.5rem] sm:max-w-[9rem]"
-            />
-          ) : null}
-        </div>
-
-        <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          <ParticipantClubLogo logoUrl={away.logoUrl} clubName={away.clubName} size={logoSize} />
-          <span
-            className={cn(
-              nameClass,
-              !hideScore && variant === "completed" && awayWon(match) && "font-semibold",
-              featured && "sm:text-base",
-            )}
-          >
-            {away.label}
-          </span>
-        </div>
+        {teamColumn("away", away, awayWon(match))}
       </div>
+
+      <div
+        className={cn(
+          "flex w-full min-w-0 flex-col items-center justify-center text-center",
+          equalMultiLive && "mt-auto min-h-[5.75rem] justify-start pt-1 sm:min-h-[6.25rem]",
+        )}
+        data-live-match-score-block="true"
+      >
+        {scoreNode}
+        {clockNode}
+      </div>
+    </div>
+  );
+
+  /** B — next/scheduled horizontal: home · VS · away */
+  const rowVsBody = (
+    <div
+      className="mt-2.5 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-2 sm:mt-3 sm:gap-x-3"
+      data-live-match-grid="row-vs"
+      data-live-match-teams="true"
+    >
+      {teamColumn("home", home, false)}
+      <div className="flex flex-col items-center justify-center self-center px-1">
+        {hideScore ? scoreNode : <TeamVsMark compact />}
+      </div>
+      {teamColumn("away", away, false)}
+    </div>
+  );
+
+  /** C/D — live schedule / finished: home · score(+clock) · away */
+  const rowScoreBody = (
+    <div
+      className="mt-2.5 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-2 sm:mt-3 sm:gap-x-3"
+      data-live-match-grid="row-score"
+      data-live-match-teams="true"
+    >
+      {teamColumn("home", home, homeWon(match))}
+      <div
+        className="flex min-w-0 shrink-0 flex-col items-center justify-center self-center px-1 text-center"
+        data-live-match-score-block="true"
+      >
+        {scoreNode}
+        {clockNode}
+      </div>
+      {teamColumn("away", away, awayWon(match))}
+    </div>
+  );
+
+  const body =
+    layout === "stack-vertical"
+      ? stackBody
+      : layout === "row-vs"
+        ? rowVsBody
+        : rowScoreBody;
+
+  return (
+    <article
+      className={cn(
+        "@container flex w-full min-w-0 max-w-full flex-col bg-white",
+        // Only stretch inside equal multi-live grids. Featured next/live heroes must
+        // size to content — h-full on a section sibling of a heading overflows the
+        // section and overlaps the following „Weitere Spiele“ heading on mobile.
+        equalMultiLive && "h-full",
+        featured || equalMultiLive
+          ? "border-2 border-navy p-2.5 sm:p-5 lg:p-7"
+          : "border border-line p-2.5 sm:p-4",
+        variant === "live" && !featured && !equalMultiLive && !isPaused && "border-l-4 border-l-brand-yellow",
+        isPaused && !featured && !equalMultiLive && "border-l-4 border-l-amber-400",
+        variant === "completed" && "opacity-95",
+      )}
+      aria-label={`${home.label} gegen ${away.label}, Stand ${score}${isPaused ? ", pausiert" : ""}`}
+      data-match-paused={isPaused ? "true" : undefined}
+      data-live-match-card={featured || equalMultiLive ? "featured" : variant}
+      data-live-layout={layout}
+      data-live-equal-multi={equalMultiLive ? "true" : undefined}
+    >
+      {metaBlock}
+      {body}
     </article>
   );
 }

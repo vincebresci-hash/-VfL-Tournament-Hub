@@ -1462,8 +1462,9 @@ export function runBambiniSimulation() {
     "explicit Bambini format feeds the shared scoring gate",
   );
   assert(
-    /if \(!admin\) \{\s*return false;\s*\}/.test(enabledSource) &&
-      /if \(!data\) \{\s*return false;\s*\}/.test(enabledSource),
+    /if \(error \|\| !data\) \{\s*return false;\s*\}/.test(enabledSource) ||
+      (/if \(!admin\) \{\s*return false;\s*\}/.test(enabledSource) &&
+        /if \(!data\) \{\s*return false;\s*\}/.test(enabledSource)),
     "scoring guard fails closed",
   );
 }

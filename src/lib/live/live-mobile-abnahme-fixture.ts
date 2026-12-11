@@ -4,7 +4,10 @@
  * Uses long club names from Owner screenshots (Großaspach, Heilbronn-Freiberg).
  */
 import type { LivePageData } from "@/lib/db/live-queries";
-import { LIVE_MOBILE_ABNAHME_PUBLIC_ID } from "@/lib/live/live-abnahme-ids";
+import {
+  LIVE_MOBILE_ABNAHME_NEXT_PUBLIC_ID,
+  LIVE_MOBILE_ABNAHME_PUBLIC_ID,
+} from "@/lib/live/live-abnahme-ids";
 import type { LiveTeamRef } from "@/lib/live/live-standings";
 import { getDisplayCapacity } from "@/lib/public-tournament";
 import type { BracketMatch, BracketRound, BracketSlot } from "@/lib/schedule/knockout-bracket-view";
@@ -12,15 +15,23 @@ import type { TournamentSponsors } from "@/types/partner";
 import type { PublicTournament } from "@/types/tournament";
 import type { KnockoutRound, TournamentMatchRecord } from "@/types/schedule";
 
-export { LIVE_MOBILE_ABNAHME_PUBLIC_ID };
+export { LIVE_MOBILE_ABNAHME_PUBLIC_ID, LIVE_MOBILE_ABNAHME_NEXT_PUBLIC_ID };
 
 /** Stable for the Node process so SSR remounts do not reset remaining time. */
 const FIXTURE_CLOCK_ANCHOR_MS = Date.now();
 
 export function isLiveMobileAbnahmeFixture(publicId: string): boolean {
+  const id = publicId.trim().toLowerCase();
   return (
     process.env.LIVE_ABNAHME_FIXTURE === "1" &&
-    publicId.trim().toLowerCase() === LIVE_MOBILE_ABNAHME_PUBLIC_ID
+    (id === LIVE_MOBILE_ABNAHME_PUBLIC_ID || id === LIVE_MOBILE_ABNAHME_NEXT_PUBLIC_ID)
+  );
+}
+
+export function isLiveMobileAbnahmeNextFixture(publicId: string): boolean {
+  return (
+    process.env.LIVE_ABNAHME_FIXTURE === "1" &&
+    publicId.trim().toLowerCase() === LIVE_MOBILE_ABNAHME_NEXT_PUBLIC_ID
   );
 }
 
@@ -195,13 +206,16 @@ function match(
   };
 }
 
-export function buildLiveMobileAbnahmeFixture(): {
+export function buildLiveMobileAbnahmeFixture(
+  publicId: string = LIVE_MOBILE_ABNAHME_PUBLIC_ID,
+): {
   data: LivePageData;
   sponsors: TournamentSponsors;
 } {
   const today = new Date().toISOString().slice(0, 10);
+  const nextOnly = publicId.trim().toLowerCase() === LIVE_MOBILE_ABNAHME_NEXT_PUBLIC_ID;
   const primary = {
-    id: LIVE_MOBILE_ABNAHME_PUBLIC_ID,
+    id: nextOnly ? LIVE_MOBILE_ABNAHME_NEXT_PUBLIC_ID : LIVE_MOBILE_ABNAHME_PUBLIC_ID,
     slug: "r711-mobile-abnahme",
     name: "U15 – Kreissparkassen Next Generation Cup",
     ageGroup: "U15",
@@ -293,6 +307,27 @@ export function buildLiveMobileAbnahmeFixture(): {
     pauseTotalSeconds: 45,
     fieldId: "f-2",
   };
+
+  if (nextOnly) {
+    matches[0] = {
+      ...matches[0]!,
+      status: "scheduled",
+      liveHomeScore: null,
+      liveAwayScore: null,
+      actualStartedAt: null,
+      pausedAt: null,
+      pauseTotalSeconds: 0,
+    };
+    matches[1] = {
+      ...matches[1]!,
+      status: "scheduled",
+      liveHomeScore: null,
+      liveAwayScore: null,
+      actualStartedAt: null,
+      pausedAt: null,
+      pauseTotalSeconds: 0,
+    };
+  }
 
   while (matches.length < 30) {
     const i = matches.length;

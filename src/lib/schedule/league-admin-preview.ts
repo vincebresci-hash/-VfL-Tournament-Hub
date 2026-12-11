@@ -78,12 +78,23 @@ export const SCHEDULE_CONFIG_LOCKED_MESSAGE =
  * Classic saved-schedule operations (direct generate / classic preview apply)
  * stay available only for the legacy mode already stored on the tournament.
  * Champions League never uses „Direkt generieren“.
+ * Bambini uses classic generate only after it is already the saved mode;
+ * the first takeover is preview → apply (like Champions League).
  */
 export function scheduleEditingEnabled(
   selected: AdminCompetitionMode,
   saved: AdminCompetitionMode,
 ) {
   return selected === saved && selected !== "champions-league";
+}
+
+/**
+ * Draft modes that may open a plan preview even when they differ from the
+ * currently saved competition format. The checked preview is what persists the
+ * mode via „Spielplan übernehmen“.
+ */
+export function draftPreviewBypassesSavedMode(selected: AdminCompetitionMode) {
+  return selected === "champions-league" || selected === "bambini";
 }
 
 /**

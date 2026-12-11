@@ -1,0 +1,57 @@
+{
+  "total": 24,
+  "group_count": 20,
+  "ko_count": 4,
+  "all_scheduled": 24,
+  "group_first_berlin": "14:00",
+  "group_last_berlin": "17:10",
+  "ko_on_target": 4,
+  "ko_still_wrong": 0,
+  "ko_rows": [
+    {
+      "id": "1bd1122f-0d65-4755-8c64-51b574fcc4b3",
+      "round": "semifinal",
+      "scheduled_at": "2026-12-28T16:25:00+00:00",
+      "berlin_clock": "17:25",
+      "sort_order": 200,
+      "status": "scheduled",
+      "home": null,
+      "away": null,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43"
+    },
+    {
+      "id": "11bdd5ed-3fd4-48e2-9852-c0c70fc6c023",
+      "round": "semifinal",
+      "scheduled_at": "2026-12-28T16:35:00+00:00",
+      "berlin_clock": "17:35",
+      "sort_order": 201,
+      "status": "scheduled",
+      "home": null,
+      "away": null,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43"
+    },
+    {
+      "id": "07f32082-83c7-4d7f-8ed7-8ec08e195d4c",
+      "round": "third-place",
+      "scheduled_at": "2026-12-28T16:45:00+00:00",
+      "berlin_clock": "17:45",
+      "sort_order": 390,
+      "status": "scheduled",
+      "home": null,
+      "away": null,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43"
+    },
+    {
+      "id": "0d32c411-859d-4f7a-b2c4-b72f167a4a42",
+      "round": "final",
+      "scheduled_at": "2026-12-28T16:55:00+00:00",
+      "berlin_clock": "17:55",
+      "sort_order": 400,
+      "status": "scheduled",
+      "home": null,
+      "away": null,
+      "field_id": "66a79148-d937-47cc-94c0-0f188b844c43"
+    }
+  ],
+  "chrono_ok": true
+}

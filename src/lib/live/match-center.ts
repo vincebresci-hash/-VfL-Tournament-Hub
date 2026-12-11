@@ -26,10 +26,36 @@ export type PrimaryMatchMoment =
   | { kind: "next"; match: TournamentMatchRecord }
   | { kind: "none"; match: null };
 
-function matchSortAsc(a: TournamentMatchRecord, b: TournamentMatchRecord) {
-  const aKey = a.scheduledAt ?? `9999-${String(a.sortOrder).padStart(4, "0")}`;
-  const bKey = b.scheduledAt ?? `9999-${String(b.sortOrder).padStart(4, "0")}`;
-  return aKey.localeCompare(bKey);
+/**
+ * Public/helper schedule order (all competition formats):
+ * 1) Group/liga before knockout (KO must not jump ahead of open league games,
+ *    including when KO rows carry stale/wrong calendar dates).
+ * 2) Planned kickoff time within the phase.
+ * 3) sortOrder as stable tie-break.
+ */
+export type ScheduleOrderFields = {
+  phase?: string | null;
+  scheduledAt?: string | null;
+  sortOrder?: number | null;
+};
+
+export function compareMatchesForScheduleOrder(
+  a: ScheduleOrderFields,
+  b: ScheduleOrderFields,
+) {
+  const phaseRank = (phase: string | null | undefined) =>
+    phase === "knockout" ? 1 : 0;
+  const byPhase = phaseRank(a.phase) - phaseRank(b.phase);
+  if (byPhase !== 0) return byPhase;
+  const aKey = a.scheduledAt ?? `9999-${String(a.sortOrder ?? 0).padStart(4, "0")}`;
+  const bKey = b.scheduledAt ?? `9999-${String(b.sortOrder ?? 0).padStart(4, "0")}`;
+  const byTime = aKey.localeCompare(bKey);
+  if (byTime !== 0) return byTime;
+  return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+}
+
+export function matchSortAsc(a: TournamentMatchRecord, b: TournamentMatchRecord) {
+  return compareMatchesForScheduleOrder(a, b);
 }
 
 function matchSortDesc(a: TournamentMatchRecord, b: TournamentMatchRecord) {
@@ -53,13 +79,15 @@ export function selectPrimaryMatchMoment(
   return { kind: "none", match: null };
 }
 
+export function selectLiveMatches(matches: TournamentMatchRecord[]) {
+  return matches.filter((match) => match.status === "live").sort(matchSortAsc);
+}
+
 export function selectOtherLiveMatches(
   matches: TournamentMatchRecord[],
   primaryId: string | null,
 ) {
-  return matches
-    .filter((match) => match.status === "live" && match.id !== primaryId)
-    .sort(matchSortAsc);
+  return selectLiveMatches(matches).filter((match) => match.id !== primaryId);
 }
 
 export function selectNextMatches(

@@ -9,7 +9,8 @@ export type TournamentImageCategory =
   | "ksk"
   | "sommercup"
   | "nlz-cup"
-  | "juniorinnen-sommercup";
+  | "juniorinnen-sommercup"
+  | "sponsor-cup";
 
 export type TournamentImageOption = {
   /** Stable, unique identifier. Also used as the React key. */
@@ -30,6 +31,7 @@ export const TOURNAMENT_IMAGE_CATEGORY_LABELS: Record<TournamentImageCategory, s
   sommercup: "Sommercup 2027",
   "nlz-cup": "NLZ-Cup 2027",
   "juniorinnen-sommercup": "Juniorinnen Sommercup 2027",
+  "sponsor-cup": "Sponsorenturniere",
 };
 
 /** Display order of the categories in the picker. */
@@ -39,6 +41,7 @@ export const TOURNAMENT_IMAGE_CATEGORY_ORDER: TournamentImageCategory[] = [
   "sommercup",
   "nlz-cup",
   "juniorinnen-sommercup",
+  "sponsor-cup",
 ];
 
 /**
@@ -170,7 +173,47 @@ export const TOURNAMENT_IMAGES: TournamentImageOption[] = [
     category: "juniorinnen-sommercup",
     ageGroup: "U13",
   },
+  {
+    id: "sponsor-kuechen-schuler-u7",
+    label: "U7 Küchen Schuler Cup",
+    src: "/kuechen-schuler-cup-u7.webp",
+    category: "sponsor-cup",
+    ageGroup: "U7",
+  },
+  {
+    id: "sponsor-elektro-service-schulz-u8",
+    label: "U8 Elektro-Service Schulz Cup",
+    src: "/elektro-service-schulz-cup-u8.webp",
+    category: "sponsor-cup",
+    ageGroup: "U8",
+  },
+  {
+    id: "sponsor-attinger-u9",
+    label: "U9 Attinger Cup",
+    src: "/attinger-cup-u9.webp",
+    category: "sponsor-cup",
+    ageGroup: "U9",
+  },
 ];
+
+/**
+ * Slug → sponsor artwork. Display-only override so public/admin surfaces show
+ * the correct cup image without rewriting productive `image_url` rows.
+ * Never keyed by age class alone.
+ */
+export const SPONSOR_CUP_IMAGE_BY_SLUG: Readonly<Record<string, string>> = {
+  "u7-kuechen-schuler-cup-vormittags": "/kuechen-schuler-cup-u7.webp",
+  "u7-kuechen-schuler-cup-nachmittags": "/kuechen-schuler-cup-u7.webp",
+  "u8-elektro-service-schulz-cup-vormittags": "/elektro-service-schulz-cup-u8.webp",
+  "u8-elektro-service-schulz-cup-nachmittags": "/elektro-service-schulz-cup-u8.webp",
+  "u9-attinger-cup-vormittags": "/attinger-cup-u9.webp",
+  "u9-attinger-cup-nachmittags": "/attinger-cup-u9.webp",
+};
+
+export function resolveSponsorCupImageBySlug(slug: string | null | undefined): string | null {
+  if (!slug) return null;
+  return SPONSOR_CUP_IMAGE_BY_SLUG[slug.trim().toLowerCase()] ?? null;
+}
 
 /** All known image paths, used to detect whether a value is a preset or a custom URL. */
 export const TOURNAMENT_IMAGE_SRCS: readonly string[] = TOURNAMENT_IMAGES.map((image) => image.src);
@@ -203,17 +246,31 @@ export function isJuniorinnenSommercupTournamentImageSrc(
   return src.trim().toLowerCase().startsWith("/juniorinnen-sommercup-");
 }
 
+export function isSponsorCupTournamentImageSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  const normalized = src.trim().toLowerCase();
+  return (
+    normalized === "/kuechen-schuler-cup-u7.webp" ||
+    normalized === "/elektro-service-schulz-cup-u8.webp" ||
+    normalized === "/attinger-cup-u9.webp" ||
+    normalized.startsWith("/kuechen-schuler-") ||
+    normalized.startsWith("/elektro-service-schulz-") ||
+    normalized.startsWith("/attinger-cup-")
+  );
+}
+
 /**
- * Branded series artwork (KSK / Sommercup / NLZ-Cup / Juniorinnen) already
- * includes crest/logo treatment. Public cards and heroes skip the extra VfL
- * crest overlay for these paths.
+ * Branded series artwork (KSK / Sommercup / NLZ-Cup / Juniorinnen / Sponsor)
+ * already includes crest/logo treatment. Public cards and heroes skip the
+ * extra VfL crest overlay for these paths.
  */
 export function isBrandedSeriesTournamentImageSrc(src: string | null | undefined): boolean {
   return (
     isKskTournamentImageSrc(src) ||
     isSommercupTournamentImageSrc(src) ||
     isNlzCupTournamentImageSrc(src) ||
-    isJuniorinnenSommercupTournamentImageSrc(src)
+    isJuniorinnenSommercupTournamentImageSrc(src) ||
+    isSponsorCupTournamentImageSrc(src)
   );
 }
 
@@ -307,8 +364,12 @@ function ageGroupDefaultImage(ageGroup: AgeGroup): string {
 export function inferTournamentImageSeries(input: {
   imageUrl?: string | null;
   name?: string | null;
+  slug?: string | null;
 }): TournamentImageCategory {
   const image = input.imageUrl?.trim().toLowerCase() ?? "";
+  if (isSponsorCupTournamentImageSrc(image) || resolveSponsorCupImageBySlug(input.slug)) {
+    return "sponsor-cup";
+  }
   if (image.startsWith("/juniorinnen-sommercup-")) return "juniorinnen-sommercup";
   if (image.startsWith("/nlz-cup-")) return "nlz-cup";
   if (image.startsWith("/sommercup-")) return "sommercup";
@@ -326,6 +387,14 @@ export function inferTournamentImageSeries(input: {
     /\bksk\b/.test(name)
   ) {
     return "ksk";
+  }
+  if (
+    name.includes("küchen schuler") ||
+    name.includes("kuechen schuler") ||
+    name.includes("elektro-service schulz") ||
+    name.includes("attinger cup")
+  ) {
+    return "sponsor-cup";
   }
 
   return "standard";

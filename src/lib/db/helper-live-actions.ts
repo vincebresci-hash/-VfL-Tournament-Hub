@@ -78,11 +78,37 @@ function mapRpcError(error: { message?: string; code?: string }): HelperActionRe
   if (message.includes("cannot be finished")) {
     return fail("invalid", "Das Spiel kann nicht beendet werden.");
   }
+  if (message.includes("cannot be reset")) {
+    return fail(
+      "invalid",
+      "Nur laufende oder pausierte Spiele können zurückgesetzt werden. Beendete Spiele setzt die Turnierleitung zurück.",
+    );
+  }
   if (message.includes("Penalty scores required")) {
     return fail("invalid", "Bitte das Ergebnis des Elfmeterschießens eintragen.");
   }
+  if (message.includes("Extra time not configured")) {
+    return fail("invalid", "Für dieses Turnier ist keine Verlängerung vorgesehen.");
+  }
+  if (message.includes("Extra time requires knockout draw")) {
+    return fail("invalid", "Verlängerung nur bei Unentschieden im K.-o.-Spiel.");
+  }
+  if (message.includes("Regulation time not over")) {
+    return fail("invalid", "Die reguläre Spielzeit ist noch nicht abgelaufen.");
+  }
+  if (message.includes("Extra time already started")) {
+    return fail("invalid", "Die Verlängerung wurde bereits gestartet.");
+  }
   if (error.code === "22023") {
     return fail("invalid", "Ungültige Eingabe.");
+  }
+  if (
+    /Could not find the function|schema cache|PGRST202|does not exist/i.test(message)
+  ) {
+    return fail(
+      "unavailable",
+      "Diese Funktion steht nach der nächsten Systemaktualisierung zur Verfügung.",
+    );
   }
   return fail("error", "Die Aktion konnte nicht gespeichert werden.");
 }
@@ -134,7 +160,13 @@ async function requireHelper(): Promise<
 }
 
 function revalidateHelperSurfaces(context: HelperContext) {
-  revalidatePath(`/helper/feld/${context.fieldId}`);
+  // Multi-field access: every granted field page may show this match's state.
+  for (const fieldId of new Set([context.fieldId, ...context.fieldIds])) {
+    revalidatePath(`/helper/feld/${fieldId}`);
+  }
+  if (context.fieldIds.length > 1) {
+    revalidatePath("/helper/uebersicht");
+  }
   revalidatePath(`/admin/turniere/${context.tournamentId}/steuerung`);
   revalidatePath("/live");
 }
@@ -232,11 +264,70 @@ export async function helperPauseResumeAction(
   return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
 }
 
+/**
+ * Start the formal extra-time period (KO draw after regulation time). The RPC
+ * re-validates session, field scope, KO phase, draw, regulation end, tournament
+ * extra-time config and Bambini. Until the prepared Release 7.1.1 SQL is
+ * applied the RPC is missing and this returns "unavailable".
+ */
+export async function helperStartExtraTimeAction(
+  matchId: string,
+  expectedRowVersion: number,
+): Promise<HelperActionResult> {
+  if (!isUuid(matchId) || !isRowVersion(expectedRowVersion)) {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  if (!(await helperTournamentScoringEnabled(helper.context.tournamentId))) {
+    return fail("bambini", "Bei diesem Turnier gibt es keine Verlängerung.");
+  }
+
+  const { data, error } = await helper.admin.rpc("helper_start_extra_time", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
+  });
+  if (error) return mapRpcError(error);
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
 export type HelperFinishOptions = {
   decidedBy?: "regular" | "penalties";
   homePenalties?: number | null;
   awayPenalties?: number | null;
 };
+
+/**
+ * Live/paused → scheduled (unplayed). Same clear-fields contract as admin
+ * `reset_match_result_to_unplayed`, but helper-scoped: own field only, never
+ * completed matches, never clears KO participants / schedule. No auto-start.
+ */
+export async function helperResetLiveMatchAction(
+  matchId: string,
+  expectedRowVersion: number,
+): Promise<HelperActionResult> {
+  if (!isUuid(matchId) || !isRowVersion(expectedRowVersion)) {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  const { data, error } = await helper.admin.rpc("helper_reset_live_match_to_unplayed", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: matchId,
+    p_expected_row_version: expectedRowVersion,
+  });
+  if (error) return mapRpcError(error);
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
 
 export async function helperFinishMatchAction(
   matchId: string,

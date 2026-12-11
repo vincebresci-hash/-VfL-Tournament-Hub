@@ -11,11 +11,11 @@ import {
  */
 
 const toneByCategory: Record<LiveMessageCategory, string> = {
-  emergency: "border-red-400 bg-red-50 text-red-900",
-  delay: "border-brand-yellow bg-[#fff8e0] text-navy",
-  info: "border-line bg-white text-ink",
-  helper: "border-brand-blue bg-white text-ink",
-  system: "border-line bg-surface text-ink",
+  emergency: "border-helper-danger-border bg-helper-danger-bg text-helper-danger-ink",
+  delay: "border-brand-yellow bg-helper-notice-bg text-helper-ink",
+  info: "border-helper-line bg-helper-card text-helper-ink",
+  helper: "border-helper-accent bg-helper-card text-helper-ink",
+  system: "border-helper-line bg-helper-surface text-helper-ink",
 };
 
 function scopeLabel(message: HelperLiveMessage) {
@@ -35,7 +35,7 @@ export function HelperMessages({ messages }: { messages: HelperLiveMessage[] }) 
       aria-label="Nachrichten der Turnierleitung"
       data-helper-messages="true"
     >
-      <h2 className="font-display text-xl font-bold tracking-wide text-navy uppercase">
+      <h2 className="font-display text-xl font-bold tracking-wide text-helper-heading uppercase">
         Nachrichten
       </h2>
       <ul className="grid gap-2">
@@ -49,7 +49,7 @@ export function HelperMessages({ messages }: { messages: HelperLiveMessage[] }) 
           >
             <p className="flex flex-wrap items-center gap-2 text-[10px] font-semibold tracking-[0.12em] uppercase">
               <span>{LIVE_MESSAGE_CATEGORY_LABELS[message.category]}</span>
-              <span className="font-normal text-muted">· {scopeLabel(message)}</span>
+              <span className="font-normal text-helper-muted">· {scopeLabel(message)}</span>
               {message.pinned ? <span>· Angeheftet</span> : null}
             </p>
             <h3 className="mt-1 text-[16px] font-bold">{message.title}</h3>

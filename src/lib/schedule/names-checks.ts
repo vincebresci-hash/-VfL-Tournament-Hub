@@ -49,12 +49,20 @@ export function runLiveMatchLayoutChecks() {
   assert(!liveView.includes("grid-cols-[1fr_auto_1fr]"), "old always-on 3-col mobile grid removed");
 
   const matchCard = readFileSync(join(process.cwd(), "src/components/live/LiveMatchCard.tsx"), "utf8");
-  assert(matchCard.includes("sm:hidden"), "mobile stacked layout branch");
-  assert(matchCard.includes("sm:grid") || (matchCard.includes("hidden") && matchCard.includes("sm:grid")), "desktop grid layout");
+  assert(
+    matchCard.includes("resolvePublicMatchLayout") &&
+      matchCard.includes('data-live-match-grid="stack-vertical"') &&
+      matchCard.includes('data-live-match-grid="row-vs"') &&
+      matchCard.includes('data-live-match-grid="row-score"'),
+    "public match layouts: stack-vertical + row-vs + row-score",
+  );
+  assert(matchCard.includes("@container"), "card-width container queries");
   assert(matchCard.includes("min-w-0"), "flex/grid children allow shrink");
   assert(
-    matchCard.includes("break-words") || matchCard.includes("line-clamp"),
-    "long names wrap or clamp",
+    matchCard.includes("hyphens-none") &&
+      matchCard.includes("[overflow-wrap:normal]") &&
+      !/\bbreak-words\b/.test(matchCard),
+    "long names wrap at spaces only — no mid-word break-words",
   );
 
   const namesSource = readFileSync(join(process.cwd(), "src/lib/schedule/names.ts"), "utf8");

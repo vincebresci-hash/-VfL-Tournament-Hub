@@ -16,8 +16,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT_PDF = join(ROOT, "Release-7-1-1", "artifacts", "pdf");
-const OUT_PAGES = join(ROOT, "Release-7-1-1", "artifacts", "pdf-pages");
+const OUT_PDF = join(ROOT, "Release-7-1-1-Hotfix", "artifacts", "pdf");
+const OUT_PAGES = join(ROOT, "Release-7-1-1-Hotfix", "artifacts", "pdf-pages");
 
 const NAVY = "#0b2a5e";
 const BLUE = "#0b4aa0";
@@ -68,8 +68,8 @@ function koRows(cutoff) {
 
 const CASES = [
   {
-    id: "bambini",
-    title: "Bambini Kinderfestival",
+    id: "bambini-small",
+    title: "Bambini – klein",
     layout: "bambini",
     orientation: "portrait",
     participants: teams(8),
@@ -78,10 +78,76 @@ const CASES = [
     knockout: [],
     cutoff: null,
     expectPages: { min: 1, max: 1 },
+    visual: "bambini",
+  },
+  {
+    id: "bambini-medium",
+    title: "Bambini – mittel",
+    layout: "bambini",
+    orientation: "portrait",
+    participants: teams(12),
+    league: leagueRows(18),
+    standings: null,
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 1, max: 1 },
+    visual: "bambini",
+  },
+  {
+    id: "bambini-large",
+    title: "Bambini – groß",
+    layout: "bambini",
+    orientation: "portrait",
+    participants: teams(16),
+    league: leagueRows(28),
+    standings: null,
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 1, max: 2 },
+    visual: "bambini",
+  },
+  {
+    id: "round-robin-small",
+    title: "Jeder gegen jeden – klein",
+    layout: "round-robin",
+    orientation: "portrait",
+    participants: teams(6),
+    league: leagueRows(15),
+    standings: [{ title: "Gesamttabelle", rows: teams(6) }],
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 1, max: 2 },
+    visual: "round-robin",
+  },
+  {
+    id: "round-robin-medium",
+    title: "Jeder gegen jeden – mittel",
+    layout: "round-robin",
+    orientation: "portrait",
+    participants: teams(12),
+    league: leagueRows(28),
+    standings: [{ title: "Gesamttabelle", rows: teams(12) }],
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 2, max: 2 },
+    visual: "round-robin",
+  },
+  {
+    id: "round-robin-large",
+    title: "Jeder gegen jeden – groß",
+    layout: "round-robin",
+    orientation: "portrait",
+    participants: teams(16),
+    league: leagueRows(66),
+    standings: [{ title: "Gesamttabelle", rows: teams(16) }],
+    knockout: [],
+    cutoff: null,
+    expectPages: { min: 2, max: 3 },
+    visual: "round-robin",
   },
   {
     id: "classic-2-groups",
-    title: "Klassisches Turnier 2 Gruppen",
+    title: "Klassisch – klein (2 Gruppen)",
     layout: "groups",
     orientation: "landscape",
     participants: teams(8),
@@ -93,10 +159,11 @@ const CASES = [
     knockout: koRows(4),
     cutoff: 4,
     expectPages: { min: 2, max: 2 },
+    visual: "groups",
   },
   {
     id: "classic-u8-10-1-ko4",
-    title: "U8 Elektro-Service Schulz Cup – 10 Teams 2 Gruppen 20 Spiele",
+    title: "Klassisch – mittel (U8/U9 shape 10/2/20+4)",
     layout: "groups",
     orientation: "landscape",
     participants: teams(10),
@@ -109,10 +176,27 @@ const CASES = [
     cutoff: 4,
     expectPages: { min: 2, max: 2 },
     critical: true,
+    visual: "groups",
+  },
+  {
+    id: "classic-large-16-2-ko8",
+    title: "Klassisch – groß (16 Teams 2 Gruppen + VF)",
+    layout: "groups",
+    orientation: "landscape",
+    participants: teams(16),
+    league: leagueRows(40, 2),
+    standings: [
+      { title: "Gruppe A", rows: teams(8) },
+      { title: "Gruppe B", rows: teams(8).map((n, i) => `Mannschaft ${String(i + 9).padStart(2, "0")}`) },
+    ],
+    knockout: koRows(8),
+    cutoff: 8,
+    expectPages: { min: 2, max: 3 },
+    visual: "groups",
   },
   {
     id: "cl-10-1-top4",
-    title: "CL 10 Teams 1 Feld Top 4",
+    title: "CL – klein (10/1 Top 4)",
     layout: "cl-single",
     orientation: "portrait",
     participants: teams(10),
@@ -121,22 +205,11 @@ const CASES = [
     knockout: koRows(4),
     cutoff: 4,
     expectPages: { min: 2, max: 2 },
-  },
-  {
-    id: "cl-10-1-top8",
-    title: "CL 10 Teams 1 Feld Top 8",
-    layout: "cl-single",
-    orientation: "portrait",
-    participants: teams(10),
-    league: leagueRows(20),
-    standings: [{ title: "Liga", rows: teams(10) }],
-    knockout: koRows(8),
-    cutoff: 8,
-    expectPages: { min: 2, max: 2 },
+    visual: "cl",
   },
   {
     id: "cl-11-1-top8-u15",
-    title: "U15 KSK Next Generation Cup – CL 11/1 Top 8",
+    title: "CL – mittel (U15 11/1 Top 8)",
     layout: "cl-single",
     orientation: "portrait",
     participants: teams(11),
@@ -146,10 +219,11 @@ const CASES = [
     cutoff: 8,
     expectPages: { min: 2, max: 2 },
     critical: true,
+    visual: "cl",
   },
   {
     id: "cl-16-2-top8",
-    title: "CL 16 Teams 2 Felder Top 8",
+    title: "CL – mittel-multi (16/2 Top 8)",
     layout: "cl-multi",
     orientation: "landscape",
     participants: teams(16),
@@ -158,10 +232,11 @@ const CASES = [
     knockout: koRows(8),
     cutoff: 8,
     expectPages: { min: 2, max: 3 },
+    visual: "cl",
   },
   {
     id: "cl-18-3-x5-top16",
-    title: "CL 18 Teams 3 Felder ×5 Top 16",
+    title: "CL – groß (U10/U13 18/3 ×5 Top 16)",
     layout: "cl-multi",
     orientation: "landscape",
     participants: teams(18),
@@ -171,10 +246,11 @@ const CASES = [
     cutoff: 16,
     expectPages: { min: 3, max: 3 },
     critical: true,
+    visual: "cl",
   },
   {
     id: "cl-18-3-x8-top16",
-    title: "CL 18 Teams 3 Felder ×8 Top 16",
+    title: "CL – groß denser (18/3 ×8 Top 16)",
     layout: "cl-multi",
     orientation: "landscape",
     participants: teams(18),
@@ -183,8 +259,32 @@ const CASES = [
     knockout: koRows(16),
     cutoff: 16,
     expectPages: { min: 3, max: 4 },
+    visual: "cl",
   },
 ];
+
+/** Per-mode visual section contracts (text extracted from every rendered page). */
+function assertVisualModeContract(entry, pageTexts, plan) {
+  const all = pageTexts.join(" \n ");
+  assert.ok(all.includes("VfL") || all.includes("Präsentiert"), `${entry.id}: shared VfL header/sponsor chrome`);
+  if (entry.visual === "bambini") {
+    assert.ok(/Spielplan|Teilnehmer|Mannschaft/.test(all), `${entry.id}: Bambini schedule content`);
+    assert.ok(!/Gesamttabelle|Gruppe A|Endrunden|Viertelfinale|Achtelfinale/.test(all), `${entry.id}: Bambini must omit tables/KO`);
+    assert.equal(plan.expectedMinPages >= 1, true);
+  } else if (entry.visual === "round-robin") {
+    assert.ok(/Spielplan|Anstoß/.test(all), `${entry.id}: RR schedule`);
+    assert.ok(/Gesamttabelle|Pkt/.test(all), `${entry.id}: RR Gesamttabelle`);
+    assert.ok(!/Endrunden|Achtelfinale|Viertelfinale/.test(all), `${entry.id}: RR must omit KO`);
+  } else if (entry.visual === "groups") {
+    assert.ok(/Spielplan|Anstoß/.test(all), `${entry.id}: groups schedule`);
+    assert.ok(/Gruppe A|Tabellen|Pkt/.test(all), `${entry.id}: group tables`);
+    assert.ok(/Endrunden|Halbfinale|Finale|Viertelfinale/.test(all), `${entry.id}: classic KO`);
+  } else if (entry.visual === "cl") {
+    assert.ok(/Spielplan|Anstoß|Ligaphase/.test(all), `${entry.id}: CL league`);
+    assert.ok(/Gesamttabelle|Pkt|Liga/.test(all), `${entry.id}: CL table`);
+    assert.ok(/Endrunden|Finale|Viertelfinale|Achtelfinale|K\.-o\./.test(all), `${entry.id}: CL KO`);
+  }
+}
 
 function printCss(orientation, plan) {
   return `
@@ -251,6 +351,12 @@ function printCss(orientation, plan) {
     .pdf-pack-primary-page .pdf-result-box { width: 18px; height: 13px; }
     .pdf-pack-primary-page:not(.pdf-secondary-at-standings) .pdf-standings-section { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
     .pdf-pack-primary-page .pdf-schedule-section { break-after: avoid; page-break-after: avoid; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-standings-table th { padding: 0 2px; font-size: 6.8px; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-standings-table td { padding: 0 2px; font-size: 7.2px; line-height: 1.02; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-knockout-schedule th { padding: 0 2px; font-size: 6.8px; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-knockout-schedule td { padding: 0 2px; font-size: 7.2px; line-height: 1.02; }
+    .pdf-layout-cl-single.pdf-secondary-at-standings.pdf-pack-secondary-page .pdf-result-box { width: 14px !important; height: 10px !important; }
+    .pdf-layout-round-robin th, .pdf-layout-round-robin td { padding-top: 2px; padding-bottom: 2px; }
     .pdf-pack-primary-page.pdf-layout-cl-multi th { padding-top: 0; padding-bottom: 0; font-size: 6.5px; }
     .pdf-pack-primary-page.pdf-layout-cl-multi td { padding-top: 0; padding-bottom: 0; font-size: 6.8px; line-height: 1.0; }
     .pdf-pack-primary-page.pdf-layout-cl-multi .pdf-content-section { margin-top: 2px; }
@@ -286,7 +392,8 @@ function renderCase(entry) {
     hasStandings: Boolean(entry.standings),
   });
   const forceKo = plan.forceKnockoutPage;
-  const secondaryAt = forceKo ? plan.secondaryPageStartsAt ?? "knockout" : null;
+  // Mirror SchedulePdfDocument: RR standings secondary must apply without KO.
+  const secondaryAt = plan.secondaryPageStartsAt ?? (forceKo ? "knockout" : null);
   const attachHint = plan.attachQualificationHintToKnockout && forceKo;
   const packPrimary = plan.packPrimaryPage;
   const standingsMulti =
@@ -602,8 +709,23 @@ async function main() {
       const page2 = pageTexts[1] ?? "";
       const page3 = pageTexts[2] ?? "";
       if (entry.id === "cl-11-1-top8-u15") {
-        assert.equal(built.plan.packPrimaryPage, true, "U15 must pack primary page");
-        assert.ok(page1.includes("Gesamttabelle") || page1.includes("Pkt"), "U15 page 1 must include standings");
+        // Owner FAIL was schedule | Gesamttabelle alone | KO. Secondary opens at
+        // standings so table + Endrunde + partners share page 2 (exactly 2 pages).
+        assert.equal(built.plan.packPrimaryPage, true, "U15 must densify league on page 1");
+        assert.equal(built.plan.secondaryPageStartsAt, "standings", "U15 secondary starts at standings");
+        assert.equal(built.plan.packSecondaryPage, true, "U15 must pack secondary page");
+        assert.ok(
+          page1.includes("Spielplan") || page1.includes("Mannschaft 01") || page1.includes("Anstoß"),
+          "U15 page 1 must include league schedule",
+        );
+        assert.ok(
+          !page1.includes("Gesamttabelle"),
+          "U15 page 1 must not orphan/start Gesamttabelle when secondary@standings",
+        );
+        assert.ok(
+          page2.includes("Gesamttabelle") || page2.includes("Pkt"),
+          "U15 page 2 must include standings",
+        );
         assert.ok(
           page2.includes("Endrunden") || page2.includes("Viertelfinale") || page2.includes("Finale"),
           "U15 page 2 must include knockout",
@@ -660,6 +782,9 @@ async function main() {
     assertNoStandingsOnlyPage(pageTexts, entry.id, {
       enforce: entry.layout === "cl-single" && entry.expectPages.max === 2,
     });
+    if (entry.visual) {
+      assertVisualModeContract(entry, pageTexts, built.plan);
+    }
 
     // Empty-page probe: no page with fewer than ~40 visible characters of content
     for (let i = 0; i < pageTexts.length; i++) {

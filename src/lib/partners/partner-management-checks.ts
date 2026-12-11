@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { RBAC_PERMISSIONS } from "@/types/rbac";
 import { ROLE_PERMISSIONS } from "@/lib/rbac/permissions";
@@ -6,6 +6,7 @@ import {
   comparePartnersForPublicOrder,
   normalizePartnerLogoUrl,
   normalizePartnerWebsiteUrl,
+  resolvePartnerLogoDisplayUrl,
   validatePartnerInput,
 } from "@/lib/partners/partner";
 import {
@@ -262,7 +263,41 @@ export function runPartnerManagementChecks() {
   assert(
     normalizePartnerLogoUrl("").ok === false &&
       normalizePartnerLogoUrl("   ").ok === false,
-    "empty logo URL does not silently remove",
+    "empty logo URL rejected in URL-save mode",
+  );
+  assert(
+    resolvePartnerLogoDisplayUrl(
+      "https://www.new-gen.shop/media/codazon_cache/brand/400x400/codazon/brand/jako.png",
+    ) === "https://cdn.jako.com/userdata/images/Basics/logo-blue.svg",
+    "JAKO display remap uses official cdn.jako.com (no DB write)",
+  );
+  assert(
+    resolvePartnerLogoDisplayUrl(
+      "https://i.postimg.cc/7Ly0k210/kreissparkasse-LOGO-1024x384.jpg",
+    ) === "/partners/kreissparkasse-esslingen-nuertingen.jpg",
+    "KSK display remap uses same-origin original mirror",
+  );
+  assert(
+    resolvePartnerLogoDisplayUrl("https://cdn.example.de/other.png") ===
+      "https://cdn.example.de/other.png",
+    "unrelated logo URLs stay unchanged",
+  );
+  assert(
+    partnerLib.includes("resolvePartnerLogoDisplayUrl") &&
+      partnerLib.includes("toPublicPartner") &&
+      /logoUrl:\s*resolvePartnerLogoDisplayUrl\(row\.logo_url\)/.test(partnerLib),
+    "public partners apply display remap in toPublicPartner",
+  );
+  assert(
+    partnerGrid.includes("data-partner-logo-well") &&
+      partnerGrid.includes("partnerLogoWellClassName"),
+    "partner cards use scoped logo well (not global CSS)",
+  );
+  assert(
+    existsSync(
+      join(process.cwd(), "public/partners/kreissparkasse-esslingen-nuertingen.jpg"),
+    ),
+    "same-origin KSK original mirror present under public/partners",
   );
   assert(
     actions.includes('input.mode === "url"') &&

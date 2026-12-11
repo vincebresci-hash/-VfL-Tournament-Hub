@@ -78,6 +78,7 @@ BEGIN
   IF to_regprocedure('public.issue_tournament_helper_token(uuid,uuid,text,text,timestamptz)') IS NULL
     OR to_regprocedure('public.exchange_tournament_helper_token(text,text,integer)') IS NULL
     OR to_regprocedure('public.helper_finish_match(text,uuid,integer,integer,integer,text,integer,integer)') IS NULL
+    OR to_regprocedure('public.helper_reset_live_match_to_unplayed(text,uuid,integer)') IS NULL
     OR to_regprocedure('public.finish_live_match_result(uuid,integer,integer,integer,text,integer,integer)') IS NULL
     OR to_regprocedure('public.reset_match_result_to_unplayed(uuid,integer,boolean)') IS NULL
     OR to_regprocedure('public.reset_tournament_results_to_unplayed(uuid,boolean)') IS NULL
@@ -126,9 +127,11 @@ BEGIN
 
   IF has_function_privilege('anon', 'public.helper_finish_match(text,uuid,integer,integer,integer,text,integer,integer)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.helper_set_live_score(text,uuid,integer,integer,integer,integer,integer)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.helper_reset_live_match_to_unplayed(text,uuid,integer)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.exchange_tournament_helper_token(text,text,integer)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.exchange_tournament_helper_token(text,text,integer)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.helper_finish_match(text,uuid,integer,integer,integer,text,integer,integer)', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.helper_reset_live_match_to_unplayed(text,uuid,integer)', 'EXECUTE')
   THEN
     PERFORM public.test_fail_r71('helper rpc grants', 'helper RPCs must be service_role only');
     RAISE EXCEPTION 'FAIL helper rpc grants';
@@ -136,6 +139,7 @@ BEGIN
 
   IF NOT has_function_privilege('service_role', 'public.exchange_tournament_helper_token(text,text,integer)', 'EXECUTE')
     OR NOT has_function_privilege('service_role', 'public.helper_finish_match(text,uuid,integer,integer,integer,text,integer,integer)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'public.helper_reset_live_match_to_unplayed(text,uuid,integer)', 'EXECUTE')
     OR NOT has_function_privilege('authenticated', 'public.issue_tournament_helper_token(uuid,uuid,text,text,timestamptz)', 'EXECUTE')
   THEN
     PERFORM public.test_fail_r71('expected rpc grants', 'missing expected EXECUTE grants');
@@ -424,6 +428,81 @@ BEGIN
   PERFORM public.helper_pause_resume_match(v_session_hash, v_match_a, 4, false);
   PERFORM public.test_pass_r71('helper pause resume', 'ok');
 
+  -- Live reset → scheduled / unplayed; pairing + schedule preserved; no auto-start
+  DECLARE
+    v_reset jsonb;
+    v_home_app uuid;
+    v_away_app uuid;
+    v_sched timestamptz;
+    v_field uuid;
+    v_reset_version integer;
+  BEGIN
+    SELECT home_application_id, away_application_id, scheduled_at, field_id, row_version
+      INTO v_home_app, v_away_app, v_sched, v_field, v_reset_version
+    FROM public.tournament_matches WHERE id = v_match_a;
+
+    v_reset := public.helper_reset_live_match_to_unplayed(
+      v_session_hash, v_match_a, v_reset_version
+    );
+    IF (v_reset->>'status') IS DISTINCT FROM 'scheduled' THEN
+      PERFORM public.test_fail_r71('helper live reset', v_reset::text);
+      RAISE EXCEPTION 'FAIL helper live reset';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.tournament_matches
+      WHERE id = v_match_a
+        AND (
+          status IS DISTINCT FROM 'scheduled'
+          OR live_home_score IS NOT NULL
+          OR live_away_score IS NOT NULL
+          OR home_score IS NOT NULL
+          OR away_score IS NOT NULL
+          OR actual_started_at IS NOT NULL
+          OR actual_ended_at IS NOT NULL
+          OR paused_at IS NOT NULL
+          OR pause_total_seconds IS DISTINCT FROM 0
+          OR home_application_id IS DISTINCT FROM v_home_app
+          OR away_application_id IS DISTINCT FROM v_away_app
+          OR scheduled_at IS DISTINCT FROM v_sched
+          OR field_id IS DISTINCT FROM v_field
+        )
+    ) THEN
+      PERFORM public.test_fail_r71('helper live reset clears play state', 'pairing/schedule mutated or live state remains');
+      RAISE EXCEPTION 'FAIL helper live reset state';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.tournament_matches
+      WHERE tournament_id = v_tournament AND field_id = v_field AND status = 'live'
+    ) THEN
+      PERFORM public.test_fail_r71('helper live reset frees field', 'field still has live match');
+      RAISE EXCEPTION 'FAIL field free';
+    END IF;
+    PERFORM public.test_pass_r71('helper live reset to unplayed', 'scheduled; field free; pairing kept');
+
+    -- Scheduled cannot be helper-reset
+    SELECT row_version INTO v_reset_version FROM public.tournament_matches WHERE id = v_match_a;
+    BEGIN
+      PERFORM public.helper_reset_live_match_to_unplayed(v_session_hash, v_match_a, v_reset_version);
+      PERFORM public.test_fail_r71('helper reset scheduled denied', 'should fail');
+      RAISE EXCEPTION 'FAIL scheduled reset';
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM ILIKE '%cannot be reset%' OR SQLSTATE = '22023' THEN
+        PERFORM public.test_pass_r71('helper reset scheduled denied', SQLERRM);
+      ELSE
+        PERFORM public.test_fail_r71('helper reset scheduled denied', SQLERRM);
+        RAISE;
+      END IF;
+    END;
+
+    -- Restart + interim so finish path still exercises official scores
+    SELECT row_version INTO v_reset_version FROM public.tournament_matches WHERE id = v_match_a;
+    PERFORM public.helper_start_match(v_session_hash, v_match_a, v_reset_version);
+    SELECT row_version INTO v_reset_version FROM public.tournament_matches WHERE id = v_match_a;
+    PERFORM public.helper_set_live_score(v_session_hash, v_match_a, v_reset_version, 3, 1, NULL, NULL);
+  END;
+
   -- Finish → official scores set, live cleared
   SELECT row_version INTO v_finish_version FROM public.tournament_matches WHERE id = v_match_a;
   v_finish := public.helper_finish_match(v_session_hash, v_match_a, v_finish_version, 3, 1, 'regular', NULL, NULL);
@@ -450,6 +529,21 @@ BEGIN
     RAISE EXCEPTION 'FAIL idempotent overwrite';
   END IF;
   PERFORM public.test_pass_r71('idempotent second finish', 'score preserved');
+
+  -- Completed matches: helper reset denied (admin reset_match_result_to_unplayed only)
+  SELECT row_version INTO v_finish_version FROM public.tournament_matches WHERE id = v_match_a;
+  BEGIN
+    PERFORM public.helper_reset_live_match_to_unplayed(v_session_hash, v_match_a, v_finish_version);
+    PERFORM public.test_fail_r71('helper reset completed denied', 'should fail');
+    RAISE EXCEPTION 'FAIL completed helper reset';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM ILIKE '%cannot be reset%' OR SQLSTATE = '22023' THEN
+      PERFORM public.test_pass_r71('helper reset completed denied', SQLERRM);
+    ELSE
+      PERFORM public.test_fail_r71('helper reset completed denied', SQLERRM);
+      RAISE;
+    END IF;
+  END;
 
   -- -----------------------------------------------------------------------
   -- 6) Revoke + resolve denied; renew; disable-all

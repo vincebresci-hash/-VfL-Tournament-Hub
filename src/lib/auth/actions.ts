@@ -14,6 +14,10 @@ import {
 } from "@/lib/storage/avatars";
 
 export async function signOutAction() {
+  const { clearHelperTokenRevealCookie } = await import(
+    "@/lib/control/helper-token-reveal"
+  );
+  await clearHelperTokenRevealCookie();
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");

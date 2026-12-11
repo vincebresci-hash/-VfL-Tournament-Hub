@@ -108,6 +108,7 @@ type MatchRow = {
   away_score: number | null;
   live_home_score: number | null;
   live_away_score: number | null;
+  actual_started_at: string | null;
 };
 
 async function readMatchRow(matchId: string): Promise<MatchRow | null> {
@@ -115,7 +116,9 @@ async function readMatchRow(matchId: string): Promise<MatchRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("tournament_matches")
-    .select("status, home_score, away_score, live_home_score, live_away_score")
+    .select(
+      "status, home_score, away_score, live_home_score, live_away_score, actual_started_at",
+    )
     .eq("id", matchId)
     .maybeSingle();
   if (error) throw new Error(`match probe failed: ${error.message}`);
@@ -434,14 +437,19 @@ for (const scenario of SCENARIOS) {
         await expect(panel.getByRole("button", { name: "Alle deaktivieren" })).toBeDisabled();
       }
       const tokenLabel = `E2E Helfer ${tag} ${stamp}`;
-      await panel.locator("label").filter({ hasText: /^Feld/ }).locator("select").selectOption({ label: field1.name });
+      // Multi-field select (R7.1.1 P1): exactly this one field → single-field access.
+      await panel.getByRole("button", { name: "Auswahl löschen" }).click();
+      await panel.getByRole("checkbox", { name: field1.name, exact: true }).check();
       const issueButton = panel.getByRole("button", { name: "Zugang erstellen" });
       await expect(issueButton).toBeDisabled(); // label required
       await panel.locator("label").filter({ hasText: /^Bezeichnung/ }).locator("input").fill(tokenLabel);
       await panel.locator("label").filter({ hasText: /^Gültigkeit/ }).locator("select").selectOption({ label: "6 Stunden" });
       await issueButton.click();
 
-      await expect(panel.getByText("Helfer-Zugang erstellt. Der Link wird nur jetzt angezeigt.")).toBeVisible();
+      await expect(
+        panel.getByText(/Helfer-Zugang erstellt\. QR und Link sind 30 Minuten erneut abrufbar\./),
+      ).toBeVisible();
+      await expect(panel.locator('[data-helper-reveal-countdown="true"]')).toBeVisible();
       const issued = panel.locator('[data-helper-issued="true"]');
       await expect(issued).toBeVisible();
       await expect(issued.getByAltText(`Helfer-QR für ${field1.name}`)).toBeVisible();
@@ -486,7 +494,7 @@ for (const scenario of SCENARIOS) {
       await expect(helper.getByRole("heading", { level: 1, name: field1.name })).toBeVisible();
 
       await expect(helper.getByRole("heading", { name: "Nächstes Spiel" })).toBeVisible();
-      await expect(helper.getByRole("heading", { name: "Danach" })).toBeVisible();
+      await expect(helper.getByRole("heading", { name: "Weitere Spiele" })).toBeVisible();
       await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
       if (scenario.key !== "desktop") await expectNoHorizontalOverflow(helper);
       await shot(helper, tag, "06-helper-board-ready");
@@ -569,6 +577,37 @@ for (const scenario of SCENARIOS) {
       await matchPanel.getByRole("button", { name: "Fortsetzen", exact: true }).click();
       await expect(matchPanel.locator('[data-match-countdown="running"]')).toBeVisible();
 
+      // ---- 9b. Spiel zurücksetzen (confirm / cancel / accept) → scheduled, no auto-start ----
+      await matchPanel.getByRole("button", { name: "Spiel zurücksetzen" }).click();
+      const resetConfirm = matchPanel.locator('[data-helper-reset-confirm="true"]');
+      await expect(resetConfirm).toBeVisible();
+      await expect(resetConfirm).toContainText("Paarung, Zeit und Feld bleiben erhalten");
+      await expect(resetConfirm).toContainText("Das nächste Spiel startet nicht automatisch");
+      await resetConfirm.getByRole("button", { name: "Abbrechen" }).click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
+      await matchPanel.getByRole("button", { name: "Spiel zurücksetzen" }).click();
+      await expect(matchPanel.locator('[data-helper-reset-confirm="true"]')).toBeVisible();
+      await matchPanel.locator('[data-helper-reset-confirm-action="true"]').click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "scheduled");
+      await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
+      await expect(helper.getByRole("heading", { name: "Aktuelles Spiel" })).toHaveCount(0);
+      const resetRow = await readMatchRow(matchId!);
+      if (resetRow) {
+        expect(resetRow.status).toBe("scheduled");
+        expect(resetRow.live_home_score).toBeNull();
+        expect(resetRow.live_away_score).toBeNull();
+        expect(resetRow.actual_started_at).toBeNull();
+        expect(resetRow.home_score).toBeNull();
+        expect(resetRow.away_score).toBeNull();
+      }
+      await shot(helper, tag, "09b-helper-after-reset");
+
+      // Restart + restore interim 1:0 so the finish path stays unchanged.
+      await helper.getByRole("button", { name: "Spiel starten" }).click();
+      await expect(matchPanel).toHaveAttribute("data-helper-status", "live");
+      await matchPanel.getByRole("button", { name: /Tor \+1$/ }).first().click();
+      await expect(matchPanel.locator('[aria-label="Heim: 1"]')).toBeVisible();
+
       // ---- 10. finish (explicit confirmation) -> official result ----
       await matchPanel.getByRole("button", { name: "Spiel beenden", exact: true }).click();
       await expect(matchPanel.getByRole("button", { name: "Ja, Spiel beenden" })).toBeVisible();
@@ -579,7 +618,9 @@ for (const scenario of SCENARIOS) {
 
       await expect(helper.locator(`[data-helper-match="${matchId}"]`)).toHaveCount(0);
       const recent = helper.locator("section").filter({ has: helper.getByRole("heading", { name: "Zuletzt beendet" }) });
-      await expect(recent).toContainText("1 : 0");
+      // Canonical official label uses "1:0" (and "1:1 (4:3 n.E.)" for shootouts).
+      await expect(recent).toContainText("1:0");
+      await expect(recent).toContainText("Offizielles Ergebnis");
       // the next match of the field is startable again
       await expect(helper.getByRole("heading", { name: "Nächstes Spiel" })).toBeVisible();
       await expect(helper.getByRole("button", { name: "Spiel starten" })).toBeEnabled();
@@ -739,6 +780,93 @@ test.describe("Release 7.1 Smart Assistant · Konflikt", () => {
 // ---------------------------------------------------------------------------
 // desktop-only: negative helper / auth paths (no token, malformed, unknown)
 // ---------------------------------------------------------------------------
+
+test.describe("Release 7.1.1 Helfer · Multi-Field", () => {
+  test("2 Felder: Admin-Multi-Select → Link/QR → Übersicht → Einzelfeld → Widerruf", async ({
+    browser,
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "desktop-chromium",
+      "multi-field browser proof runs once in the desktop project (isolated local seed)",
+    );
+    test.setTimeout(180_000);
+
+    const slug = `${SLUG_PREFIX}-desktop`;
+    await login(page);
+    await page.goto(controlPath(slug));
+    const fields = await controlFields(page);
+    expect(fields.length).toBeGreaterThanOrEqual(2);
+    const [field1, field2] = fields;
+
+    const panel = page.locator('[data-helper-token-panel="true"]');
+    await expect(panel.getByRole("heading", { name: "Helfer-Zugänge pro Feld" })).toBeVisible();
+    const stamp = Date.now();
+    const tokenLabel = `E2E Multi ${stamp}`;
+    await panel.getByRole("button", { name: "Auswahl löschen" }).click();
+    await panel.getByRole("checkbox", { name: field1.name, exact: true }).check();
+    await panel.getByRole("checkbox", { name: field2.name, exact: true }).check();
+    await panel.locator("label").filter({ hasText: /^Bezeichnung/ }).locator("input").fill(tokenLabel);
+    await panel.locator("label").filter({ hasText: /^Gültigkeit/ }).locator("select").selectOption({
+      label: "1 Stunde",
+    });
+    await panel.getByRole("button", { name: "Zugang erstellen" }).click();
+    await expect(
+      panel.getByText(/Helfer-Zugang erstellt\. QR und Link sind 30 Minuten erneut abrufbar\./),
+    ).toBeVisible();
+    const issued = panel.locator('[data-helper-issued="true"]');
+    await expect(issued).toBeVisible();
+    await expect(issued).toContainText(field1.name);
+    await expect(issued).toContainText(field2.name);
+    await expect(issued).toContainText(tokenLabel);
+    const accessText = (await issued.locator("p.break-all").first().textContent())?.trim() ?? "";
+    expect(accessText).toContain("/helper?token=");
+    const accessUrl = new URL(accessText);
+    // Issued QR must list both real field names (admin multi-select → one link).
+    await expect(issued.locator("p").filter({ hasText: tokenLabel }).first()).toContainText(
+      field1.name,
+    );
+    await expect(issued.locator("p").filter({ hasText: tokenLabel }).first()).toContainText(
+      field2.name,
+    );
+
+    const helperContext = await browser.newContext({
+      viewport: page.viewportSize() ?? { width: 1280, height: 900 },
+    });
+    const helper = await helperContext.newPage();
+    await helper.goto(`${accessUrl.pathname}${accessUrl.search}`);
+    await helper.waitForURL(/\/helper\/uebersicht$/, { timeout: 30_000 });
+    expect(helper.url()).not.toContain("token=");
+    await expect(helper.locator('[data-helper-overview="true"]')).toBeVisible();
+    await expect(helper.getByRole("heading", { name: "Meine Felder" })).toBeVisible();
+    await expect(helper.locator('[data-helper-overview-live="true"]')).toHaveCount(1);
+    await expect(helper.locator('[data-helper-overview-field]')).toHaveCount(2);
+    await expect(helper.locator('[data-helper-board-chrome="overview-card"]')).toHaveCount(2);
+    await expect(helper.locator('[data-connection-panel]')).toHaveCount(1);
+    await expect(helper.locator('[data-helper-field-switcher="true"]')).toBeVisible();
+    await expect(helper.locator('[data-helper-overview-link="true"]')).toBeVisible();
+    await shot(helper, "multi-field", "01-overview-2-fields");
+
+    await helper.getByRole("link", { name: "Nur dieses Feld" }).first().click();
+    await helper.waitForURL(new RegExp(`/helper/feld/(${field1.id}|${field2.id})$`));
+    await expect(helper.locator('[data-helper-board-chrome="standalone"]')).toBeVisible();
+    await expect(helper.locator('[data-helper-field-switcher="true"]')).toBeVisible();
+    await helper.locator('[data-helper-overview-link="true"]').click();
+    await helper.waitForURL(/\/helper\/uebersicht$/);
+    await expect(helper.locator('[data-helper-overview="true"]')).toBeVisible();
+    await helperContext.close();
+
+    // Best-effort cleanup (list refresh can race with parallel control tests).
+    await page.goto(controlPath(slug));
+    const revokeBtn = page
+      .locator('[data-helper-token-panel="true"] li')
+      .filter({ hasText: tokenLabel })
+      .getByRole("button", { name: "Widerrufen" });
+    if (await revokeBtn.count()) {
+      await revokeBtn.first().click();
+    }
+  });
+});
 
 test.describe("Release 7.1 Helfer · Negativpfade", () => {
   test("ohne Anmeldung, ohne Token, ungültiger und unbekannter Token", async ({ browser, page }, info) => {

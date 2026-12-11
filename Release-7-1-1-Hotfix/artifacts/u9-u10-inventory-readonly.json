@@ -1,0 +1,743 @@
+{
+  "fetchedAt": "2026-12-07T15:41:39.503Z",
+  "readOnly": true,
+  "targets": {
+    "u10": {
+      "tournament": {
+        "id": "308f82ec-7443-4979-9736-162ce2bf2007",
+        "slug": "u10-kreissparkassen-next-generation-cup",
+        "name": "U10 – Kreissparkassen Next Generpation Cup",
+        "competition_format": "champions-league",
+        "knockout_cutoff": 16,
+        "league_matches_per_team": 5,
+        "age_group": "U10",
+        "play_format": "5 gegen 5",
+        "status": "full"
+      },
+      "groupCount": 1,
+      "groups": [
+        {
+          "id": "a4db667c-3aa7-4a23-a41a-ac644c319795",
+          "name": "Liga",
+          "code": null,
+          "sort_order": 0
+        }
+      ],
+      "fieldCount": 3,
+      "fields": [
+        {
+          "id": "454f9e40-5525-4c4b-ab0a-08f4f4629729",
+          "name": "Kreissparkasse Esslingen-Nürtingen Court",
+          "sort_order": 0
+        },
+        {
+          "id": "6b0cf732-5eae-42bc-a58b-2505f2491fae",
+          "name": "LMN Stuckateure Court",
+          "sort_order": 1
+        },
+        {
+          "id": "495acd39-ec19-4d00-ae01-562fe7b9e077",
+          "name": "Martin Zimmermann Fenster Court",
+          "sort_order": 2
+        }
+      ],
+      "matchCount": 61,
+      "scoredMatchCount": 0,
+      "phaseCounts": {
+        "group": 45,
+        "knockout": 16
+      },
+      "matchTypeCounts": {
+        "null": 61
+      },
+      "matchesByGroup": {
+        "a4db667c-3aa7-4a23-a41a-ac644c319795": 45,
+        "null": 16
+      },
+      "knockoutMatchCount": 16,
+      "sampleKnockout": [
+        {
+          "id": "d946b883-51a2-472f-9bdf-1b31e5572ccd",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T10:40:00+00:00"
+        },
+        {
+          "id": "a9aba253-71c7-4a98-af12-7c2c0050cb94",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T10:40:00+00:00"
+        },
+        {
+          "id": "dbbfd091-211c-488c-839c-a4faa4880539",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T10:40:00+00:00"
+        },
+        {
+          "id": "3900af21-f359-4a4f-b0c0-b5ffb9a59b62",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T10:50:00+00:00"
+        },
+        {
+          "id": "b3ae0453-0e51-417a-a1c1-5f97ae62e6cc",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T10:50:00+00:00"
+        },
+        {
+          "id": "c0b38059-0aad-456e-97b8-f31d3ac284f1",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T10:50:00+00:00"
+        },
+        {
+          "id": "527bbe4c-b3fe-41b5-acc6-1e88bffb355c",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T11:00:00+00:00"
+        },
+        {
+          "id": "66f06bbd-3a42-419d-9a3f-bf68c411a4b0",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-03T11:00:00+00:00"
+        }
+      ],
+      "sampleLeague": [
+        {
+          "id": "fe10a68f-dfe9-4d0f-b404-3b4fcd7adc23",
+          "phase": "group",
+          "group_id": "a4db667c-3aa7-4a23-a41a-ac644c319795",
+          "scheduled_at": "2027-01-03T08:00:00+00:00"
+        },
+        {
+          "id": "d16622a6-f746-4d75-937b-31e17a78ce59",
+          "phase": "group",
+          "group_id": "a4db667c-3aa7-4a23-a41a-ac644c319795",
+          "scheduled_at": "2027-01-03T08:00:00+00:00"
+        },
+        {
+          "id": "8494a462-ecbc-4ab7-9a2b-9011ca96c343",
+          "phase": "group",
+          "group_id": "a4db667c-3aa7-4a23-a41a-ac644c319795",
+          "scheduled_at": "2027-01-03T08:00:00+00:00"
+        },
+        {
+          "id": "6c9f2a91-43f7-46d2-9eb1-79c6a8cdfe38",
+          "phase": "group",
+          "group_id": "a4db667c-3aa7-4a23-a41a-ac644c319795",
+          "scheduled_at": "2027-01-03T08:10:00+00:00"
+        },
+        {
+          "id": "319324c1-5340-49e7-96a1-92bef74c5c93",
+          "phase": "group",
+          "group_id": "a4db667c-3aa7-4a23-a41a-ac644c319795",
+          "scheduled_at": "2027-01-03T08:10:00+00:00"
+        }
+      ],
+      "applications": "BLOCKED (401 with publishable key)",
+      "sponsors": "BLOCKED (applications/sponsors RLS; publishable key read-only)"
+    },
+    "u9v": {
+      "tournament": {
+        "id": "5ab1c30f-b7e8-4087-bd64-0b1ba6917960",
+        "slug": "u9-attinger-cup-vormittags",
+        "name": "U9 – Attinger Cup (vormittags)",
+        "competition_format": null,
+        "knockout_cutoff": null,
+        "league_matches_per_team": null,
+        "age_group": "U9",
+        "play_format": "5 gegen 5",
+        "status": "full"
+      },
+      "groupCount": 2,
+      "groups": [
+        {
+          "id": "346910f5-b1c8-4e5b-8ca1-07de23ea3f77",
+          "name": "Gruppe A",
+          "code": null,
+          "sort_order": 0
+        },
+        {
+          "id": "401c1a6c-80bb-4d10-9f78-b6bf221c5cee",
+          "name": "Gruppe B",
+          "code": null,
+          "sort_order": 1
+        }
+      ],
+      "fieldCount": 1,
+      "fields": [
+        {
+          "id": "ab9caa26-6037-4f93-bc60-234b2ddf3fe6",
+          "name": "Feld 1",
+          "sort_order": 0
+        }
+      ],
+      "matchCount": 24,
+      "scoredMatchCount": 0,
+      "phaseCounts": {
+        "group": 20,
+        "knockout": 4
+      },
+      "matchTypeCounts": {
+        "null": 24
+      },
+      "matchesByGroup": {
+        "346910f5-b1c8-4e5b-8ca1-07de23ea3f77": 10,
+        "401c1a6c-80bb-4d10-9f78-b6bf221c5cee": 10,
+        "null": 4
+      },
+      "knockoutMatchCount": 4,
+      "sampleKnockout": [
+        {
+          "id": "116e6e48-5eca-42ed-a4e8-07c2310a42af",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-27T11:25:00+00:00"
+        },
+        {
+          "id": "b6915f68-88c6-403c-b015-2a694f1a7e44",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-27T11:35:00+00:00"
+        },
+        {
+          "id": "1df46af1-dab3-41be-82c2-304646d87a79",
+          "phase": "knockout",
+          "round": "third-place",
+          "scheduled_at": "2026-12-27T11:45:00+00:00"
+        },
+        {
+          "id": "65d6c7e0-ed1e-4d45-b35f-104e7157b2ce",
+          "phase": "knockout",
+          "round": "final",
+          "scheduled_at": "2026-12-27T11:55:00+00:00"
+        }
+      ],
+      "sampleLeague": [
+        {
+          "id": "ba4b4e41-ee8e-4297-8d7a-1aeb5adf7cba",
+          "phase": "group",
+          "group_id": "346910f5-b1c8-4e5b-8ca1-07de23ea3f77",
+          "scheduled_at": "2026-12-27T08:00:00+00:00"
+        },
+        {
+          "id": "bbfbf9c9-f1bc-4af9-b1e8-613f1038779d",
+          "phase": "group",
+          "group_id": "401c1a6c-80bb-4d10-9f78-b6bf221c5cee",
+          "scheduled_at": "2026-12-27T08:10:00+00:00"
+        },
+        {
+          "id": "cca38dd0-252a-4035-8d5b-56b937a5500e",
+          "phase": "group",
+          "group_id": "346910f5-b1c8-4e5b-8ca1-07de23ea3f77",
+          "scheduled_at": "2026-12-27T08:20:00+00:00"
+        },
+        {
+          "id": "53be229f-8c51-4b0c-82a5-5baa10427444",
+          "phase": "group",
+          "group_id": "401c1a6c-80bb-4d10-9f78-b6bf221c5cee",
+          "scheduled_at": "2026-12-27T08:30:00+00:00"
+        },
+        {
+          "id": "5609e43d-ba26-4fb3-a228-3b8fe39633bc",
+          "phase": "group",
+          "group_id": "346910f5-b1c8-4e5b-8ca1-07de23ea3f77",
+          "scheduled_at": "2026-12-27T08:40:00+00:00"
+        }
+      ],
+      "applications": "BLOCKED (401 with publishable key)",
+      "sponsors": "BLOCKED (applications/sponsors RLS; publishable key read-only)"
+    },
+    "u9n": {
+      "tournament": {
+        "id": "d56fa99c-6032-4af2-87e5-e1d24a206b56",
+        "slug": "u9-attinger-cup-nachmittags",
+        "name": "U9 – Attinger Cup (nachmittags)",
+        "competition_format": null,
+        "knockout_cutoff": null,
+        "league_matches_per_team": null,
+        "age_group": "U9",
+        "play_format": "5 gegen 5",
+        "status": "full"
+      },
+      "groupCount": 2,
+      "groups": [
+        {
+          "id": "7b9f53d7-0cb0-46ee-9d06-9bd99a187269",
+          "name": "Gruppe A",
+          "code": null,
+          "sort_order": 0
+        },
+        {
+          "id": "dc73e5ca-3bec-4a00-ba1f-252445f16d22",
+          "name": "Gruppe B",
+          "code": null,
+          "sort_order": 1
+        }
+      ],
+      "fieldCount": 1,
+      "fields": [
+        {
+          "id": "36a129fe-81cb-483b-83bb-c7b997ba0c32",
+          "name": "Feld 1",
+          "sort_order": 0
+        }
+      ],
+      "matchCount": 24,
+      "scoredMatchCount": 0,
+      "phaseCounts": {
+        "group": 20,
+        "knockout": 4
+      },
+      "matchTypeCounts": {
+        "null": 24
+      },
+      "matchesByGroup": {
+        "7b9f53d7-0cb0-46ee-9d06-9bd99a187269": 10,
+        "dc73e5ca-3bec-4a00-ba1f-252445f16d22": 10,
+        "null": 4
+      },
+      "knockoutMatchCount": 4,
+      "sampleKnockout": [
+        {
+          "id": "297529ef-e66f-45a7-9563-6146496d7b2f",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-27T16:25:00+00:00"
+        },
+        {
+          "id": "6564eed9-7b56-49fa-8018-e46bbdb70e1a",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-27T16:35:00+00:00"
+        },
+        {
+          "id": "dcad1842-9da1-4a63-9402-89c05161c08f",
+          "phase": "knockout",
+          "round": "third-place",
+          "scheduled_at": "2026-12-27T16:45:00+00:00"
+        },
+        {
+          "id": "56a875ce-186e-4595-bfb7-1ef0c346babf",
+          "phase": "knockout",
+          "round": "final",
+          "scheduled_at": "2026-12-27T16:55:00+00:00"
+        }
+      ],
+      "sampleLeague": [
+        {
+          "id": "ca399f32-b6c0-463b-996b-0a57cf5abeb1",
+          "phase": "group",
+          "group_id": "7b9f53d7-0cb0-46ee-9d06-9bd99a187269",
+          "scheduled_at": "2026-12-27T13:00:00+00:00"
+        },
+        {
+          "id": "3981c6b0-8d5c-48e0-834d-00920df9f3cd",
+          "phase": "group",
+          "group_id": "dc73e5ca-3bec-4a00-ba1f-252445f16d22",
+          "scheduled_at": "2026-12-27T13:10:00+00:00"
+        },
+        {
+          "id": "5c25c6c7-e734-4186-8585-fcd0f5db7b8b",
+          "phase": "group",
+          "group_id": "7b9f53d7-0cb0-46ee-9d06-9bd99a187269",
+          "scheduled_at": "2026-12-27T13:20:00+00:00"
+        },
+        {
+          "id": "7e22e7a9-9a2f-41fa-84ee-b6a81dd3a311",
+          "phase": "group",
+          "group_id": "dc73e5ca-3bec-4a00-ba1f-252445f16d22",
+          "scheduled_at": "2026-12-27T13:30:00+00:00"
+        },
+        {
+          "id": "db112244-439e-43dd-b692-c0cb0c43bed6",
+          "phase": "group",
+          "group_id": "7b9f53d7-0cb0-46ee-9d06-9bd99a187269",
+          "scheduled_at": "2026-12-27T13:40:00+00:00"
+        }
+      ],
+      "applications": "BLOCKED (401 with publishable key)",
+      "sponsors": "BLOCKED (applications/sponsors RLS; publishable key read-only)"
+    },
+    "u8": {
+      "tournament": {
+        "id": "64711cf5-f026-43a5-bd8c-d4b9cbe88e8d",
+        "slug": "u8-elektro-service-schulz-cup-vormittags",
+        "name": "U8 – Elektro-Service Schulz Cup (vormittags)",
+        "competition_format": null,
+        "knockout_cutoff": null,
+        "league_matches_per_team": null,
+        "age_group": "U8",
+        "play_format": "5 gegen 5",
+        "status": "full"
+      },
+      "groupCount": 2,
+      "groups": [
+        {
+          "id": "0a019fa6-1350-4477-bd2e-c4ed524c0972",
+          "name": "Gruppe A",
+          "code": null,
+          "sort_order": 0
+        },
+        {
+          "id": "e4f87309-5d41-47ed-b2af-62fa650a0ee9",
+          "name": "Gruppe B",
+          "code": null,
+          "sort_order": 1
+        }
+      ],
+      "fieldCount": 1,
+      "fields": [
+        {
+          "id": "4e297092-7fd8-472f-8595-7a8fb72eb3bc",
+          "name": "Feld 1",
+          "sort_order": 0
+        }
+      ],
+      "matchCount": 24,
+      "scoredMatchCount": 0,
+      "phaseCounts": {
+        "group": 20,
+        "knockout": 4
+      },
+      "matchTypeCounts": {
+        "null": 24
+      },
+      "matchesByGroup": {
+        "0a019fa6-1350-4477-bd2e-c4ed524c0972": 10,
+        "e4f87309-5d41-47ed-b2af-62fa650a0ee9": 10,
+        "null": 4
+      },
+      "knockoutMatchCount": 4,
+      "sampleKnockout": [
+        {
+          "id": "b0919d37-ab61-4c26-b5fe-4473ba77f3ac",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-28T11:25:00+00:00"
+        },
+        {
+          "id": "d9f9389b-5935-426b-880f-464d6a2dcdb2",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-28T11:35:00+00:00"
+        },
+        {
+          "id": "2d436d59-ea5c-4945-8c45-b7653e412845",
+          "phase": "knockout",
+          "round": "third-place",
+          "scheduled_at": "2026-12-28T11:45:00+00:00"
+        },
+        {
+          "id": "c27dd0c1-e08a-4d20-ad86-8d7b978ca42c",
+          "phase": "knockout",
+          "round": "final",
+          "scheduled_at": "2026-12-28T11:55:00+00:00"
+        }
+      ],
+      "sampleLeague": [
+        {
+          "id": "12a1b145-aa01-4b67-8857-81381b6f720f",
+          "phase": "group",
+          "group_id": "0a019fa6-1350-4477-bd2e-c4ed524c0972",
+          "scheduled_at": "2026-12-28T08:00:00+00:00"
+        },
+        {
+          "id": "56febd1d-5da3-46ba-aaf3-c441508ce833",
+          "phase": "group",
+          "group_id": "e4f87309-5d41-47ed-b2af-62fa650a0ee9",
+          "scheduled_at": "2026-12-28T08:10:00+00:00"
+        },
+        {
+          "id": "22eace4a-5fc3-46e2-8b5f-e66eba702aae",
+          "phase": "group",
+          "group_id": "0a019fa6-1350-4477-bd2e-c4ed524c0972",
+          "scheduled_at": "2026-12-28T08:20:00+00:00"
+        },
+        {
+          "id": "20e5c070-0404-4a4b-997f-7fb403574570",
+          "phase": "group",
+          "group_id": "e4f87309-5d41-47ed-b2af-62fa650a0ee9",
+          "scheduled_at": "2026-12-28T08:30:00+00:00"
+        },
+        {
+          "id": "dbdd6137-87f3-4974-b90d-4d2b6a235fa2",
+          "phase": "group",
+          "group_id": "0a019fa6-1350-4477-bd2e-c4ed524c0972",
+          "scheduled_at": "2026-12-28T08:40:00+00:00"
+        }
+      ],
+      "applications": "BLOCKED (401 with publishable key)",
+      "sponsors": "BLOCKED (applications/sponsors RLS; publishable key read-only)"
+    },
+    "u13": {
+      "tournament": {
+        "id": "23050efa-5b9a-442b-bd73-5210c696beb4",
+        "slug": "u13-kreissparkassen-next-generation-cup",
+        "name": "U13 – Kreissparkassen Next Generation Cup",
+        "competition_format": "champions-league",
+        "knockout_cutoff": 16,
+        "league_matches_per_team": 5,
+        "age_group": "U13",
+        "play_format": "5 gegen 5",
+        "status": "full"
+      },
+      "groupCount": 1,
+      "groups": [
+        {
+          "id": "9a1f652a-f9be-4729-b019-bcd2f0bf377c",
+          "name": "Gruppe A",
+          "code": null,
+          "sort_order": 0
+        }
+      ],
+      "fieldCount": 3,
+      "fields": [
+        {
+          "id": "3939feb9-2870-4811-ab8f-e0a52ec09b7b",
+          "name": "Kreissparkasse Esslingen-Nürtingen Court",
+          "sort_order": 0
+        },
+        {
+          "id": "15e112e5-f1fa-4853-895c-19b2cbe3a05d",
+          "name": "Scaffidi Markisen Court",
+          "sort_order": 1
+        },
+        {
+          "id": "e0fc9a7d-26e4-4e67-a6a2-642fcff46844",
+          "name": "Dälken KLE Court",
+          "sort_order": 2
+        }
+      ],
+      "matchCount": 61,
+      "scoredMatchCount": 0,
+      "phaseCounts": {
+        "group": 45,
+        "knockout": 16
+      },
+      "matchTypeCounts": {
+        "null": 61
+      },
+      "matchesByGroup": {
+        "9a1f652a-f9be-4729-b019-bcd2f0bf377c": 45,
+        "null": 16
+      },
+      "knockoutMatchCount": 16,
+      "sampleKnockout": [
+        {
+          "id": "431a0b23-70e0-496a-8f6f-e06488077c56",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T15:40:00+00:00"
+        },
+        {
+          "id": "e677a2b9-635f-4b46-bbf0-920bc08c704b",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T15:40:00+00:00"
+        },
+        {
+          "id": "07524bd2-c3b2-4ff2-841e-42182abbe18b",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T15:40:00+00:00"
+        },
+        {
+          "id": "97e42aba-3a86-4839-99c9-6d16934d7a37",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T15:50:00+00:00"
+        },
+        {
+          "id": "0b757af4-5832-4815-bcfe-844f293abf58",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T15:50:00+00:00"
+        },
+        {
+          "id": "3f30da3c-1b5d-4d54-b19d-fb7d622f5b25",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T15:50:00+00:00"
+        },
+        {
+          "id": "43bba622-75f0-46f1-90df-ed8127c64cac",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T16:00:00+00:00"
+        },
+        {
+          "id": "35301621-75a4-4637-bf44-ae56c7374b99",
+          "phase": "knockout",
+          "round": "round-of-16",
+          "scheduled_at": "2027-01-02T16:00:00+00:00"
+        }
+      ],
+      "sampleLeague": [
+        {
+          "id": "fc59d46f-3203-4567-aeac-678433e94525",
+          "phase": "group",
+          "group_id": "9a1f652a-f9be-4729-b019-bcd2f0bf377c",
+          "scheduled_at": "2027-01-02T13:00:00+00:00"
+        },
+        {
+          "id": "84b5d233-39e2-4720-837c-401b39d2acff",
+          "phase": "group",
+          "group_id": "9a1f652a-f9be-4729-b019-bcd2f0bf377c",
+          "scheduled_at": "2027-01-02T13:00:00+00:00"
+        },
+        {
+          "id": "7a552806-8f85-4b49-b88f-cf713b502d5e",
+          "phase": "group",
+          "group_id": "9a1f652a-f9be-4729-b019-bcd2f0bf377c",
+          "scheduled_at": "2027-01-02T13:00:00+00:00"
+        },
+        {
+          "id": "390b6157-9c35-4dd9-a82e-1ad401ced107",
+          "phase": "group",
+          "group_id": "9a1f652a-f9be-4729-b019-bcd2f0bf377c",
+          "scheduled_at": "2027-01-02T13:10:00+00:00"
+        },
+        {
+          "id": "79e0e411-be5d-4846-b10d-5ed01f25990c",
+          "phase": "group",
+          "group_id": "9a1f652a-f9be-4729-b019-bcd2f0bf377c",
+          "scheduled_at": "2027-01-02T13:10:00+00:00"
+        }
+      ],
+      "applications": "BLOCKED (401 with publishable key)",
+      "sponsors": "BLOCKED (applications/sponsors RLS; publishable key read-only)"
+    },
+    "u15": {
+      "tournament": {
+        "id": "0ef66a53-46e4-4bdc-a142-c50f81103f9d",
+        "slug": "u15-kreissparkassen-next-generation-cup",
+        "name": "U15 – Kreissparkassen Next Generation Cup",
+        "competition_format": "champions-league",
+        "knockout_cutoff": 8,
+        "league_matches_per_team": 4,
+        "age_group": "U15",
+        "play_format": null,
+        "status": "full"
+      },
+      "groupCount": 1,
+      "groups": [
+        {
+          "id": "2a6463e7-28be-4f50-b085-88d8674b5361",
+          "name": "Gruppe A",
+          "code": null,
+          "sort_order": 0
+        }
+      ],
+      "fieldCount": 1,
+      "fields": [
+        {
+          "id": "97b198ef-d70d-4e17-91ac-4e00837a17c1",
+          "name": "Feld 1",
+          "sort_order": 0
+        }
+      ],
+      "matchCount": 30,
+      "scoredMatchCount": 0,
+      "phaseCounts": {
+        "group": 22,
+        "knockout": 8
+      },
+      "matchTypeCounts": {
+        "null": 30
+      },
+      "matchesByGroup": {
+        "2a6463e7-28be-4f50-b085-88d8674b5361": 22,
+        "null": 8
+      },
+      "knockoutMatchCount": 8,
+      "sampleKnockout": [
+        {
+          "id": "7d235749-0dd6-433a-9d3c-54239c09222f",
+          "phase": "knockout",
+          "round": "quarterfinal",
+          "scheduled_at": "2026-12-27T11:40:00+00:00"
+        },
+        {
+          "id": "cb418311-e5c9-469f-ac2e-f837903f14dd",
+          "phase": "knockout",
+          "round": "quarterfinal",
+          "scheduled_at": "2026-12-27T11:50:00+00:00"
+        },
+        {
+          "id": "d08321b3-f9dc-4205-b9a2-65825028109d",
+          "phase": "knockout",
+          "round": "quarterfinal",
+          "scheduled_at": "2026-12-27T12:00:00+00:00"
+        },
+        {
+          "id": "3c22b1f6-2bc4-44f4-babf-57e76b2be45e",
+          "phase": "knockout",
+          "round": "quarterfinal",
+          "scheduled_at": "2026-12-27T12:10:00+00:00"
+        },
+        {
+          "id": "8789ffde-a12c-4365-9236-8ea6fd582ed9",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-27T12:20:00+00:00"
+        },
+        {
+          "id": "d983d12b-fea9-4309-9fd0-ea09483d79f7",
+          "phase": "knockout",
+          "round": "semifinal",
+          "scheduled_at": "2026-12-27T12:30:00+00:00"
+        },
+        {
+          "id": "90b8d387-d39f-4c75-96c5-fe20e2964971",
+          "phase": "knockout",
+          "round": "third-place",
+          "scheduled_at": "2026-12-27T12:40:00+00:00"
+        },
+        {
+          "id": "628229ba-f732-4b56-b511-36e22809e123",
+          "phase": "knockout",
+          "round": "final",
+          "scheduled_at": "2026-12-27T12:50:00+00:00"
+        }
+      ],
+      "sampleLeague": [
+        {
+          "id": "f7b57dbf-ff25-47b1-842d-630951805aab",
+          "phase": "group",
+          "group_id": "2a6463e7-28be-4f50-b085-88d8674b5361",
+          "scheduled_at": "2026-12-27T08:00:00+00:00"
+        },
+        {
+          "id": "7d1c0faa-b7bd-49e4-844a-a9db0c5fa3d8",
+          "phase": "group",
+          "group_id": "2a6463e7-28be-4f50-b085-88d8674b5361",
+          "scheduled_at": "2026-12-27T08:10:00+00:00"
+        },
+        {
+          "id": "87d4170b-86f8-4c3b-859b-8dd20daa9c06",
+          "phase": "group",
+          "group_id": "2a6463e7-28be-4f50-b085-88d8674b5361",
+          "scheduled_at": "2026-12-27T08:20:00+00:00"
+        },
+        {
+          "id": "055d31c2-0608-4ad9-be15-29eae963efa1",
+          "phase": "group",
+          "group_id": "2a6463e7-28be-4f50-b085-88d8674b5361",
+          "scheduled_at": "2026-12-27T08:30:00+00:00"
+        },
+        {
+          "id": "83504d5a-06cc-4df5-bcc8-b7ea5df36570",
+          "phase": "group",
+          "group_id": "2a6463e7-28be-4f50-b085-88d8674b5361",
+          "scheduled_at": "2026-12-27T08:40:00+00:00"
+        }
+      ],
+      "applications": "BLOCKED (401 with publishable key)",
+      "sponsors": "BLOCKED (applications/sponsors RLS; publishable key read-only)"
+    }
+  }
+}
