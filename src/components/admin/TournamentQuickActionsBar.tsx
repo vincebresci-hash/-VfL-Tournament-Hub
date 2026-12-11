@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   adminCompactPrimaryButtonClass,
   adminCompactSecondaryButtonClass,
@@ -15,6 +22,13 @@ import {
   type TournamentQuickActionDef,
   type TournamentQuickActionTarget,
 } from "@/lib/admin/tournament-quick-actions";
+import {
+  MEHR_MENU_MAX_HEIGHT_PX,
+  MEHR_MENU_WIDTH_PX,
+  computeMehrMenuPosition,
+  mehrMenuItemVisibilityClass,
+  resolveMehrMenuDefs,
+} from "@/lib/admin/tournament-quick-actions-menu";
 import { getSiteUrl } from "@/lib/site";
 import { cn } from "@/lib/cn";
 
@@ -25,10 +39,29 @@ type TournamentQuickActionsBarProps = {
   compact?: boolean;
 };
 
+type MehrMenuPos = {
+  top: number;
+  left: number;
+  maxHeight: number;
+};
+
 function audienceDataAttr(def: TournamentQuickActionDef): string {
   if (def.audience === "helper-admin") return "helper-protected";
   if (def.audience === "public") return "public";
   return "admin";
+}
+
+function measureMehrMenuPos(
+  trigger: HTMLButtonElement | null,
+  menuEl: HTMLDivElement | null,
+): MehrMenuPos | null {
+  const anchor = trigger?.getBoundingClientRect();
+  if (!anchor) return null;
+  const measured = menuEl?.offsetHeight ?? 220;
+  return computeMehrMenuPosition(anchor, measured, {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
 }
 
 export function TournamentQuickActionsBar({
@@ -39,32 +72,60 @@ export function TournamentQuickActionsBar({
   const menuId = useId();
   const [open, setOpen] = useState(false);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState<MehrMenuPos | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const allowed = TOURNAMENT_QUICK_ACTION_DEFS.filter((def) =>
     isQuickActionAllowed(def, capabilities),
   );
   const alwaysPrimary = allowed.filter((def) => def.primary);
   const widePrimary = allowed.filter((def) => !def.primary && def.primaryWide);
-  const mehr = allowed.filter((def) => !def.primary);
+  const mehr = resolveMehrMenuDefs(capabilities);
+
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    setMenuPos(null);
+  }, []);
+
+  const openMenu = useCallback(() => {
+    const next = measureMehrMenuPos(triggerRef.current, menuRef.current);
+    setMenuPos(next);
+    setOpen(true);
+    // Remeasure after portal mount so flip uses real menu height.
+    window.requestAnimationFrame(() => {
+      const refined = measureMehrMenuPos(triggerRef.current, menuRef.current);
+      if (refined) setMenuPos(refined);
+    });
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const node = event.target as Node;
+      if (rootRef.current?.contains(node)) return;
+      if (menuRef.current?.contains(node)) return;
+      closeMenu();
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") closeMenu();
+    }
+    function onReposition() {
+      const next = measureMehrMenuPos(triggerRef.current, menuRef.current);
+      if (next) setMenuPos(next);
     }
     window.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
     return () => {
       window.removeEventListener("mousedown", onPointerDown);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   async function copyLiveLink() {
     const url = `${getSiteUrl()}${publicLivePath(target.id)}`;
@@ -75,7 +136,7 @@ export function TournamentQuickActionsBar({
       setCopyNotice("Kopieren fehlgeschlagen.");
     }
     window.setTimeout(() => setCopyNotice(null), 2500);
-    setOpen(false);
+    closeMenu();
   }
 
   function renderAction(
@@ -91,7 +152,9 @@ export function TournamentQuickActionsBar({
 
     const dataAudience = audienceDataAttr(def);
     const wideClass = opts.wideOnly ? "hidden xl:inline-flex" : undefined;
-    const menuOnlyWide = opts.inMenu ? "xl:hidden" : undefined;
+    // Only wide-inline actions fold out of Mehr at xl+ — never hide overflow-only items.
+    const menuOnlyWide =
+      opts.inMenu && def.primaryWide ? mehrMenuItemVisibilityClass(def) : undefined;
 
     if (def.kind === "copy") {
       return (
@@ -135,6 +198,33 @@ export function TournamentQuickActionsBar({
     );
   }
 
+  const menu =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            data-testid="tournament-quick-actions-mehr-menu"
+            className="fixed z-[200] overflow-y-auto rounded-lg border border-line bg-white shadow-[0_8px_24px_rgba(16,24,40,0.12)]"
+            style={{
+              width: MEHR_MENU_WIDTH_PX,
+              top: menuPos?.top ?? 0,
+              left: menuPos?.left ?? 0,
+              maxHeight: menuPos?.maxHeight ?? MEHR_MENU_MAX_HEIGHT_PX,
+              visibility: menuPos ? "visible" : "hidden",
+            }}
+          >
+            {mehr.map((def) => (
+              <div key={def.id} role="menuitem">
+                {renderAction(def, { inMenu: true })}
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div
       ref={rootRef}
@@ -149,28 +239,21 @@ export function TournamentQuickActionsBar({
         {mehr.length > 0 ? (
           <div className="relative">
             <button
+              ref={triggerRef}
               type="button"
               className={adminCompactSecondaryButtonClass}
               aria-expanded={open}
+              aria-haspopup="menu"
               aria-controls={menuId}
               data-testid="tournament-quick-actions-mehr"
-              onClick={() => setOpen((value) => !value)}
+              onClick={() => {
+                if (open) closeMenu();
+                else openMenu();
+              }}
             >
               Mehr
             </button>
-            {open ? (
-              <div
-                id={menuId}
-                role="menu"
-                className="absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-lg border border-line bg-white shadow-[0_8px_24px_rgba(16,24,40,0.12)]"
-              >
-                {mehr.map((def) => (
-                  <div key={def.id} role="menuitem">
-                    {renderAction(def, { inMenu: true })}
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            {menu}
           </div>
         ) : null}
       </div>

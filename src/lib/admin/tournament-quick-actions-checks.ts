@@ -294,5 +294,23 @@ assert(
 const bar = read("src/components/admin/TournamentQuickActionsBar.tsx");
 assert(bar.includes("primaryWide") || bar.includes("wideOnly"), "wide desktop QR actions");
 assert(!bar.includes("/api/helper/"), "no helper exchange URLs in quick actions");
+assert(bar.includes("createPortal"), "Mehr menu portals to body (no overflow clip)");
+assert(
+  bar.includes("opts.inMenu && def.primaryWide"),
+  "Mehr xl:hidden only for primaryWide — overflow actions stay visible on desktop",
+);
+assert(
+  !/opts\.inMenu\s*\?\s*["']xl:hidden["']/.test(bar),
+  "regression: must not apply xl:hidden to every Mehr item",
+);
+assert(bar.includes("tournament-quick-actions-mehr-menu"), "open Mehr menu test id");
+assert(bar.includes('event.key === "Escape"'), "Escape closes Mehr");
+
+const menuHelpers = read("src/lib/admin/tournament-quick-actions-menu.ts");
+assert(
+  menuHelpers.includes("resolveMehrMenuDefs") &&
+    menuHelpers.includes("computeMehrMenuPosition"),
+  "shared Mehr menu helpers present",
+);
 
 console.log("tournament-quick-actions-checks: ok");
