@@ -14,7 +14,7 @@ Draft-PR: https://github.com/vincebresci-hash/-VfL-Tournament-Hub/pull/151
 |---|---|
 | Exact Release / Acceptance Code | `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`) |
 | Last verified docs tip (ChatGPT) | `cf75604` |
-| Immutable Preview @ cf75604 | `https://vf-l-tournament-fig1nmbq1-briefscan-s-projects.vercel.app` · Deploy `8457914329` |
+| Immutable Preview @ tip d117759 | `https://vf-l-tournament-9nw4eqzjc-briefscan-s-projects.vercel.app` · Deploy `8467840674` |
 | Current Production | `537ea3e` · Deploy `8346678852` |
 | CI | CL / inbox / PG17 / E2E / Vercel **PASS** |
 | PDF | 14/14 PASS |
@@ -28,3 +28,4 @@ Gate report: `Release-7-1-1-Hotfix/FINAL-RELEASE-GATE.md`
 
 - Owner freigabe → undraft → merge → prod deploy  
 - Kein Merge / kein Prod-Deploy ohne Freigabe
+

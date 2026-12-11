@@ -12,7 +12,7 @@
 |---|---|---|
 | **Exact Release / Acceptance Code HEAD** | `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`) | Last **code** change (mobile section-gap fix). Frozen for release. |
 | **PR-HEAD (docs tip before this gate commit)** | `cf756045bb5efd129e800fb61dd31cc7013ae7b8` (`cf75604`) | Last ChatGPT-verified tip; docs-only after `3483094`. |
-| **Immutable Preview @ cf75604** | `https://vf-l-tournament-fig1nmbq1-briefscan-s-projects.vercel.app` | Deployment-ID `8457914329` |
+| **Immutable Preview @ tip d117759** | `https://vf-l-tournament-9nw4eqzjc-briefscan-s-projects.vercel.app` | Deployment-ID `8467840674` |
 | **Current Production** | `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` (`537ea3e`) | Deployment-ID `8346678852` · `https://vf-l-tournament-65g4t09o9-briefscan-s-projects.vercel.app` |
 | Shared DB | `ogopebvpojuvheimzged` | Preview ≡ Production |
 | Remote migration tip | `20261210150000` | No pending unintended migrations for this release |
@@ -168,3 +168,4 @@ Dump path: `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-multi-fi
 ---
 
 **STOP.** No merge · no prod deploy · no migrations · no data changes · no 7.1.2+.
+

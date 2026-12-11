@@ -10,8 +10,8 @@ Stand: 2026-12-11 · **RELEASE GO** · kein Merge/Deploy ohne Owner-Freigabe
 
 - Exact Release / Acceptance Code: `348309441f30e2bca87286bec3d145dad0ea14f5` (`3483094`)
 - Docs tip last ChatGPT-verified: `cf75604`
-- Immutable Preview: `https://vf-l-tournament-fig1nmbq1-briefscan-s-projects.vercel.app`
-- Preview Deployment-ID: `8457914329`
+- Immutable Preview: `https://vf-l-tournament-9nw4eqzjc-briefscan-s-projects.vercel.app`
+- Preview Deployment-ID: `8467840674`
 - Current Production SHA: `537ea3ea1abdee26f2ac870dba4abebe2d0cbd8b` (`537ea3e`)
 - Current Production Deployment-ID: `8346678852`
 - CI: CL / inbox / PG17 / E2E / Vercel **PASS**
@@ -36,3 +36,4 @@ Stand: 2026-12-11 · **RELEASE GO** · kein Merge/Deploy ohne Owner-Freigabe
 Kein Merge · kein Prod-Deploy · keine Migration · keine Datenänderungen · keine Auto-Resets · kein 7.1.2+
 
 Full report: `FINAL-RELEASE-GATE.md`
+

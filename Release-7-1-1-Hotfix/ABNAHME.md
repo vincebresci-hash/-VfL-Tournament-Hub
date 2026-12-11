@@ -4,8 +4,8 @@
 
 Exact Release / Acceptance Code: `348309441f30e2bca87286bec3d145dad0ea14f5`  
 Last verified PR tip (docs): `cf756045bb5efd129e800fb61dd31cc7013ae7b8`  
-Immutable Preview: `https://vf-l-tournament-fig1nmbq1-briefscan-s-projects.vercel.app`  
-Deployment-ID (Preview): `8457914329`  
+Immutable Preview: `https://vf-l-tournament-9nw4eqzjc-briefscan-s-projects.vercel.app`  
+Deployment-ID (Preview): `8467840674`  
 Production now: `537ea3e` / `8346678852`  
 Gate: `Release-7-1-1-Hotfix/FINAL-RELEASE-GATE.md`
 
@@ -22,3 +22,4 @@ Gate: `Release-7-1-1-Hotfix/FINAL-RELEASE-GATE.md`
 | Owner merge/deploy freigabe | **PENDING** |
 
 **STOP.** Kein Merge, kein Prod-Deploy.
+
