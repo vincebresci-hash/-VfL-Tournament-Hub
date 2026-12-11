@@ -5,6 +5,10 @@ Branch: `feature/release-7-1-2-smart-tournament-management`
 Feature baseline: `ef7a3b7`  
 Corrections feature: `7e86b81`  
 Prior tip: `279a058`  
+Mehr-fix tip: `17f1360f58b8fd7c111c8d8c0ee044125d243ea3`  
+Immutable Vercel Preview: https://vf-l-tournament-2ukuo8mfy-briefscan-s-projects.vercel.app  
+Preview deploy: `8474464755`  
+CI one-shot: Vercel **success**; Preview Comments **success**  
 DB push: **None** · Merge/Prod: **Blocked**
 
 ## Final UI – Mehr dropdown (Owner re-review)
