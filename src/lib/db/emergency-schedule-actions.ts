@@ -18,6 +18,16 @@ import {
   type EmergencyPreview,
 } from "@/lib/schedule/emergency";
 import { matchSideParticipantId } from "@/lib/schedule/admin";
+import {
+  EMERGENCY_WRITES_DISABLED_MESSAGE,
+  isEmergencyScheduleWritesEnabled,
+} from "@/lib/admin/ops-write-gates";
+import {
+  applyEmergencySchedulePatches,
+  type EmergencyMembershipWrite,
+  type EmergencyPatchWrite,
+  type OpsRpcClient,
+} from "@/lib/db/atomic-ops-writes";
 
 export type EmergencyActionResult = {
   preview: EmergencyPreview | null;
@@ -49,61 +59,49 @@ function revalidate(tournamentId: string, slug: string) {
 async function persistPatches(
   tournamentId: string,
   patches: EmergencyMatchPatch[],
+  membership: EmergencyMembershipWrite | null = null,
 ): Promise<string | null> {
+  if (!isEmergencyScheduleWritesEnabled()) {
+    return EMERGENCY_WRITES_DISABLED_MESSAGE;
+  }
   const supabase = await createClient();
   const stage = await getAdminTournamentStage(tournamentId);
-  const snapshots = patches.map((patch) => {
+  const writes: EmergencyPatchWrite[] = [];
+  for (const patch of patches) {
     const current = stage.matches.find((match) => match.id === patch.matchId);
-    return { patch, current };
-  });
-  if (snapshots.some((row) => !row.current)) {
-    return "Ein betroffenes Spiel wurde nicht gefunden. Es wurde nichts gespeichert.";
-  }
-
-  const written: string[] = [];
-  for (const row of snapshots) {
-    const current = row.current!;
-    const update: {
-      field_id?: string | null;
-      scheduled_at?: string | null;
-      home_application_id?: string | null;
-      away_application_id?: string | null;
-      home_external_team_id?: string | null;
-      away_external_team_id?: string | null;
-    } = {};
-    if (row.patch.fieldId !== undefined) update.field_id = row.patch.fieldId;
-    if (row.patch.scheduledAt !== undefined) update.scheduled_at = row.patch.scheduledAt;
-    if (row.patch.homeApplicationId !== undefined) update.home_application_id = row.patch.homeApplicationId;
-    if (row.patch.awayApplicationId !== undefined) update.away_application_id = row.patch.awayApplicationId;
-    if (row.patch.homeExternalTeamId !== undefined) update.home_external_team_id = row.patch.homeExternalTeamId;
-    if (row.patch.awayExternalTeamId !== undefined) update.away_external_team_id = row.patch.awayExternalTeamId;
-    const { error } = await supabase
-      .from("tournament_matches")
-      .update(update)
-      .eq("id", current.id)
-      .eq("tournament_id", tournamentId);
-    if (error) {
-      for (const doneId of written) {
-        const original = stage.matches.find((match) => match.id === doneId);
-        if (!original) continue;
-        await supabase
-          .from("tournament_matches")
-          .update({
-            field_id: original.fieldId,
-            scheduled_at: original.scheduledAt,
-            home_application_id: original.homeApplicationId,
-            away_application_id: original.awayApplicationId,
-            home_external_team_id: original.homeExternalTeamId ?? null,
-            away_external_team_id: original.awayExternalTeamId ?? null,
-          })
-          .eq("id", original.id)
-          .eq("tournament_id", tournamentId);
-      }
-      return toUserFacingDbError("Die Änderung konnte nicht vollständig gespeichert werden. Der vorherige Stand wurde wiederhergestellt.", error);
+    if (!current) {
+      return "Ein betroffenes Spiel wurde nicht gefunden. Es wurde nichts gespeichert.";
     }
-    written.push(current.id);
+    if (
+      current.status === "live" ||
+      current.status === "completed" ||
+      current.status === "cancelled" ||
+      current.pausedAt ||
+      current.manualOverride
+    ) {
+      return "Ein betroffenes Spiel ist eingefroren. Es wurde nichts gespeichert.";
+    }
+    const write: EmergencyPatchWrite = {
+      match_id: current.id,
+      expected_row_version: current.rowVersion ?? 1,
+    };
+    if (patch.fieldId !== undefined) write.field_id = patch.fieldId;
+    if (patch.scheduledAt !== undefined) write.scheduled_at = patch.scheduledAt;
+    if (patch.homeApplicationId !== undefined) write.home_application_id = patch.homeApplicationId;
+    if (patch.awayApplicationId !== undefined) write.away_application_id = patch.awayApplicationId;
+    if (patch.homeExternalTeamId !== undefined) write.home_external_team_id = patch.homeExternalTeamId;
+    if (patch.awayExternalTeamId !== undefined) write.away_external_team_id = patch.awayExternalTeamId;
+    writes.push(write);
   }
-  return null;
+  if (writes.length === 0) {
+    return "Es wurde nichts gespeichert.";
+  }
+  return applyEmergencySchedulePatches(
+    supabase as unknown as OpsRpcClient,
+    tournamentId,
+    writes,
+    membership,
+  );
 }
 
 export async function previewEmergencyMoveAction(
@@ -141,6 +139,9 @@ export async function applyEmergencyMoveAction(
 ): Promise<EmergencyActionResult> {
   if (confirm !== true) {
     return { preview: null, error: "Bitte die Vorschau ausdrücklich bestätigen.", notice: null };
+  }
+  if (!isEmergencyScheduleWritesEnabled()) {
+    return { preview: null, error: EMERGENCY_WRITES_DISABLED_MESSAGE, notice: null };
   }
   const previewed = await previewEmergencyMoveAction(tournamentId, matchId, fieldId, scheduledAtLocal);
   if (!previewed.preview?.ok) {
@@ -184,6 +185,9 @@ export async function applyEmergencySwapAction(
 ): Promise<EmergencyActionResult> {
   if (confirm !== true) {
     return { preview: null, error: "Bitte die Vorschau ausdrücklich bestätigen.", notice: null };
+  }
+  if (!isEmergencyScheduleWritesEnabled()) {
+    return { preview: null, error: EMERGENCY_WRITES_DISABLED_MESSAGE, notice: null };
   }
   const previewed = await previewEmergencySwapAction(tournamentId, matchIdA, matchIdB);
   if (!previewed.preview?.ok) return previewed;
@@ -231,39 +235,53 @@ export async function applyEmergencySubstituteAction(
   if (confirm !== true) {
     return { preview: null, error: "Bitte die Vorschau ausdrücklich bestätigen.", notice: null };
   }
+  if (!isEmergencyScheduleWritesEnabled()) {
+    return { preview: null, error: EMERGENCY_WRITES_DISABLED_MESSAGE, notice: null };
+  }
   const previewed = await previewEmergencySubstituteAction(tournamentId, fromParticipantId, toParticipantId);
   if (!previewed.preview?.ok) return previewed;
   const editable = await requireEditableTournament(tournamentId);
   if (editable.error) return { preview: previewed.preview, error: editable.error, notice: null };
 
-  const persistError = await persistPatches(tournamentId, previewed.preview.patches);
-  if (persistError) return { preview: previewed.preview, error: persistError, notice: null };
-
   const stage = await getAdminTournamentStage(tournamentId);
   const fromBare = fromParticipantId.replace(/^(application|external):/, "");
   const toRef = stage.participantRefById[toParticipantId] ?? stage.participantRefById[toParticipantId.replace(/^(application|external):/, "")];
+  let membership: EmergencyMembershipWrite | null = null;
   if (toRef) {
     const supabase = await createClient();
     const groupId = stage.groupIdByApplicationId[fromBare] ?? stage.groupIdByApplicationId[fromParticipantId];
     if (groupId) {
-      const { data: members } = await supabase
+      const { data: members, error: memberError } = await supabase
         .from("tournament_group_members")
         .select("id, application_id, external_team_id")
         .eq("group_id", groupId);
+      if (memberError) {
+        return {
+          preview: previewed.preview,
+          error: toUserFacingDbError("Die Gruppenzugehörigkeit konnte nicht gelesen werden. Es wurde nichts gespeichert.", memberError),
+          notice: null,
+        };
+      }
       const current = (members ?? []).find(
         (member) => member.application_id === fromBare || member.external_team_id === fromBare,
       );
-      if (current) {
-        await supabase
-          .from("tournament_group_members")
-          .update({
-            application_id: toRef.applicationId,
-            external_team_id: toRef.externalTeamId,
-          })
-          .eq("id", current.id);
+      if (!current) {
+        return {
+          preview: previewed.preview,
+          error: "Die Gruppenzugehörigkeit der zu ersetzenden Mannschaft wurde nicht gefunden. Es wurde nichts gespeichert.",
+          notice: null,
+        };
       }
+      membership = {
+        member_id: current.id,
+        application_id: toRef.applicationId,
+        external_team_id: toRef.externalTeamId,
+      };
     }
   }
+
+  const persistError = await persistPatches(tournamentId, previewed.preview.patches, membership);
+  if (persistError) return { preview: previewed.preview, error: persistError, notice: null };
 
   const loaded = await loadTournamentTiming(tournamentId);
   if (loaded.tournament) revalidate(tournamentId, loaded.tournament.slug);
@@ -328,6 +346,9 @@ export async function applyEmergencyPartialOptimizeAction(
 ): Promise<EmergencyActionResult> {
   if (confirm !== true) {
     return { preview: null, error: "Bitte die Vorschau ausdrücklich bestätigen.", notice: null };
+  }
+  if (!isEmergencyScheduleWritesEnabled()) {
+    return { preview: null, error: EMERGENCY_WRITES_DISABLED_MESSAGE, notice: null };
   }
   const previewed = await previewEmergencyPartialOptimizeAction(tournamentId, selectedMatchIds);
   if (!previewed.preview?.ok) return previewed;

@@ -17,6 +17,10 @@ import {
   previewTeamSubstitution,
 } from "../../src/lib/schedule/emergency.ts";
 import { isScheduleOptimizerPreviewEnabled } from "../../src/lib/admin/optimizer-preview-gate.ts";
+import {
+  isEmergencyScheduleWritesEnabled,
+  isModuleFWritesEnabled,
+} from "../../src/lib/admin/ops-write-gates.ts";
 
 const root = process.cwd();
 const START = "2027-01-03T08:00:00.000Z";
@@ -303,4 +307,27 @@ test("helper finish uses session tournament scope and post-finish control", () =
   assert.match(emergency, /requireScheduleManage/);
   assert.match(emergency, /confirm !== true/);
   assert.doesNotMatch(emergency, /helper/);
+});
+
+test("module F and emergency writes stay gated off by default", () => {
+  assert.equal(isModuleFWritesEnabled({}), false);
+  assert.equal(isEmergencyScheduleWritesEnabled({}), false);
+  assert.equal(isModuleFWritesEnabled({ VFL_MODULE_F_WRITES: "1" }), true);
+  assert.equal(isEmergencyScheduleWritesEnabled({ VFL_EMERGENCY_SCHEDULE_WRITES: "1" }), true);
+});
+
+test("P0 writes persist through atomic RPCs with row_version and same-transaction membership", () => {
+  const emergency = readFileSync(join(root, "src/lib/db/emergency-schedule-actions.ts"), "utf8");
+  const post = readFileSync(join(root, "src/lib/db/knockout-post-finish.ts"), "utf8");
+  const fill = readFileSync(join(root, "src/lib/db/knockout-qualifier-fill.ts"), "utf8");
+  const migration = readFileSync(join(root, "supabase/migrations/20261226190000_release_7_1_2_atomic_ops.sql"), "utf8");
+  assert.match(emergency, /applyEmergencySchedulePatches/);
+  assert.match(emergency, /expected_row_version/);
+  assert.match(emergency, /membership/);
+  assert.doesNotMatch(emergency, /Die Änderung konnte nicht vollständig gespeichert werden/);
+  assert.match(post, /applyKnockoutControlWrites/);
+  assert.match(fill, /applyKnockoutControlWrites/);
+  assert.match(migration, /FOR UPDATE/);
+  assert.match(migration, /Row version conflict/);
+  assert.match(migration, /tournament_group_members/);
 });

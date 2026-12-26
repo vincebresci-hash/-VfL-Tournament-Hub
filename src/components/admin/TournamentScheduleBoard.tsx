@@ -164,6 +164,7 @@ type TournamentScheduleBoardProps = {
   confirmedRosterError?: string | null;
   scheduleConsistency?: ScheduleConsistencySummary | null;
   optimizerPreviewEnabled?: boolean;
+  emergencyWritesEnabled?: boolean;
 };
 
 export function TournamentScheduleBoard({
@@ -189,6 +190,7 @@ export function TournamentScheduleBoard({
   scheduleConsistency = null,
   rosterParticipants = [],
   optimizerPreviewEnabled = false,
+  emergencyWritesEnabled = false,
 }: TournamentScheduleBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
@@ -1095,13 +1097,15 @@ export function TournamentScheduleBoard({
         />
       ) : null}
 
-      <ScheduleEmergencyPanel
-        tournamentId={tournament.id}
-        matches={matches}
-        fields={fields}
-        teamLabels={teamLabels}
-        canScheduleManage={canScheduleManage}
-      />
+      {emergencyWritesEnabled ? (
+        <ScheduleEmergencyPanel
+          tournamentId={tournament.id}
+          matches={matches}
+          fields={fields}
+          teamLabels={teamLabels}
+          canScheduleManage={canScheduleManage}
+        />
+      ) : null}
 
       <AdminCard title="Spielplan planen">
         <ChampionsLeagueScheduleFields

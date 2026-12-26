@@ -12,6 +12,7 @@ import { prepareDatabase } from "./apply.mjs";
 import { runConcurrency } from "./concurrency.mjs";
 import { runRelease71Concurrency } from "./release-7-1-concurrency.mjs";
 import { runRelease71Pg52Sim } from "./release-7-1-pg-52-sim.mjs";
+import { runRelease712Concurrency } from "./release-7-1-2-concurrency.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contractFile = path.join(repoRoot, "supabase", "tests", "save_competition_configuration.sql");
@@ -45,6 +46,12 @@ const release711MultiFieldFile = path.join(
   "supabase",
   "tests",
   "release_7_1_1_helper_multi_field.sql",
+);
+const release712AtomicFile = path.join(
+  repoRoot,
+  "supabase",
+  "tests",
+  "release_7_1_2_atomic_ops.sql",
 );
 
 function statusOf(error) {
@@ -187,6 +194,11 @@ try {
     release711MultiFieldFile,
     "release-7-1-1-multi-field",
   );
+  const release712Atomic = await runContract(
+    cluster,
+    release712AtomicFile,
+    "release-7-1-2-atomic-ops",
+  );
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -220,6 +232,17 @@ try {
       ms: 0,
     }];
   }
+  let release712Concurrency;
+  try {
+    release712Concurrency = await runRelease712Concurrency(cluster);
+  } catch (error) {
+    release712Concurrency = [{
+      name: "Release 7.1.2 concurrency",
+      status: "FAIL",
+      detail: error instanceof Error ? error.message : String(error),
+      ms: 0,
+    }];
+  }
   const afterCounts = await snapshot(cluster);
   const drift = beforeCounts.groups !== afterCounts.groups || beforeCounts.matches !== afterCounts.matches
     ? [{
@@ -247,9 +270,11 @@ try {
     ...release711SessionBind,
     ...release711ExtraTime,
     ...release711MultiField,
+    ...release712Atomic,
     ...concurrency,
     ...release71Concurrency,
     ...release71Pg52,
+    ...release712Concurrency,
     ...drift,
   ];
   const counts = { PASS: 0, FAIL: 0, BLOCKED: 0, SKIPPED: 0 };

@@ -1575,6 +1575,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      apply_knockout_control_writes: {
+        Args: {
+          p_tournament_id: string;
+          p_writes: Json;
+        };
+        Returns: Json;
+      };
+      apply_emergency_schedule_patches: {
+        Args: {
+          p_tournament_id: string;
+          p_patches: Json;
+          p_membership?: Json | null;
+        };
+        Returns: Json;
+      };
       assert_field_has_no_other_live_match: {
         Args: {
           p_tournament_id: string;
