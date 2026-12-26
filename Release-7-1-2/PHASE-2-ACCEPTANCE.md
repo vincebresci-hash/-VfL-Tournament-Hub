@@ -2,6 +2,9 @@
 
 Stand: 2026-12-26  
 Branch: `feature/release-7-1-2-smart-tournament-management`  
+Acceptance commit: `8e68c39362e521bdcc0eba6f249ef5b7ba9bd91d`  
+Immutable Preview: https://vf-l-tournament-f9rg6ez9p-briefscan-s-projects.vercel.app · deploy `8860980219`  
+CI: Vercel **success**; Preview Comments **success**  
 Read-only against productive data. No schedule writes. No Module C.
 
 ## 1. Theme root cause (computed, not guessed)
