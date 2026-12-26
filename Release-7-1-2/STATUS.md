@@ -4,7 +4,11 @@
 |---|---|
 | Phase | **2 – Module B readiness (Owner review)** |
 | Branch | `feature/release-7-1-2-smart-tournament-management` |
-| Tip HEAD | `2b34184` (Phase-2 feature; docs pin follows) |
+| Tip HEAD | `0c556bfc4d6334c5c4127ca7cefe451abccb897d` |
+| Phase-2 feature | `2b34184` |
+| Preview deploy | `8859755263` |
+| Preview URL | https://vf-l-tournament-b95bihkc1-briefscan-s-projects.vercel.app |
+| CI (one-shot) | Vercel **success**; Preview Comments **success** |
 | Phase-1 accepted Mehr-fix | `17f1360f58b8fd7c111c8d8c0ee044125d243ea3` |
 | Phase-1 docs pin | `77818c2f70cabf6e9074df7d7ddf6940b4d8c36b` |
 | Phase-1 Preview | `8474464755` · https://vf-l-tournament-2ukuo8mfy-briefscan-s-projects.vercel.app |
