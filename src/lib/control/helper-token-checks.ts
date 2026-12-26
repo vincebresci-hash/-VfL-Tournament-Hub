@@ -302,6 +302,7 @@ export function runHelperTokenContractChecks() {
     "helperPauseResumeAction",
     "helperFinishMatchAction",
     "helperResetLiveMatchAction",
+    "helperAssignKnockoutParticipantsAction",
   ]) {
     assert(liveActions.includes(`export async function ${name}`), `${name} exported`);
   }
@@ -311,12 +312,17 @@ export function runHelperTokenContractChecks() {
     "helper_pause_resume_match",
     "helper_finish_match",
     "helper_reset_live_match_to_unplayed",
+    "helper_assign_knockout_participants",
   ]) {
     assert(liveActions.includes(`"${rpc}"`), `${rpc} called`);
   }
   assert(
     liveActions.includes("runPostFinishKnockoutControl"),
-    "finish triggers best-effort CL qualifier fill",
+    "finish triggers knockout fill and winner advance",
+  );
+  assert(
+    liveActions.includes("helper.context.sessionHash"),
+    "helper KO assignment stays session-scoped",
   );
   assert(!/console\./.test(liveActions), "live actions never log");
 

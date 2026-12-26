@@ -1520,6 +1520,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      helper_assign_knockout_participants: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_home_application_id: string | null;
+          p_home_external_team_id: string | null;
+          p_away_application_id: string | null;
+          p_away_external_team_id: string | null;
+        };
+        Returns: Json;
+      };
       helper_reset_live_match_to_unplayed: {
         Args: {
           p_session_hash: string;

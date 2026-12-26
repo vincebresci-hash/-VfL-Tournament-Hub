@@ -1,0 +1,69 @@
+{
+  "scannedAt": "2026-12-26T22:55:00+01:00",
+  "mode": "read-only",
+  "project": "ogopebvpojuvheimzged",
+  "remoteMigrationTip": "20261210150000",
+  "hasAtomicOps": false,
+  "hasHelperAssign": false,
+  "liveOrPaused": 0,
+  "backup": {
+    "path": "%LOCALAPPDATA%\\VFL-release-7-backup\\db\\release-7-1-1-hotfix-r712-final-preflight-202612261942189.dump",
+    "sha256": "4F7F0145A803DD772DA9AE44DB0B19D7EB559F7C88ED23A07DD760C3C5AF3D2A",
+    "bytes": 1310654,
+    "reverified": true
+  },
+  "tournaments": [
+    {
+      "id": "0ef66a53-46e4-4bdc-a142-c50f81103f9d",
+      "name": "U15 – Kreissparkassen Next Generation Cup",
+      "matchDurationMinutes": 9,
+      "breakMinutes": 1,
+      "matchCount": 30,
+      "scheduled": 30,
+      "completed": 0,
+      "matchDurationMin": 9,
+      "matchDurationMax": 9
+    },
+    {
+      "id": "5ab1c30f-b7e8-4087-bd64-0b1ba6917960",
+      "name": "U9 – Attinger Cup (vormittags)",
+      "matchDurationMinutes": 8,
+      "breakMinutes": 2,
+      "matchCount": 24,
+      "scheduled": 20,
+      "completed": 4,
+      "matchDurationMin": 8,
+      "matchDurationMax": 8,
+      "completedKickoffsBerlin": ["09:00", "09:10", "09:20", "09:30"],
+      "completedAtUtc": [
+        "2026-12-26T20:43:53Z–20:44:39Z",
+        "2026-12-26T20:44:47Z–20:47:12Z",
+        "2026-12-26T20:47:22Z–20:47:28Z",
+        "2026-12-26T20:47:32Z–20:47:38Z"
+      ],
+      "note": "Separate 9+1 correction is not present in production. Candidate B does not write durations or kickoffs."
+    },
+    {
+      "id": "d56fa99c-6032-4af2-87e5-e1d24a206b56",
+      "name": "U9 – Attinger Cup (nachmittags)",
+      "matchDurationMinutes": 9,
+      "breakMinutes": 1,
+      "matchCount": 24,
+      "scheduled": 24,
+      "completed": 0,
+      "matchDurationMin": 8,
+      "matchDurationMax": 9
+    },
+    {
+      "id": "82971268-89d3-4f5d-8542-b1c591aa89e3",
+      "name": "U14 – Kreissparkassen Next Generation Cup",
+      "matchDurationMinutes": 9,
+      "breakMinutes": 1,
+      "matchCount": 30,
+      "scheduled": 30,
+      "completed": 0,
+      "matchDurationMin": 9,
+      "matchDurationMax": 9
+    }
+  ]
+}

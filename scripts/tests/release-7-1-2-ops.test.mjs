@@ -101,6 +101,53 @@ test("groups KO fill writes only empty first-round slots after groups complete",
   assert.ok(plan.assignments.every((row) => row.id === "sf1" || row.id === "sf2"));
 });
 
+test("U15 Top 8 isolated reference fills only empty quarterfinal slots", () => {
+  const groups = [{ id: "gA" }, { id: "gB" }, { id: "gC" }, { id: "gD" }];
+  const memberIdsByGroupId = {
+    gA: ["A1", "A2"],
+    gB: ["B1", "B2"],
+    gC: ["C1", "C2"],
+    gD: ["D1", "D2"],
+  };
+  const groupMatches = [];
+  for (const [groupId, teams] of Object.entries(memberIdsByGroupId)) {
+    for (let i = 0; i < teams.length; i += 1) {
+      for (let j = i + 1; j < teams.length; j += 1) {
+        groupMatches.push({
+          id: `${groupId}-${i}-${j}`,
+          groupId,
+          phase: "group",
+          status: "completed",
+          homeApplicationId: teams[i],
+          awayApplicationId: teams[j],
+          homeScore: 3 - i,
+          awayScore: 0,
+        });
+      }
+    }
+  }
+  const knockoutMatches = [
+    koMatch({ id: "qf1", round: "quarterfinal", sortOrder: 0 }),
+    koMatch({ id: "qf2", round: "quarterfinal", sortOrder: 1, fieldId: "f2" }),
+    koMatch({ id: "qf3", round: "quarterfinal", sortOrder: 2 }),
+    koMatch({ id: "qf4", round: "quarterfinal", sortOrder: 3, fieldId: "f2" }),
+    koMatch({ id: "sf1", round: "semifinal", sortOrder: 4 }),
+    koMatch({ id: "sf2", round: "semifinal", sortOrder: 5 }),
+    koMatch({ id: "final", round: "final", sortOrder: 6 }),
+  ];
+  const plan = planGroupsKnockoutQualifierFill({
+    groups,
+    memberIdsByGroupId,
+    matches: [...groupMatches, ...knockoutMatches],
+    knockoutMatches,
+  });
+  assert.equal(plan.error, null);
+  assert.equal(plan.skipped, null);
+  assert.equal(plan.assignments.length, 8);
+  assert.ok(plan.assignments.every((row) => ["qf1", "qf2", "qf3", "qf4"].includes(row.id)));
+  assert.ok(knockoutMatches.every((match) => match.scheduledAt === START));
+});
+
 test("incomplete groups do not fill KO placeholders", () => {
   const plan = planGroupsKnockoutQualifierFill({
     groups: [{ id: "gA" }, { id: "gB" }],
@@ -146,6 +193,59 @@ test("winner advancement writes only downstream open slots", () => {
   assert.equal(writes.length, 1);
   assert.equal(writes[0].id, "final");
   assert.equal(writes[0].home_application_id, "A");
+});
+
+test("penalty winner advances after extra-time draw", () => {
+  const matches = [
+    koMatch({
+      id: "sf1",
+      homeApplicationId: "A",
+      awayApplicationId: "B",
+      homeScore: 1,
+      awayScore: 1,
+      status: "completed",
+      decidedBy: "penalties",
+      homePenalties: 4,
+      awayPenalties: 5,
+      nextMatchId: "final",
+      nextMatchSlot: "home",
+    }),
+    koMatch({
+      id: "final",
+      round: "final",
+      homeApplicationId: null,
+      awayApplicationId: null,
+    }),
+  ];
+  const writes = planKnockoutAdvancement(matches);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].home_application_id, "B");
+});
+
+test("extra-time winner is the official score after the draw period", () => {
+  const matches = [
+    koMatch({
+      id: "sf1",
+      homeApplicationId: "A",
+      awayApplicationId: "B",
+      homeScore: 2,
+      awayScore: 1,
+      status: "completed",
+      decidedBy: "regular",
+      nextMatchId: "final",
+      nextMatchSlot: "away",
+    }),
+    koMatch({
+      id: "final",
+      round: "final",
+      homeApplicationId: null,
+      awayApplicationId: null,
+    }),
+  ];
+  const writes = planKnockoutAdvancement(matches);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].away_application_id, "A");
+  assert.equal(writes[0].home_application_id, null);
 });
 
 test("move and swap refuse frozen matches and detect field conflicts", () => {
@@ -298,11 +398,24 @@ test("free windows and partial optimize stay within selected open matches", () =
 test("helper finish uses session tournament scope and post-finish control", () => {
   const helper = readFileSync(join(root, "src/lib/db/helper-live-actions.ts"), "utf8");
   const post = readFileSync(join(root, "src/lib/db/knockout-post-finish.ts"), "utf8");
+  const board = readFileSync(join(root, "src/components/helper/HelperFieldBoard.tsx"), "utf8");
+  const assignSql = readFileSync(join(root, "supabase/migrations/20261226220000_helper_knockout_assign.sql"), "utf8");
   assert.match(helper, /runPostFinishKnockoutControl/);
   assert.match(helper, /helper\.context\.tournamentId/);
   assert.match(helper, /helper\.admin/);
+  assert.match(helper, /helperAssignKnockoutParticipantsAction/);
+  assert.match(helper, /helper_assign_knockout_participants/);
+  assert.match(helper, /isModuleFWritesEnabled/);
+  assert.match(board, /knockoutAssignEnabled/);
   assert.doesNotMatch(helper, /fillChampionsLeagueKnockoutQualifiers\(helper\.context\.tournamentId\)/);
   assert.match(post, /\.eq\("tournament_id", input\.tournamentId\)/);
+  assert.match(board, /data-helper-ko-assign/);
+  assert.match(board, /helperAssignKnockoutParticipantsAction/);
+  assert.match(assignSql, /helper_ctx_allows_field/);
+  assert.match(assignSql, /Times, fields, duration and scores stay/);
+  assert.match(assignSql, /GRANT EXECUTE ON FUNCTION public.helper_assign_knockout_participants/);
+  assert.doesNotMatch(assignSql, /scheduled_at =/);
+  assert.doesNotMatch(assignSql, /field_id =/);
   const emergency = readFileSync(join(root, "src/lib/db/emergency-schedule-actions.ts"), "utf8");
   assert.match(emergency, /requireScheduleManage/);
   assert.match(emergency, /confirm !== true/);

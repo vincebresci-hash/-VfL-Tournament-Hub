@@ -262,13 +262,21 @@ export async function adminFinishLiveMatchAction(
   if (error) return mapRpcError(error);
 
   try {
-    await runPostFinishKnockoutControl({
+    const knockout = await runPostFinishKnockoutControl({
       tournamentId,
       matchId,
       client: supabase,
     });
+    if (knockout.error) {
+      revalidateLiveSurfaces(tournamentId);
+      return fail("error", knockout.error);
+    }
   } catch {
-    // best effort
+    revalidateLiveSurfaces(tournamentId);
+    return fail(
+      "error",
+      "Das Ergebnis ist gespeichert. Die K.-o.-Übernahme konnte nicht abgeschlossen werden. Bitte erneut versuchen.",
+    );
   }
 
   revalidateLiveSurfaces(tournamentId);

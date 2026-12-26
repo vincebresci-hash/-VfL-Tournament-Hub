@@ -2,13 +2,18 @@
 
 ## App rollback
 
-Prefer Vercel rollback to last known good Production deploy **`8468446709`** (merge `a8c42f4` / docs tip lineage on main). Exact rollback SHA/deploy to be re-pinned at Final Gate.
+If 7.1.2 is later deployed, prefer Vercel rollback to last known good Production deploy **`8468525627`** SHA `dcbacfc65300394947559625533e558f5d613aeb`.
 
 ## DB rollback
 
-- Phase 0–6: **no remote migrations applied** → nothing to roll back in DB for this release yet.
-- If a future freigegebene additive migration ships: document down-migration / expand-contract before apply; never destructive down on shared prod without Owner freigabe.
+Kandidat B braucht Funktions-Migrationen. Sie sind **nicht** angewendet.
 
-## Feature flag mindset
+- Tip remote bleibt `20261210150000`, bis Owner die B-Migration freigibt.
+- Geplante Funktionen und DROP-Rollback: [MIGRATION-CANDIDATE-B.md](./MIGRATION-CANDIDATE-B.md)
+- Preflight dump (schema `public`): `%LOCALAPPDATA%\VFL-release-7-backup\db\release-7-1-1-hotfix-r712-final-preflight-202612261942189.dump`
+- SHA-256: `4F7F0145A803DD772DA9AE44DB0B19D7EB559F7C88ED23A07DD760C3C5AF3D2A`
+- Restore only with separate Owner freigabe. Do not run destructive down-migrations on shared prod.
 
-Prefer shipping Module A as pure UI/nav so rollback = redeploy previous app build with zero schema dependency.
+## Current gate
+
+**CANDIDATE B – not issued** — do not merge or deploy.

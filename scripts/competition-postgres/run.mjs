@@ -53,6 +53,12 @@ const release712AtomicFile = path.join(
   "tests",
   "release_7_1_2_atomic_ops.sql",
 );
+const release712HelperKoFile = path.join(
+  repoRoot,
+  "supabase",
+  "tests",
+  "release_7_1_2_helper_ko_assign.sql",
+);
 
 function statusOf(error) {
   return error && typeof error === "object" && error.status === "BLOCKED" ? "BLOCKED" : "FAIL";
@@ -199,6 +205,11 @@ try {
     release712AtomicFile,
     "release-7-1-2-atomic-ops",
   );
+  const release712HelperKo = await runContract(
+    cluster,
+    release712HelperKoFile,
+    "release-7-1-2-helper-ko-assign",
+  );
   let concurrency;
   try {
     concurrency = await runConcurrency(cluster);
@@ -271,6 +282,7 @@ try {
     ...release711ExtraTime,
     ...release711MultiField,
     ...release712Atomic,
+    ...release712HelperKo,
     ...concurrency,
     ...release71Concurrency,
     ...release71Pg52,
