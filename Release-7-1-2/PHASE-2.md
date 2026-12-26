@@ -4,7 +4,10 @@ Stand: 2026-12-26
 Branch: `feature/release-7-1-2-smart-tournament-management`  
 Phase-1 accepted Mehr-fix: `17f1360` · docs `77818c2` · Preview `8474464755`  
 Phase-2 feature commit: `2b34184`  
-Owner review corrections: see [PHASE-2-CORRECTIONS.md](./PHASE-2-CORRECTIONS.md)  
+Owner review corrections: `10a01b4` · see [PHASE-2-CORRECTIONS.md](./PHASE-2-CORRECTIONS.md)  
+Immutable Vercel Preview: https://vf-l-tournament-3bmul1r9t-briefscan-s-projects.vercel.app  
+Preview deploy: `8860495119`  
+CI: Vercel **success**; Preview Comments **success**  
 Owner Phase-1 visual: **7/7 PASS**
 
 ## Implemented

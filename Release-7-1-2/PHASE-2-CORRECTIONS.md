@@ -2,6 +2,8 @@
 
 Stand: 2026-12-26  
 Branch: `feature/release-7-1-2-smart-tournament-management`  
+Corrections commit: `10a01b45f2127329845e651e7ae8ef29a07ced41`  
+Immutable Preview: https://vf-l-tournament-3bmul1r9t-briefscan-s-projects.vercel.app · deploy `8860495119`  
 Read-only against productive data. No U7 schedule changes. No Module C.
 
 ## Root cause: U15 percent vs „Nicht geprüft“
