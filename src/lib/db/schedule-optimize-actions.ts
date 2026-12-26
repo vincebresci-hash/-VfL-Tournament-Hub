@@ -6,6 +6,7 @@
  */
 
 import { requireScheduleManage } from "@/lib/rbac/action-access";
+import { isScheduleOptimizerPreviewEnabled } from "@/lib/admin/optimizer-preview-gate";
 import { createClient } from "@/lib/supabase/server";
 import { toUserFacingDbError } from "@/lib/db/errors";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
@@ -21,6 +22,10 @@ export type PreviewScheduleOptimizeResult = {
 export async function previewScheduleOptimizeAction(
   tournamentId: string,
 ): Promise<PreviewScheduleOptimizeResult> {
+  if (!isScheduleOptimizerPreviewEnabled()) {
+    return { preview: null, error: "Die Spielplan-Optimierung ist für den Produktivbetrieb nicht freigeschaltet." };
+  }
+
   const access = await requireScheduleManage();
   if (access.error) {
     return { preview: null, error: access.error };

@@ -315,7 +315,7 @@ export function runHelperTokenContractChecks() {
     assert(liveActions.includes(`"${rpc}"`), `${rpc} called`);
   }
   assert(
-    liveActions.includes("fillChampionsLeagueKnockoutQualifiers"),
+    liveActions.includes("runPostFinishKnockoutControl"),
     "finish triggers best-effort CL qualifier fill",
   );
   assert(!/console\./.test(liveActions), "live actions never log");

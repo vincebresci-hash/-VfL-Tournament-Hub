@@ -17,6 +17,7 @@ import { DraftSchedulePdfButton } from "@/components/admin/DraftSchedulePdfButto
 import { suggestClubAssignments } from "@/lib/schedule/club-assignment-suggest";
 import { TournamentPlanPreviewPanel } from "@/components/admin/TournamentPlanPreviewPanel";
 import { ScheduleOptimizePanel } from "@/components/admin/ScheduleOptimizePanel";
+import { ScheduleEmergencyPanel } from "@/components/admin/ScheduleEmergencyPanel";
 import {
   recomputeTimes,
   reorderMatch,
@@ -162,6 +163,7 @@ type TournamentScheduleBoardProps = {
   clubDirectoryError?: string | null;
   confirmedRosterError?: string | null;
   scheduleConsistency?: ScheduleConsistencySummary | null;
+  optimizerPreviewEnabled?: boolean;
 };
 
 export function TournamentScheduleBoard({
@@ -186,6 +188,7 @@ export function TournamentScheduleBoard({
   confirmedRosterError = null,
   scheduleConsistency = null,
   rosterParticipants = [],
+  optimizerPreviewEnabled = false,
 }: TournamentScheduleBoardProps) {
   const router = useRouter();
   const groupMatches = matches.filter((match) => match.phase !== "knockout");
@@ -1082,12 +1085,22 @@ export function TournamentScheduleBoard({
         </form>
       </AdminCard>
 
-      <ScheduleOptimizePanel
+      {optimizerPreviewEnabled ? (
+        <ScheduleOptimizePanel
+          tournamentId={tournament.id}
+          fields={fields}
+          teamLabels={teamLabels}
+          canScheduleManage={canScheduleManage}
+          matchCount={matches.length}
+        />
+      ) : null}
+
+      <ScheduleEmergencyPanel
         tournamentId={tournament.id}
+        matches={matches}
         fields={fields}
         teamLabels={teamLabels}
         canScheduleManage={canScheduleManage}
-        matchCount={matches.length}
       />
 
       <AdminCard title="Spielplan planen">

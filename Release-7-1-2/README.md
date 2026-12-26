@@ -1,7 +1,7 @@
 ﻿# Release 7.1.2 – Smart Tournament Management
 
-**Phase:** 3 – Module C schedule optimizer (preview)  
-**Status:** **READY FOR OWNER REVIEW**  
+**Phase:** Tournament operations (Module F + emergency)  
+**Status:** **READY FOR FINAL PRODUCTION APPROVAL**  
 **Branch:** `feature/release-7-1-2-smart-tournament-management`  
 **Base (freigegebenes main):** `dcbacfc65300394947559625533e558f5d613aeb`  
 **Production baseline:** Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468525627` SHA `dcbacfc` · tip `20261210150000`  
@@ -46,6 +46,8 @@ Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix
 | [PHASE-2-ACCEPTANCE.md](./PHASE-2-ACCEPTANCE.md) | Final acceptance fix + U10 conflict report |
 | [PHASE-2-CLOSE.md](./PHASE-2-CLOSE.md) | Phase 2 Owner acceptance + U10 field-fix re-verify |
 | [PHASE-3.md](./PHASE-3.md) | Module C preview optimizer |
+| [MODULE-F.md](./MODULE-F.md) | Helper KO control |
+| [EMERGENCY-SCHEDULE.md](./EMERGENCY-SCHEDULE.md) | Substitution + partial ops |
 | [ABNAHME.md](./ABNAHME.md) | Acceptance stub |
 | [PRODUCTION-PREFLIGHT.md](./PRODUCTION-PREFLIGHT.md) | Preflight stub |
 | [ROLLBACK.md](./ROLLBACK.md) | App/DB rollback notes |
@@ -53,6 +55,6 @@ Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix
 
 ## STOP
 
-**RELEASE 7.1.2 – PHASE 3 – MODULE C – READY FOR OWNER REVIEW – STOP**
+**RELEASE 7.1.2 – READY FOR FINAL PRODUCTION APPROVAL – STOP**
 
-Preview only · no apply · no merge · no prod deploy · no DB push · no Phase 4.
+No merge · no prod deploy · no DB push · no optimizer apply.

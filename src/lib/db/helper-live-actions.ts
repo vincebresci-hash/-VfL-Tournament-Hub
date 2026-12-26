@@ -9,7 +9,7 @@ import {
   resolveHelperContext,
   type HelperContext,
 } from "@/lib/db/helper-field-queries";
-import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
+import { runPostFinishKnockoutControl } from "@/lib/db/knockout-post-finish";
 
 /**
  * Release 7.1B — helper (field volunteer) match mutations.
@@ -362,20 +362,15 @@ export async function helperFinishMatchAction(
   });
   if (error) return mapRpcError(error);
 
-  // Best-effort CL knockout qualifier fill after a finished GROUP/league match.
-  // Never fails the finish. Runs under the request's Supabase context (no admin
-  // session for helpers), so it is a safe no-op if RLS denies; the admin "KO
-  // befüllen" action remains the authoritative retry.
+  // Module F: after a successful helper finish, fill KO placeholders and
+  // advance winners. Tournament scope comes only from the helper session.
+  // Best-effort so a fill problem never rolls back the official result.
   try {
-    const { data: match } = await helper.admin
-      .from("tournament_matches")
-      .select("phase")
-      .eq("id", matchId)
-      .eq("tournament_id", helper.context.tournamentId)
-      .maybeSingle();
-    if (match?.phase === "group") {
-      await fillChampionsLeagueKnockoutQualifiers(helper.context.tournamentId);
-    }
+    await runPostFinishKnockoutControl({
+      tournamentId: helper.context.tournamentId,
+      matchId,
+      client: helper.admin as never,
+    });
   } catch {
     // best effort only
   }

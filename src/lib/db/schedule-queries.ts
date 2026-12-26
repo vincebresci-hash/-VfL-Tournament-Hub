@@ -163,8 +163,9 @@ function emptyStage(ready: boolean): AdminTournamentStage {
 
 export async function getAdminTournamentStage(
   tournamentId: string,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<AdminTournamentStage> {
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   const [groupsResult, fieldsResult, matchesResult] = await Promise.all([
     supabase
       .from("tournament_groups")

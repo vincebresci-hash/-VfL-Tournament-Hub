@@ -21,6 +21,7 @@ import { getTournamentParticipants } from "@/lib/db/tournament-participants-quer
 import { teamLabelsFromParticipants } from "@/lib/schedule/admin";
 import { resolveTournamentMode } from "@/lib/schedule/tournament-navigation";
 import { assessScheduleConsistency } from "@/lib/schedule/schedule-consistency";
+import { isScheduleOptimizerPreviewEnabled } from "@/lib/admin/optimizer-preview-gate";
 import type { Permission } from "@/types/rbac";
 
 type SchedulePageProps = {
@@ -165,6 +166,7 @@ export default async function AdminTournamentSchedulePage({ params }: SchedulePa
           clubOptions={clubOptions.clubs}
           clubDirectoryError={clubOptions.error}
           scheduleConsistency={scheduleConsistency}
+          optimizerPreviewEnabled={isScheduleOptimizerPreviewEnabled()}
         />
       )}
     </TournamentAdminChrome>

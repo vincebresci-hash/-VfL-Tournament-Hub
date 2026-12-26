@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireScheduleManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
 import { getAdminTournamentStage, type AdminTournamentStage } from "@/lib/db/schedule-queries";
-import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
+import { fillChampionsLeagueKnockoutQualifiers, fillGroupsKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
 import {
   matchSideDbColumns,
@@ -1194,6 +1194,7 @@ export async function saveMatchResultAction(
   // qualified teams into the pre-planned knockout placeholders. Best-effort: a
   // fill problem never fails the result write (the explicit fill action retries).
   await fillChampionsLeagueKnockoutQualifiers(tournamentId);
+  await fillGroupsKnockoutQualifiers(tournamentId);
 
   revalidateStage(loaded.tournament);
   return { error: null };

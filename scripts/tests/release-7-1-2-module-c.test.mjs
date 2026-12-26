@@ -407,6 +407,7 @@ test("preview action and UI stay preview-only and admin-themed", () => {
   assert.match(panel, /Spielplan optimieren/);
   assert.match(panel, /Nur Vorschau/);
   assert.match(board, /ScheduleOptimizePanel/);
+  assert.match(board, /optimizerPreviewEnabled/);
   const start = css.indexOf("[data-optimize-panel=\"true\"]");
   const end = css.indexOf("[data-admin-theme=\"dark\"] [data-optimize-panel=\"true\"]");
   const block = css.slice(start, css.indexOf("}", end) + 1);

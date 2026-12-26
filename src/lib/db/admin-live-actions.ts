@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPermissionAccess } from "@/lib/rbac/action-access";
 import { isMissingRelationError, toUserFacingDbError } from "@/lib/db/errors";
-import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
+import { runPostFinishKnockoutControl } from "@/lib/db/knockout-post-finish";
 import {
   messageForMissingMigration,
   MIGRATION_UNAVAILABLE_HINT,
@@ -262,7 +262,11 @@ export async function adminFinishLiveMatchAction(
   if (error) return mapRpcError(error);
 
   try {
-    await fillChampionsLeagueKnockoutQualifiers(tournamentId);
+    await runPostFinishKnockoutControl({
+      tournamentId,
+      matchId,
+      client: supabase,
+    });
   } catch {
     // best effort
   }
