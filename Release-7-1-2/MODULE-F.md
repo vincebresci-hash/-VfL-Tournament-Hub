@@ -1,6 +1,6 @@
 # Module F – Smart Helper Knockout Control
 
-Stand: 2026-12-26 22:56  
+Stand: 2026-12-26 23:10  
 Kandidat B Mindestziel. Modul E bleibt gesichert und deaktiviert.
 
 ## Verhalten
@@ -27,7 +27,11 @@ Abwärtskompatibel: bestehende `helper_finish_match`-Signatur und 7.1.1-Helferli
 
 Helper-Austausch und Mutationen brauchen die serverseitige Dienstkonfiguration. Preview ohne diese Konfiguration bleibt fail-closed und stellt keine neuen Zugänge aus. Production 7.1.1 hat den Dienst. Isolierte CI hat Token-Ausstellung, Erneuerung und Multi-Field PASS. Production-Secrets werden nicht in Preview kopiert. Vercel-SSO und Fail-closed bleiben aktiv.
 
-Owner-Sichtprüfung der Helfer-K.-o.-Oberfläche: Preview-URL nach SSO. Ohne Helfer-Dienst zeigt die Seite „Nicht verfügbar“. Die Zuordnungsfelder erscheinen nur bei `VFL_MODULE_F_WRITES=1` nach Owner-Freigabe.
+Owner-Sichtprüfung der Helfer-K.-o.-Oberfläche: nach Vercel-SSO
+- Branch Preview: https://vf-l-tournament-hub-git-feature-rel-2d216d-briefscan-s-projects.vercel.app/helper
+- Deploy Preview: https://vf-l-tournament-pr2bxiit2-briefscan-s-projects.vercel.app/helper
+
+Ohne Helfer-Dienst zeigt die Seite „Nicht verfügbar“. Die Zuordnungsfelder erscheinen nur bei `VFL_MODULE_F_WRITES=1` nach Owner-Freigabe. Isolierte CI hat den bestehenden Helfer-Flow PASS; die Zuordnungs-RPC ist in Disposable PostgreSQL PASS.
 
 ## Code
 

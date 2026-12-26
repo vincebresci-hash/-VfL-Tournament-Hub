@@ -16,4 +16,4 @@ Kandidat B braucht Funktions-Migrationen. Sie sind **nicht** angewendet.
 
 ## Current gate
 
-**CANDIDATE B – not issued** — do not merge or deploy.
+**CANDIDATE B – FINAL PRODUCTION GATE – BLOCKED** — do not merge or deploy.

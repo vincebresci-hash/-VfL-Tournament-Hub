@@ -1,7 +1,7 @@
 ﻿# Release 7.1.2 – Smart Tournament Management
 
 **Phase:** Tournament operations (Module F + emergency)  
-**Status:** **CANDIDATE B – FINAL PRODUCTION GATE – not issued**  
+**Status:** **CANDIDATE B – FINAL PRODUCTION GATE – BLOCKED**  
 **Branch:** `feature/release-7-1-2-smart-tournament-management`  
 **Base (freigegebenes main):** `dcbacfc65300394947559625533e558f5d613aeb`  
 **Production baseline:** Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468525627` SHA `dcbacfc` · tip `20261210150000`  
