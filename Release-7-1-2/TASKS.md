@@ -44,5 +44,7 @@ See MASTER-PLAN.md phases 2–7.
 - [x] A5 Public vs helper QR distinction
 - [x] A6 Readiness stub only
 - [x] Local typecheck/lint/build + Module A checks + helper/HQ regression
-- [ ] Owner Phase-1 freigabe ← **STOP**
-- [ ] Module B — not started
+- [x] Owner Phase-1 freigabe — visual **7/7 PASS** (`17f1360` / docs `77818c2` / Preview `8474464755`)
+- [x] Module B — readiness engine + UI (Phase 2)
+- [ ] Owner Phase-2 review ← **STOP**
+- [ ] Module C — not started

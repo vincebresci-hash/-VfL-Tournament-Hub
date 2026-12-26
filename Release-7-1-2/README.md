@@ -1,10 +1,11 @@
 ﻿# Release 7.1.2 – Smart Tournament Management
 
-**Phase:** 0 – Architecture & Implementation Plan  
+**Phase:** 2 – Module B readiness  
 **Status:** **READY FOR OWNER REVIEW**  
 **Branch:** `feature/release-7-1-2-smart-tournament-management`  
 **Base (freigegebenes main):** `dcbacfc65300394947559625533e558f5d613aeb`  
-**Production baseline:** Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468446709` · tip `20261210150000`  
+**Production baseline:** Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468525627` SHA `dcbacfc` · tip `20261210150000`  
+**Phase-1 Owner visual:** **7/7 PASS** (`17f1360`)  
 **Prod URL:** https://vf-l-tournament-hub.vercel.app
 
 ## What this release is
@@ -47,6 +48,6 @@ Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix
 
 ## STOP
 
-**RELEASE 7.1.2 – PHASE 0 ARCHITECTURE & IMPLEMENTATION PLAN – READY FOR OWNER REVIEW**
+**RELEASE 7.1.2 – PHASE 2 – MODULE B – READY FOR OWNER REVIEW**
 
-No feature implementation until architecture freigabe.
+No Module C · no merge · no prod deploy · no DB push.

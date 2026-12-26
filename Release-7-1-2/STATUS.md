@@ -2,39 +2,48 @@
 
 | Field | Value |
 |---|---|
-| Phase | **1 – Owner Review Corrections (Mehr UI)** |
+| Phase | **2 – Module B readiness (Owner review)** |
 | Branch | `feature/release-7-1-2-smart-tournament-management` |
-| Tip HEAD | `17f1360f58b8fd7c111c8d8c0ee044125d243ea3` |
-| Phase-0 tip | `0738f2ff3256c08210c2388cfee9f727a8f1933f` |
-| Phase-1 feature baseline | `ef7a3b7f39760968fcec1ef65bd53df24b1dde26` |
-| Corrections feature | `7e86b81cf007a67928be29169cae8cc83ef272fb` |
-| Prior tip | `279a05801ed23fa95edbb3977fd76a9536f91633` |
-| Mehr-fix tip | `17f1360f58b8fd7c111c8d8c0ee044125d243ea3` |
-| Preview deploy | `8474464755` |
-| Preview URL | https://vf-l-tournament-2ukuo8mfy-briefscan-s-projects.vercel.app |
-| CI (one-shot) | Vercel **success**; Preview Comments **success** |
+| Tip HEAD | *(filled after commit)* |
+| Phase-1 accepted Mehr-fix | `17f1360f58b8fd7c111c8d8c0ee044125d243ea3` |
+| Phase-1 docs pin | `77818c2f70cabf6e9074df7d7ddf6940b4d8c36b` |
+| Phase-1 Preview | `8474464755` · https://vf-l-tournament-2ukuo8mfy-briefscan-s-projects.vercel.app |
+| Phase-1 Owner visual | **7/7 PASS** (Mehr Dashboard/overview/steuerung; extra actions, positioning, mobile, dark-mode) |
 | Prod merge baseline | `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` |
+| Production SHA / deploy | `dcbacfc65300394947559625533e558f5d613aeb` / `8468525627` |
+| Feature vs main | **0 behind, 8+ ahead** — no rebase required |
 | Tip migration | `20261210150000` |
 | DB push | **None** |
-| Merge/Prod | **Blocked** — awaiting Owner re-review |
+| Merge/Prod | **Blocked** — awaiting Owner Phase-2 review |
+| Module C | **Not started** |
 
-## P0–P2 + Mehr
+## Phase-1 acceptance (Owner)
 
 | Item | Status |
 |---|---|
-| P0 crash (duplicate LiveAutoRefresh) | **DONE** |
-| P1 helper Preview messaging | **DONE** |
-| P1 live ops status + sort/filter | **DONE** |
-| P2 steuerung UX / DE labels / quick actions | **DONE** |
-| Lint 0 errors (JSX outside try/catch) | **DONE** |
-| Mehr dropdown empty on desktop (xl:hidden bug) | **DONE** |
+| Mehr menu Dashboard / overview / steuerung | **PASS** |
+| Extra actions visible, positioning, mobile, dark-mode | **PASS** |
+| Accepted fix SHA | `17f1360` |
+| Docs pin | `77818c2` |
+
+Intervening Tournament Hub work after Phase 1 (incl. U7 nachmittags schedule swaps/optimize on 2026-12-16 for `97e4202b-3235-41c9-b2e4-57d87182ee68`) was **shared-DB data only**, not git. Productive schedules left unchanged by Phase 2 (read-only readiness). A later Preview `8518252306` / `7502183` is a separate public API branch based on `dcbacfc`; it is **not** on this feature branch and **not** on `origin/main`. Phase 2 does not overwrite that work.
+
+## Module B
+
+| Item | Status |
+|---|---|
+| Pure readiness evaluator + German statuses | **DONE** |
+| Batched read-only loader | **DONE** |
+| Dashboard / overview / steuerung chips + detail | **DONE** |
+| Unknown ≠ passed; N/A excluded; critical not hidden by % | **DONE** |
 
 ## Known limits
 
 - Preview SSO — authenticated screenshots need Owner login
-- Preview helper service fail-closed (no SERVICE_ROLE on Preview)
-- Module B not started
+- Preview helper service fail-closed (no SERVICE_ROLE on Preview) → helper/QR checks stay **Nicht geprüft** when tokens cannot be read
+- Tournament info only counted when a `tournament-info` send is nachweisbar in `tournament_communications`
+- Module C not started
 
 ## Closing status
 
-**RELEASE 7.1.2 – PHASE 1 – OWNER REVIEW CORRECTIONS – READY FOR RE-REVIEW**
+**RELEASE 7.1.2 – PHASE 2 – MODULE B – READY FOR OWNER REVIEW**

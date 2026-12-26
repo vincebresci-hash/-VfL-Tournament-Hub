@@ -26,9 +26,9 @@ import {
   isActuallyRunning,
 } from "@/lib/admin/tournament-ops-status";
 import {
-  getReadinessStubChip,
-  READINESS_STUB_CHIP,
-} from "@/lib/admin/readiness-stub";
+  READINESS_STATUS_LABELS,
+  unknownTournamentReadiness,
+} from "@/lib/admin/tournament-readiness";
 import {
   helperServiceDeploymentKind,
   helperServiceUnavailableMessage,
@@ -240,10 +240,19 @@ assert.equal(
   TOURNAMENT_QUICK_ACTION_DEFS.find((d) => d.id === "helfer-qr")?.label,
   "Helfer-QR-Code",
 );
-assert.equal(READINESS_STUB_CHIP.label, "Noch nicht geprüft");
-assert.equal(getReadinessStubChip().scorePercent, null);
-
+assert.equal(READINESS_STATUS_LABELS.unknown, "Nicht geprüft");
+assert.equal(unknownTournamentReadiness("tid").percent, null);
+assert.equal(unknownTournamentReadiness("tid").overall, "unknown");
+const dashboard = read("src/components/admin/AdminDashboard.tsx");
+const cards = read("src/components/admin/TournamentAdminCard.tsx");
 const center = read("src/components/admin/TournamentControlCenter.tsx");
+assert(!dashboard.includes("ReadinessStubChip"), "dashboard uses Module B readiness");
+assert(!cards.includes("ReadinessStubChip"), "overview uses Module B readiness");
+assert(!center.includes("ReadinessStubChip"), "steuerung uses Module B readiness");
+assert(dashboard.includes("TournamentReadinessChip"), "dashboard chip present");
+assert(cards.includes("TournamentReadinessDetail"), "overview detail present");
+assert(center.includes("TournamentReadinessDetail"), "steuerung detail present");
+
 assert(
   center.includes("Alle wichtigen Turnierfunktionen zentral verwalten."),
   "German description without technical jargon",

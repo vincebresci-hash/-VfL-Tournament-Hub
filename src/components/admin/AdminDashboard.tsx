@@ -12,7 +12,11 @@ import {
   adminSectionTitleClass,
   adminTextLinkClass,
 } from "@/components/admin/AdminPanel";
-import { ReadinessStubChip } from "@/components/admin/ReadinessStubChip";
+import {
+  TournamentReadinessChip,
+  TournamentReadinessDetail,
+} from "@/components/admin/TournamentReadinessPanel";
+import type { TournamentReadinessResult } from "@/lib/admin/tournament-readiness";
 import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
 import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { formatDateDe } from "@/lib/format";
@@ -24,6 +28,7 @@ type AdminDashboardProps = {
   data: AdminDashboardData;
   permissions: Permission[];
   isSuperAdmin: boolean;
+  readinessById?: Record<string, TournamentReadinessResult>;
 };
 
 type DashboardLink = {
@@ -124,7 +129,12 @@ function hasAnyPermission(
   return required.some((permission) => permissions.has(permission));
 }
 
-export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboardProps) {
+export function AdminDashboard({
+  data,
+  permissions,
+  isSuperAdmin,
+  readinessById,
+}: AdminDashboardProps) {
   const { stats, tournaments, latestApplications, showNewApplications, ready } = data;
   const permissionSet = new Set(permissions);
   const visibleLinks = DASHBOARD_LINKS.filter((link) =>
@@ -357,12 +367,18 @@ export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboa
                         </p>
                         <StatusBadge status={tournament.status} />
                         <TournamentOpsStatusBadge status={tournament.opsStatus} />
-                        <ReadinessStubChip tournamentId={tournament.id} />
+                        <TournamentReadinessChip
+                          result={readinessById?.[tournament.id] ?? null}
+                        />
                       </div>
                       <p className="mt-1 text-[13px] text-muted">
                         {formatDateDe(tournament.date)}
                         {tournament.ageGroup ? ` · ${tournament.ageGroup}` : ""}
                       </p>
+                      <TournamentReadinessDetail
+                        result={readinessById?.[tournament.id] ?? null}
+                        compact
+                      />
                       <p className="mt-2 text-[14px] text-ink">
                         {tournament.confirmedTeams}
                         {tournament.maxTeams ? ` / ${tournament.maxTeams}` : ""} bestätigt

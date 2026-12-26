@@ -10,6 +10,10 @@ import {
   listAdminTournamentRecords,
   listTournamentMatchOpsSignals,
 } from "@/lib/db/admin-queries";
+import {
+  berlinTodayIso as berlinTodayIsoReadiness,
+  listTournamentReadiness,
+} from "@/lib/db/tournament-readiness-queries";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { isAdminLiveControlReady } from "@/lib/db/admin-live-actions";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
@@ -85,9 +89,14 @@ export default async function AdminTournamentControlCenterPage({
     ),
   };
 
-  const matchOps = await listTournamentMatchOpsSignals(
-    tournaments.map((tournament) => tournament.id),
-  );
+  const tournamentIds = tournaments.map((tournament) => tournament.id);
+  const matchOps = await listTournamentMatchOpsSignals(tournamentIds);
+  const now = new Date();
+  const readinessById = await listTournamentReadiness({
+    tournamentIds,
+    todayIso: berlinTodayIsoReadiness(now),
+    nowIso: now.toISOString(),
+  });
 
   const list: ControlCenterTournament[] = tournaments.map((tournament) => {
     const ops = matchOps.get(tournament.id) ?? {
@@ -270,6 +279,7 @@ export default async function AdminTournamentControlCenterPage({
       todayIso={todayIso}
       capabilities={capabilities}
       detailSlot={detailSlot}
+      readinessById={readinessById}
     />
   );
 }

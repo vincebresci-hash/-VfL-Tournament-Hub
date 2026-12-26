@@ -42,6 +42,7 @@ import {
 import { toBoardTournament } from "@/lib/tournaments";
 import { AGE_GROUPS } from "@/types/tournament";
 import type { AdminTournamentRecord } from "@/types/admin";
+import type { TournamentReadinessResult } from "@/lib/admin/tournament-readiness";
 
 type BoardItem = AdminTournamentListItem & { opsStatus: TournamentOpsStatus };
 
@@ -49,12 +50,14 @@ type TournamentsAdminBoardProps = {
   tournaments: AdminTournamentRecord[];
   capabilities: TournamentQuickActionCapabilities;
   matchOps?: Map<string, { runningMatchCount: number; pausedMatchCount: number }>;
+  readinessById?: Record<string, TournamentReadinessResult>;
 };
 
 export function TournamentsAdminBoard({
   tournaments,
   capabilities,
   matchOps,
+  readinessById,
 }: TournamentsAdminBoardProps) {
   const { applications, externalTeams, databaseReady } = useAdminData();
   const filters = useSyncExternalStore(
@@ -331,6 +334,7 @@ export function TournamentsAdminBoard({
               underReviewCount={item.underReviewCount}
               capabilities={capabilities}
               opsStatus={item.opsStatus}
+              readiness={readinessById?.[item.tournament.id] ?? null}
             />
           ))
         )}

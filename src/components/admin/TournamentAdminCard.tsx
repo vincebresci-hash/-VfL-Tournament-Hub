@@ -3,7 +3,11 @@ import {
   adminStatusBadgeClass,
   adminTextLinkClass,
 } from "@/components/admin/AdminPanel";
-import { ReadinessStubChip } from "@/components/admin/ReadinessStubChip";
+import {
+  TournamentReadinessChip,
+  TournamentReadinessDetail,
+} from "@/components/admin/TournamentReadinessPanel";
+import type { TournamentReadinessResult } from "@/lib/admin/tournament-readiness";
 import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
 import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
@@ -24,6 +28,7 @@ type TournamentAdminCardProps = {
   underReviewCount: number;
   capabilities: TournamentQuickActionCapabilities;
   opsStatus: TournamentOpsStatus;
+  readiness?: TournamentReadinessResult | null;
 };
 
 export function TournamentAdminCard({
@@ -36,6 +41,7 @@ export function TournamentAdminCard({
   underReviewCount,
   capabilities,
   opsStatus,
+  readiness,
 }: TournamentAdminCardProps) {
   const start = formatTimeDe(tournament.startTime);
   const capacityLabel =
@@ -70,9 +76,11 @@ export function TournamentAdminCard({
           ) : null}
           <TournamentOpsStatusBadge status={opsStatus} />
           <StatusBadge status={tournament.status} />
-          <ReadinessStubChip tournamentId={tournament.id} />
+          <TournamentReadinessChip result={readiness ?? null} />
         </div>
       </div>
+
+      <TournamentReadinessDetail result={readiness ?? null} compact />
 
       <TournamentStatusCapacityNotice
         className="mt-4 rounded-lg border border-[#d9b0b0] bg-[#fff5f5] px-4 py-3 text-[13px] leading-6 text-[#9a2b2b]"

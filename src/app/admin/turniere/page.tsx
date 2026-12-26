@@ -6,6 +6,10 @@ import {
   listAdminTournamentRecords,
   listTournamentMatchOpsSignals,
 } from "@/lib/db/admin-queries";
+import {
+  berlinTodayIso,
+  listTournamentReadiness,
+} from "@/lib/db/tournament-readiness-queries";
 import { loadUserAuthorization } from "@/lib/rbac/queries";
 import { hasEffectivePermission } from "@/lib/rbac/admin-access";
 
@@ -18,9 +22,14 @@ export default async function AdminTournamentsPage() {
     listAdminTournamentRecords(),
     getAuthSession(),
   ]);
-  const matchOps = await listTournamentMatchOpsSignals(
-    tournaments.map((tournament) => tournament.id),
-  );
+  const tournamentIds = tournaments.map((tournament) => tournament.id);
+  const matchOps = await listTournamentMatchOpsSignals(tournamentIds);
+  const now = new Date();
+  const readinessById = await listTournamentReadiness({
+    tournamentIds,
+    todayIso: berlinTodayIso(now),
+    nowIso: now.toISOString(),
+  });
   const authorization = session
     ? await loadUserAuthorization(session.user.id)
     : { permissions: [] as const };
@@ -31,6 +40,7 @@ export default async function AdminTournamentsPage() {
     <TournamentsAdminBoard
       tournaments={tournaments}
       matchOps={matchOps}
+      readinessById={readinessById}
       capabilities={{
         canManageTournaments: hasEffectivePermission(
           permissionSet,

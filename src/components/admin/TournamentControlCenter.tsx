@@ -17,7 +17,11 @@ import {
   adminFilterShellClass,
   adminSecondaryButtonClass,
 } from "@/components/admin/AdminPanel";
-import { ReadinessStubChip } from "@/components/admin/ReadinessStubChip";
+import {
+  TournamentReadinessChip,
+  TournamentReadinessDetail,
+} from "@/components/admin/TournamentReadinessPanel";
+import type { TournamentReadinessResult } from "@/lib/admin/tournament-readiness";
 import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
 import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
@@ -41,6 +45,7 @@ type TournamentControlCenterProps = {
   todayIso: string;
   capabilities: TournamentQuickActionCapabilities;
   detailSlot?: ReactNode;
+  readinessById?: Record<string, TournamentReadinessResult>;
 };
 
 export function TournamentControlCenter({
@@ -49,6 +54,7 @@ export function TournamentControlCenter({
   todayIso,
   capabilities,
   detailSlot,
+  readinessById,
 }: TournamentControlCenterProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -283,6 +289,9 @@ export function TournamentControlCenter({
                         {tournament.name}
                       </p>
                       <TournamentOpsStatusBadge status={tournament.opsStatus} />
+                      <TournamentReadinessChip
+                        result={readinessById?.[tournament.id] ?? null}
+                      />
                     </div>
                     <p className="mt-1 text-[12px] text-muted">
                       {formatDateDe(tournament.date)}
@@ -329,8 +338,13 @@ export function TournamentControlCenter({
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <TournamentOpsStatusBadge status={selected.opsStatus} />
                       <StatusBadge status={selected.status} />
-                      <ReadinessStubChip tournamentId={selected.id} />
+                      <TournamentReadinessChip
+                        result={readinessById?.[selected.id] ?? null}
+                      />
                     </div>
+                    <TournamentReadinessDetail
+                      result={readinessById?.[selected.id] ?? null}
+                    />
                   </div>
                   <Link
                     href={`/admin/turniere/${selected.id}/steuerung`}

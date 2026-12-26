@@ -11,6 +11,11 @@ Preview deploy: `8474464755`
 CI one-shot: Vercel **success**; Preview Comments **success**  
 DB push: **None** · Merge/Prod: **Blocked**
 
+## Owner Phase-1 acceptance (2026-12-26)
+
+Visual **7/7 PASS**: Mehr menu Dashboard/overview/steuerung; extra actions visible, positioning, mobile, dark-mode.  
+Accepted Mehr-fix: `17f1360` · docs `77818c2` · Preview deploy `8474464755`.
+
 ## Final UI – Mehr dropdown (Owner re-review)
 
 **Surfaces:** Dashboard Aktive Turniere · `/admin/turniere` · `/admin/steuerung` (shared `TournamentQuickActionsBar`).
@@ -55,8 +60,8 @@ tsc · eslint (touched files) · production build · `test:release7-1-2-module-a
 
 ## Known limits
 
-Preview SSO for authenticated screenshots; Preview helper env fail-closed; no Module B; no merge/prod/DB push.
+Preview SSO for authenticated screenshots; Preview helper env fail-closed; no merge/prod/DB push.
 
 ## Closing status
 
-**RELEASE 7.1.2 – PHASE 1 – OWNER REVIEW CORRECTIONS – READY FOR RE-REVIEW**
+**RELEASE 7.1.2 – PHASE 1 – OWNER ACCEPTED (7/7 PASS)**
