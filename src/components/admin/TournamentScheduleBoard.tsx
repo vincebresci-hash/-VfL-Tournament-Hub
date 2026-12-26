@@ -16,6 +16,7 @@ import { EditableLeaguePreviewPanel } from "@/components/admin/EditableLeaguePre
 import { DraftSchedulePdfButton } from "@/components/admin/DraftSchedulePdfButton";
 import { suggestClubAssignments } from "@/lib/schedule/club-assignment-suggest";
 import { TournamentPlanPreviewPanel } from "@/components/admin/TournamentPlanPreviewPanel";
+import { ScheduleOptimizePanel } from "@/components/admin/ScheduleOptimizePanel";
 import {
   recomputeTimes,
   reorderMatch,
@@ -1080,6 +1081,14 @@ export function TournamentScheduleBoard({
           </button>
         </form>
       </AdminCard>
+
+      <ScheduleOptimizePanel
+        tournamentId={tournament.id}
+        fields={fields}
+        teamLabels={teamLabels}
+        canScheduleManage={canScheduleManage}
+        matchCount={matches.length}
+      />
 
       <AdminCard title="Spielplan planen">
         <ChampionsLeagueScheduleFields

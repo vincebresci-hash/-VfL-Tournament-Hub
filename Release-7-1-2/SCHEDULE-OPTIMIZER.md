@@ -1,91 +1,67 @@
 ﻿# Schedule Optimizer (Module C)
 
-Stand: 2026-12-11 (Phase 0 – contract only; no implementation)
+Stand: 2026-12-26 (Phase 3 – preview implementation)
 
 ## Goal
 
-Propose **field/time reordering and pause adjustments** (and limited pairing-preserving moves) that improve rest fairness and reduce conflicts — **without** silently changing competition topology or official results.
+Propose field/time reorderings that improve rest fairness, compact flow, or keep the original plan — **without** changing competition topology, pairings, or official results.
 
-## Non-goals
+## Non-goals (Phase 3)
 
 - Paid AI / LLM scheduling
-- Auto-apply without preview+confirm
+- Persist / apply to production schedules
 - Changing completed/live official scores
-- Full regen when a substitute patch would suffice (that is Module E)
+- Phase 4 apply path
 
 ## Inputs
 
-- Competition format + config (`competition-config`, league config)
-- Participants / groups
-- Existing match list (ids, pairings, field, scheduled_at, duration, status)
-- Fields list
-- Optimizer settings (defaults + optional tournament overrides):
-  - `minRestMinutes` (hard)
-  - `preferredRestMinutes` (soft)
-  - `pauseBetweenMatchesMinutes`
-  - `daySoftEnd` (soft deadline)
-  - Bambini dual-3v3 flags
-  - Search caps (`maxIterations`, `maxMs`)
+- Competition format (`round-robin` | `groups-knockout` | `champions-league` | `bambini`)
+- Existing matches (ids, pairings, field, `scheduled_at`, duration, status, pause, manual override)
+- Fields, duration, break, minimum rest, lunch, start time
 
-## Hard rules (must never violate in a valid plan)
+## Hard rules (never silently relaxed)
 
-1. No two matches on same field overlapping in predicted/scheduled window
+1. No two matches on the same field overlapping
 2. No team double-booked overlapping windows
-3. Respect match `status`: do not move `live` / `completed` / `cancelled` kickoffs via optimizer (time-shift of scheduled only; live handled by existing Control Assistant)
-4. Respect minimum rest between matches for same team
-5. Bambini: preserve dual 3v3 field pairing rules (two parallel 3v3 where configured); no scoring assumptions
-6. Champions League: preserve league phase pairing set + KO bracket seed integrity; do not invent cross-phase pairings
-7. Groups-KO / RR: do not drop/add matches vs expected count from plan-preview validators
-8. Critical conflicts remaining after optimize must surface as `blocked` readiness — never masked
+3. Bambini dual 3v3: same pairing on two fields at the same kickoff is one encounter, not a same-team conflict; pairs move together
+4. Freeze `live` / `completed` / `cancelled` / paused / `manualOverride`
+5. Minimum rest is hard
+6. Pairings, match counts, group/KO assignment stay as stored
+7. KO starts after group/league; later KO rounds after earlier rounds
+8. Unsolvable plans return explicit reasons
 
-## Soft goals (scored)
+## Soft goals (measured, not invented scores)
 
-- Maximize rest fairness (minimize variance of team rest gaps)
-- Minimize predicted end past soft deadline
-- Reduce large idle gaps on fields
-- Prefer stable field assignments (fewer team field hops) when cost-neutral
-- Prefer smaller total displacement from original `scheduled_at`
+- Fair rests (variance, mean)
+- Short waits
+- Even field load
+- Fewer field hops
+- Home/away balance (reported; pairings stay)
+- Stay duration spread
+- Change count vs original
 
-## Algorithm sketch (pure TS)
+## Variants
 
-1. **Validate** current plan with existing `plan-preview` / conflict detectors → baseline quality
-2. **Freeze** immovable matches (live/completed/cancelled)
-3. **Search** neighborhood: swap scheduled slots among movable matches on compatible fields; optional micro-shifts by pause quantum
-4. Bound by iteration/time; keep best feasible by soft score subject to hard feasibility
-5. Emit **PreviewDiff**: list of `{ matchId, from, to }` + conflict delta + quality delta
-6. UI Confirm → **Revalidate** against fresh row versions → Apply via existing shift/apply paths or additive optimizer apply action
+| ID | Objective |
+|---|---|
+| A · fairness | Prefer longer preferred rest (`2 × minimum`), then lower rest variance |
+| B · compact | Earliest feasible packing under hard rest; minimize end time |
+| C · minimal | Keep original if hard-feasible; otherwise repair with greedy placement |
 
-Deterministic given same inputs + seed (document seed in preview payload).
+## Algorithm
 
-## Bambini dual 3v3
+1. Validate current plan with `detectConflicts` plus hard rest/topology checks
+2. Freeze immovable matches
+3. Deterministic greedy placement on a time grid, then bounded swaps
+4. Caps: ~250 ms default, ≤ 5k iterations; 60-team groups supported
+5. Emit preview diff only
 
-- Treat paired fields as a unit when `dual3v3` config active
-- Parallel slots must stay synchronized start times
-- Optimizer may only move pairs together
+## UI
 
-## CL specials
+Spielplan → **Spielplan optimieren**. Preview shows original vs optimized kickoffs/fields, changed matches, rest per team, conflicts before/after, change count, rationale, variant picker.
 
-- League matches: optimize timetable only; pairings fixed from `buildLeagueFixtures`
-- KO: only schedule/field of existing KO nodes; seeds/slots from knockout helpers unchanged
+Theme: Admin light tokens by default; dark only under `[data-admin-theme="dark"]`. Not OS `prefers-color-scheme`.
 
-## Concurrency-safe apply
+## Apply
 
-```
-preview(planHash) → user confirm → reload matches →
-assert planHash / row_versions → apply batch →
-on conflict: abort, return code conflict (map 40001)
-```
-
-No partial silent apply across tournaments.
-
-## Integration points
-
-- Preview UI: Spielplan + Control HQ panel „Optimierungsvorschlag“
-- Reuse conflict assistant patterns (propose → impact → confirm)
-- Quality Module D consumes same evaluation functions
-
-## Owner clarifications (2026-12-11)
-
-- Never alter finished/live/paused matches (hard freeze includes paused live).
-- Apply path must be fully atomic; if batch apply cannot be atomic with current RPCs, stop and propose a dedicated atomic RPC/migration for Owner freigabe before shipping apply.
-
+Deferred to Phase 4. Phase 3 server action is SELECT-only.

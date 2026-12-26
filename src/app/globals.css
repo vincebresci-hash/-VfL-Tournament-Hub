@@ -190,6 +190,32 @@ body {
   }
 }
 
+/*
+ * Schedule optimizer preview uses Admin Light-Mode tokens.
+ * Dark tokens apply only under [data-admin-theme="dark"], never OS prefers-color-scheme.
+ */
+[data-optimize-panel="true"] {
+  --optimize-card: #ffffff;
+  --optimize-ink: var(--ink);
+  --optimize-muted: var(--muted);
+  --optimize-line: var(--line);
+  --optimize-blocked: #9a2b2b;
+  --optimize-blocked-bg: #fde8e8;
+  color: var(--optimize-ink);
+  color-scheme: light;
+}
+
+[data-admin-theme="dark"] [data-optimize-panel="true"] {
+  --optimize-card: #121926;
+  --optimize-ink: #f5f7fb;
+  --optimize-muted: #9aa3b2;
+  --optimize-line: #2a3446;
+  --optimize-blocked: #fecaca;
+  --optimize-blocked-bg: #2a1215;
+  color: var(--optimize-ink);
+  color-scheme: dark;
+}
+
 /* Desktop dark: force readable team/status text even if a utility leaks global ink. */
 @media (prefers-color-scheme: dark) {
   [data-helper-theme] .text-helper-ink {

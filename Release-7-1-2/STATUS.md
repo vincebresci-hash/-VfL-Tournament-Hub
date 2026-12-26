@@ -2,44 +2,39 @@
 
 | Field | Value |
 |---|---|
-| Phase | **2 – Final acceptance fix** |
+| Phase | **3 – Module C schedule optimizer (preview)** |
 | Branch | `feature/release-7-1-2-smart-tournament-management` |
-| Tip HEAD | `c807794f3e9e8c4e6da4a4ffd47da027a3189c3d` |
-| Phase-2 corrections | `10a01b45f2127329845e651e7ae8ef29a07ced41` |
-| Phase-2 UI polish | `cb8ae628c8e6a951bc96c3738b6b5d5671586bba` |
-| Phase-2 acceptance fix | `8e68c39362e521bdcc0eba6f249ef5b7ba9bd91d` |
-| Preview deploy | `8860995101` |
-| Preview URL | https://vf-l-tournament-qyrjiehai-briefscan-s-projects.vercel.app |
-| CI (one-shot) | Vercel **success**; Preview Comments **success** |
-| Phase-1 accepted Mehr-fix | `17f1360f58b8fd7c111c8d8c0ee044125d243ea3` |
+| Phase-2 close tip | `161b25287f2124bae424ba6af2b6c64f60b88a90` |
+| Phase-2 Owner | **Accepted** — see [PHASE-2-CLOSE.md](./PHASE-2-CLOSE.md) |
 | Phase-1 Owner visual | **7/7 PASS** |
 | Prod merge baseline | `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` |
 | Production SHA / deploy | `dcbacfc65300394947559625533e558f5d613aeb` / `8468525627` |
 | Tip migration | `20261210150000` |
 | DB push | **None** |
-| Merge/Prod | **Blocked** — awaiting Owner final review |
-| Module C | **Not started** |
+| Productive schedule writes | **None** |
+| Merge/Prod | **Blocked** |
+| Module C | **Preview implemented** — apply deferred to Phase 4 |
+| U10 `308f82ec-…` | **0 critical**; 11:20 = 42 KSK / 43 LMN / 44 Martin |
 
-## Final acceptance fix
+## Phase 3
 
 | Item | Status |
 |---|---|
-| Light-Mode detail panel light + dark text, including desktop OS dark | **DONE** |
-| Dark-Mode tokens dark + light text | **DONE** |
-| Three admin surfaces share the same panel tokens | **DONE** |
-| U10 KSK Court overlap documented read-only | **DONE** |
-| Deep links resolve | **DONE** |
-| Scoring logic and Phase-1 functions unchanged | **DONE** |
+| Optimizer core `src/lib/schedule/optimize/` | **DONE** |
+| Preview UI on Spielplan | **DONE** |
+| Variants A/B/C | **DONE** |
+| Four formats + Bambini dual 3v3 | **DONE** |
+| Preview only, no persist | **DONE** |
+| Tests `test:release7-1-2-module-c` | **DONE** |
 
-See [PHASE-2-ACCEPTANCE.md](./PHASE-2-ACCEPTANCE.md).
+See [PHASE-3.md](./PHASE-3.md) and [SCHEDULE-OPTIMIZER.md](./SCHEDULE-OPTIMIZER.md).
 
 ## Known limits
 
 - Preview SSO — authenticated screenshots need Owner login
-- If helper tokens cannot be read, helper checks stay **Nicht geprüft**
-- Module C not started
-- U10 overlap is documented only; schedule not changed
+- Apply / confirm path is Phase 4 and not started
+- Admin Dark-Mode chrome is still unused; optimizer tokens already follow `[data-admin-theme="dark"]`
 
 ## Closing status
 
-**READY FOR FINAL OWNER REVIEW – STOP**
+**RELEASE 7.1.2 – PHASE 3 – MODULE C – READY FOR OWNER REVIEW**

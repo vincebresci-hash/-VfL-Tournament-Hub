@@ -57,4 +57,4 @@ Compact chip: percent + status. Detail: progress bar, color-coded checks, open t
 
 ## Hard safety
 
-No merge · no prod deploy · no DB push · no remote migration · no productive schedule/data changes · no Module C.
+Phase 2 closed. Owner accepted. See [PHASE-2-CLOSE.md](./PHASE-2-CLOSE.md).
