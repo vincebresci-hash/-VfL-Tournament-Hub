@@ -324,7 +324,14 @@ test("loader batches by tournament ids and surfaces are wired", () => {
   );
   assert(panel.includes("progressbar"));
   assert(panel.includes("Offene Punkte"));
-  assert(panel.includes("Turnierinformationen versendet") === false);
+  assert(panel.includes("data-readiness-panel"));
+  assert(panel.includes("--readiness-card"));
+  assert(panel.includes("info_sent"));
+  assert(panel.includes("bewertete Kriterien erfüllt"));
+  const css = readFileSync(join(root, "src/app/globals.css"), "utf8");
+  assert(css.includes("[data-readiness-panel=\"true\"]"));
+  assert(css.includes("--readiness-ink: var(--helper-ink)"));
+  assert(css.includes("prefers-color-scheme: dark"));
   const evaluator = readFileSync(
     join(root, "src/lib/admin/tournament-readiness.ts"),
     "utf8",
@@ -332,4 +339,21 @@ test("loader batches by tournament ids and surfaces are wired", () => {
   assert(evaluator.includes("Turnierinformationen versendet"));
   assert(evaluator.includes("Öffentlicher QR-Code"));
   assert(evaluator.includes("Geschützter Helfer-QR-Code"));
+});
+
+test("percent equals passed/counted across all 11 criteria", () => {
+  const result = evaluateTournamentReadiness(baseInput());
+  assert.equal(result.checks.length, 11);
+  assert.equal(
+    result.checks.find((item) => item.id === "info_sent")?.label,
+    "Turnierinformationen versendet",
+  );
+  const counted = result.checks.filter(
+    (item) => item.status !== "na" && item.status !== "unknown",
+  );
+  const passed = counted.filter((item) => item.status === "ready");
+  assert.equal(result.countedChecks, counted.length);
+  assert.equal(result.passedChecks, passed.length);
+  assert.equal(result.percent, Math.round((passed.length / counted.length) * 100));
+  assert.ok(result.checks.every((item) => item.href && item.hrefLabel));
 });

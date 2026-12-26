@@ -1,6 +1,6 @@
 ﻿# Release 7.1.2 – Smart Tournament Management
 
-**Phase:** 2 – Owner review corrections  
+**Phase:** 2 – Final UI polish  
 **Status:** **READY FOR RE-REVIEW**  
 **Branch:** `feature/release-7-1-2-smart-tournament-management`  
 **Base (freigegebenes main):** `dcbacfc65300394947559625533e558f5d613aeb`  
@@ -50,6 +50,6 @@ Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix
 
 ## STOP
 
-**RELEASE 7.1.2 – PHASE 2 – OWNER REVIEW CORRECTIONS – READY FOR RE-REVIEW**
+**RELEASE 7.1.2 – PHASE 2 – FINAL UI POLISH – READY FOR RE-REVIEW**
 
 No Module C · no merge · no prod deploy · no DB push.

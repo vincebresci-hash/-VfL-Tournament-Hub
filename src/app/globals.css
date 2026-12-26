@@ -145,9 +145,50 @@ body {
   -webkit-text-fill-color: #ffffff;
 }
 
-/* Readiness panel: keep VfL light admin, stay readable when OS dark is active. */
+/* Readiness detail panel: light admin tokens by default; helper dark tokens when OS is dark. */
+[data-readiness-panel="true"] {
+  --readiness-card: var(--helper-card);
+  --readiness-ink: var(--helper-ink);
+  --readiness-muted: var(--helper-muted);
+  --readiness-line: var(--helper-line);
+  --readiness-surface: var(--helper-surface);
+  --readiness-accent: var(--helper-accent);
+  --readiness-ready: #1b6b3a;
+  --readiness-ready-bg: #e7f6ee;
+  --readiness-attention: #8a5a00;
+  --readiness-attention-bg: #fff4d6;
+  --readiness-blocked: #9a2b2b;
+  --readiness-blocked-bg: #fde8e8;
+  --readiness-unknown: var(--helper-muted);
+  --readiness-unknown-bg: var(--helper-surface);
+  color: var(--readiness-ink);
+}
+
 @media (prefers-color-scheme: dark) {
   [data-readiness-panel="true"] {
+    --helper-card: #121926;
+    --helper-ink: #f5f7fb;
+    --helper-muted: #9aa3b2;
+    --helper-line: #2a3446;
+    --helper-surface: #0f1622;
+    --helper-accent: #7db2ff;
+    --helper-danger-bg: #2a1215;
+    --helper-danger-ink: #fecaca;
+    --helper-notice-bg: #2b2410;
+    --readiness-card: var(--helper-card);
+    --readiness-ink: var(--helper-ink);
+    --readiness-muted: var(--helper-muted);
+    --readiness-line: var(--helper-line);
+    --readiness-surface: var(--helper-surface);
+    --readiness-accent: var(--helper-accent);
+    --readiness-ready: #8ee0ad;
+    --readiness-ready-bg: #163524;
+    --readiness-attention: #f0c14d;
+    --readiness-attention-bg: var(--helper-notice-bg);
+    --readiness-blocked: var(--helper-danger-ink);
+    --readiness-blocked-bg: var(--helper-danger-bg);
+    --readiness-unknown: var(--helper-muted);
+    --readiness-unknown-bg: var(--helper-surface);
     color-scheme: dark;
   }
 }
