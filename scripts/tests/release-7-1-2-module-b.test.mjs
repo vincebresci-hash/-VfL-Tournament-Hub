@@ -11,7 +11,9 @@ import {
   computeReadinessPercent,
   deriveOverallReadiness,
   evaluateTournamentReadiness,
+  hasConfiguredEntryFee,
   READINESS_STATUS_LABELS,
+  readinessChipText,
   unknownTournamentReadiness,
 } from "@/lib/admin/tournament-readiness.ts";
 
@@ -70,6 +72,7 @@ function baseInput(overrides = {}) {
       },
     ],
     helpersState: "ok",
+    helperServiceConfigured: true,
     communications: [
       {
         type: "tournament-info",
@@ -97,6 +100,10 @@ test("complete fixture evaluates to Bereit", () => {
   assert.equal(result.overallLabel, "Bereit");
   assert.equal(result.percent, 100);
   assert.equal(result.issues.length, 0);
+  assert.equal(
+    result.checks.find((item) => item.id === "info_sent")?.label,
+    "Turnierinformationen versendet",
+  );
 });
 
 test("unknown is never treated as passed", () => {
@@ -107,10 +114,13 @@ test("unknown is never treated as passed", () => {
     }),
   );
   const helpers = result.checks.find((item) => item.id === "helpers");
+  const helperQr = result.checks.find((item) => item.id === "helper_qr");
   assert.equal(helpers?.status, "unknown");
+  assert.equal(helperQr?.status, "unknown");
   assert.notEqual(result.overall, "ready");
   assert.equal(result.overall, "unknown");
-  assert.ok(result.percent != null && result.percent < 100);
+  assert.equal(result.percent, 100, "unknown checks are not scored as defects");
+  assert.equal(readinessChipText(result), "100% · Nicht geprüft");
 });
 
 test("N/A is excluded from percent", () => {
@@ -122,10 +132,13 @@ test("N/A is excluded from percent", () => {
   );
   const payment = withoutFee.checks.find((item) => item.id === "payment");
   assert.equal(payment?.status, "na");
-  const counted = withoutFee.checks.filter((item) => item.status !== "na");
+  const counted = withoutFee.checks.filter(
+    (item) => item.status !== "na" && item.status !== "unknown",
+  );
   const passed = counted.filter((item) => item.status === "ready").length;
   assert.equal(withoutFee.percent, Math.round((passed / counted.length) * 100));
   assert.equal(withoutFee.overall, "ready");
+  assert.equal(hasConfiguredEntryFee(null), false);
 });
 
 test("critical errors are not hidden by a high percent", () => {
@@ -208,15 +221,80 @@ test("missing data stays unknown — never a fake green", () => {
   assert.equal(fallback.percent, null);
 });
 
-test("computeReadinessPercent ignores N/A and does not count unknown as pass", () => {
+test("computeReadinessPercent ignores N/A and unknown", () => {
   assert.equal(
     computeReadinessPercent([
       { id: "capacity", label: "c", status: "ready", detail: "", href: "/", hrefLabel: "x" },
       { id: "payment", label: "p", status: "na", detail: "", href: "/", hrefLabel: "x" },
       { id: "helpers", label: "h", status: "unknown", detail: "", href: "/", hrefLabel: "x" },
     ]),
-    50,
+    100,
   );
+});
+
+test("missing helpers do not also fail helper QR", () => {
+  const result = evaluateTournamentReadiness(
+    baseInput({
+      helpers: [],
+    }),
+  );
+  const helpers = result.checks.find((item) => item.id === "helpers");
+  const helperQr = result.checks.find((item) => item.id === "helper_qr");
+  const publicQr = result.checks.find((item) => item.id === "public_qr");
+  assert.equal(helpers?.status, "attention");
+  assert.equal(helperQr?.status, "na");
+  assert.equal(publicQr?.status, "ready");
+  const counted = result.checks.filter(
+    (item) => item.status !== "na" && item.status !== "unknown",
+  );
+  const helperQrCounted = counted.some((item) => item.id === "helper_qr");
+  assert.equal(helperQrCounted, false);
+});
+
+test("public QR and helper QR are separate checks", () => {
+  const result = evaluateTournamentReadiness(baseInput({ livePublishedAt: null }));
+  assert.equal(result.checks.find((item) => item.id === "public_qr")?.status, "attention");
+  assert.equal(result.checks.find((item) => item.id === "helper_qr")?.status, "ready");
+});
+
+test("preview service gap is unknown, not a proven missing helper access", () => {
+  const result = evaluateTournamentReadiness(
+    baseInput({
+      helpers: null,
+      helpersState: "missing",
+      helperServiceConfigured: false,
+    }),
+  );
+  const helpers = result.checks.find((item) => item.id === "helpers");
+  assert.equal(helpers?.status, "unknown");
+  assert.match(helpers?.detail ?? "", /Dienstkonfiguration fehlt/);
+  assert.notEqual(helpers?.status, "attention");
+});
+
+test("readable tokens still score missing helper access on Preview", () => {
+  const result = evaluateTournamentReadiness(
+    baseInput({
+      helpers: [],
+      helperServiceConfigured: false,
+    }),
+  );
+  assert.equal(result.checks.find((item) => item.id === "helpers")?.status, "attention");
+});
+
+test("open application fees stay Handlungsbedarf even with external teams", () => {
+  const result = evaluateTournamentReadiness(
+    baseInput({
+      confirmedExternalWithoutApplication: 2,
+      acceptedPayments: [
+        { applicationId: "a1", paymentStatus: "pending" },
+        { applicationId: "a2", paymentStatus: "paid" },
+      ],
+    }),
+  );
+  assert.equal(result.checks.find((item) => item.id === "payment")?.status, "attention");
+  assert.equal(result.overall, "attention");
+  assert.ok(result.percent != null);
+  assert.match(readinessChipText(result), /% · Handlungsbedarf/);
 });
 
 test("loader batches by tournament ids and surfaces are wired", () => {
@@ -227,6 +305,8 @@ test("loader batches by tournament ids and surfaces are wired", () => {
   );
   assert(loader.includes('.in("id", ids)'));
   assert(loader.includes('.in("tournament_id", ids)'));
+  assert(loader.includes(".range("));
+  assert(loader.includes("isHelperServiceConfigured"));
   assert(!loader.includes(".insert("));
   assert(!loader.includes(".update("));
   assert(!loader.includes(".delete("));
@@ -238,4 +318,18 @@ test("loader batches by tournament ids and surfaces are wired", () => {
     const source = readFileSync(join(root, file), "utf8");
     assert(source.includes("listTournamentReadiness"), `${file} loads readiness`);
   }
+  const panel = readFileSync(
+    join(root, "src/components/admin/TournamentReadinessPanel.tsx"),
+    "utf8",
+  );
+  assert(panel.includes("progressbar"));
+  assert(panel.includes("Offene Punkte"));
+  assert(panel.includes("Turnierinformationen versendet") === false);
+  const evaluator = readFileSync(
+    join(root, "src/lib/admin/tournament-readiness.ts"),
+    "utf8",
+  );
+  assert(evaluator.includes("Turnierinformationen versendet"));
+  assert(evaluator.includes("Öffentlicher QR-Code"));
+  assert(evaluator.includes("Geschützter Helfer-QR-Code"));
 });

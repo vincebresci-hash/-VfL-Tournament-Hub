@@ -4,10 +4,7 @@ Stand: 2026-12-26
 Branch: `feature/release-7-1-2-smart-tournament-management`  
 Phase-1 accepted Mehr-fix: `17f1360` · docs `77818c2` · Preview `8474464755`  
 Phase-2 feature commit: `2b34184`  
-Docs pin: `9098057`  
-Immutable Vercel Preview: https://vf-l-tournament-hh8eiamb9-briefscan-s-projects.vercel.app  
-Preview deploy: `8859761881`  
-CI: Vercel **success**; Preview Comments **success**  
+Owner review corrections: see [PHASE-2-CORRECTIONS.md](./PHASE-2-CORRECTIONS.md)  
 Owner Phase-1 visual: **7/7 PASS**
 
 ## Implemented
@@ -19,22 +16,25 @@ Checks:
 | Check | Rule |
 |---|---|
 | Bestätigte Teams und Kapazität | 0 teams / over capacity → Kritischer Fehler; free slots → Handlungsbedarf |
-| Zahlungsstatus Startgeld | N/A if no entry fee; open fees → Handlungsbedarf; missing proof → Nicht geprüft |
+| Zahlungsstatus Startgeld | N/A if tournament config has no entry fee; open application fees → Handlungsbedarf even if external teams lack a payment row; unreadable proof → Nicht geprüft |
 | Spielplan vorhanden | no matches → Kritischer Fehler |
 | Spielplan veröffentlicht | public page shows schedule iff matches exist |
 | Feld- und Zeitbelegung | missing field/time → Kritischer Fehler |
 | Spielplankonflikte | `detectConflicts` critical → Kritischer Fehler |
 | Öffentliche Live-Ansicht | unpublished on tournament day → Kritischer Fehler |
-| Gültige Helferzugänge | none / incomplete field coverage → Handlungsbedarf; load fail → Nicht geprüft |
-| QR-Code | public QR only after live publish |
-| Turnierinfo versendet | only `tournament-info` with `sent_at` + `sent_count` is nachweisbar |
+| Gültige Helferzugänge | none / incomplete field coverage → Handlungsbedarf; load fail or Preview service gap → Nicht geprüft |
+| Öffentlicher QR-Code | available after live publish |
+| Geschützter Helfer-QR-Code | follows valid helper access; if helpers missing, N/A (not double-weighted) |
+| Turnierinformationen versendet | only `tournament-info` with `sent_at` + `sent_count` is nachweisbar |
 
 Statuses: **Bereit · Handlungsbedarf · Kritischer Fehler · Nicht geprüft · Nicht zutreffend**
 
 - Unknown ≠ passed  
-- N/A excluded from percent  
+- N/A and unknown excluded from percent (unknown is not a proven defect)  
 - Any `blocked` forces overall **Kritischer Fehler** even if percent is high  
-- List loader batches `.in(tournament_id)` — no N+1  
+- Proven Handlungsbedarf is not hidden by a single unknown check  
+- Chip always shows percent when calculable  
+- List loader batches `.in(tournament_id)` and pages past 1000 rows — no N+1  
 
 ## Surfaces
 
@@ -42,7 +42,7 @@ Statuses: **Bereit · Handlungsbedarf · Kritischer Fehler · Nicht geprüft · 
 - Tournament overview `/admin/turniere`
 - Central control `/admin/steuerung`
 
-Compact chip: percent + status. Detail: concrete issues + deep links.
+Compact chip: percent + status. Detail: progress bar, color-coded checks, open tasks, deep links, collapsible.
 
 ## Key files
 

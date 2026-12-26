@@ -2,9 +2,10 @@
  * Release 7.1.2 Module B — pure tournament readiness evaluator.
  *
  * Read-only. No I/O, no clock access (`nowIso` is an explicit input).
- * Unknown is never treated as passed. N/A checks are excluded from the
- * percent. Critical errors always surface as `blocked`, even when the
- * percent is high. No invented status codes.
+ * Unknown is never treated as passed. N/A and unknown are excluded from the
+ * percent so missing/unreliable data is not scored as a proven defect.
+ * Critical errors always surface as `blocked`, even when the percent is high.
+ * Proven Handlungsbedarf is not hidden behind a single unknown check.
  */
 
 import {
@@ -41,7 +42,8 @@ export const READINESS_CHECK_IDS = [
   "conflicts",
   "public_live",
   "helpers",
-  "qr",
+  "public_qr",
+  "helper_qr",
   "info_sent",
 ] as const;
 
@@ -80,8 +82,11 @@ export type TournamentReadinessResult = {
   tournamentId: string;
   overall: ReadinessOverallStatus;
   overallLabel: string;
-  /** 0–100, or null when not calculable. Unknown checks count as not passed. */
+  /** 0–100, or null when not calculable. Unknown and N/A are excluded. */
   percent: number | null;
+  /** Checks that count toward percent (not N/A, not unknown). */
+  countedChecks: number;
+  passedChecks: number;
   checks: ReadinessCheckResult[];
   issues: ReadinessIssue[];
 };
@@ -153,6 +158,7 @@ export type TournamentReadinessInput = {
   fieldsState: ReadinessLoadState;
   helpers: ReadinessHelperTokenInput[] | null;
   helpersState: ReadinessLoadState;
+  helperServiceConfigured: boolean;
   communications: ReadinessCommunicationInput[] | null;
   communicationsState: ReadinessLoadState;
 };
@@ -166,8 +172,9 @@ const CHECK_LABELS: Record<ReadinessCheckId, string> = {
   conflicts: "Spielplankonflikte",
   public_live: "Öffentliche Live-Ansicht",
   helpers: "Gültige Helferzugänge",
-  qr: "QR-Code verfügbar",
-  info_sent: "Turnierinfo versendet",
+  public_qr: "Öffentlicher QR-Code",
+  helper_qr: "Geschützter Helfer-QR-Code",
+  info_sent: "Turnierinformationen versendet",
 };
 
 function hrefs(tournamentId: string, slug: string) {
@@ -200,9 +207,13 @@ function hrefs(tournamentId: string, slug: string) {
       href: `/admin/turniere/${tournamentId}/steuerung#helfer-zugaenge`,
       hrefLabel: "Helferzugänge",
     },
-    qr: {
+    publicQr: {
       href: `/live/${tournamentId}/qr`,
-      hrefLabel: "QR-Code",
+      hrefLabel: "Öffentlicher QR-Code",
+    },
+    helperQr: {
+      href: `/admin/turniere/${tournamentId}/steuerung#helfer-zugaenge`,
+      hrefLabel: "Helfer-QR-Code",
     },
     communications: {
       href: `/admin/kommunikation`,
@@ -219,7 +230,7 @@ function isClosedTournament(input: TournamentReadinessInput): boolean {
   return input.status === "completed" || Boolean(input.archivedAt);
 }
 
-function hasEntryFee(entryFee: string | null): boolean {
+export function hasConfiguredEntryFee(entryFee: string | null): boolean {
   if (entryFee == null) return false;
   const trimmed = entryFee.trim();
   if (!trimmed) return false;
@@ -256,6 +267,13 @@ function check(
   };
 }
 
+function helperLoadUnknownDetail(input: TournamentReadinessInput): string {
+  if (!input.helperServiceConfigured) {
+    return "Helferzugänge in dieser Umgebung nicht prüfbar (Dienstkonfiguration fehlt) — nicht als fehlend gewertet.";
+  }
+  return "Helferzugänge konnten nicht geladen werden — nicht als gültig oder fehlend gewertet.";
+}
+
 function evaluateCapacity(input: TournamentReadinessInput): ReadinessCheckResult {
   const link = hrefs(input.tournamentId, input.slug).applications;
   if (input.confirmedTeamsState !== "ok" || input.confirmedTeams == null) {
@@ -289,11 +307,44 @@ function evaluateCapacity(input: TournamentReadinessInput): ReadinessCheckResult
 
 function evaluatePayment(input: TournamentReadinessInput): ReadinessCheckResult {
   const link = hrefs(input.tournamentId, input.slug).payments;
-  if (!hasEntryFee(input.entryFee)) {
-    return check("payment", "na", "Kein Startgeld hinterlegt.", link);
+  if (!hasConfiguredEntryFee(input.entryFee)) {
+    const configured =
+      input.entryFee == null || !input.entryFee.trim()
+        ? "kein Startgeld in der Turnierkonfiguration"
+        : `Startgeld „${input.entryFee.trim()}“ zählt als keine Gebühr`;
+    return check("payment", "na", `Nicht zutreffend — ${configured}.`, link);
   }
+  const feeLabel = input.entryFee!.trim();
   if (input.paymentsState !== "ok" || input.acceptedPayments == null) {
     return check("payment", "unknown", "Zahlungsstatus konnte nicht geladen werden.", link);
+  }
+  if ((input.confirmedTeams ?? 0) <= 0 && input.acceptedPayments.length === 0) {
+    return check(
+      "payment",
+      "na",
+      `Startgeld ${feeLabel} hinterlegt — noch keine bestätigten Teams.`,
+      link,
+    );
+  }
+  const missing = input.acceptedPayments.filter((row) => row.paymentStatus == null);
+  if (missing.length > 0) {
+    return check(
+      "payment",
+      "unknown",
+      `${missing.length} Zahlung(en) ohne Status — nicht als bezahlt gewertet.`,
+      link,
+    );
+  }
+  const pending = input.acceptedPayments.filter(
+    (row) => !paymentSettled(row.paymentStatus),
+  );
+  if (pending.length > 0) {
+    return check(
+      "payment",
+      "attention",
+      `${pending.length} bestätigte Team(s) mit offenem Startgeld (${feeLabel}).`,
+      link,
+    );
   }
   if (input.confirmedExternalWithoutApplication > 0) {
     return check(
@@ -314,30 +365,10 @@ function evaluatePayment(input: TournamentReadinessInput): ReadinessCheckResult 
     }
     return check("payment", "unknown", "Keine akzeptierten Bewerbungen zum Prüfen.", link);
   }
-  const pending = input.acceptedPayments.filter(
-    (row) => !paymentSettled(row.paymentStatus),
-  );
-  const missing = input.acceptedPayments.filter((row) => row.paymentStatus == null);
-  if (missing.length > 0) {
-    return check(
-      "payment",
-      "unknown",
-      `${missing.length} Zahlung(en) ohne Status — nicht als bezahlt gewertet.`,
-      link,
-    );
-  }
-  if (pending.length > 0) {
-    return check(
-      "payment",
-      "attention",
-      `${pending.length} bestätigte Team(s) mit offenem Startgeld.`,
-      link,
-    );
-  }
   return check(
     "payment",
     "ready",
-    `${input.acceptedPayments.length} akzeptierte Bewerbung(en) bezahlt, erlassen oder ohne Gebühr.`,
+    `${input.acceptedPayments.length} akzeptierte Bewerbung(en) bezahlt, erlassen oder ohne Gebühr (${feeLabel}).`,
     link,
   );
 }
@@ -508,12 +539,7 @@ function evaluateHelpers(input: TournamentReadinessInput): ReadinessCheckResult 
     return check("helpers", "na", "Turnier abgeschlossen oder archiviert.", link);
   }
   if (input.helpersState !== "ok" || input.helpers == null) {
-    return check(
-      "helpers",
-      "unknown",
-      "Helferzugänge konnten nicht geladen werden — nicht als gültig gewertet.",
-      link,
-    );
+    return check("helpers", "unknown", helperLoadUnknownDetail(input), link);
   }
   const valid = input.helpers.filter((token) => isValidHelper(token, input.nowIso));
   if (valid.length === 0) {
@@ -539,39 +565,51 @@ function evaluateHelpers(input: TournamentReadinessInput): ReadinessCheckResult 
   );
 }
 
-function evaluateQr(input: TournamentReadinessInput): ReadinessCheckResult {
-  const qrLink = hrefs(input.tournamentId, input.slug).qr;
+function evaluatePublicQr(input: TournamentReadinessInput): ReadinessCheckResult {
+  const qrLink = hrefs(input.tournamentId, input.slug).publicQr;
   const liveLink = hrefs(input.tournamentId, input.slug).control;
   if (isClosedTournament(input)) {
-    return check("qr", "na", "Turnier abgeschlossen oder archiviert.", qrLink);
+    return check("public_qr", "na", "Turnier abgeschlossen oder archiviert.", qrLink);
   }
-  const publicQr = Boolean(input.livePublishedAt);
-  if (!publicQr) {
+  if (input.livePublishedAt) {
     return check(
-      "qr",
-      "attention",
-      "Öffentlicher QR-Code erst nach Live-Freigabe verfügbar.",
-      liveLink,
-    );
-  }
-  if (input.helpersState !== "ok" || input.helpers == null) {
-    return check(
-      "qr",
-      "unknown",
-      "Öffentlicher QR ist da; Helfer-QR nicht prüfbar.",
+      "public_qr",
+      "ready",
+      "Öffentlicher QR-Code ist nach Live-Freigabe verfügbar.",
       qrLink,
     );
   }
-  const validHelpers = input.helpers.filter((token) => isValidHelper(token, input.nowIso));
-  if (validHelpers.length === 0) {
+  return check(
+    "public_qr",
+    "attention",
+    "Öffentlicher QR-Code erst nach Live-Freigabe verfügbar.",
+    liveLink,
+  );
+}
+
+function evaluateHelperQr(input: TournamentReadinessInput): ReadinessCheckResult {
+  const link = hrefs(input.tournamentId, input.slug).helperQr;
+  if (isClosedTournament(input)) {
+    return check("helper_qr", "na", "Turnier abgeschlossen oder archiviert.", link);
+  }
+  if (input.helpersState !== "ok" || input.helpers == null) {
+    return check("helper_qr", "unknown", helperLoadUnknownDetail(input), link);
+  }
+  const valid = input.helpers.filter((token) => isValidHelper(token, input.nowIso));
+  if (valid.length === 0) {
     return check(
-      "qr",
-      "attention",
-      "Öffentlicher QR verfügbar; kein gültiger Helfer-QR.",
-      hrefs(input.tournamentId, input.slug).helpers,
+      "helper_qr",
+      "na",
+      "Kein gültiger Helferzugang — Helfer-QR folgt daraus und wird nicht separat gewertet.",
+      link,
     );
   }
-  return check("qr", "ready", "Öffentlicher QR und Helfer-QR verfügbar.", qrLink);
+  return check(
+    "helper_qr",
+    "ready",
+    "Geschützter Helfer-QR-Code ist mit gültigem Helferzugang verfügbar.",
+    link,
+  );
 }
 
 function evaluateInfoSent(input: TournamentReadinessInput): ReadinessCheckResult {
@@ -580,7 +618,7 @@ function evaluateInfoSent(input: TournamentReadinessInput): ReadinessCheckResult
     return check(
       "info_sent",
       "unknown",
-      "Versand der Turnierinfo nicht zuverlässig nachweisbar.",
+      "Versand der Turnierinformationen nicht zuverlässig nachweisbar.",
       link,
     );
   }
@@ -593,7 +631,7 @@ function evaluateInfoSent(input: TournamentReadinessInput): ReadinessCheckResult
     return check(
       "info_sent",
       "attention",
-      "Keine nachweisbar versendete Turnierinfo (Typ Turnierinfo).",
+      "Keine nachweisbar versendeten Turnierinformationen (Typ Turnierinfo).",
       link,
     );
   }
@@ -602,33 +640,49 @@ function evaluateInfoSent(input: TournamentReadinessInput): ReadinessCheckResult
     return check(
       "info_sent",
       "attention",
-      "Turnierinfo nur teilweise versendet.",
+      "Turnierinformationen nur teilweise versendet.",
       link,
     );
   }
   return check(
     "info_sent",
     "ready",
-    "Turnierinfo nachweisbar versendet.",
+    "Turnierinformationen nachweisbar versendet.",
     link,
   );
+}
+
+export function computeReadinessScore(checks: readonly ReadinessCheckResult[]): {
+  percent: number | null;
+  countedChecks: number;
+  passedChecks: number;
+} {
+  const counted = checks.filter(
+    (item) => item.status !== "na" && item.status !== "unknown",
+  );
+  if (counted.length === 0) {
+    return { percent: null, countedChecks: 0, passedChecks: 0 };
+  }
+  const passed = counted.filter((item) => item.status === "ready").length;
+  return {
+    percent: Math.round((passed / counted.length) * 100),
+    countedChecks: counted.length,
+    passedChecks: passed,
+  };
 }
 
 export function computeReadinessPercent(
   checks: readonly ReadinessCheckResult[],
 ): number | null {
-  const counted = checks.filter((item) => item.status !== "na");
-  if (counted.length === 0) return null;
-  const passed = counted.filter((item) => item.status === "ready").length;
-  return Math.round((passed / counted.length) * 100);
+  return computeReadinessScore(checks).percent;
 }
 
 export function deriveOverallReadiness(
   checks: readonly ReadinessCheckResult[],
 ): ReadinessOverallStatus {
   if (checks.some((item) => item.status === "blocked")) return "blocked";
-  if (checks.some((item) => item.status === "unknown")) return "unknown";
   if (checks.some((item) => item.status === "attention")) return "attention";
+  if (checks.some((item) => item.status === "unknown")) return "unknown";
   if (checks.every((item) => item.status === "na")) return "unknown";
   return "ready";
 }
@@ -662,16 +716,19 @@ export function evaluateTournamentReadiness(
     evaluateConflicts(input),
     evaluatePublicLive(input),
     evaluateHelpers(input),
-    evaluateQr(input),
+    evaluatePublicQr(input),
+    evaluateHelperQr(input),
     evaluateInfoSent(input),
   ];
   const overall = deriveOverallReadiness(checks);
-  const percent = computeReadinessPercent(checks);
+  const score = computeReadinessScore(checks);
   return {
     tournamentId: input.tournamentId,
     overall,
     overallLabel: READINESS_STATUS_LABELS[overall],
-    percent,
+    percent: score.percent,
+    countedChecks: score.countedChecks,
+    passedChecks: score.passedChecks,
     checks,
     issues: issuesFromChecks(checks),
   };
@@ -694,17 +751,16 @@ export function unknownTournamentReadiness(
     overall: "unknown",
     overallLabel: READINESS_STATUS_LABELS.unknown,
     percent: null,
+    countedChecks: 0,
+    passedChecks: 0,
     checks,
     issues: issuesFromChecks(checks),
   };
 }
 
 export function readinessChipText(result: TournamentReadinessResult): string {
-  if (result.overall === "unknown" || result.percent == null) {
+  if (result.percent == null) {
     return result.overallLabel;
-  }
-  if (result.overall === "blocked") {
-    return `${result.percent}% · ${result.overallLabel}`;
   }
   return `${result.percent}% · ${result.overallLabel}`;
 }

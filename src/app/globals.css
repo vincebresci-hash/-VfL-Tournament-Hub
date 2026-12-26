@@ -145,6 +145,13 @@ body {
   -webkit-text-fill-color: #ffffff;
 }
 
+/* Readiness panel: keep VfL light admin, stay readable when OS dark is active. */
+@media (prefers-color-scheme: dark) {
+  [data-readiness-panel="true"] {
+    color-scheme: dark;
+  }
+}
+
 /* Desktop dark: force readable team/status text even if a utility leaks global ink. */
 @media (prefers-color-scheme: dark) {
   [data-helper-theme] .text-helper-ink {

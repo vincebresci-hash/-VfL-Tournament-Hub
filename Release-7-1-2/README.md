@@ -1,7 +1,7 @@
 ﻿# Release 7.1.2 – Smart Tournament Management
 
-**Phase:** 2 – Module B readiness  
-**Status:** **READY FOR OWNER REVIEW**  
+**Phase:** 2 – Owner review corrections  
+**Status:** **READY FOR RE-REVIEW**  
 **Branch:** `feature/release-7-1-2-smart-tournament-management`  
 **Base (freigegebenes main):** `dcbacfc65300394947559625533e558f5d613aeb`  
 **Production baseline:** Merge `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` · Deploy `8468525627` SHA `dcbacfc` · tip `20261210150000`  
@@ -41,6 +41,8 @@ Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix
 | [REGRESSION.md](./REGRESSION.md) | 7.1.1 freeze must not break |
 | [TASKS.md](./TASKS.md) | Phase-0 inventory + Phase-1 entry |
 | [STATUS.md](./STATUS.md) | Current status |
+| [PHASE-2.md](./PHASE-2.md) | Module B readiness |
+| [PHASE-2-CORRECTIONS.md](./PHASE-2-CORRECTIONS.md) | Owner review corrections |
 | [ABNAHME.md](./ABNAHME.md) | Acceptance stub |
 | [PRODUCTION-PREFLIGHT.md](./PRODUCTION-PREFLIGHT.md) | Preflight stub |
 | [ROLLBACK.md](./ROLLBACK.md) | App/DB rollback notes |
@@ -48,6 +50,6 @@ Admin-side **Smart Tournament Management** on top of frozen Release 7.1.1 Hotfix
 
 ## STOP
 
-**RELEASE 7.1.2 – PHASE 2 – MODULE B – READY FOR OWNER REVIEW**
+**RELEASE 7.1.2 – PHASE 2 – OWNER REVIEW CORRECTIONS – READY FOR RE-REVIEW**
 
 No Module C · no merge · no prod deploy · no DB push.

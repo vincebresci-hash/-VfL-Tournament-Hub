@@ -1,11 +1,14 @@
 /**
  * Release 7.1.2 Module B — batched, read-only readiness loader.
  * No writes. Avoids N+1 on tournament lists via `.in(tournament_id)`.
+ * Pages past the PostgREST default 1000-row cap so every requested
+ * tournament is scored from complete related rows.
  */
 
 import { createClient } from "@/lib/supabase/server";
 import { isMissingRelationError } from "@/lib/db/errors";
 import { countConfirmedParticipants } from "@/lib/mein-turnierplan-participants";
+import { isHelperServiceConfigured } from "@/lib/control/helper-service-config";
 import {
   evaluateTournamentReadiness,
   unknownTournamentReadiness,
@@ -22,6 +25,8 @@ import type { TournamentRow } from "@/lib/supabase/database";
 
 type QueryError = { message?: string; code?: string } | null;
 
+const PAGE_SIZE = 1000;
+
 function loadState(error: QueryError): ReadinessLoadState {
   if (!error) return "ok";
   return "missing";
@@ -34,6 +39,19 @@ function asMatchStatus(value: string): MatchStatus {
   return "scheduled";
 }
 
+async function selectInPages<T>(
+  run: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: QueryError }>,
+): Promise<{ data: T[]; error: QueryError }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await run(from, from + PAGE_SIZE - 1);
+    if (error) return { data: rows, error };
+    const chunk = data ?? [];
+    rows.push(...chunk);
+    if (chunk.length < PAGE_SIZE) return { data: rows, error: null };
+  }
+}
+
 export async function listTournamentReadiness(input: {
   tournamentIds: readonly string[];
   todayIso: string;
@@ -44,6 +62,7 @@ export async function listTournamentReadiness(input: {
   if (ids.length === 0) return result;
 
   const supabase = await createClient();
+  const helperServiceConfigured = isHelperServiceConfigured();
 
   const [
     tournamentsResult,
@@ -54,47 +73,71 @@ export async function listTournamentReadiness(input: {
     helpersResult,
     communicationsResult,
   ] = await Promise.all([
-    supabase
-      .from("tournaments")
-      .select(
-        "id, slug, status, date, archived_at, max_teams, entry_fee, live_published_at, minimum_rest_minutes",
-      )
-      .in("id", ids),
-    supabase
-      .from("applications")
-      .select("id, tournament_id, status, payment_status")
-      .in("tournament_id", ids),
-    supabase
-      .from("tournament_external_teams")
-      .select("id, tournament_id, application_id, participation_status, external_active")
-      .in("tournament_id", ids),
-    supabase
-      .from("tournament_matches")
-      .select(
-        "id, tournament_id, status, field_id, scheduled_at, duration_minutes, home_application_id, away_application_id, home_external_team_id, away_external_team_id, actual_started_at, actual_ended_at, paused_at, pause_total_seconds, predicted_kickoff_at, sort_order, row_version",
-      )
-      .in("tournament_id", ids),
-    supabase
-      .from("tournament_fields")
-      .select("id, tournament_id, name")
-      .in("tournament_id", ids),
-    supabase
-      .from("tournament_helper_tokens")
-      .select(
-        "id, tournament_id, field_id, expires_at, revoked_at, tournament_helper_token_fields(field_id)",
-      )
-      .in("tournament_id", ids),
-    supabase
-      .from("tournament_communications")
-      .select("tournament_id, type, status, sent_at, sent_count")
-      .in("tournament_id", ids),
+    selectInPages((from, to) =>
+      supabase
+        .from("tournaments")
+        .select(
+          "id, slug, status, date, archived_at, max_teams, entry_fee, live_published_at, minimum_rest_minutes",
+        )
+        .in("id", ids)
+        .range(from, to),
+    ),
+    selectInPages((from, to) =>
+      supabase
+        .from("applications")
+        .select("id, tournament_id, status, payment_status")
+        .in("tournament_id", ids)
+        .range(from, to),
+    ),
+    selectInPages((from, to) =>
+      supabase
+        .from("tournament_external_teams")
+        .select("id, tournament_id, application_id, participation_status, external_active")
+        .in("tournament_id", ids)
+        .range(from, to),
+    ),
+    selectInPages((from, to) =>
+      supabase
+        .from("tournament_matches")
+        .select(
+          "id, tournament_id, status, field_id, scheduled_at, duration_minutes, home_application_id, away_application_id, home_external_team_id, away_external_team_id, actual_started_at, actual_ended_at, paused_at, pause_total_seconds, predicted_kickoff_at, sort_order, row_version",
+        )
+        .in("tournament_id", ids)
+        .range(from, to),
+    ),
+    selectInPages((from, to) =>
+      supabase
+        .from("tournament_fields")
+        .select("id, tournament_id, name")
+        .in("tournament_id", ids)
+        .range(from, to),
+    ),
+    selectInPages((from, to) =>
+      supabase
+        .from("tournament_helper_tokens")
+        .select(
+          "id, tournament_id, field_id, expires_at, revoked_at, tournament_helper_token_fields(field_id)",
+        )
+        .in("tournament_id", ids)
+        .range(from, to),
+    ),
+    selectInPages((from, to) =>
+      supabase
+        .from("tournament_communications")
+        .select("tournament_id, type, status, sent_at, sent_count")
+        .in("tournament_id", ids)
+        .range(from, to),
+    ),
   ]);
 
   const helpersPlain = helpersResult.error
-    ? await supabase
-        .from("tournament_helper_tokens")
-        .select("id, tournament_id, field_id, expires_at, revoked_at")
-        .in("tournament_id", ids)
+    ? await selectInPages((from, to) =>
+        supabase
+          .from("tournament_helper_tokens")
+          .select("id, tournament_id, field_id, expires_at, revoked_at")
+          .in("tournament_id", ids)
+          .range(from, to),
+      )
     : null;
 
   const tournamentState = loadState(tournamentsResult.error);
@@ -324,6 +367,7 @@ export async function listTournamentReadiness(input: {
       fieldsState,
       helpers,
       helpersState,
+      helperServiceConfigured,
       communications: comms,
       communicationsState,
     });
