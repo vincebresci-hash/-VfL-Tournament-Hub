@@ -9,7 +9,11 @@ import {
   resolveHelperContext,
   type HelperContext,
 } from "@/lib/db/helper-field-queries";
-import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
+import { runPostFinishKnockoutControl } from "@/lib/db/knockout-post-finish";
+import {
+  isModuleFWritesEnabled,
+  MODULE_F_WRITES_DISABLED_MESSAGE,
+} from "@/lib/admin/ops-write-gates";
 
 /**
  * Release 7.1B — helper (field volunteer) match mutations.
@@ -362,22 +366,87 @@ export async function helperFinishMatchAction(
   });
   if (error) return mapRpcError(error);
 
-  // Best-effort CL knockout qualifier fill after a finished GROUP/league match.
-  // Never fails the finish. Runs under the request's Supabase context (no admin
-  // session for helpers), so it is a safe no-op if RLS denies; the admin "KO
-  // befüllen" action remains the authoritative retry.
+  // Module F: after a successful helper finish, fill KO placeholders and
+  // advance winners. Tournament scope comes only from the helper session.
+  // Official result stays committed; a fill/advance failure is reported so the
+  // helper can retry the idempotent finish path.
   try {
-    const { data: match } = await helper.admin
-      .from("tournament_matches")
-      .select("phase")
-      .eq("id", matchId)
-      .eq("tournament_id", helper.context.tournamentId)
-      .maybeSingle();
-    if (match?.phase === "group") {
-      await fillChampionsLeagueKnockoutQualifiers(helper.context.tournamentId);
+    const knockout = await runPostFinishKnockoutControl({
+      tournamentId: helper.context.tournamentId,
+      matchId,
+      client: helper.admin as never,
+    });
+    if (knockout.error) {
+      revalidateHelperSurfaces(helper.context);
+      return fail("error", knockout.error);
     }
   } catch {
-    // best effort only
+    revalidateHelperSurfaces(helper.context);
+    return fail(
+      "error",
+      "Das Ergebnis ist gespeichert. Die K.-o.-Übernahme konnte nicht abgeschlossen werden. Bitte erneut versuchen.",
+    );
+  }
+
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
+export async function helperAssignKnockoutParticipantsAction(input: {
+  matchId: string;
+  expectedRowVersion: number;
+  homeApplicationId: string | null;
+  homeExternalTeamId: string | null;
+  awayApplicationId: string | null;
+  awayExternalTeamId: string | null;
+}): Promise<HelperActionResult> {
+  if (
+    !isUuid(input.matchId) ||
+    !isRowVersion(input.expectedRowVersion) ||
+    (input.homeApplicationId !== null && !isUuid(input.homeApplicationId)) ||
+    (input.homeExternalTeamId !== null && !isUuid(input.homeExternalTeamId)) ||
+    (input.awayApplicationId !== null && !isUuid(input.awayApplicationId)) ||
+    (input.awayExternalTeamId !== null && !isUuid(input.awayExternalTeamId))
+  ) {
+    return fail("invalid", "Ungültige Eingabe.");
+  }
+  if (
+    (input.homeApplicationId && input.homeExternalTeamId) ||
+    (input.awayApplicationId && input.awayExternalTeamId)
+  ) {
+    return fail("invalid", "Ungültige Mannschaftszuordnung.");
+  }
+
+  if (!isModuleFWritesEnabled()) {
+    return fail("unavailable", MODULE_F_WRITES_DISABLED_MESSAGE);
+  }
+
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+
+  const { data, error } = await helper.admin.rpc("helper_assign_knockout_participants", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_id: input.matchId,
+    p_expected_row_version: input.expectedRowVersion,
+    p_home_application_id: input.homeApplicationId,
+    p_home_external_team_id: input.homeExternalTeamId,
+    p_away_application_id: input.awayApplicationId,
+    p_away_external_team_id: input.awayExternalTeamId,
+  });
+  if (error) {
+    if ((error.message ?? "").includes("Participant is not in this tournament")) {
+      return fail("invalid", "Nur bestätigte Turniermannschaften können zugeordnet werden.");
+    }
+    if ((error.message ?? "").includes("cannot play against itself")) {
+      return fail("invalid", "Ein Team kann nicht gegen sich selbst spielen.");
+    }
+    if ((error.message ?? "").includes("unplayed match")) {
+      return fail("invalid", "Mannschaften können nur vor Spielbeginn zugeordnet werden.");
+    }
+    if ((error.message ?? "").includes("nur einmal spielen")) {
+      return fail("invalid", "Ein Team darf in derselben K.-o.-Runde nur einmal spielen.");
+    }
+    return mapRpcError(error);
   }
 
   revalidateHelperSurfaces(helper.context);

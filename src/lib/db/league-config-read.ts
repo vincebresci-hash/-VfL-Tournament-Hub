@@ -45,8 +45,9 @@ function missingCompetitionColumn(error: { code?: string; message?: string } | n
 
 export async function readStoredLeagueScheduleConfig(
   tournamentId: string,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<StoredLeagueScheduleConfig> {
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   const { data, error } = await supabase
     .from("tournaments")
     .select(

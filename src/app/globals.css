@@ -145,6 +145,77 @@ body {
   -webkit-text-fill-color: #ffffff;
 }
 
+/*
+ * Readiness detail panel uses Admin Light-Mode tokens.
+ * Admin html stays color-scheme: light, so the panel must stay light even
+ * when the OS prefers dark. Dark tokens apply under [data-admin-theme="dark"].
+ */
+[data-readiness-panel="true"] {
+  --readiness-card: #ffffff;
+  --readiness-ink: var(--ink);
+  --readiness-muted: var(--muted);
+  --readiness-line: var(--line);
+  --readiness-surface: var(--surface);
+  --readiness-accent: var(--brand-blue);
+  --readiness-ready: #1b6b3a;
+  --readiness-ready-bg: #e7f6ee;
+  --readiness-attention: #8a5a00;
+  --readiness-attention-bg: #fff4d6;
+  --readiness-blocked: #9a2b2b;
+  --readiness-blocked-bg: #fde8e8;
+  --readiness-unknown: var(--muted);
+  --readiness-unknown-bg: var(--surface);
+  color: var(--readiness-ink);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-admin-theme="dark"] [data-readiness-panel="true"] {
+    --readiness-card: #121926;
+    --readiness-ink: #f5f7fb;
+    --readiness-muted: #9aa3b2;
+    --readiness-line: #2a3446;
+    --readiness-surface: #0f1622;
+    --readiness-accent: #7db2ff;
+    --readiness-ready: #8ee0ad;
+    --readiness-ready-bg: #163524;
+    --readiness-attention: #f0c14d;
+    --readiness-attention-bg: #2b2410;
+    --readiness-blocked: #fecaca;
+    --readiness-blocked-bg: #2a1215;
+    --readiness-unknown: #9aa3b2;
+    --readiness-unknown-bg: #0f1622;
+    color: var(--readiness-ink);
+    color-scheme: dark;
+  }
+}
+
+/*
+ * Schedule optimizer preview uses Admin Light-Mode tokens.
+ * Dark tokens apply only under [data-admin-theme="dark"], never OS prefers-color-scheme.
+ */
+[data-optimize-panel="true"] {
+  --optimize-card: #ffffff;
+  --optimize-ink: var(--ink);
+  --optimize-muted: var(--muted);
+  --optimize-line: var(--line);
+  --optimize-blocked: #9a2b2b;
+  --optimize-blocked-bg: #fde8e8;
+  color: var(--optimize-ink);
+  color-scheme: light;
+}
+
+[data-admin-theme="dark"] [data-optimize-panel="true"] {
+  --optimize-card: #121926;
+  --optimize-ink: #f5f7fb;
+  --optimize-muted: #9aa3b2;
+  --optimize-line: #2a3446;
+  --optimize-blocked: #fecaca;
+  --optimize-blocked-bg: #2a1215;
+  color: var(--optimize-ink);
+  color-scheme: dark;
+}
+
 /* Desktop dark: force readable team/status text even if a utility leaks global ink. */
 @media (prefers-color-scheme: dark) {
   [data-helper-theme] .text-helper-ink {

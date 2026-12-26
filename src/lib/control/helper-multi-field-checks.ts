@@ -196,7 +196,14 @@ export function runHelperMultiFieldChecks() {
   );
 
   const files = readdirSync(join(root, "supabase/migrations")).sort();
-  assert.equal(files[files.length - 1], "20261210150000_helper_multi_field_access.sql", "migration is the tip");
+  assert(
+    files.includes("20261210150000_helper_multi_field_access.sql"),
+    "multi-field migration remains present",
+  );
+  assert(
+    files[files.length - 1] >= "20261210150000_helper_multi_field_access.sql",
+    "later prepared migrations may follow the helper multi-field tip",
+  );
   assert(
     "20261210150000" > "20261208200000",
     "timestamp after 20261208200000",

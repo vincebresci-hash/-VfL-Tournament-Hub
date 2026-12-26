@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPermissionAccess } from "@/lib/rbac/action-access";
 import { isMissingRelationError, toUserFacingDbError } from "@/lib/db/errors";
-import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
+import { runPostFinishKnockoutControl } from "@/lib/db/knockout-post-finish";
 import {
   messageForMissingMigration,
   MIGRATION_UNAVAILABLE_HINT,
@@ -262,9 +262,21 @@ export async function adminFinishLiveMatchAction(
   if (error) return mapRpcError(error);
 
   try {
-    await fillChampionsLeagueKnockoutQualifiers(tournamentId);
+    const knockout = await runPostFinishKnockoutControl({
+      tournamentId,
+      matchId,
+      client: supabase,
+    });
+    if (knockout.error) {
+      revalidateLiveSurfaces(tournamentId);
+      return fail("error", knockout.error);
+    }
   } catch {
-    // best effort
+    revalidateLiveSurfaces(tournamentId);
+    return fail(
+      "error",
+      "Das Ergebnis ist gespeichert. Die K.-o.-Übernahme konnte nicht abgeschlossen werden. Bitte erneut versuchen.",
+    );
   }
 
   revalidateLiveSurfaces(tournamentId);

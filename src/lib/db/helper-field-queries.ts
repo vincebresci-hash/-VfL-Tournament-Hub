@@ -194,6 +194,12 @@ export type HelperTeamSide = {
   logoUrl: string | null;
 };
 
+export type HelperAssignableParticipant = {
+  id: string;
+  kind: "application" | "external";
+  label: string;
+};
+
 export type HelperMatchView = {
   id: string;
   status: "scheduled" | "live" | "completed" | "cancelled";
@@ -208,6 +214,10 @@ export type HelperMatchView = {
   awayClubName: string;
   homeLogoUrl: string | null;
   awayLogoUrl: string | null;
+  homeApplicationId: string | null;
+  homeExternalTeamId: string | null;
+  awayApplicationId: string | null;
+  awayExternalTeamId: string | null;
   /** True when the side is a placeholder (seed / open slot), not a real team. */
   homeIsPlaceholder: boolean;
   awayIsPlaceholder: boolean;
@@ -255,6 +265,8 @@ export type HelperFieldView = {
    * `tournaments.extra_time_minutes` not present (prepared SQL not applied).
    */
   extraTimeMinutes: number | null;
+  /** Confirmed tournament teams a helper may assign onto empty KO slots. */
+  assignableParticipants: HelperAssignableParticipant[];
   matches: HelperMatchView[];
   /** Status-only rows for every match of the tournament (Gesamtturnier progress). */
   tournamentMatches: HelperProgressMatch[];
@@ -417,7 +429,10 @@ async function loadHelperTeamIdentities(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tournamentId: string,
   slug: string,
-): Promise<Record<string, HelperTeamIdentity>> {
+): Promise<{
+  identities: Record<string, HelperTeamIdentity>;
+  assignable: HelperAssignableParticipant[];
+}> {
   try {
     const [rosterResult, externalCompat] = await Promise.all([
       supabase.rpc("tournament_public_roster", { p_slug: slug }),
@@ -438,7 +453,7 @@ async function loadHelperTeamIdentities(
 
     if (rosterResult.error) {
       // Identities are display-only; never crash the helper board on roster errors.
-      return {};
+      return { identities: {}, assignable: [] };
     }
 
     const roster = (rosterResult.data ?? []) as TournamentPublicRosterRow[];
@@ -510,9 +525,27 @@ async function loadHelperTeamIdentities(
         }),
       };
     }
-    return identities;
+    const assignable: HelperAssignableParticipant[] = [
+      ...roster.map((row) => {
+        const id = String(row.application_id);
+        return {
+          id,
+          kind: "application" as const,
+          label: identities[id]?.label ?? String(row.club_name ?? "Mannschaft"),
+        };
+      }),
+      ...externalRows.map((row) => {
+        const id = String(row.id);
+        return {
+          id,
+          kind: "external" as const,
+          label: identities[id]?.label ?? String(row.name ?? "Gast"),
+        };
+      }),
+    ];
+    return { identities, assignable };
   } catch {
-    return {};
+    return { identities: {}, assignable: [] };
   }
 }
 
@@ -596,9 +629,10 @@ export async function loadHelperFieldView(
   }
 
   const slug = String(tournamentResult.data.slug ?? "");
-  const identities = slug
+  const loadedIdentities = slug
     ? await loadHelperTeamIdentities(supabase, context.tournamentId, slug)
-    : {};
+    : { identities: {}, assignable: [] };
+  const identities = loadedIdentities.identities;
 
   type TournamentMatchStatusRow = {
     id: string;
@@ -707,6 +741,10 @@ export async function loadHelperFieldView(
         awayClubName: away.clubName,
         homeLogoUrl: home.logoUrl,
         awayLogoUrl: away.logoUrl,
+        homeApplicationId: row.home_application_id,
+        homeExternalTeamId: row.home_external_team_id ?? null,
+        awayApplicationId: row.away_application_id,
+        awayExternalTeamId: row.away_external_team_id ?? null,
         homeIsPlaceholder: home.isPlaceholder,
         awayIsPlaceholder: away.isPlaceholder,
         scheduledAt: row.scheduled_at,
@@ -748,6 +786,7 @@ export async function loadHelperFieldView(
     accessCreatedAt: context.accessCreatedAt,
     accessExpiresAt: context.accessExpiresAt,
     extraTimeMinutes,
+    assignableParticipants: loadedIdentities.assignable,
     matches,
     tournamentMatches,
   };

@@ -11,6 +11,7 @@ import {
   resolveHelperContext,
 } from "@/lib/db/helper-field-queries";
 import { helperFieldPath } from "@/lib/control/helper-tokens";
+import { isModuleFWritesEnabled } from "@/lib/admin/ops-write-gates";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,11 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
       <div className="mx-auto mb-5 w-full max-w-3xl">
         <HelperMessages messages={messages} />
       </div>
-      <HelperFieldBoard key={view.fieldId} view={view} />
+      <HelperFieldBoard
+        key={view.fieldId}
+        view={view}
+        knockoutAssignEnabled={isModuleFWritesEnabled()}
+      />
     </main>
   );
 }

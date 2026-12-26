@@ -271,6 +271,7 @@ export function TournamentControlHq({
             <LiveAutoRefresh
               enabled={realtimeEnabled}
               tournamentId={model.tournamentId}
+              channelKey="control-hq"
             />
           </div>
         </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import {
+  helperAssignKnockoutParticipantsAction,
   helperFinishMatchAction,
   helperPauseResumeAction,
   helperResetLiveMatchAction,
@@ -34,7 +35,11 @@ import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { matchPhaseDisplayLabel } from "@/lib/schedule/competition-phase-label";
 import { formatMatchResultLabel } from "@/lib/schedule/match-result-label";
 import { cn } from "@/lib/cn";
-import type { HelperFieldView, HelperMatchView } from "@/lib/db/helper-field-queries";
+import type {
+  HelperAssignableParticipant,
+  HelperFieldView,
+  HelperMatchView,
+} from "@/lib/db/helper-field-queries";
 import type { CompetitionFormat } from "@/lib/schedule/competition-config";
 
 /**
@@ -252,6 +257,29 @@ function ScoreControls({
   );
 }
 
+function participantKey(kind: "application" | "external", id: string | null): string {
+  return id ? `${kind}:${id}` : "";
+}
+
+function currentSideKey(applicationId: string | null, externalTeamId: string | null): string {
+  if (applicationId) return participantKey("application", applicationId);
+  if (externalTeamId) return participantKey("external", externalTeamId);
+  return "";
+}
+
+function idsFromParticipantKey(value: string): {
+  applicationId: string | null;
+  externalTeamId: string | null;
+} {
+  if (value.startsWith("application:")) {
+    return { applicationId: value.slice("application:".length), externalTeamId: null };
+  }
+  if (value.startsWith("external:")) {
+    return { applicationId: null, externalTeamId: value.slice("external:".length) };
+  }
+  return { applicationId: null, externalTeamId: null };
+}
+
 function MatchPanel({
   match,
   scoringEnabled,
@@ -262,6 +290,8 @@ function MatchPanel({
   serverNowIso,
   accessExpired,
   emphasis,
+  assignableParticipants,
+  knockoutAssignEnabled,
   onMutated,
 }: {
   match: HelperMatchView;
@@ -274,6 +304,8 @@ function MatchPanel({
   serverNowIso: string;
   accessExpired: boolean;
   emphasis: "live" | "next" | "queue";
+  assignableParticipants: HelperAssignableParticipant[];
+  knockoutAssignEnabled: boolean;
   onMutated: () => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -378,10 +410,8 @@ function MatchPanel({
         const result = await task();
         if (result.error) {
           setError(result.error);
-          if (result.code === "conflict") {
-            setLocal(null);
-            onMutated();
-          }
+          setLocal(null);
+          onMutated();
           return;
         }
         apply?.(result);
@@ -426,6 +456,29 @@ function MatchPanel({
       return helperFinishMatchAction(match.id, version);
     });
     setConfirmFinish(false);
+  };
+
+  const canAssignKnockout =
+    knockoutAssignEnabled &&
+    match.phase === "knockout" &&
+    match.status === "scheduled" &&
+    assignableParticipants.length > 0;
+  const teamsReady = !match.homeIsPlaceholder && !match.awayIsPlaceholder;
+  const startAllowed = canStart && teamsReady;
+
+  const assignKnockout = (homeKey: string, awayKey: string) => {
+    const home = idsFromParticipantKey(homeKey);
+    const away = idsFromParticipantKey(awayKey);
+    run(() =>
+      helperAssignKnockoutParticipantsAction({
+        matchId: match.id,
+        expectedRowVersion: current.rowVersion,
+        homeApplicationId: home.applicationId,
+        homeExternalTeamId: home.externalTeamId,
+        awayApplicationId: away.applicationId,
+        awayExternalTeamId: away.externalTeamId,
+      }),
+    );
   };
 
   const startExtraTime = () => {
@@ -518,6 +571,68 @@ function MatchPanel({
             isPlaceholder={match.awayIsPlaceholder}
           />
         </div>
+        {canAssignKnockout ? (
+          <div
+            className="grid gap-3 rounded-xl border border-helper-line bg-helper-surface/70 p-3"
+            data-helper-ko-assign={match.id}
+          >
+            <p className="text-[12px] font-semibold tracking-[0.08em] text-helper-muted uppercase">
+              K.-o.-Mannschaften zuordnen
+            </p>
+            <label className="grid gap-1 text-[13px] text-helper-ink">
+              Heim
+              <select
+                className="min-h-12 rounded-xl border border-helper-line bg-helper-card px-3 text-[15px]"
+                disabled={disabled}
+                value={currentSideKey(match.homeApplicationId, match.homeExternalTeamId)}
+                onChange={(event) =>
+                  assignKnockout(
+                    event.target.value,
+                    currentSideKey(match.awayApplicationId, match.awayExternalTeamId),
+                  )
+                }
+              >
+                <option value="">Bitte wählen</option>
+                {assignableParticipants.map((participant) => (
+                  <option
+                    key={`home-${participant.kind}-${participant.id}`}
+                    value={participantKey(participant.kind, participant.id)}
+                  >
+                    {participant.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-[13px] text-helper-ink">
+              Gast
+              <select
+                className="min-h-12 rounded-xl border border-helper-line bg-helper-card px-3 text-[15px]"
+                disabled={disabled}
+                value={currentSideKey(match.awayApplicationId, match.awayExternalTeamId)}
+                onChange={(event) =>
+                  assignKnockout(
+                    currentSideKey(match.homeApplicationId, match.homeExternalTeamId),
+                    event.target.value,
+                  )
+                }
+              >
+                <option value="">Bitte wählen</option>
+                {assignableParticipants.map((participant) => (
+                  <option
+                    key={`away-${participant.kind}-${participant.id}`}
+                    value={participantKey(participant.kind, participant.id)}
+                  >
+                    {participant.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-[12px] text-helper-muted">
+              Spielzeit und Spielfeld bleiben unverändert.
+            </p>
+          </div>
+        ) : null}
+
         {accessExpired ? (
           <p
             role="status"
@@ -669,6 +784,12 @@ function MatchPanel({
           </div>
         ) : null}
 
+        {match.status === "scheduled" && !teamsReady ? (
+          <p className="text-center text-[13px] text-helper-muted">
+            Beide Mannschaften müssen vor dem Start zugeordnet sein.
+          </p>
+        ) : null}
+
         {error ? (
           <p
             role="alert"
@@ -682,7 +803,7 @@ function MatchPanel({
           {match.status === "scheduled" ? (
             <button
               type="button"
-              disabled={disabled || !canStart}
+              disabled={disabled || !startAllowed}
               onClick={() =>
                 run(() => helperStartMatchAction(match.id, current.rowVersion))
               }
@@ -994,9 +1115,11 @@ export function HelperFieldBoard({
   view,
   /** overview-card: hide central validity/tournament chrome (shown once on overview). */
   chrome = "standalone",
+  knockoutAssignEnabled = false,
 }: {
   view: HelperFieldView;
   chrome?: "standalone" | "overview-card";
+  knockoutAssignEnabled?: boolean;
 }) {
   const isOverviewCard = chrome === "overview-card";
   const router = useRouter();
@@ -1087,6 +1210,8 @@ export function HelperFieldBoard({
               serverNowIso={view.serverNowIso}
               accessExpired={accessExpired}
               emphasis="live"
+              assignableParticipants={view.assignableParticipants}
+              knockoutAssignEnabled={knockoutAssignEnabled}
               onMutated={refresh}
             />
           ))}
@@ -1109,6 +1234,8 @@ export function HelperFieldBoard({
             serverNowIso={view.serverNowIso}
             accessExpired={accessExpired}
             emphasis="next"
+            assignableParticipants={view.assignableParticipants}
+            knockoutAssignEnabled={knockoutAssignEnabled}
             onMutated={refresh}
           />
           {live.length > 0 ? (
@@ -1130,9 +1257,30 @@ export function HelperFieldBoard({
   const furtherList = (
     <>
       <ul className={cn("grid gap-2", isOverviewCard && "mt-3")}>
-        {furtherVisible.map((match) => (
-          <UpcomingRow key={match.id} match={match} />
-        ))}
+        {furtherVisible.map((match) =>
+          match.phase === "knockout" &&
+          match.status === "scheduled" &&
+          (match.homeIsPlaceholder || match.awayIsPlaceholder) ? (
+            <li key={match.id} className="list-none">
+              <MatchPanel
+                match={match}
+                scoringEnabled={view.scoringEnabled}
+                extraTimeMinutes={view.extraTimeMinutes}
+                competitionFormat={view.competitionFormat}
+                online={online}
+                canStart={false}
+                serverNowIso={view.serverNowIso}
+                accessExpired={accessExpired}
+                emphasis="queue"
+                assignableParticipants={view.assignableParticipants}
+                knockoutAssignEnabled={knockoutAssignEnabled}
+                onMutated={refresh}
+              />
+            </li>
+          ) : (
+            <UpcomingRow key={match.id} match={match} />
+          ),
+        )}
       </ul>
       {furtherHiddenCount > 0 || showAllFurther ? (
         <button

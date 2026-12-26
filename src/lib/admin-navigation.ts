@@ -16,6 +16,7 @@ import {
   IconTrophy,
   IconUser,
   IconUsers,
+  IconWhistle,
 } from "@/components/ui/icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -53,6 +54,7 @@ export const adminNavigationGroups: AdminNavGroup[] = [
     label: "Turnierbetrieb",
     items: [
       { href: "/admin/turniere", label: "Turniere", icon: IconTrophy },
+      { href: "/admin/steuerung", label: "Turniersteuerung", icon: IconWhistle },
       {
         href: "/admin/bewerbungen",
         label: "Bewerbungen",

@@ -16,6 +16,7 @@ import {
 import { listForHelper } from "@/lib/db/live-message-queries";
 import { helperFieldPath, helperOverviewPath } from "@/lib/control/helper-tokens";
 import { cn } from "@/lib/cn";
+import { isModuleFWritesEnabled } from "@/lib/admin/ops-write-gates";
 
 export const dynamic = "force-dynamic";
 
@@ -194,7 +195,12 @@ export default async function HelperOverviewPage() {
                 Nur dieses Feld
               </Link>
             </div>
-            <HelperFieldBoard key={view.fieldId} view={view} chrome="overview-card" />
+            <HelperFieldBoard
+              key={view.fieldId}
+              view={view}
+              chrome="overview-card"
+              knockoutAssignEnabled={isModuleFWritesEnabled()}
+            />
           </section>
         ))}
       </div>

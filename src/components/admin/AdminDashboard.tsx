@@ -12,6 +12,13 @@ import {
   adminSectionTitleClass,
   adminTextLinkClass,
 } from "@/components/admin/AdminPanel";
+import {
+  TournamentReadinessChip,
+  TournamentReadinessDetail,
+} from "@/components/admin/TournamentReadinessPanel";
+import type { TournamentReadinessResult } from "@/lib/admin/tournament-readiness";
+import { TournamentOpsStatusBadge } from "@/components/admin/TournamentOpsStatusBadge";
+import { TournamentQuickActionsBar } from "@/components/admin/TournamentQuickActionsBar";
 import { formatDateDe } from "@/lib/format";
 import { StatusBadge } from "@/components/tournaments/StatusBadge";
 import type { AdminDashboardData } from "@/types/admin";
@@ -21,6 +28,7 @@ type AdminDashboardProps = {
   data: AdminDashboardData;
   permissions: Permission[];
   isSuperAdmin: boolean;
+  readinessById?: Record<string, TournamentReadinessResult>;
 };
 
 type DashboardLink = {
@@ -121,7 +129,12 @@ function hasAnyPermission(
   return required.some((permission) => permissions.has(permission));
 }
 
-export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboardProps) {
+export function AdminDashboard({
+  data,
+  permissions,
+  isSuperAdmin,
+  readinessById,
+}: AdminDashboardProps) {
   const { stats, tournaments, latestApplications, showNewApplications, ready } = data;
   const permissionSet = new Set(permissions);
   const visibleLinks = DASHBOARD_LINKS.filter((link) =>
@@ -194,6 +207,11 @@ export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboa
     {
       href: "/admin/turniere",
       label: "Turniere öffnen",
+      allowed: showTournaments,
+    },
+    {
+      href: "/admin/steuerung",
+      label: "Turniersteuerung",
       allowed: showTournaments,
     },
   ].filter((action) => action.allowed);
@@ -336,51 +354,48 @@ export function AdminDashboard({ data, permissions, isSuperAdmin }: AdminDashboa
               tournaments.map((tournament) => (
                 <article
                   key={tournament.id}
-                  className={`${adminCardShellClass} flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}
+                  className={`${adminCardShellClass} flex flex-col gap-4 p-4 sm:p-5`}
+                  data-tournament-id={tournament.id}
+                  data-live-published={tournament.livePublishedAt ? "true" : "false"}
+                  data-ops-status={tournament.opsStatus}
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-start gap-2 sm:items-center sm:gap-3">
-                      <p className="truncate font-display text-[15px] font-bold tracking-wide text-ink uppercase sm:text-lg">
-                        {tournament.name}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start gap-2 sm:items-center sm:gap-3">
+                        <p className="truncate font-display text-[15px] font-bold tracking-wide text-ink uppercase sm:text-lg">
+                          {tournament.name}
+                        </p>
+                        <StatusBadge status={tournament.status} />
+                        <TournamentOpsStatusBadge status={tournament.opsStatus} />
+                        <TournamentReadinessChip
+                          result={readinessById?.[tournament.id] ?? null}
+                        />
+                      </div>
+                      <p className="mt-1 text-[13px] text-muted">
+                        {formatDateDe(tournament.date)}
+                        {tournament.ageGroup ? ` · ${tournament.ageGroup}` : ""}
                       </p>
-                      <StatusBadge status={tournament.status} />
+                      <TournamentReadinessDetail
+                        result={readinessById?.[tournament.id] ?? null}
+                        compact
+                      />
+                      <p className="mt-2 text-[14px] text-ink">
+                        {tournament.confirmedTeams}
+                        {tournament.maxTeams ? ` / ${tournament.maxTeams}` : ""} bestätigt
+                        {Number.isFinite(tournament.availableSlots)
+                          ? ` · ${tournament.availableSlots} frei`
+                          : ""}
+                      </p>
                     </div>
-                    <p className="mt-1 text-[13px] text-muted">
-                      {formatDateDe(tournament.date)}
-                      {tournament.ageGroup ? ` · ${tournament.ageGroup}` : ""}
-                    </p>
-                    <p className="mt-2 text-[14px] text-ink">
-                      {tournament.confirmedTeams}
-                      {tournament.maxTeams ? ` / ${tournament.maxTeams}` : ""} bestätigt
-                      {Number.isFinite(tournament.availableSlots)
-                        ? ` · ${tournament.availableSlots} frei`
-                        : ""}
-                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <Link
-                      href={`/admin/turniere/${tournament.id}`}
-                      className={adminPrimaryButtonClass}
-                    >
-                      Öffnen
-                    </Link>
-                    {canManageTournaments ? (
-                      <Link
-                        href={`/admin/turniere/${tournament.id}/bearbeiten`}
-                        className={adminTextLinkClass}
-                      >
-                        Bearbeiten
-                      </Link>
-                    ) : null}
-                    {showApplications ? (
-                      <Link
-                        href={`/admin/bewerbungen?turnier=${tournament.slug}`}
-                        className={adminTextLinkClass}
-                      >
-                        Bewerbungen
-                      </Link>
-                    ) : null}
-                  </div>
+                  <TournamentQuickActionsBar
+                    target={{ id: tournament.id, slug: tournament.slug }}
+                    capabilities={{
+                      canManageTournaments,
+                      canViewApplications: showApplications,
+                    }}
+                    compact
+                  />
                 </article>
               ))
             )}

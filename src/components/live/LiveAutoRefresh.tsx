@@ -10,12 +10,23 @@ type Props = {
   intervalMs?: number;
   /** Release 7.1E: also refresh when public live messages change (opt-in). */
   watchMessages?: boolean;
+  /**
+   * Unique Realtime channel suffix. Required when two LiveAutoRefresh
+   * instances could mount for the same tournament (never share one topic).
+   */
+  channelKey?: string;
 };
 
 type ConnectionState = "connecting" | "live" | "fallback";
 
 /** One filtered Realtime channel per spectator, with conservative polling fallback. */
-export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_000, watchMessages = false }: Props) {
+export function LiveAutoRefresh({
+  enabled,
+  tournamentId = null,
+  intervalMs = 45_000,
+  watchMessages = false,
+  channelKey = "main",
+}: Props) {
   const router = useRouter();
   const [manualPending, setManualPending] = useState(false);
   const [connection, setConnection] = useState<ConnectionState>(() => tournamentId ? "connecting" : "fallback");
@@ -62,8 +73,9 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
     const subscribeTimeout = window.setTimeout(() => {
       if (!disposed) setConnection((current) => current === "connecting" ? "fallback" : current);
     }, 10_000);
+    const topic = `live-tournament-${tournamentId}-${channelKey}`;
     const baseChannel = supabase
-      .channel(`live-tournament-${tournamentId}`)
+      .channel(topic)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "tournament_matches", filter: `tournament_id=eq.${tournamentId}` },
@@ -98,7 +110,7 @@ export function LiveAutoRefresh({ enabled, tournamentId = null, intervalMs = 45_
       window.clearTimeout(subscribeTimeout);
       void supabase.removeChannel(channel);
     };
-  }, [browserOnline, enabled, pageVisible, refresh, tournamentId, watchMessages]);
+  }, [browserOnline, channelKey, enabled, pageVisible, refresh, tournamentId, watchMessages]);
 
   useEffect(() => {
     if (!browserOnline || !enabled || !pageVisible || displayConnection !== "fallback") return;

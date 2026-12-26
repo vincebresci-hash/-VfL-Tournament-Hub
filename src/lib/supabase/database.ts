@@ -1520,6 +1520,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      helper_assign_knockout_participants: {
+        Args: {
+          p_session_hash: string;
+          p_match_id: string;
+          p_expected_row_version: number;
+          p_home_application_id: string | null;
+          p_home_external_team_id: string | null;
+          p_away_application_id: string | null;
+          p_away_external_team_id: string | null;
+        };
+        Returns: Json;
+      };
       helper_reset_live_match_to_unplayed: {
         Args: {
           p_session_hash: string;
@@ -1572,6 +1584,21 @@ export type Database = {
           p_decided_by?: string;
           p_home_penalties?: number | null;
           p_away_penalties?: number | null;
+        };
+        Returns: Json;
+      };
+      apply_knockout_control_writes: {
+        Args: {
+          p_tournament_id: string;
+          p_writes: Json;
+        };
+        Returns: Json;
+      };
+      apply_emergency_schedule_patches: {
+        Args: {
+          p_tournament_id: string;
+          p_patches: Json;
+          p_membership?: Json | null;
         };
         Returns: Json;
       };
