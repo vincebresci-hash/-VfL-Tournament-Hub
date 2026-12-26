@@ -330,8 +330,14 @@ test("loader batches by tournament ids and surfaces are wired", () => {
   assert(panel.includes("bewertete Kriterien erfüllt"));
   const css = readFileSync(join(root, "src/app/globals.css"), "utf8");
   assert(css.includes("[data-readiness-panel=\"true\"]"));
-  assert(css.includes("--readiness-ink: var(--helper-ink)"));
-  assert(css.includes("prefers-color-scheme: dark"));
+  assert(css.includes("--readiness-card: #ffffff"));
+  assert(css.includes("--readiness-ink: var(--ink)"));
+  assert(css.includes("[data-admin-theme=\"dark\"] [data-readiness-panel=\"true\"]"));
+  assert(!css.includes("--readiness-card: var(--helper-card)"));
+  assert(!css.includes("[data-readiness-panel=\"true\"] {\n    --helper-card: #121926"));
+  assert(panel.includes("var(--readiness-card)"));
+  assert(!panel.includes("bg-[#121926]"));
+  assert(!panel.includes("bg-navy"));
   const evaluator = readFileSync(
     join(root, "src/lib/admin/tournament-readiness.ts"),
     "utf8",
