@@ -5,6 +5,10 @@
 | Phase | **3 – Module C schedule optimizer (preview)** |
 | Branch | `feature/release-7-1-2-smart-tournament-management` |
 | Phase-2 close tip | `161b25287f2124bae424ba6af2b6c64f60b88a90` |
+| Tip HEAD | `008dc5a30fafa6610f33f1c427280b2026725bb7` |
+| Preview deploy | `8867800478` |
+| Preview URL | https://vf-l-tournament-f2mw5fxxh-briefscan-s-projects.vercel.app |
+| CI (one-shot) | Vercel **success**; Preview Comments **success** |
 | Phase-2 Owner | **Accepted** — see [PHASE-2-CLOSE.md](./PHASE-2-CLOSE.md) |
 | Phase-1 Owner visual | **7/7 PASS** |
 | Prod merge baseline | `a8c42f4058dfecbdb2b36c6166b60bed0953c83a` |
