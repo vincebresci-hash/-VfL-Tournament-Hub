@@ -57,6 +57,7 @@ import { buildTimePredictionModel } from "@/lib/control/time-predictions";
 type LivePageViewProps = {
   data: LivePageData;
   sponsors?: TournamentSponsors;
+  spectatorPollOnly?: boolean;
 };
 
 function fieldLabel(
@@ -156,7 +157,7 @@ function ParticipantCard({
   );
 }
 
-export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [] } }: LivePageViewProps) {
+export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [] }, spectatorPollOnly = false }: LivePageViewProps) {
   const {
     primary,
     todayAlso,
@@ -543,6 +544,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       primary.id === LIVE_MOBILE_ABNAHME_PUBLIC_ID ? null : primary.id
                     }
                     watchMessages={Boolean(primary.livePublishedAt)}
+                    pollOnly={spectatorPollOnly}
+                    intervalMs={spectatorPollOnly ? 60_000 : 45_000}
                   />
                 </div>
 
