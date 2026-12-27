@@ -31,6 +31,8 @@ import {
   type HelperTournamentProgress,
 } from "@/lib/control/helper-tournament-progress";
 import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
+import { HelperKnockoutPreparationPanel } from "@/components/helper/HelperKnockoutPreparationPanel";
+import type { HelperKnockoutPreparation } from "@/lib/control/helper-knockout-preparation";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 import { matchPhaseDisplayLabel } from "@/lib/schedule/competition-phase-label";
 import { formatMatchResultLabel } from "@/lib/schedule/match-result-label";
@@ -1116,10 +1118,14 @@ export function HelperFieldBoard({
   /** overview-card: hide central validity/tournament chrome (shown once on overview). */
   chrome = "standalone",
   knockoutAssignEnabled = false,
+  knockoutPreparation = null,
+  knockoutPreviewReadOnly = false,
 }: {
   view: HelperFieldView;
   chrome?: "standalone" | "overview-card";
   knockoutAssignEnabled?: boolean;
+  knockoutPreparation?: HelperKnockoutPreparation | null;
+  knockoutPreviewReadOnly?: boolean;
 }) {
   const isOverviewCard = chrome === "overview-card";
   const router = useRouter();
@@ -1260,7 +1266,7 @@ export function HelperFieldBoard({
         {furtherVisible.map((match) =>
           match.phase === "knockout" &&
           match.status === "scheduled" &&
-          (match.homeIsPlaceholder || match.awayIsPlaceholder) ? (
+          (knockoutAssignEnabled || match.homeIsPlaceholder || match.awayIsPlaceholder) ? (
             <li key={match.id} className="list-none">
               <MatchPanel
                 match={match}
@@ -1456,6 +1462,18 @@ export function HelperFieldBoard({
         ) : null}
       </header>
 
+      {!isOverviewCard && knockoutPreparation ? (
+        <HelperKnockoutPreparationPanel
+          model={knockoutPreparation}
+          writesEnabled={knockoutAssignEnabled}
+          previewReadOnly={knockoutPreviewReadOnly}
+          accessExpiresAt={view.accessExpiresAt}
+          serverNowIso={view.serverNowIso}
+          pairingsHref={`#helper-ko-paarungen-${view.fieldId}`}
+          onOpenPairings={() => setShowAllFurther(true)}
+        />
+      ) : null}
+
       {!online ? (
         <p
           role="alert"
@@ -1474,6 +1492,7 @@ export function HelperFieldBoard({
           // Standalone single-field: keep two-column desktop layout unchanged.
           isOverviewCard ? "grid-cols-1" : "lg:grid-cols-2 lg:items-start",
         )}
+        id={`helper-ko-paarungen-${view.fieldId}`}
         data-helper-board-layout={isOverviewCard ? "overview-stack" : "standalone"}
       >
         <div className="flex min-w-0 flex-col gap-5">{liveAndNext}</div>
