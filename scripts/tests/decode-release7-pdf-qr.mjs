@@ -6,9 +6,10 @@ import { PNG } from "pngjs";
 const metricsDirectory = new URL("../../e2e/metrics/", import.meta.url);
 const rendersDirectory = new URL("../../e2e/qr-renders/", import.meta.url);
 const metricFiles = await readdir(metricsDirectory);
-const realtimeMetric = metricFiles.find((name) => name.startsWith("desktop-") && name.endsWith("-realtime.json"));
-assert.ok(realtimeMetric, "desktop realtime metrics are required");
-const metrics = JSON.parse(await readFile(new URL(realtimeMetric, metricsDirectory), "utf8"));
+const spectatorMetric = metricFiles.find((name) => name.startsWith("desktop-") && name.endsWith("-spectator-polling.json"))
+  ?? metricFiles.find((name) => name.startsWith("desktop-") && name.endsWith("-realtime.json"));
+assert.ok(spectatorMetric, "desktop spectator metrics are required");
+const metrics = JSON.parse(await readFile(new URL(spectatorMetric, metricsDirectory), "utf8"));
 const expected = new URL(metrics.liveUrl);
 assert.equal(expected.origin, "http://localhost:3000", "QR acceptance must stay on the isolated app");
 assert.match(expected.pathname, /^\/live\/[0-9a-f-]{36}$/i);
