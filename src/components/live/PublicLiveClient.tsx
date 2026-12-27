@@ -163,7 +163,16 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
     return () => { disposed = true; window.clearTimeout(timer); };
   }, [visible, online, idle, unavailable, finished, request, retryAt]);
 
-  if (unavailable) return <div className="mx-auto max-w-xl p-5"><h1 className="font-bold">Live-Anzeige nicht mehr verfügbar</h1><p>Die Turnieranzeige wurde nicht gefunden oder ist nicht mehr veröffentlicht.</p><a className="underline" href="/live">Zur Turnierübersicht</a></div>;
+  if (unavailable) return (
+    <div className="mx-auto max-w-xl p-5">
+      <h1 className="font-bold">Live-Anzeige nicht mehr verfügbar</h1>
+      <p>Die Turnieranzeige wurde nicht gefunden oder ist nicht mehr veröffentlicht.</p>
+      {/* Full HTML navigation: unlike a Next.js RSC navigation, this is usable
+          even when the incident firewall blocks uncached RSC requests. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a className="underline" href="/live">Zur Turnierübersicht</a>
+    </div>
+  );
 
   const stale = retryAt != null || !online || idle || !visible;
   const control = <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite" data-live-transport="snapshot" data-live-online={online ? "yes" : "no"}>
