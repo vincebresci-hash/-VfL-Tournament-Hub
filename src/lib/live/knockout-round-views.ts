@@ -26,11 +26,12 @@ export function bracketViewToRoundViews(
         match.status === "completed" && match.homeScore != null && match.awayScore != null;
       const resultText = completed
         ? `${match.homeScore}:${match.awayScore}${
-            match.decidedBy === "penalties"
-              ? ` n.E. ${match.homePenalties ?? 0}:${match.awayPenalties ?? 0}`
+            match.decidedBy === "penalties" && match.homePenalties != null && match.awayPenalties != null
+              ? ` n.E. ${match.homePenalties}:${match.awayPenalties}`
               : ""
           }`
-        : "Ergebnis folgt";
+        : match.status === "live" && match.liveHomeScore != null && match.liveAwayScore != null
+          ? `${match.liveHomeScore}:${match.liveAwayScore}` : "Ergebnis folgt";
       const winner = match.winnerParticipantId
         ? resolveTeam(match.winnerParticipantId)
         : null;
@@ -51,8 +52,9 @@ export function bracketViewToRoundViews(
         winnerLabel: match.winnerParticipantId
           ? `Gewinner ${winner?.label ?? "steht noch nicht fest"}`
           : null,
-        homeScore: match.homeScore,
-        awayScore: match.awayScore,
+        homeScore: match.status === "live" ? match.liveHomeScore ?? null : match.homeScore,
+        awayScore: match.status === "live" ? match.liveAwayScore ?? null : match.awayScore,
+        penaltyScoreText: match.penaltyScoreText,
         status: match.status,
         decidedBy: match.decidedBy,
         homePenalties: match.homePenalties,

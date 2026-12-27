@@ -19,6 +19,11 @@ import {
 } from "@/lib/supabase/update-session";
 
 export async function proxy(request: NextRequest) {
+  // Deliberately skip cookie/session refresh for the anonymous JSON read only.
+  if ((request.method === "GET" || request.method === "HEAD") &&
+      /^\/live\/snapshot\/(?:overview|[0-9a-f-]{36})$/i.test(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   const { supabaseResponse, user, role } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 

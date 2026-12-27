@@ -14,6 +14,7 @@ export type KnockoutMatchView = {
   home: KnockoutMatchSideView;
   away: KnockoutMatchSideView;
   resultText: string;
+  penaltyScoreText?: string | null;
   winnerLabel: string | null;
   /** Presentation wiring from prepared match fields only. */
   homeScore?: number | null;
@@ -160,13 +161,13 @@ export function TournamentKnockoutRounds({
                       match.status === "completed" &&
                       match.homeScore != null &&
                       match.awayScore != null;
-                    const scoreNote =
+                    const scoreNote = match.penaltyScoreText ?? (
                       completed &&
                       match.decidedBy === "penalties" &&
                       match.homePenalties != null &&
                       match.awayPenalties != null
                         ? `n.E. ${match.homePenalties}:${match.awayPenalties}`
-                        : null;
+                        : null);
 
                     return (
                       <li

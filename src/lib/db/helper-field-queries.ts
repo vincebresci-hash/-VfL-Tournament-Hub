@@ -227,6 +227,8 @@ export type HelperMatchView = {
   rowVersion: number;
   liveHomeScore: number | null;
   liveAwayScore: number | null;
+  liveHomePenalties?: number | null;
+  liveAwayPenalties?: number | null;
   officialHomeScore: number | null;
   officialAwayScore: number | null;
   pausedAt: string | null;
@@ -753,6 +755,8 @@ export async function loadHelperFieldView(
         rowVersion: row.row_version ?? 1,
         liveHomeScore: row.live_home_score ?? null,
         liveAwayScore: row.live_away_score ?? null,
+        liveHomePenalties: row.live_home_penalties ?? null,
+        liveAwayPenalties: row.live_away_penalties ?? null,
         officialHomeScore: row.home_score,
         officialAwayScore: row.away_score,
         pausedAt: row.paused_at ?? null,

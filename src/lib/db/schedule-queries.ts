@@ -292,7 +292,7 @@ export async function getPublicTournamentStage(
   const groupSortById = new Map(groups.map((group) => [group.id, group.sortOrder]));
 
   return {
-    ready: !groupsResult.error,
+    ready: !groupsResult.error && !fieldsResult.error && !matchesResult.error,
     roster: tournamentParticipantsToPublicRoster(participants).map((entry) => ({
       ...entry,
       groupSortOrder:

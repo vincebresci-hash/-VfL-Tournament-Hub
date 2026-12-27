@@ -4,7 +4,7 @@ import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLog
 import { LiveMatchClock } from "@/components/live/LiveMatchClock";
 import { LiveScoreFlash } from "@/components/live/LiveScoreFlash";
 import type { LiveTeamRef } from "@/lib/db/live-queries";
-import { displayScoreForLiveCard } from "@/lib/control/live-score-display";
+import { displayScoreForLiveCard, displayPenaltyScore, displayWinnerSide } from "@/lib/control/live-score-display";
 import { LIVE_TYPO, type MatchCardVariant } from "@/lib/live/match-center";
 import {
   resolvePublicMatchLayout,
@@ -37,13 +37,11 @@ function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
 }
 
 function homeWon(match: TournamentMatchRecord) {
-  if (match.homeScore == null || match.awayScore == null) return false;
-  return match.homeScore > match.awayScore;
+  return displayWinnerSide(match) === "home";
 }
 
 function awayWon(match: TournamentMatchRecord) {
-  if (match.homeScore == null || match.awayScore == null) return false;
-  return match.awayScore > match.homeScore;
+  return displayWinnerSide(match) === "away";
 }
 
 function kickoffMeta(match: TournamentMatchRecord) {
@@ -101,6 +99,7 @@ export function LiveMatchCard({
   });
   const metaParts = [fieldLabel, groupOrRoundLabel].filter(Boolean);
   const score = hideScore ? "VS" : scoreText(match, variant);
+  const penaltyScore = hideScore ? null : displayPenaltyScore(match);
   const logoSize =
     featured || equalMultiLive ? "md" : variant === "live" ? "md" : "sm";
   const isPaused = variant === "live" && Boolean(match.pausedAt);
@@ -108,6 +107,7 @@ export function LiveMatchCard({
   const showClock =
     variant === "live" &&
     match.status === "live" &&
+    !penaltyScore &&
     Boolean(match.actualStartedAt) &&
     Boolean(serverNowIso);
 
@@ -278,6 +278,7 @@ export function LiveMatchCard({
         data-live-match-score-block="true"
       >
         {scoreNode}
+        {penaltyScore ? <span className="max-w-[8rem] text-center text-xs font-semibold text-navy" data-live-penalty-score>{penaltyScore}</span> : null}
         {clockNode}
       </div>
     </div>
@@ -311,6 +312,7 @@ export function LiveMatchCard({
         data-live-match-score-block="true"
       >
         {scoreNode}
+        {penaltyScore ? <span className="max-w-[8rem] text-center text-xs font-semibold text-navy" data-live-penalty-score>{penaltyScore}</span> : null}
         {clockNode}
       </div>
       {teamColumn("away", away, awayWon(match))}

@@ -119,6 +119,7 @@ test("Release 7.0: lastgeschützte Zuschaueranzeige, Cache, Offline-Verhalten un
   const draft = await browser.newPage();
   const draftResponse = await draft.goto(liveUrl.pathname);
   expect(draftResponse?.status()).toBe(404);
+  expect((await draft.request.get(`/live/snapshot/${publicId}`)).status()).toBe(404);
   await draft.close();
 
   for (const name of [mainSponsor, ...partners]) {
@@ -136,7 +137,7 @@ test("Release 7.0: lastgeschützte Zuschaueranzeige, Cache, Offline-Verhalten un
   await expect(openLiveLink).toHaveAttribute("href", new RegExp(`/live/${publicId}$`));
 
   const { context: spectatorContext, spectator, sockets, realtimeFrames } = await openAnonymousLive(browser, page, liveUrl.pathname);
-  await expect(spectator.locator('[data-live-transport="polling"]')).toBeVisible({ timeout: 20_000 });
+  await expect(spectator.locator('[data-live-transport="snapshot"]')).toBeVisible({ timeout: 20_000 });
   await expect(spectator.getByAltText(`${mainSponsor} Logo`)).toBeVisible();
   expect(sockets).toHaveLength(0);
 
@@ -151,7 +152,19 @@ test("Release 7.0: lastgeschützte Zuschaueranzeige, Cache, Offline-Verhalten un
     return stamp;
   }));
   expect(new Set(snapshotTimes).size).toBeLessThanOrEqual(2); // a 30s bucket boundary can split a burst
-  saveMetrics(info, "public-cache", { requests: burst.length, distinctSnapshots: new Set(snapshotTimes).size });
+  const jsonBurst = await Promise.all(Array.from({ length: 10 }, () => spectatorContext.request.get(`/live/snapshot/${publicId}`)));
+  const jsonTimes = await Promise.all(jsonBurst.map(async (response) => {
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("application/json");
+    const snapshot = await response.json();
+    expect(snapshot.version).toBe(1);
+    expect(snapshot.data.primary.id).toBe(publicId);
+    expect(Number.isFinite(Date.parse(snapshot.generatedAt))).toBe(true);
+    return snapshot.generatedAt;
+  }));
+  expect(new Set(jsonTimes).size).toBeLessThanOrEqual(2);
+  saveMetrics(info, "public-cache", { htmlRequests: burst.length, distinctHtmlSnapshots: new Set(snapshotTimes).size,
+    jsonRequests: jsonBurst.length, distinctJsonSnapshots: new Set(jsonTimes).size });
 
   const favorite = spectator.getByRole("button", { name: /Blue Team|Yellow Team/ }).first();
   await favorite.click();
@@ -235,32 +248,35 @@ test("Release 7.0: lastgeschützte Zuschaueranzeige, Cache, Offline-Verhalten un
   }
 
   await spectator.goto(liveUrl.pathname);
-  await expect(spectator.locator('[data-live-transport="polling"]')).toBeVisible({ timeout: 20_000 });
+  await expect(spectator.locator('[data-live-transport="snapshot"]')).toBeVisible({ timeout: 20_000 });
   await page.goto(`/admin/turniere/${slug}/ergebnisse`);
   const firstRow = page.locator("form").filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) }).first();
   await firstRow.getByLabel("Heimtore").fill("2");
   await firstRow.getByLabel("Gasttore").fill("1");
   const pollingStartedAt = Date.now();
+  const snapshotResponse = spectator.waitForResponse(response => response.url().includes(`/live/snapshot/${publicId}`) &&
+    response.status() === 200, { timeout: 110_000 });
   const pollingUpdate = spectator.waitForFunction(() => document.body.innerText.includes("2 : 1"), null, { timeout: 110_000 });
   await firstRow.getByRole("button", { name: "Ergebnis speichern", exact: true }).click();
   await expect(firstRow.getByText(/Gespeichert/)).toBeVisible({ timeout: 15_000 });
   await pollingUpdate;
+  expect((await snapshotResponse).headers()["content-type"]).toContain("application/json");
   const pollingUpdateMs = Date.now() - pollingStartedAt;
   expect(pollingUpdateMs).toBeLessThan(110_000);
   await shot(spectator, `07-live-table-${viewport}`);
 
   // Public spectator protection must not reconnect to Supabase Realtime.
   await spectatorContext.setOffline(true);
-  await expect(spectator.locator('[data-live-transport="polling"][data-live-online="no"]')).toBeVisible({ timeout: 10_000 });
+  await expect(spectator.locator('[data-live-transport="snapshot"][data-live-online="no"]')).toBeVisible({ timeout: 10_000 });
   await expect(spectator.getByRole("button", { name: "Jetzt aktualisieren" })).toBeDisabled();
   await spectatorContext.setOffline(false);
-  await expect(spectator.locator('[data-live-transport="polling"][data-live-online="yes"]')).toBeVisible({ timeout: 10_000 });
+  await expect(spectator.locator('[data-live-transport="snapshot"][data-live-online="yes"]')).toBeVisible({ timeout: 10_000 });
   await expect(spectator.getByRole("button", { name: "Jetzt aktualisieren" })).toBeEnabled();
   expect(sockets).toHaveLength(0);
   expect(realtimeFrames).toHaveLength(0);
 
   saveMetrics(info, "spectator-polling", {
-    transport: "protected-polling",
+    transport: "protected-json-snapshot",
     websocketConnectionsObserved: sockets.length,
     pollingUpdateMs,
     liveUrl: liveUrl.toString(),
@@ -288,7 +304,7 @@ test("Release 7.0: Polling ohne WebSocket und sofortige Rücknahme der Live-Frei
   const fallbackPage = await fallbackContext.newPage();
   await fallbackPage.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => socket.close());
   await fallbackPage.goto(livePath);
-  await expect(fallbackPage.locator('[data-live-transport="polling"]')).toBeVisible({ timeout: 20_000 });
+  await expect(fallbackPage.locator('[data-live-transport="snapshot"]')).toBeVisible({ timeout: 20_000 });
 
   await page.goto(`/admin/turniere/${slug}/ergebnisse`);
   const secondRow = page.locator("form").filter({ has: page.getByRole("button", { name: "Ergebnis speichern", exact: true }) }).nth(1);
@@ -302,7 +318,7 @@ test("Release 7.0: Polling ohne WebSocket und sofortige Rücknahme der Live-Frei
   const pollingUpdateMs = Date.now() - pollingStartedAt;
   expect(pollingUpdateMs).toBeGreaterThan(30_000);
   expect(pollingUpdateMs).toBeLessThan(110_000);
-  saveMetrics(info, "polling-fallback", { transport: "polling", pollingIntervalMs: 60_000, pollingUpdateMs });
+  saveMetrics(info, "polling-fallback", { transport: "json-snapshot", pollingIntervalMs: 60_000, pollingUpdateMs });
   console.log(`[release-7 polling] update=${pollingUpdateMs}ms`);
 
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
@@ -310,5 +326,6 @@ test("Release 7.0: Polling ohne WebSocket und sofortige Rücknahme der Live-Frei
   await expect(page.getByText("Entwurf – nicht öffentlich")).toBeVisible();
   const unpublished = await fallbackPage.goto(livePath);
   expect(unpublished?.status()).toBe(404);
+  expect((await fallbackContext.request.get(`/live/snapshot/${livePath.split("/").at(-1)}`)).status()).toBe(404);
   await fallbackContext.close();
 });

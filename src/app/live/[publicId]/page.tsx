@@ -3,14 +3,15 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LivePageView } from "@/components/live/LivePageView";
-import { LiveMessagesBanner } from "@/components/live/LiveMessagesBanner";
+import { PublicLiveClient } from "@/components/live/PublicLiveClient";
+import { toPublicLiveWire } from "@/lib/live/public-live-wire";
 import { getPublicLiveSnapshotById } from "@/lib/db/public-live-snapshot";
 import { PublicLiveAvailability } from "@/components/live/PublicLiveAvailability";
 import {
   buildLiveMobileAbnahmeFixture,
   isLiveMobileAbnahmeFixture,
 } from "@/lib/live/live-mobile-abnahme-fixture";
-import { withCanonical } from "@/lib/site";
+import { getSiteUrl, withCanonical } from "@/lib/site";
 
 type Props = { params: Promise<{ publicId: string }> };
 
@@ -51,15 +52,13 @@ export default async function TournamentLivePage({ params }: Props) {
   const result = await getPublicLiveSnapshotById(publicId).catch(() => undefined);
   if (result === undefined) return <PublicLiveAvailability href={`/live/${publicId}`} />;
   if (!result?.data.primary) notFound();
-  const { data, sponsors, liveMessages, generatedAt } = result;
+  const { data } = result;
 
   return (
     <div className="min-h-screen min-w-0 max-w-full bg-surface">
       <SiteHeader variant="solid" knownLiveActive={data.selection.hasLiveToday} />
       <main id="inhalt" className="min-w-0 max-w-full">
-        <PublicLiveAvailability generatedAt={generatedAt} href={`/live/${publicId}`} />
-        <LiveMessagesBanner messages={liveMessages} />
-        <LivePageView data={data} sponsors={sponsors} spectatorPollOnly />
+        <PublicLiveClient initial={toPublicLiveWire(result)} snapshotId={publicId} serverNowIso={new Date().toISOString()} canonicalSiteUrl={getSiteUrl()} buildSha={process.env.VERCEL_ENV === "preview" ? (process.env.VERCEL_GIT_COMMIT_SHA ?? "preview").slice(0, 7) : null} />
       </main>
       <Footer />
     </div>

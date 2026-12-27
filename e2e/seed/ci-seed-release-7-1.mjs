@@ -393,12 +393,41 @@ async function ensureBambiniReadyScenario() {
   return slug;
 }
 
+// Dedicated load-test tournament. Never reuse the functional acceptance fixtures.
+async function ensureSpectatorLoadScenario() {
+  const slug = `${slugPrefix}-spectator-load`;
+  const tournament = await ensureTournament(slug, "R7.1 Zuschauerlast (isoliert)");
+  const config = await db.from("tournaments").update({ max_teams: 18 }).eq("id", tournament.id);
+  if (config.error) fail(`spectator load config failed: ${config.error.message}`);
+  const fields = await ensureFields(tournament.id, slug);
+  const teams = await ensureTeams(tournament.id, slug, 18);
+  const rows = [];
+  let slot = 0;
+  // Three simultaneous disjoint games per slot; 5 rounds/field, 45 games.
+  for (let round = 0; round < 5; round++) {
+    for (let game = 0; game < 3; game++, slot++) {
+      for (let f = 0; f < 3; f++) {
+        const rotation = [0, ...Array.from({ length: 5 }, (_, i) => 1 + (i + round) % 5)];
+        rows.push({
+          tournament_id: tournament.id, group_id: null, field_id: fields[f].id,
+          home_application_id: teams[f * 6 + rotation[game]],
+          away_application_id: teams[f * 6 + rotation[5 - game]],
+          scheduled_at: slotIso(tournament.date, 9, slot * 15),
+          duration_minutes: 10, status: "scheduled", phase: "group", sort_order: rows.length,
+        });
+      }
+    }
+  }
+  await insertMatchesIfEmpty(tournament.id, slug, rows);
+}
+
 for (const key of ["desktop", "tablet", "mobile"]) {
   await ensureControlScenario(key);
 }
 await ensureConflictScenario();
 await ensureResetScenario();
 await ensureBambiniReadyScenario();
+await ensureSpectatorLoadScenario();
 
 console.log(
   `ci-seed-release-7-1 ok: ${slugPrefix}-{desktop,tablet,mobile} (3 fields, 6 teams, 9 matches, live published) + ${slugPrefix}-conflict + ${slugPrefix}-reset + ${slugPrefix}-bambini`,

@@ -324,8 +324,17 @@ function checkPublicSurfaceContracts() {
   assert(livePage.includes("getPublicLiveSnapshotById(publicId)"), "live page loads the public snapshot");
   assert(snapshot.includes("listPublicForTournament(data.primary.id)"), "public snapshot loads public messages");
   assert(snapshot.includes("withAnonymousPublicRead"), "public snapshot uses anonymous read scope");
-  assert(livePage.includes("<LiveMessagesBanner messages={liveMessages}"), "live page renders public snapshot messages");
-  for (const source of [livePage, snapshot]) {
+  const liveClient = read("src/components/live/PublicLiveClient.tsx");
+  const wire = read("src/lib/live/public-live-wire.ts");
+  const endpoint = read("src/app/live/snapshot/[id]/route.ts");
+  assert(livePage.includes("<PublicLiveClient initial={toPublicLiveWire(result)}"), "live page passes the public snapshot to the spectator renderer");
+  assert(liveClient.includes("<LiveMessagesBanner messages={snapshot.liveMessages.filter"), "spectator renderer displays public snapshot messages and filters expired messages");
+  assert(liveClient.includes("fetch(`/live/snapshot/"), "spectator refresh uses the public snapshot endpoint");
+  assert(endpoint.includes("getPublicLiveSnapshotById(id)") && endpoint.includes("getPublicLiveOverviewSnapshot()") &&
+    endpoint.includes("toPublicLiveWire(snapshot)"), "public JSON endpoint uses the same publication-gated public snapshot");
+  assert(wire.includes("liveMessages: PublicLiveMessage[]") && wire.includes("liveMessages: liveMessages ?? []"),
+    "wire carries only the public snapshot message DTO");
+  for (const source of [livePage, snapshot, liveClient, wire, endpoint]) {
     assert(
       !source.includes("listForHelper") && !source.includes("listForAdmin") && !source.includes("createServiceRole"),
       "public page and snapshot never load helper/admin lists or bypass RLS",

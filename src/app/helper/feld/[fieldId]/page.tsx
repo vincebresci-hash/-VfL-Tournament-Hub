@@ -98,6 +98,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
         activeFieldId={view.fieldId}
       />
       <div className="mx-auto mb-5 w-full max-w-3xl">
+        {view.scoringEnabled ? <a href="/helper/tabelle" className="mb-3 inline-block rounded-lg border border-helper-line bg-helper-card px-4 py-3 font-semibold text-helper-ink">Turniertabelle</a> : null}
         <HelperMessages messages={messages} />
       </div>
       <HelperFieldBoard
