@@ -969,6 +969,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       await helper.getByRole("button", { name: "Spiel starten" }).click();
       await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
       // Helper table must be available without public navigation.
+      await expect(helper.locator('[data-helper-table-link="true"]')).toBeVisible();
       await helper.getByRole("link", { name: "Turniertabelle" }).click();
       await expect(helper.getByRole("heading", { name: "R7.1 Zuschauerlast (isoliert) · Tabelle", exact: true })).toBeVisible();
       await helper.getByRole("link", { name: /Feldsteuerung/ }).click();
@@ -994,17 +995,25 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
             } else if (fail) {
               await route.fulfill({ status: 503, headers: { "Retry-After": "60" }, body: "unavailable" });
             } else {
-              await route.fulfill({ json: { ...tableData, generatedAt: new Date(Date.parse(tableData.generatedAt) + calls * 1000).toISOString() } });
+              await route.fulfill({ json: { ...tableData, qualification: { ...tableData.qualification,
+                mode: "champions-league", cutoff: 4, showMarks: true,
+                phase: calls === 1 ? "provisional" : "official",
+                legend: calls === 1 ? "Aktueller Qualifikationsplatz" : "Für die K.-o.-Runde qualifiziert" },
+                generatedAt: new Date(Date.parse(tableData.generatedAt) + calls * 1000).toISOString() } });
             }
           });
           await table.goto("/helper/tabelle");
           const stamp = table.locator("[data-helper-table-generated-at]");
+          await expect(table.locator('[data-helper-qualification-mark="provisional"], [data-helper-qualification-mark="qualified"]')).toHaveCount(0);
           await table.getByRole("button", { name: "Tabelle aktualisieren" }).click();
           await expect.poll(() => calls).toBe(1);
           await expect(stamp).toHaveAttribute("data-helper-table-generated-at", new Date(Date.parse(tableData.generatedAt) + 1000).toISOString());
+          await expect(table.locator('[data-helper-qualification-mark="provisional"]')).toHaveCount(4);
+          await expect(table.locator('[data-helper-qualification-boundary="true"]')).toHaveCount(1);
           await table.clock.fastForward(31_000);
           await expect.poll(() => calls).toBe(2);
           await expect(stamp).toHaveAttribute("data-helper-table-generated-at", new Date(Date.parse(tableData.generatedAt) + 2000).toISOString());
+          await expect(table.locator('[data-helper-qualification-mark="qualified"]')).toHaveCount(4);
           const lastGood = await stamp.getAttribute("data-helper-table-generated-at");
           await table.evaluate(() => {
             Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
