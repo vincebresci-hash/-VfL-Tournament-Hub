@@ -109,3 +109,31 @@ export function isInterimScoreShown(
     interimScores(match) !== null
   );
 }
+
+/** A persisted shootout is distinct from a tied regulation score. */
+export type PenaltyScoreLike = Pick<TournamentMatchRecord,
+  "phase" | "status" | "decidedBy" | "homeScore" | "awayScore" |
+  "liveHomeScore" | "liveAwayScore" | "homePenalties" | "awayPenalties" |
+  "liveHomePenalties" | "liveAwayPenalties">;
+
+export function displayPenaltyScore(match: PenaltyScoreLike): string | null {
+  if (match.phase !== "knockout") return null;
+  if (match.status === "completed" && match.decidedBy === "penalties" &&
+      match.homePenalties != null && match.awayPenalties != null) {
+    return `${match.homePenalties}:${match.awayPenalties} n.E.`;
+  }
+  if (match.status === "live" && match.liveHomeScore != null &&
+      match.liveHomeScore === match.liveAwayScore &&
+      match.liveHomePenalties != null && match.liveAwayPenalties != null) {
+    return `Elfmeterschießen ${match.liveHomePenalties}:${match.liveAwayPenalties}`;
+  }
+  return null;
+}
+
+export function displayWinnerSide(match: PenaltyScoreLike): "home" | "away" | null {
+  if (match.status !== "completed" || match.homeScore == null || match.awayScore == null) return null;
+  const penalties = match.phase === "knockout" && match.decidedBy === "penalties";
+  const home = penalties ? match.homePenalties : match.homeScore;
+  const away = penalties ? match.awayPenalties : match.awayScore;
+  return home == null || away == null || home === away ? null : home > away ? "home" : "away";
+}

@@ -48,15 +48,15 @@ function BracketCard({
   const awayWins =
     match.winnerParticipantId != null && match.away.participantId === match.winnerParticipantId;
   const short = ROUND_SHORT[match.round] ?? match.roundLabel;
-  const penalties =
-    completed && match.decidedBy === "penalties"
-      ? ` n.E. ${match.homePenalties ?? 0}:${match.awayPenalties ?? 0}`
-      : "";
+  const penalties = match.penaltyScoreText ? ` · ${match.penaltyScoreText}` : (
+    completed && match.decidedBy === "penalties" && match.homePenalties != null && match.awayPenalties != null
+      ? ` n.E. ${match.homePenalties}:${match.awayPenalties}`
+      : "");
 
   const side = (slot: typeof match.home, wins: boolean, score: number | null) => (
     <div className={cn("vflko-team", wins && "vflko-win", slot.kind !== "team" && "vflko-ph")}>
       <span className="vflko-team-name">{slot.label}</span>
-      <span className="vflko-team-score">{completed ? score : ""}</span>
+      <span className="vflko-team-score">{completed || match.status === "live" ? score : ""}</span>
     </div>
   );
 
@@ -76,8 +76,8 @@ function BracketCard({
           </span>
         ) : null}
       </p>
-      {side(match.home, homeWins, match.homeScore)}
-      {side(match.away, awayWins, match.awayScore)}
+      {side(match.home, homeWins, match.status === "live" ? match.liveHomeScore ?? null : match.homeScore)}
+      {side(match.away, awayWins, match.status === "live" ? match.liveAwayScore ?? null : match.awayScore)}
     </article>
   );
 }

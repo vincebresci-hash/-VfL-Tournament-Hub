@@ -12,9 +12,9 @@ import { TournamentDescription } from "@/components/tournaments/TournamentDescri
 import { TournamentExtraInfo } from "@/components/tournaments/TournamentExtraInfo";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import { formatDateDe, formatDateTimeDe, formatTimeDe } from "@/lib/format";
-import { getPublicTournamentStage } from "@/lib/db/schedule-queries";
-import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
-import { getPublicTournamentBySlug } from "@/lib/db/tournament-queries";
+import { getPublicTournamentDetailSnapshot, getPublicTournamentCatalogSnapshot } from "@/lib/db/public-tournament-snapshot";
+import { hasActiveLiveTournamentToday } from "@/lib/live/select-live-tournament";
+import { PublicLiveAvailability } from "@/components/live/PublicLiveAvailability";
 import {
   getPublicApplicationState,
   getPublicApplicationStatusDisplay,
@@ -27,7 +27,6 @@ import {
   isMeinTurnierplanPublic,
   showsMeinTurnierplanLiveTab,
 } from "@/lib/mein-turnierplan";
-import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { publicTeamLabel } from "@/lib/schedule/names";
 import { getSiteUrl, withCanonical } from "@/lib/site";
 
@@ -42,7 +41,7 @@ export async function generateMetadata({
   params,
 }: TournamentDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const tournament = await getPublicTournamentBySlug(slug);
+  const tournament = (await getPublicTournamentDetailSnapshot(slug).catch(() => null))?.tournament;
 
   const title = tournament?.name ?? "Turnier";
   const description =
@@ -68,18 +67,14 @@ export default async function TournamentDetailPage({
   const { slug } = await params;
   const query = await searchParams;
   const tab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
-  const tournament = await getPublicTournamentBySlug(slug);
-
-  if (!tournament) {
-    notFound();
-  }
-
-  const [settings, stage, tournamentPartners, leagueConfig] = await Promise.all([
+  const [snapshot, settings, catalog] = await Promise.all([
+    getPublicTournamentDetailSnapshot(slug).catch(() => undefined),
     getAppSettings(),
-    getPublicTournamentStage(tournament.slug, tournament.id),
-    listTournamentSponsorsForSurface(tournament.id, "public"),
-    readStoredLeagueScheduleConfig(tournament.id),
+    getPublicTournamentCatalogSnapshot().catch(() => []),
   ]);
+  if (snapshot === undefined) return <PublicLiveAvailability href={`/turniere/${encodeURIComponent(slug)}`} />;
+  if (!snapshot) notFound();
+  const { tournament, stage, tournamentPartners, leagueConfig } = snapshot;
   const publicLeagueConfig =
     leagueConfig.status === "ok"
       ? leagueConfig
@@ -151,7 +146,7 @@ export default async function TournamentDetailPage({
 
   return (
     <div className="flex min-h-full flex-col">
-      <SiteHeader variant="solid" />
+      <SiteHeader variant="solid" knownLiveActive={hasActiveLiveTournamentToday(catalog)} />
       <main id="inhalt" className="flex-1 bg-background">
         <Container className="py-8 sm:py-12 lg:py-14">
           <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,3 +1,4 @@
+import { displayPenaltyScore } from "@/lib/control/live-score-display";
 /**
  * CL Release 6.2 §C/§D/§F/§I — the single, UI-independent knockout bracket model.
  *
@@ -83,6 +84,9 @@ export type BracketMatch = {
   decidedBy: DecidedBy | null;
   homePenalties: number | null;
   awayPenalties: number | null;
+  liveHomeScore?: number | null;
+  liveAwayScore?: number | null;
+  penaltyScoreText?: string | null;
   winnerParticipantId: string | null;
   nextMatchId: string | null;
   nextMatchSlot: KnockoutSlot | null;
@@ -237,6 +241,9 @@ export function buildKnockoutBracketView(
       decidedBy: reveal ? match.decidedBy : null,
       homePenalties: reveal ? match.homePenalties : null,
       awayPenalties: reveal ? match.awayPenalties : null,
+      liveHomeScore: reveal && match.status === "live" ? match.liveHomeScore ?? null : null,
+      liveAwayScore: reveal && match.status === "live" ? match.liveAwayScore ?? null : null,
+      penaltyScoreText: reveal ? displayPenaltyScore(match) : null,
       winnerParticipantId: reveal ? outcome.winnerId : null,
       nextMatchId: match.nextMatchId,
       nextMatchSlot: match.nextMatchSlot,

@@ -316,8 +316,8 @@ function MatchPanel({
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmExtraTime, setConfirmExtraTime] = useState(false);
-  const [penHome, setPenHome] = useState(0);
-  const [penAway, setPenAway] = useState(0);
+  const [penHome, setPenHome] = useState(match.liveHomePenalties ?? 0);
+  const [penAway, setPenAway] = useState(match.liveAwayPenalties ?? 0);
   const [clockNowMs, setClockNowMs] = useState(() => Date.parse(serverNowIso));
 
   useEffect(() => {
@@ -777,6 +777,14 @@ function MatchPanel({
                 onChange={setPenAway}
               />
             </div>
+            <button type="button" disabled={disabled || !decisionPending || confirmFinish || confirmReset}
+              className={cn(quietButton, "min-h-12 w-full")}
+              onClick={() => run(
+                () => helperSetLiveScoreAction(match.id, current.rowVersion, current.home, current.away, penHome, penAway),
+                (result) => setLocal({ rowVersion: result.rowVersion ?? current.rowVersion + 1, home: current.home, away: current.away }),
+              )}>
+              Elfmeter-Zwischenstand veröffentlichen
+            </button>
             {finishBlockedByKoDraw ? (
               <p className="text-center text-[12px] text-helper-panel-muted">
                 Bitte ungleiches Elfmeterschießen-Ergebnis eintragen, bevor das Spiel

@@ -770,21 +770,21 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                           </h3>
                           {group.standings.length > 0 ? (
                             <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
-                            <table className="w-full min-w-0 text-left text-[13px] sm:text-[14px]">
+                            <table className="w-full min-w-0 text-left text-[12px] sm:text-[14px]">
                               <thead>
                                 <tr className="text-[11px] tracking-[0.08em] text-muted uppercase">
                                   <th className="pb-2 pr-2 font-semibold">Pl</th>
                                   <th className="pb-2 pr-2 font-semibold">Team</th>
-                                  <th className="hidden pb-2 pr-2 font-semibold sm:table-cell">
+                                  <th className="pb-2 pr-1 sm:pr-2 font-semibold">
                                     Sp
                                   </th>
                                   <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">S</th>
                                   <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">U</th>
                                   <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">N</th>
-                                  <th className="hidden pb-2 pr-2 font-semibold lg:table-cell">
+                                  <th className="pb-2 pr-1 sm:pr-2 font-semibold">
                                     Tore
                                   </th>
-                                  <th className="hidden pb-2 pr-2 font-semibold md:table-cell">
+                                  <th className="pb-2 pr-1 sm:pr-2 font-semibold">
                                     TD
                                   </th>
                                   <th className="pb-2 font-semibold">Pkt</th>
@@ -807,19 +807,23 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                                     <td className="py-2.5 pr-2 tabular-nums font-semibold text-ink">
                                       {row.rank}
                                     </td>
-                                    <td className="max-w-0 min-w-0 py-2.5 pr-2">
-                                      <span className="flex min-w-0 items-center gap-2">
-                                        <ParticipantClubLogo
+                                    <td className="min-w-0 py-2.5 pr-1 sm:pr-2">
+                                      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+                                        <span className="hidden sm:inline-flex"><ParticipantClubLogo
                                           logoUrl={row.team.logoUrl}
                                           clubName={row.team.clubName}
                                           size="sm"
-                                        />
-                                        <span className="min-w-0 truncate font-medium text-ink">
+                                        /></span>
+                                        <div className="min-w-0 break-words font-medium text-ink">
                                           {row.team.label}
-                                        </span>
-                                      </span>
+                                          <details className="mt-0.5 text-[10px] font-normal text-muted lg:hidden">
+                                            <summary className="cursor-pointer">S/U/N</summary>
+                                            {row.won}/{row.drawn}/{row.lost}
+                                          </details>
+                                        </div>
+                                      </div>
                                     </td>
-                                    <td className="hidden py-2.5 pr-2 tabular-nums text-ink sm:table-cell">
+                                    <td className="py-2.5 pr-1 sm:pr-2 tabular-nums text-ink">
                                       {row.played}
                                     </td>
                                     <td className="hidden py-2.5 pr-2 tabular-nums text-ink lg:table-cell">
@@ -831,10 +835,10 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                                     <td className="hidden py-2.5 pr-2 tabular-nums text-ink lg:table-cell">
                                       {row.lost}
                                     </td>
-                                    <td className="hidden py-2.5 pr-2 whitespace-nowrap tabular-nums text-ink lg:table-cell">
+                                    <td className="py-2.5 pr-1 sm:pr-2 whitespace-nowrap tabular-nums text-ink">
                                       {row.goalsFor}:{row.goalsAgainst}
                                     </td>
-                                    <td className="hidden py-2.5 pr-2 tabular-nums text-ink md:table-cell">
+                                    <td className="py-2.5 pr-1 sm:pr-2 tabular-nums text-ink">
                                       {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}
                                     </td>
                                     <td className="py-2.5 tabular-nums font-semibold text-ink">
