@@ -968,11 +968,67 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       helpers.push({ context, page: helper, id: id! });
       await helper.getByRole("button", { name: "Spiel starten" }).click();
       await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
-      // Helper table must be available without public navigation or additional polling.
+      // Helper table must be available without public navigation.
       await helper.getByRole("link", { name: "Turniertabelle" }).click();
       await expect(helper.getByRole("heading", { name: "R7.1 Zuschauerlast (isoliert) · Tabelle", exact: true })).toBeVisible();
       await helper.getByRole("link", { name: /Feldsteuerung/ }).click();
       await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
+      if (helpers.length === 1) {
+        const denied = await page.request.get("/helper/tabelle/daten");
+        expect(denied.status()).toBe(401);
+        const initialTable = await helper.request.get("/helper/tabelle/daten");
+        expect(initialTable.status()).toBe(200);
+        expect(initialTable.headers()["cache-control"]).toContain("no-store");
+        const tableData = await initialTable.json();
+        expect(tableData.groups.flatMap((group: { standings: { played: number }[] }) => group.standings).every((row: { played: number }) => row.played === 0)).toBe(true);
+        const table = await context.newPage();
+        try {
+          await table.clock.install();
+          let calls = 0;
+          let fail = false;
+          let invalid = false;
+          await table.route("**/helper/tabelle/daten", async route => {
+            calls++;
+            if (invalid) {
+              await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "invalid_access" }) });
+            } else if (fail) {
+              await route.fulfill({ status: 503, headers: { "Retry-After": "60" }, body: "unavailable" });
+            } else {
+              await route.fulfill({ json: { ...tableData, generatedAt: new Date(Date.parse(tableData.generatedAt) + calls * 1000).toISOString() } });
+            }
+          });
+          await table.goto("/helper/tabelle");
+          const stamp = table.locator("[data-helper-table-generated-at]");
+          await table.getByRole("button", { name: "Tabelle aktualisieren" }).click();
+          await expect.poll(() => calls).toBe(1);
+          await expect(stamp).toHaveAttribute("data-helper-table-generated-at", new Date(Date.parse(tableData.generatedAt) + 1000).toISOString());
+          await table.clock.fastForward(31_000);
+          await expect.poll(() => calls).toBe(2);
+          await expect(stamp).toHaveAttribute("data-helper-table-generated-at", new Date(Date.parse(tableData.generatedAt) + 2000).toISOString());
+          const lastGood = await stamp.getAttribute("data-helper-table-generated-at");
+          await table.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+          await table.clock.fastForward(60_000);
+          expect(calls).toBe(2);
+          fail = true;
+          await table.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+          await expect.poll(() => calls).toBe(3);
+          await expect(table.getByText(/letzter Tabellenstand bleibt sichtbar/i)).toBeVisible();
+          await expect(stamp).toHaveAttribute("data-helper-table-generated-at", lastGood!);
+          await table.clock.fastForward(30_000);
+          expect(calls).toBe(3);
+          fail = false;
+          invalid = true;
+          await table.clock.fastForward(61_000);
+          await expect(table.getByText(/Helfer-Zugang ungültig oder abgelaufen/)).toBeVisible();
+          await expect(stamp).toHaveCount(0);
+        } finally { await table.close(); }
+      }
     }
 
     const endpoint = new URL(`/live/snapshot/${publicId}`, origin);
