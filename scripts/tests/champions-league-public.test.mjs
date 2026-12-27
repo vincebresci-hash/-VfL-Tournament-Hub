@@ -254,7 +254,10 @@ test("public route detects stored CL mode with the safe missing-column fallback"
   const page = read("src/app/turniere/[slug]/page.tsx");
   const stage = read("src/components/tournaments/TournamentPublicStage.tsx");
 
-  assert.match(page, /readStoredLeagueScheduleConfig\(tournament\.id\)/);
+  const snapshot = read("src/lib/db/public-tournament-snapshot.ts");
+  assert.match(page, /getPublicTournamentDetailSnapshot\(slug\)/);
+  assert.match(snapshot, /readStoredLeagueScheduleConfig\(tournament\.id\)/);
+  assert.match(snapshot, /withAnonymousPublicRead/);
   assert.match(page, /leagueConfig\.status === "ok"/);
   assert.match(page, /competitionFormat: null/);
   assert.match(stage, /competitionFormat === "champions-league"/);

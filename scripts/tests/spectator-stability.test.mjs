@@ -52,3 +52,44 @@ test("Rejected reads release the slot and distinct tournament keys do not share 
   const results = await Promise.all([coalesce(inflight, "a", async () => "a"), coalesce(inflight, "b", async () => "b")]);
   assert.deepEqual(results, ["a", "b"]);
 });
+
+import { spectatorRetryDelay } from "../../src/lib/live/spectator-refresh-policy.ts";
+import { toPublicLiveWire, hydratePublicLiveWire, isPublicLiveWire } from "../../src/lib/live/public-live-wire.ts";
+
+test("Retry backoff grows, honors Retry-After and disperses retries", () => {
+  const now = Date.parse("2026-12-27T18:00:00Z");
+  assert.equal(spectatorRetryDelay(1, null, now, 0), 60_000);
+  assert.equal(spectatorRetryDelay(2, null, now, 0), 120_000);
+  assert.equal(spectatorRetryDelay(5, null, now, 0), 300_000);
+  assert.equal(spectatorRetryDelay(1, "600", now, 0), 600_000);
+  assert.equal(spectatorRetryDelay(1, "Sun, 27 Dec 2026 18:10:00 GMT", now, 0), 600_000);
+  assert.equal(spectatorRetryDelay(1, "invalid", now, 1), 75_000);
+});
+
+test("Public DTO excludes write metadata and strips no-scoring scores and rankings", () => {
+  const m = { ...tie, id: "match-1", rowVersion: 999, manualOverride: true, externalId: "private-import-id", homeScore: 4, awayScore: 2, homePenalties: 3, awayPenalties: 1 };
+  const t = { id: "test-id", ageGroup: "U7", playFormat: "ohne Wertung" };
+  const data = { primary: t, selection: {}, todayAlso: [], upcoming: [], past: [],
+    stage: { ready: true, groups: [], fields: [], roster: [], matches: [m] },
+    teamMap: new Map([["a", { id: "a", label: "A" }]]),
+    highlightMatches: [m], recentResults: [m], groups: [{ standings: ["hidden"] }],
+    knockoutRounds: ["hidden"], knockoutBracketRounds: ["hidden"], knockoutPlacements: ["hidden"],
+    participants: [], capacity: null, showLiveSpielplanCta: false,
+    league: { competitionFormat: "bambini" } };
+  const wire = toPublicLiveWire({ data, generatedAt: "2026-12-27T18:00:00Z" });
+  assert.equal(isPublicLiveWire(wire), true);
+  assert.equal(wire.data.stage.matches[0].homeScore, null);
+  assert.equal(wire.data.stage.matches[0].liveHomeScore, null);
+  assert.equal(wire.data.stage.matches[0].homePenalties, null);
+  assert.equal("rowVersion" in wire.data.stage.matches[0], false);
+  assert.equal("externalId" in wire.data.stage.matches[0], false);
+  assert.deepEqual(wire.data.groups, []);
+  assert.deepEqual(wire.data.knockoutRounds, []);
+  assert.deepEqual(wire.data.recentResults, []);
+  assert.equal(hydratePublicLiveWire(wire).teamMap.get("a").label, "A");
+  assert.equal(isPublicLiveWire({ error: "temporarily_unavailable" }), false);
+  assert.equal(isPublicLiveWire({ ...wire, data: { ...wire.data, stage: { ready: false } } }), false);
+  const scoreWire = toPublicLiveWire({ data: { ...data, primary: { ...t, ageGroup: "U13", playFormat: null }, league: { competitionFormat: "champions-league" } }, generatedAt: wire.generatedAt });
+  assert.equal(scoreWire.data.stage.matches[0].homeScore, 4);
+  assert.equal(scoreWire.data.stage.matches[0].liveHomeScore, 2);
+});

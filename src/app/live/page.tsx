@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { LivePageView } from "@/components/live/LivePageView";
+import { PublicLiveClient } from "@/components/live/PublicLiveClient";
+import { toPublicLiveWire } from "@/lib/live/public-live-wire";
 import { getPublicLiveOverviewSnapshot } from "@/lib/db/public-live-snapshot";
 import { PublicLiveAvailability } from "@/components/live/PublicLiveAvailability";
-import { withCanonical } from "@/lib/site";
+import { getSiteUrl, withCanonical } from "@/lib/site";
 
 // Public data uses an explicit short Data Cache; SiteHeader remains request-scoped.
 
@@ -17,14 +18,13 @@ export const metadata: Metadata = withCanonical("/live", {
 export default async function LivePage() {
   const result = await getPublicLiveOverviewSnapshot().catch(() => null);
   if (!result) return <PublicLiveAvailability href="/live" />;
-  const { data, generatedAt } = result;
+  const { data } = result;
 
   return (
     <div className="min-h-screen bg-surface">
       <SiteHeader variant="solid" knownLiveActive={data.selection.hasLiveToday} />
       <main>
-        <PublicLiveAvailability generatedAt={generatedAt} href="/live" />
-        <LivePageView data={data} spectatorPollOnly />
+        <PublicLiveClient initial={toPublicLiveWire(result)} snapshotId="overview" serverNowIso={new Date().toISOString()} canonicalSiteUrl={getSiteUrl()} buildSha={process.env.VERCEL_ENV === "preview" ? (process.env.VERCEL_GIT_COMMIT_SHA ?? "preview").slice(0, 7) : null} />
       </main>
       <Footer />
     </div>

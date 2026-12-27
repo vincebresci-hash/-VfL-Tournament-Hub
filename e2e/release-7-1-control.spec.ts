@@ -927,3 +927,112 @@ test.describe("Release 7.1 Helfer · Negativpfade", () => {
     expect(unknown.headers()["set-cookie"] ?? "").not.toContain("vfl_helper_session");
   });
 });
+
+// Real HTTP traffic on the isolated CI app, paced as 100–1500 spectators
+// refreshing once per minute. Three real helper browser sessions remain active.
+// No hosted URL is accepted; no production DB or WAF is exercised by this test.
+test("Spectator snapshot load and three helper fields (local only)", async ({ browser, page, baseURL }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "load runs once in the desktop project");
+  test.setTimeout(9 * 60_000);
+  const origin = new URL(baseURL ?? "http://localhost:3000");
+  if (origin.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(origin.hostname) || origin.port !== "3000") {
+    throw new Error("Spectator load refuses non-local application");
+  }
+  if (!localServiceDb()) throw new Error("Spectator load requires disposable local Supabase");
+  const slug = `${SLUG_PREFIX}-spectator-load`;
+  await login(page);
+  const publicId = await loadPublicId(page, slug);
+  await page.goto(controlPath(slug));
+  const fields = await controlFields(page);
+  expect(fields).toHaveLength(3);
+  const panel = page.locator('[data-helper-token-panel="true"]');
+  const helpers: { context: Awaited<ReturnType<Browser["newContext"]>>; page: Page; id: string }[] = [];
+  try {
+    for (const field of fields) {
+      const label = `Load helper ${field.name} ${Date.now()}`;
+      await panel.getByRole("button", { name: "Auswahl löschen" }).click();
+      await panel.getByRole("checkbox", { name: field.name, exact: true }).check();
+      await panel.locator("label").filter({ hasText: /^Bezeichnung/ }).locator("input").fill(label);
+      await panel.locator("label").filter({ hasText: /^Gültigkeit/ }).locator("select").selectOption({ label: "6 Stunden" });
+      await panel.getByRole("button", { name: "Zugang erstellen" }).click();
+      const issued = panel.locator('[data-helper-issued="true"]').filter({ hasText: label });
+      await expect(issued).toBeVisible();
+      const access = new URL((await issued.locator("p.break-all").first().textContent())!.trim());
+      const context = await browser.newContext({ baseURL: origin.origin });
+      const helper = await context.newPage();
+      await helper.goto(access.pathname + access.search);
+      await helper.waitForURL(new RegExp(`/helper/feld/${field.id}$`));
+      const match = helper.locator('[data-helper-match][data-helper-status="scheduled"]').first();
+      const id = await match.getAttribute("data-helper-match");
+      expect(id).toBeTruthy();
+      helpers.push({ context, page: helper, id: id! });
+      await helper.getByRole("button", { name: "Spiel starten" }).click();
+      await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
+      // Helper table must be available without public navigation or additional polling.
+      await helper.getByRole("link", { name: "Turniertabelle" }).click();
+      await expect(helper.getByRole("heading", { name: /Tabelle/ })).toBeVisible();
+      await helper.getByRole("link", { name: /Feldsteuerung/ }).click();
+      await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
+    }
+
+    const endpoint = new URL(`/live/snapshot/${publicId}`, origin);
+    const initialResponse = await fetch(endpoint, { redirect: "error", signal: AbortSignal.timeout(18_000) });
+    expect(initialResponse.status).toBe(200);
+    expect(initialResponse.headers.get("set-cookie")).toBeNull();
+    const initial = await initialResponse.json();
+    expect(initial.data.participants).toHaveLength(18);
+    expect(initial.data.stage.fields).toHaveLength(3);
+    expect(initial.data.stage.matches).toHaveLength(45);
+    expect(initial.data.stage.matches.every((m: Record<string, unknown>) => !("rowVersion" in m))).toBe(true);
+    const wrong = await fetch(new URL("/live/snapshot/00000000-0000-4000-8000-000000000000", origin));
+    expect(wrong.status).toBe(404);
+    expect(wrong.headers.get("cache-control")).toContain("no-store");
+    await wrong.text();
+
+    const spectatorContext = await browser.newContext({ baseURL: origin.origin });
+    try {
+      const spectator = await spectatorContext.newPage();
+      await spectator.goto(`/live/${publicId}`);
+      const snapshotTime = spectator.locator("[data-public-live-generated-at]");
+      const lastGood = await snapshotTime.getAttribute("data-public-live-generated-at");
+      await spectator.route("**/live/snapshot/**", route => route.fulfill({ status: 429, headers: { "Retry-After": "120" }, body: "rate limited" }));
+      await spectator.getByRole("button", { name: "Jetzt aktualisieren" }).click();
+      await expect(spectator.getByText(/letzter erfolgreicher Datenstand bleibt sichtbar/i)).toBeVisible();
+      await expect(snapshotTime).toHaveAttribute("data-public-live-generated-at", lastGood!);
+      await expect(spectator.getByRole("heading", { name: /R7.1 Zuschauerlast/ }).first()).toBeVisible();
+    } finally { await spectatorContext.close(); }
+
+    for (const count of [100, 300, 500, 1000, 1500]) {
+      const began = Date.now();
+      const durations: number[] = [];
+      const failures: string[] = [];
+      const requests = Array.from({ length: count }, (_, i) => new Promise<void>(resolve => {
+        setTimeout(async () => {
+          const start = Date.now();
+          try {
+            const response = await fetch(endpoint, { redirect: "error", signal: AbortSignal.timeout(18_000) });
+            const body = await response.text();
+            if (response.status !== 200 || !body.includes(publicId)) failures.push(`status ${response.status}`);
+          } catch { failures.push("request failed"); }
+          durations.push(Date.now() - start);
+          resolve();
+        }, Math.floor(i * 60_000 / count));
+      }));
+      // Three independent helper writes while the requests are arriving.
+      await Promise.all(helpers.map(async ({ page: helper, id }) => {
+        const card = helper.locator(`[data-helper-match="${id}"]`);
+        await card.getByRole("button", { name: /Tor \+1$/ }).first().click();
+        await expect(card).toHaveAttribute("data-helper-status", "live");
+      }));
+      await Promise.all(requests);
+      durations.sort((a, b) => a - b);
+      console.log(`local spectator load: n=${count} failed=${failures.length} p95=${durations[Math.floor(durations.length * .95)]}ms elapsed=${Date.now() - began}ms`);
+      expect(failures, `local load ${count}`).toEqual([]);
+      for (const helper of helpers) {
+        const row = await readMatchRow(helper.id);
+        expect(row?.status).toBe("live");
+        expect(row?.home_score).toBeNull();
+      }
+    }
+  } finally { await Promise.all(helpers.map(({ context }) => context.close())); }
+});

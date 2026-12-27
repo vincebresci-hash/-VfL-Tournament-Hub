@@ -39,7 +39,7 @@ export function LiveSchedulePanel({
   participants: LiveTeamRef[];
   fields: Array<{ id: string; name: string }>;
   hideScores: boolean;
-  serverNowIso: string;
+  serverNowIso?: string;
 }) {
   const [teamFilter, setTeamFilter] = useState("all");
   const [fieldFilter, setFieldFilter] = useState("all");

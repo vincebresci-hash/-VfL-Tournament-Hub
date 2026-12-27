@@ -16,3 +16,12 @@ export function coalesce<K, T>(inflight: Map<K, Promise<T>>, key: K, read: () =>
   void request.then(clear, clear);
   return request;
 }
+
+/** Failure backoff: no retry storms; honor Retry-After even if longer. */
+export function spectatorRetryDelay(failures: number, retryAfter: string | null, now: number, random = Math.random()): number {
+  const exponential = Math.min(300_000, 60_000 * 2 ** Math.max(0, failures - 1));
+  const seconds = retryAfter && /^\d+$/.test(retryAfter.trim()) ? Number(retryAfter) * 1000 : NaN;
+  const dateDelay = retryAfter && !Number.isFinite(seconds) ? Date.parse(retryAfter) - now : NaN;
+  const requested = Number.isFinite(seconds) ? seconds : Number.isFinite(dateDelay) ? dateDelay : 0;
+  return Math.max(exponential, requested) + Math.floor(Math.max(0, Math.min(1, random)) * 15_000);
+}
