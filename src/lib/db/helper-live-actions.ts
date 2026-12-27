@@ -3,6 +3,11 @@
 import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
+import { planChampionsLeagueKnockoutQualifierFill, writesFromAssignments } from "@/lib/db/knockout-qualifier-fill";
+import { buildHelperKnockoutPreparation, scopeHelperQualifierAssignments } from "@/lib/control/helper-knockout-preparation";
+import { tournamentCompetitionEditLock } from "@/lib/schedule/tournament-edit-lock";
 import { createServiceRoleClientIfConfigured } from "@/lib/supabase/service-role";
 import {
   helperTournamentScoringEnabled,
@@ -451,4 +456,97 @@ export async function helperAssignKnockoutParticipantsAction(input: {
 
   revalidateHelperSurfaces(helper.context);
   return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
+}
+
+/**
+ * Manual retry of the existing automatic qualifier fill, limited to a valid
+ * helper session's granted fields. No IDs are accepted from the browser.
+ * Each match uses the existing helper RPC (session + field + row_version +
+ * unplayed validation and audit). A concurrent conflict stops further writes.
+ */
+export async function helperFillKnockoutQualifiersAction(): Promise<{
+  error: string | null;
+  notice: string | null;
+}> {
+  const errorResult = (error: string) => ({ error, notice: null });
+  if (process.env.VERCEL_ENV === "preview") {
+    return errorResult("Die Testvorschau ist zum Schutz der produktiven Daten schreibgeschützt.");
+  }
+  if (!isModuleFWritesEnabled()) return errorResult(MODULE_F_WRITES_DISABLED_MESSAGE);
+  const helper = await requireHelper();
+  if (!helper.ok) return errorResult(helper.result.error ?? SESSION_ERROR);
+  const tournamentId = helper.context.tournamentId;
+  // As in the field view, read with the public client, NOT direct service-role SELECT.
+  const supabase = await createClient();
+  const [config, planned, tournament] = await Promise.all([
+    readStoredLeagueScheduleConfig(tournamentId, supabase),
+    planChampionsLeagueKnockoutQualifierFill(tournamentId, supabase),
+    supabase.from("tournaments").select("status, lifecycle_state, archived_at")
+      .eq("id", tournamentId).maybeSingle(),
+  ]);
+  if (tournament.error || !tournament.data || planned.error || !planned.stage) {
+    return errorResult(planned.error ?? "Die Qualifikation konnte nicht sicher gelesen werden. Bitte aktualisieren.");
+  }
+  const lock = tournamentCompetitionEditLock({
+    status: tournament.data.status, lifecycleState: tournament.data.lifecycle_state,
+    archivedAt: tournament.data.archived_at,
+  });
+  const model = buildHelperKnockoutPreparation({
+    stage: planned.stage, config, locked: lock.locked,
+    tournamentId, grantedFieldIds: helper.context.fieldIds,
+  });
+  if (model?.status === "assigned") {
+    return { error: null, notice: "Alle Qualifizierten sind bereits eingesetzt." };
+  }
+  if (model?.status !== "ready") {
+    return errorResult(model?.message ?? "Die Qualifikation ist noch nicht verfügbar.");
+  }
+  if (!model.canFillScoped) {
+    return errorResult("Auf den freigegebenen Feldern sind keine freien Qualifikationsplätze vorhanden.");
+  }
+  const scopedAssignments = scopeHelperQualifierAssignments({
+    stage: planned.stage, assignments: planned.assignments, cutoff: model.cutoff,
+    tournamentId, grantedFieldIds: helper.context.fieldIds,
+  });
+  if (scopedAssignments.length !== model.scopedSlotCount - model.scopedAssignedCount) {
+    return errorResult("Die Paarungen wurden zwischenzeitlich geändert. Bitte aktualisieren und prüfen.");
+  }
+  const prepared = writesFromAssignments(planned.stage, scopedAssignments);
+  if (prepared.error || prepared.writes.length === 0) {
+    return errorResult(prepared.error ?? "Es waren keine freien Plätze auf deinen Feldern zu übernehmen.");
+  }
+
+  let savedMatches = 0;
+  let writeError: string | null = null;
+  for (const write of prepared.writes) {
+    const { error } = await helper.admin.rpc("helper_assign_knockout_participants", {
+      p_session_hash: helper.context.sessionHash,
+      p_match_id: write.id,
+      p_expected_row_version: write.expected_row_version,
+      p_home_application_id: write.home_application_id,
+      p_home_external_team_id: write.home_external_team_id,
+      p_away_application_id: write.away_application_id,
+      p_away_external_team_id: write.away_external_team_id,
+    });
+    if (error) {
+      writeError = mapRpcError(error).error ?? "Die Übernahme konnte nicht abgeschlossen werden.";
+      break;
+    }
+    savedMatches += 1;
+  }
+  revalidateHelperSurfaces(helper.context);
+  revalidatePath("/admin/steuerung");
+  revalidatePath(`/admin/turniere/${tournamentId}/ko-runde`);
+  if (writeError) {
+    return {
+      error: savedMatches > 0
+        ? `${savedMatches} Paarung(en) wurden übernommen. Weitere Übernahme angehalten: ${writeError}`
+        : writeError,
+      notice: null,
+    };
+  }
+  return {
+    error: null,
+    notice: `${scopedAssignments.length} freie Qualifikationsplätze auf deinen Feldern übernommen.`,
+  };
 }

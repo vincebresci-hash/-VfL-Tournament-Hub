@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
+import { HelperKnockoutPreparationPanel } from "@/components/helper/HelperKnockoutPreparationPanel";
+import { loadHelperKnockoutPreparation } from "@/lib/db/helper-knockout-preparation-queries";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
 import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
@@ -105,6 +107,7 @@ export default async function HelperOverviewPage() {
     tournamentId: context.tournamentId,
     fieldId: primary.fieldId,
   });
+  const knockoutPreparation = await loadHelperKnockoutPreparation(context);
   const progress = computeHelperTournamentProgress(
     primary.tournamentMatches,
     Date.parse(primary.serverNowIso),
@@ -153,6 +156,18 @@ export default async function HelperOverviewPage() {
             </div>
           </div>
         ) : null}
+        {knockoutPreparation ? (
+          <div className="mt-3">
+            <HelperKnockoutPreparationPanel
+              model={knockoutPreparation}
+              writesEnabled={isModuleFWritesEnabled()}
+              previewReadOnly={process.env.VERCEL_ENV === "preview"}
+              accessExpiresAt={primary.accessExpiresAt}
+              serverNowIso={primary.serverNowIso}
+              pairingsHref="#helper-ko-paarungen-overview"
+            />
+          </div>
+        ) : null}
         <div className="mt-3">
           <HelperMessages messages={messages} />
         </div>
@@ -177,6 +192,7 @@ export default async function HelperOverviewPage() {
 
       <div
         className={cn(overviewShellClass(views.length), overviewGridClass(views.length))}
+        id="helper-ko-paarungen-overview"
         data-helper-overview-grid={views.length}
       >
         {views.map((view) => (

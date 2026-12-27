@@ -10,6 +10,7 @@ import {
   loadHelperFieldView,
   resolveHelperContext,
 } from "@/lib/db/helper-field-queries";
+import { loadHelperKnockoutPreparation } from "@/lib/db/helper-knockout-preparation-queries";
 import { helperFieldPath } from "@/lib/control/helper-tokens";
 import { isModuleFWritesEnabled } from "@/lib/admin/ops-write-gates";
 
@@ -85,6 +86,8 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     fieldId: view.fieldId,
   });
 
+  const knockoutPreparation = await loadHelperKnockoutPreparation(resolved.context);
+
   return (
     <main
       id="inhalt"
@@ -101,6 +104,8 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
         key={view.fieldId}
         view={view}
         knockoutAssignEnabled={isModuleFWritesEnabled()}
+        knockoutPreparation={knockoutPreparation}
+        knockoutPreviewReadOnly={process.env.VERCEL_ENV === "preview"}
       />
     </main>
   );
