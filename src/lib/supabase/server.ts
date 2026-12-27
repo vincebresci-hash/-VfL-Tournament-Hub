@@ -23,7 +23,7 @@ export async function withAnonymousPublicRead<T>(read: () => Promise<T>): Promis
             ? AbortSignal.any([controller.signal, init.signal])
             : controller.signal;
           const response = await fetch(input, { ...init, signal, cache: "no-store" });
-          if (response.status >= 500) failed = true;
+          if (response.status >= 500 || response.status === 429 || response.status === 408) failed = true;
           return response;
         } catch (error) {
           failed = true;

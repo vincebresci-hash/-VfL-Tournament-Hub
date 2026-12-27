@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireLiveMessagesManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
@@ -76,6 +76,8 @@ function fail(error: string): LiveMessageActionResult {
 }
 
 function revalidateAll(tournamentId: string) {
+  // Public messages can be withdrawn or changed to a private audience.
+  updateTag("public-live-snapshots");
   revalidatePath(`/admin/turniere/${tournamentId}/steuerung`);
   revalidatePath(`/live/${tournamentId}`);
   revalidatePath("/live");

@@ -7,5 +7,5 @@ export function PublicLiveAvailability({ generatedAt, href }: { generatedAt?: st
       <a className="mt-5 inline-block bg-navy px-4 py-3 font-semibold text-white" href={href}>Erneut versuchen</a>
     </main>
   );
-  return <p className="mx-auto max-w-7xl px-4 pt-3 text-xs text-muted">Datenstand: {new Date(generatedAt).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" })} Uhr · Zuschaueranzeige wird zum Schutz des Turnierbetriebs verzögert aktualisiert.</p>;
+  return <p data-public-live-generated-at={generatedAt} className="mx-auto max-w-7xl px-4 pt-3 text-xs text-muted">Datenstand: {new Date(generatedAt).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" })} Uhr · Zuschaueranzeige wird zum Schutz des Turnierbetriebs verzögert aktualisiert.</p>;
 }

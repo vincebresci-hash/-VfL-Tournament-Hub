@@ -130,7 +130,8 @@ export function LiveAutoRefresh({
     <div
       className="flex flex-wrap items-center gap-2 sm:gap-3"
       aria-live="polite"
-      data-live-transport={displayConnection}
+      data-live-transport={pollOnly ? "polling" : displayConnection}
+      data-live-online={browserOnline ? "yes" : "no"}
     >
       <div className="text-[12px] leading-5 text-muted sm:text-[13px]">
         <p>{displayConnection === "live" ? "Live verbunden" : displayConnection === "connecting" ? "Live-Verbindung wird aufgebaut…" : pollOnly ? `Aktualisierung etwa alle ${Math.round(intervalMs / 1000)} Sek.` : `Fallback: Aktualisierung alle ${Math.round(intervalMs / 1000)} Sek.`}</p>
@@ -138,11 +139,11 @@ export function LiveAutoRefresh({
       </div>
       <button
         type="button"
-        disabled={manualPending}
+        disabled={manualPending || !browserOnline}
         onClick={() => {
           setManualPending(true);
           refresh();
-          window.setTimeout(() => setManualPending(false), 800);
+          window.setTimeout(() => setManualPending(false), pollOnly ? 10_000 : 800);
         }}
         className="inline-flex h-10 shrink-0 items-center border border-line bg-white px-3.5 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase transition-colors hover:border-navy/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow disabled:opacity-60"
       >

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireTournamentsManage } from "@/lib/rbac/action-access";
 import { toUserFacingDbError } from "@/lib/db/errors";
@@ -50,7 +50,10 @@ export async function setTournamentLivePublishedAction(
     return { error: toUserFacingDbError("Die Live-Freigabe konnte nicht gespeichert werden.", error) };
   }
 
+  // Publishing/withdrawing must invalidate cached visibility immediately.
+  updateTag("public-live-snapshots");
   revalidatePath(`/live/${id}`);
+  revalidatePath("/live");
   revalidatePath(`/admin/turniere/${id}`);
   revalidatePath(`/admin/turniere/${id}/bearbeiten`);
   return { error: null, publishedAt };

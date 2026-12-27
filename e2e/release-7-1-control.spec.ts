@@ -549,8 +549,12 @@ for (const scenario of SCENARIOS) {
       }
 
       // ---- 7. public live page: interim score is LIVE, never "Beendet" ----
-      await spectator.reload();
       const mainMatch = spectator.locator('section[aria-label="Hauptspiel"] article[aria-label*="Stand 1 : 0"]');
+      // The public spectator view may be one 30-second snapshot behind.
+      await expect.poll(async () => {
+        await spectator.reload();
+        return await mainMatch.isVisible();
+      }, { timeout: 45_000, intervals: [3_000, 5_000] }).toBe(true);
       await expect(mainMatch).toBeVisible();
       await expect(mainMatch).toContainText("LIVE");
       await expect(mainMatch).not.toContainText("Beendet");
@@ -634,8 +638,11 @@ for (const scenario of SCENARIOS) {
       }
 
       // ---- 11. public: official result under "Letzte Ergebnisse" ----
-      await spectator.reload();
       const official = spectator.locator('article[aria-label*="Stand 1 : 0"]', { hasText: "Beendet" }).first();
+      await expect.poll(async () => {
+        await spectator.reload();
+        return await official.isVisible();
+      }, { timeout: 45_000, intervals: [3_000, 5_000] }).toBe(true);
       await expect(official).toBeVisible();
       await expect(spectator.getByText("Letzte Ergebnisse").first()).toBeVisible();
       await expect(spectator.locator('article[aria-label*="Stand 1 : 0"]', { hasText: "LIVE" })).toHaveCount(0);
