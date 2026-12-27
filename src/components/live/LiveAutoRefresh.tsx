@@ -8,6 +8,7 @@ type Props = {
   enabled: boolean;
   tournamentId?: string | null;
   intervalMs?: number;
+  pollOnly?: boolean;
   /** Release 7.1E: also refresh when public live messages change (opt-in). */
   watchMessages?: boolean;
   /**
@@ -24,6 +25,7 @@ export function LiveAutoRefresh({
   enabled,
   tournamentId = null,
   intervalMs = 45_000,
+  pollOnly = false,
   watchMessages = false,
   channelKey = "main",
 }: Props) {
@@ -33,7 +35,7 @@ export function LiveAutoRefresh({
   const [lastRefresh, setLastRefresh] = useState<Date>(() => new Date());
   const [pageVisible, setPageVisible] = useState(true);
   const [browserOnline, setBrowserOnline] = useState(true);
-  const displayConnection: ConnectionState = browserOnline && tournamentId ? connection : "fallback";
+  const displayConnection: ConnectionState = browserOnline && tournamentId && !pollOnly ? connection : "fallback";
 
   const refresh = useCallback(() => {
     router.refresh();
@@ -62,7 +64,7 @@ export function LiveAutoRefresh({
   }, []);
 
   useEffect(() => {
-    if (!enabled || !pageVisible) return;
+    if (!enabled || !pageVisible || pollOnly) return;
     if (!tournamentId || !browserOnline) return;
 
     let disposed = false;
@@ -110,13 +112,18 @@ export function LiveAutoRefresh({
       window.clearTimeout(subscribeTimeout);
       void supabase.removeChannel(channel);
     };
-  }, [browserOnline, channelKey, enabled, pageVisible, refresh, tournamentId, watchMessages]);
+  }, [browserOnline, channelKey, enabled, pageVisible, pollOnly, refresh, tournamentId, watchMessages]);
 
   useEffect(() => {
     if (!browserOnline || !enabled || !pageVisible || displayConnection !== "fallback") return;
-    const pollId = window.setInterval(refresh, intervalMs);
-    return () => window.clearInterval(pollId);
-  }, [browserOnline, displayConnection, enabled, intervalMs, pageVisible, refresh]);
+    // Spread spectator requests across the interval, avoiding synchronized bursts.
+    let pollId: number | undefined;
+    const first = window.setTimeout(() => {
+      refresh();
+      pollId = window.setInterval(refresh, intervalMs);
+    }, pollOnly ? intervalMs + Math.floor(Math.random() * 15_000) : intervalMs);
+    return () => { window.clearTimeout(first); if (pollId !== undefined) window.clearInterval(pollId); };
+  }, [browserOnline, displayConnection, enabled, intervalMs, pageVisible, pollOnly, refresh]);
 
   if (!enabled) return null;
   return (
@@ -126,7 +133,7 @@ export function LiveAutoRefresh({
       data-live-transport={displayConnection}
     >
       <div className="text-[12px] leading-5 text-muted sm:text-[13px]">
-        <p>{displayConnection === "live" ? "Live verbunden" : displayConnection === "connecting" ? "Live-Verbindung wird aufgebaut…" : `Fallback: Aktualisierung alle ${Math.round(intervalMs / 1000)} Sek.`}</p>
+        <p>{displayConnection === "live" ? "Live verbunden" : displayConnection === "connecting" ? "Live-Verbindung wird aufgebaut…" : pollOnly ? `Aktualisierung etwa alle ${Math.round(intervalMs / 1000)} Sek.` : `Fallback: Aktualisierung alle ${Math.round(intervalMs / 1000)} Sek.`}</p>
         <p>Letzter Abruf {lastRefresh.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
       </div>
       <button

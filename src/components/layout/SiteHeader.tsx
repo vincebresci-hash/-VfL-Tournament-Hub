@@ -4,12 +4,13 @@ import { getHasActiveLiveTournamentToday } from "@/lib/db/live-queries";
 
 type SiteHeaderProps = {
   variant?: "overlay" | "solid";
+  knownLiveActive?: boolean;
 };
 
-export async function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
+export async function SiteHeader({ variant = "overlay", knownLiveActive }: SiteHeaderProps) {
   const [session, liveActive] = await Promise.all([
     getAuthSession(),
-    getHasActiveLiveTournamentToday().catch(() => false),
+    knownLiveActive === undefined ? getHasActiveLiveTournamentToday().catch(() => false) : Promise.resolve(knownLiveActive),
   ]);
   return <Header variant={variant} session={session} liveActive={liveActive} />;
 }

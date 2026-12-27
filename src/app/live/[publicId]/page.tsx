@@ -4,18 +4,17 @@ import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LivePageView } from "@/components/live/LivePageView";
 import { LiveMessagesBanner } from "@/components/live/LiveMessagesBanner";
-import { getLivePageDataForTournamentId } from "@/lib/db/live-queries";
-import { listPublicForTournament } from "@/lib/db/live-message-queries";
+import { getPublicLiveSnapshotById } from "@/lib/db/public-live-snapshot";
+import { PublicLiveAvailability } from "@/components/live/PublicLiveAvailability";
 import {
   buildLiveMobileAbnahmeFixture,
   isLiveMobileAbnahmeFixture,
 } from "@/lib/live/live-mobile-abnahme-fixture";
-import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { withCanonical } from "@/lib/site";
 
 type Props = { params: Promise<{ publicId: string }> };
 
-export const dynamic = "force-dynamic";
+// Public data uses an explicit short Data Cache; SiteHeader remains request-scoped.
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { publicId } = await params;
@@ -25,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: "Release 7.1.1 P0 mobile live fixture",
     });
   }
-  const data = await getLivePageDataForTournamentId(publicId);
+  const data = (await getPublicLiveSnapshotById(publicId).catch(() => null))?.data;
   if (!data?.primary) return { title: "Live-Turnier" };
   return withCanonical(`/live/${publicId}`, {
     title: `${data.primary.name} live`,
@@ -49,18 +48,18 @@ export default async function TournamentLivePage({ params }: Props) {
     );
   }
 
-  const data = await getLivePageDataForTournamentId(publicId);
-  if (!data?.primary) notFound();
-  const sponsors = await listTournamentSponsorsForSurface(data.primary.id, "live");
-  // Release 7.1E: published PUBLIC messages only (pinned first); never helper/field audiences.
-  const liveMessages = await listPublicForTournament(data.primary.id);
+  const result = await getPublicLiveSnapshotById(publicId).catch(() => undefined);
+  if (result === undefined) return <PublicLiveAvailability href={`/live/${publicId}`} />;
+  if (!result?.data.primary) notFound();
+  const { data, sponsors, liveMessages, generatedAt } = result;
 
   return (
     <div className="min-h-screen min-w-0 max-w-full bg-surface">
-      <SiteHeader variant="solid" />
+      <SiteHeader variant="solid" knownLiveActive={data.selection.hasLiveToday} />
       <main id="inhalt" className="min-w-0 max-w-full">
+        <PublicLiveAvailability generatedAt={generatedAt} href={`/live/${publicId}`} />
         <LiveMessagesBanner messages={liveMessages} />
-        <LivePageView data={data} sponsors={sponsors} />
+        <LivePageView data={data} sponsors={sponsors} spectatorPollOnly />
       </main>
       <Footer />
     </div>

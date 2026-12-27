@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LivePageView } from "@/components/live/LivePageView";
-import { getLivePageData } from "@/lib/db/live-queries";
+import { getPublicLiveOverviewSnapshot } from "@/lib/db/public-live-snapshot";
+import { PublicLiveAvailability } from "@/components/live/PublicLiveAvailability";
 import { withCanonical } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+// Public data uses an explicit short Data Cache; SiteHeader remains request-scoped.
 
 export const metadata: Metadata = withCanonical("/live", {
   title: "Live",
@@ -14,13 +15,16 @@ export const metadata: Metadata = withCanonical("/live", {
 });
 
 export default async function LivePage() {
-  const data = await getLivePageData();
+  const result = await getPublicLiveOverviewSnapshot().catch(() => null);
+  if (!result) return <PublicLiveAvailability href="/live" />;
+  const { data, generatedAt } = result;
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader variant="solid" />
+      <SiteHeader variant="solid" knownLiveActive={data.selection.hasLiveToday} />
       <main>
-        <LivePageView data={data} />
+        <PublicLiveAvailability generatedAt={generatedAt} href="/live" />
+        <LivePageView data={data} spectatorPollOnly />
       </main>
       <Footer />
     </div>
