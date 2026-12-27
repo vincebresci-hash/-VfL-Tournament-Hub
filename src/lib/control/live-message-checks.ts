@@ -320,12 +320,17 @@ function checkPublicSurfaceContracts() {
   assert(adminFn.includes("requireLiveMessagesManage"), "admin list is RBAC-gated");
 
   const livePage = read("src/app/live/[publicId]/page.tsx");
-  assert(livePage.includes("listPublicForTournament"), "live page loads public messages");
-  assert(livePage.includes("LiveMessagesBanner"), "live page renders banner");
-  assert(
-    !livePage.includes("listForHelper") && !livePage.includes("listForAdmin"),
-    "live page never loads helper/admin lists",
-  );
+  const snapshot = read("src/lib/db/public-live-snapshot.ts");
+  assert(livePage.includes("getPublicLiveSnapshotById(publicId)"), "live page loads the public snapshot");
+  assert(snapshot.includes("listPublicForTournament(data.primary.id)"), "public snapshot loads public messages");
+  assert(snapshot.includes("withAnonymousPublicRead"), "public snapshot uses anonymous read scope");
+  assert(livePage.includes("<LiveMessagesBanner messages={liveMessages}"), "live page renders public snapshot messages");
+  for (const source of [livePage, snapshot]) {
+    assert(
+      !source.includes("listForHelper") && !source.includes("listForAdmin") && !source.includes("createServiceRole"),
+      "public page and snapshot never load helper/admin lists or bypass RLS",
+    );
+  }
 
   const banner = read("src/components/live/LiveMessagesBanner.tsx");
   assert(!banner.includes("dangerouslySetInnerHTML"), "banner renders plain text only");
