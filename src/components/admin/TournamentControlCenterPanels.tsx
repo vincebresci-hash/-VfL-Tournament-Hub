@@ -2,6 +2,7 @@ import { HelperTokenPanel } from "@/components/admin/control/HelperTokenPanel";
 import { TournamentControlHq } from "@/components/admin/control/TournamentControlHq";
 import { TournamentQuickControl } from "@/components/admin/control/TournamentQuickControl";
 import { CONTROL_HQ_MIGRATION_UNAVAILABLE_MESSAGE } from "@/lib/control/migration-unavailable";
+import type { ControlKnockoutPreparationProps } from "@/components/admin/control/ControlKnockoutPreparationPanel";
 import type { ControlHqModel } from "@/lib/control/control-hq-model";
 import type { HelperTokenRevealSummary } from "@/lib/control/helper-token-reveal";
 import type { TournamentMatchRecord } from "@/types/schedule";
@@ -24,6 +25,7 @@ export type ControlCenterHelperToken = {
 type TournamentControlCenterPanelsProps = {
   tournamentId: string;
   model: ControlHqModel | null;
+  knockoutPreparation?: ControlKnockoutPreparationProps | null;
   stageReady: boolean;
   matches: TournamentMatchRecord[];
   teamMarks: Record<string, TeamMark>;
@@ -50,6 +52,7 @@ type TournamentControlCenterPanelsProps = {
 export function TournamentControlCenterPanels({
   tournamentId,
   model,
+  knockoutPreparation = null,
   stageReady,
   matches,
   teamMarks,
@@ -92,7 +95,7 @@ export function TournamentControlCenterPanels({
       data-control-center-tournament={tournamentId}
       key={tournamentId}
     >
-      <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} />
+      <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} knockoutPreparation={knockoutPreparation} />
       <TournamentQuickControl
         model={model}
         matches={matches}

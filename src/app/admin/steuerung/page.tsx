@@ -23,6 +23,7 @@ import {
   listHelperTokenRevealsAction,
   listHelperTokens,
 } from "@/lib/db/helper-token-actions";
+import { buildControlKnockoutPreparation } from "@/lib/control/control-knockout-preparation";
 import { buildControlHqModel } from "@/lib/control/control-hq-model";
 import {
   helperServiceUnavailableMessage,
@@ -216,11 +217,23 @@ export default async function AdminTournamentControlCenterPage({
             })
           : null;
 
+        const koPreparation = buildControlKnockoutPreparation({
+          stage,
+          config: leagueConfig,
+          locked: tournamentCompleted || tournament.archivedAt != null,
+        });
         const helperConfigured = isHelperServiceConfigured();
 
         detailProps = {
           tournamentId: tournament.id,
           model,
+          knockoutPreparation: koPreparation ? {
+            tournamentId: tournament.id,
+            ageGroup: tournament.ageGroup,
+            model: koPreparation,
+            canManage: hasEffectivePermission(permissionSet, "results.manage", isSuperAdmin),
+            previewReadOnly: process.env.VERCEL_ENV === "preview",
+          } : null,
           stageReady: stage.ready,
           matches: stage.matches,
           teamMarks,

@@ -21,6 +21,8 @@ import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { getAdminLifecyclePanelModel } from "@/lib/db/tournament-lifecycle-admin";
 import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
+import { buildControlKnockoutPreparation } from "@/lib/control/control-knockout-preparation";
+import { requireResultsManage } from "@/lib/rbac/action-access";
 import { buildControlHqModel } from "@/lib/control/control-hq-model";
 import { isHelperServiceConfigured } from "@/lib/control/helper-service-config";
 import {
@@ -64,11 +66,12 @@ export default async function AdminTournamentControlPage({
     notFound();
   }
 
-  const [stage, lifecycle, leagueConfig, rosterParticipants] = await Promise.all([
+  const [stage, lifecycle, leagueConfig, rosterParticipants, resultAccess] = await Promise.all([
     getAdminTournamentStage(tournament.id),
     getAdminLifecyclePanelModel(tournament.id),
     readStoredLeagueScheduleConfig(tournament.id),
     getTournamentParticipants(tournament.id),
+    requireResultsManage(),
   ]);
 
   const helperTokens = stage.ready
@@ -115,6 +118,12 @@ export default async function AdminTournamentControlPage({
     tournament.status !== "completed" &&
     lifecycle.model?.effective !== "completed";
 
+  const koPreparation = buildControlKnockoutPreparation({
+    stage,
+    config: leagueConfig,
+    locked: !realtimeEnabled || tournament.archivedAt != null,
+  });
+
   // Release 7.1D: rule-based conflicts (pure, server-side, no AI).
   const serverNowIso = new Date().toISOString();
   let softDeadlineIso: string | null = null;
@@ -150,7 +159,17 @@ export default async function AdminTournamentControlPage({
         </p>
       ) : (
         <div className="grid gap-5">
-          <TournamentControlHq model={model} realtimeEnabled={realtimeEnabled} />
+          <TournamentControlHq
+            model={model}
+            realtimeEnabled={realtimeEnabled}
+            knockoutPreparation={koPreparation ? {
+              tournamentId: tournament.id,
+              ageGroup: tournament.ageGroup,
+              model: koPreparation,
+              canManage: !resultAccess.error,
+              previewReadOnly: process.env.VERCEL_ENV === "preview",
+            } : null}
+          />
           <ControlTimePanel
             tournamentId={tournament.id}
             matches={stage.matches.map(matchRecordToTimeInput)}

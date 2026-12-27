@@ -1,4 +1,5 @@
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
+import { ControlKnockoutPreparationPanel, type ControlKnockoutPreparationProps } from "@/components/admin/control/ControlKnockoutPreparationPanel";
 import {
   controlHqDisplayStatus,
   type ControlHqDisplayStatus,
@@ -10,6 +11,7 @@ import {
 type TournamentControlHqProps = {
   model: ControlHqModel;
   realtimeEnabled: boolean;
+  knockoutPreparation?: ControlKnockoutPreparationProps | null;
 };
 
 const DISPLAY_STATUS_TONE: Record<ControlHqDisplayStatus, string> = {
@@ -243,6 +245,7 @@ function FieldBoardCard({
 export function TournamentControlHq({
   model,
   realtimeEnabled,
+  knockoutPreparation = null,
 }: TournamentControlHqProps) {
   const { metrics } = model;
 
@@ -282,6 +285,8 @@ export function TournamentControlHq({
         total={metrics.total}
         live={metrics.live}
       />
+
+      {knockoutPreparation ? <ControlKnockoutPreparationPanel key={model.tournamentId} {...knockoutPreparation} /> : null}
 
       <section
         className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
