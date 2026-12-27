@@ -970,7 +970,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
       // Helper table must be available without public navigation or additional polling.
       await helper.getByRole("link", { name: "Turniertabelle" }).click();
-      await expect(helper.getByRole("heading", { name: /Tabelle/ })).toBeVisible();
+      await expect(helper.getByRole("heading", { name: "R7.1 Zuschauerlast (isoliert) · Tabelle", exact: true })).toBeVisible();
       await helper.getByRole("link", { name: /Feldsteuerung/ }).click();
       await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
     }
@@ -1002,7 +1002,9 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       await expect(spectator.getByRole("heading", { name: /R7.1 Zuschauerlast/ }).first()).toBeVisible();
     } finally { await spectatorContext.close(); }
 
+    let expectedLiveScore = 0;
     for (const count of [100, 300, 500, 1000, 1500]) {
+      expectedLiveScore++;
       const began = Date.now();
       const durations: number[] = [];
       const failures: string[] = [];
@@ -1022,6 +1024,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       await Promise.all(helpers.map(async ({ page: helper, id }) => {
         const card = helper.locator(`[data-helper-match="${id}"]`);
         await card.getByRole("button", { name: /Tor \+1$/ }).first().click();
+        await expect(card.locator(`[aria-label="Heim: ${expectedLiveScore}"]`)).toBeVisible();
         await expect(card).toHaveAttribute("data-helper-status", "live");
       }));
       await Promise.all(requests);
@@ -1032,6 +1035,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         const row = await readMatchRow(helper.id);
         expect(row?.status).toBe("live");
         expect(row?.home_score).toBeNull();
+        expect(row?.live_home_score).toBe(expectedLiveScore);
       }
     }
   } finally { await Promise.all(helpers.map(({ context }) => context.close())); }
