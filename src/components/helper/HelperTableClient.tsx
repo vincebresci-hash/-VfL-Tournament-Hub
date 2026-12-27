@@ -2,18 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { HelperTableSnapshot } from "@/lib/db/helper-table-snapshot";
-import { liveRowQualification } from "@/lib/live/live-qualification";
+import { HelperTableView, type HelperTableStatus } from "@/components/helper/HelperTableView";
 import { spectatorRetryDelay } from "@/lib/live/spectator-refresh-policy";
 
 const INTERVAL_MS = 30_000;
 const MIN_REQUEST_GAP_MS = 3_000;
-type Status = "ready" | "loading" | "offline" | "failed" | "expired";
 
 export function HelperTableClient({ initial }: { initial: HelperTableSnapshot }) {
   const [snapshot, setSnapshot] = useState(initial);
-  const [status, setStatus] = useState<Status>("ready");
+  const [status, setStatus] = useState<HelperTableStatus>("ready");
   const refreshRef = useRef<() => void>(() => {});
-  const { tournamentName, back, groups, qualification, cl, scoring } = snapshot;
   const tournamentId = initial.tournamentId;
 
   useEffect(() => {
@@ -121,42 +119,5 @@ export function HelperTableClient({ initial }: { initial: HelperTableSnapshot })
     };
   }, [tournamentId]);
 
-  return (
-    <main className="min-h-screen bg-helper-page-bg p-3 text-helper-ink sm:p-6">
-      <div className="mx-auto max-w-3xl space-y-4">
-        <a href={back} className="inline-block border border-helper-line bg-helper-card px-4 py-3 font-semibold">← Feldsteuerung</a>
-        <h1 className="font-display text-2xl font-bold text-helper-heading">{tournamentName} · Tabelle</h1>
-        {status === "expired" ? <p role="alert">Helfer-Zugang ungültig oder abgelaufen. Bitte den gültigen QR-Code öffnen.</p> : <>
-        <p className="text-sm" data-helper-table-generated-at={snapshot.generatedAt}>Nur offiziell beendete Spiele zählen. Stand: {new Date(snapshot.generatedAt).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" })} Uhr.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={status === "loading" || status === "offline"} onClick={() => refreshRef.current()} className="inline-block border border-helper-line bg-helper-card px-4 py-3 font-semibold disabled:opacity-60">Tabelle aktualisieren</button>
-          <p aria-live="polite" className="text-xs">{status === "loading" ? "Aktualisiere…" : status === "offline" ? "Offline – letzter Tabellenstand bleibt sichtbar." : status === "failed" ? "Aktualisierung verzögert – letzter Tabellenstand bleibt sichtbar." : "Automatische Aktualisierung alle 30 Sek."}</p>
-        </div>
-        {!scoring ? <p>Dieses Turnier wird ohne Wertung gespielt.</p> : !groups.length ? <p>Noch keine Tabelle vorhanden.</p> : null}
-        {qualification.legend ? <p className="text-sm">{qualification.legend}</p> : null}
-        {groups.map((group) => (
-          <section key={group.id} className="rounded-xl border border-helper-line bg-helper-card p-3">
-            <h2 className="font-bold">{cl ? "Ligaphase" : group.name}</h2>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs tabular-nums">
-                <thead><tr>{["Pl", "Team", "Sp", "Tore", "TD", "Pkt"].map((head) => <th key={head} className="p-1">{head}</th>)}</tr></thead>
-                <tbody>{group.standings.map((row) => {
-                  const mark = liveRowQualification({ rank: row.rank, model: qualification });
-                  return <tr key={row.team.id} className="border-t border-helper-line">
-                    <td className="p-1 font-bold">{row.rank}</td>
-                    <td className="p-1 break-words">{row.team.label}
-                      {mark === "qualified" || mark === "provisional" ? <span className="block text-[10px] font-semibold text-helper-accent">{mark === "qualified" ? "Qualifiziert" : "Vorläufig"}</span> : null}
-                      <details className="text-[10px]"><summary>S/U/N</summary>{row.won}/{row.drawn}/{row.lost}</details>
-                    </td>
-                    <td className="p-1">{row.played}</td><td className="p-1 whitespace-nowrap">{row.goalsFor}:{row.goalsAgainst}</td><td className="p-1">{row.goalDiff > 0 ? "+" : ""}{row.goalDiff}</td><td className="p-1 font-bold">{row.points}</td>
-                  </tr>;
-                })}</tbody>
-              </table>
-            </div>
-          </section>
-        ))}
-        </>}
-      </div>
-    </main>
-  );
+  return <HelperTableView snapshot={snapshot} status={status} onRefresh={() => refreshRef.current()} />;
 }

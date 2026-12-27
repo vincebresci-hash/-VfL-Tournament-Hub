@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
 import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
+import { HelperTableLink } from "@/components/helper/HelperTableLink";
 import { resolveHelperViewField } from "@/lib/control/helper-field-access";
 import { listForHelper } from "@/lib/db/live-message-queries";
 import {
@@ -98,7 +99,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
         activeFieldId={view.fieldId}
       />
       <div className="mx-auto mb-5 w-full max-w-3xl">
-        {view.scoringEnabled ? <a href="/helper/tabelle" className="mb-3 inline-block rounded-lg border border-helper-line bg-helper-card px-4 py-3 font-semibold text-helper-ink">Turniertabelle</a> : null}
+        {view.scoringEnabled ? <HelperTableLink /> : null}
         <HelperMessages messages={messages} />
       </div>
       <HelperFieldBoard

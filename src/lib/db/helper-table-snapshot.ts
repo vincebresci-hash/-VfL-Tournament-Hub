@@ -5,8 +5,7 @@ import { getPublicTournamentStage } from "@/lib/db/schedule-queries";
 import { buildGroupSummaries, rosterTeamMap } from "@/lib/live/live-standings";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
-import { buildLiveQualificationModel } from "@/lib/live/live-qualification";
-import { isChampionsLeaguePhaseComplete } from "@/lib/tournaments/champions-league-public";
+import { buildHelperTableQualification } from "@/lib/live/helper-table-qualification";
 import { helperFieldPath } from "@/lib/control/helper-tokens";
 
 
@@ -45,14 +44,12 @@ export async function loadHelperTableSnapshot(): Promise<Result> {
   const format = config.status === "ok" ? config.competitionFormat : null;
   const scoring = tournamentScoringEnabled({ competitionFormat: format, ageGroup: tournament.age_group, playFormat: tournament.play_format });
   const groups = stage.ready && scoring ? buildGroupSummaries(stage, rosterTeamMap(stage.roster)) : [];
-  const leagueMatches = stage.matches.filter((match) => match.phase === "group");
-  const standingsPlayed = groups.flatMap((group) => group.standings);
   const cl = config.status === "ok" && config.competitionFormat === "champions-league";
-  const cutoff = cl ? config.knockoutCutoff ?? 0 : 0;
-  const phaseComplete = cl && config.leagueMatchesPerTeam != null && isChampionsLeaguePhaseComplete({
-    matches: leagueMatches, standings: standingsPlayed, matchesPerTeam: config.leagueMatchesPerTeam,
+  const qualification = buildHelperTableQualification({
+    scoring, cl, groups, matches: stage.matches, hasStoredGroups: stage.groups.length > 0,
+    knockoutCutoff: config.status === "ok" ? config.knockoutCutoff : null,
+    matchesPerTeam: config.status === "ok" ? config.leagueMatchesPerTeam : null,
   });
-  const qualification = buildLiveQualificationModel({ mode: cl ? "champions-league" : "none", cutoff, standingsPlayed, phaseComplete });
 
   return { kind: "ready", snapshot: {
     tournamentId: context.tournamentId, tournamentName: tournament.name, back,
