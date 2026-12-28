@@ -200,7 +200,7 @@ function ScoreControls({
   home: number;
   away: number;
   disabled: boolean;
-  onChange: (home: number, away: number) => void;
+  onChange: (home: number, away: number, goalSide?: "home" | "away") => void;
 }) {
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3 sm:gap-5">
@@ -212,7 +212,7 @@ function ScoreControls({
           <button
             type="button"
             disabled={disabled}
-            onClick={() => onChange(home + 1, away)}
+            onClick={() => onChange(home + 1, away, "home")}
             className={cn(yellowButton, "min-h-20 flex-1 text-3xl")}
             aria-label={`${match.homeLabel}: Tor +1`}
           >
@@ -238,7 +238,7 @@ function ScoreControls({
           <button
             type="button"
             disabled={disabled}
-            onClick={() => onChange(home, away + 1)}
+            onClick={() => onChange(home, away + 1, "away")}
             className={cn(yellowButton, "min-h-20 flex-1 text-3xl")}
             aria-label={`${match.awayLabel}: Tor +1`}
           >
@@ -423,9 +423,9 @@ function MatchPanel({
     [onMutated],
   );
 
-  const setScore = (home: number, away: number) => {
+  const setScore = (home: number, away: number, goalSide?: "home" | "away") => {
     run(
-      () => helperSetLiveScoreAction(match.id, current.rowVersion, home, away),
+      () => helperSetLiveScoreAction(match.id, current.rowVersion, home, away, null, null, goalSide ?? null),
       (result) =>
         setLocal({
           rowVersion: result.rowVersion ?? current.rowVersion + 1,
@@ -1509,3 +1509,4 @@ export function HelperFieldBoard({
     </div>
   );
 }
+

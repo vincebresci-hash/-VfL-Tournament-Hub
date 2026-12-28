@@ -1,3 +1,4 @@
+import type { GoalTickerSnapshot } from "@/lib/live/goal-ticker";
 import { getPublishedLiveTournamentById, listPublicTournaments } from "@/lib/db/tournament-queries";
 import {
   getPublicTournamentStage,
@@ -47,6 +48,7 @@ export type LiveLeagueMeta = {
 };
 
 export type LivePageData = {
+  goalTicker?: GoalTickerSnapshot | null;
   selection: LiveTournamentSelection;
   primary: PublicTournament | null;
   todayAlso: PublicTournament[];
@@ -246,3 +248,4 @@ export async function getHasActiveLiveTournamentToday(now = new Date()) {
   const tournaments = await listPublicTournaments();
   return hasActiveLiveTournamentToday(tournaments, now);
 }
+

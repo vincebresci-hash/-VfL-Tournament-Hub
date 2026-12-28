@@ -1,3 +1,5 @@
+import { HelperGoalTickerButton } from "@/components/helper/HelperGoalTickerButton";
+import { getHelperGoalTickerSettings } from "@/lib/db/goal-ticker-queries";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
@@ -87,7 +89,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     fieldId: view.fieldId,
   });
 
-  const knockoutPreparation = await loadHelperKnockoutPreparation(resolved.context);
+  const [knockoutPreparation, ticker] = await Promise.all([loadHelperKnockoutPreparation(resolved.context), view.scoringEnabled ? getHelperGoalTickerSettings(resolved.context.tournamentId, view.fieldId) : null]);
 
   return (
     <main
@@ -100,6 +102,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
       />
       <div className="mx-auto mb-5 w-full max-w-3xl">
         {view.scoringEnabled ? <HelperTableLink /> : null}
+        {ticker ? <HelperGoalTickerButton key={view.fieldId} fieldId={view.fieldId} enabled={ticker.enabled} mode={ticker.mode} sponsorIds={ticker.sponsorIds} sponsors={ticker.sponsors}/> : null}
         <HelperMessages messages={messages} />
       </div>
       <HelperFieldBoard
@@ -112,3 +115,4 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     </main>
   );
 }
+

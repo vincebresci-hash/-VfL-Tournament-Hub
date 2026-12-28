@@ -1,0 +1,10 @@
+# Live-Ticker / goal animation candidate (draft)
+ 
+- Opt-in per tournament; default sponsor mode is the current assigned active Live main sponsor.
+- Helper button opens only settings for the granted field; optional field sponsor override (inherits tournament standard by default), never edits global sponsor assignments.
+- Existing +1 actions carry explicit goal intent into the existing checked scoring RPC, in the same transaction. -1 removes the latest recorded goal on the adjusted side; bulk/unknown edits invalidate the history. Shootouts do not create goals. No historic backfill.
+- No new spectator polling, cache interval, WAF rule, official score mutation or schedule write. The existing time-bucketed public live snapshot includes optional presentation state; mismatched match/goal snapshots suppress inconsistent events. Feature queries fail closed. Animation is shown for newly observed goal events, not replayed for every page refresh.
+- The additive SQL migration is prepared, not applied to production. Existing tournaments are opt-in. A preview database lacking the new schema cannot exercise actual persistence; the old score RPC remains usable when the new RPC is absent (PGRST202 only).
+- Local verification: TypeScript syntax transpilation (not a whole-repo typecheck), 8 offline tests, plus a disposable PGlite test with synthetic current-schema tables and a stub of the existing score RPC covering goals on three fields, correction, no official score changes, penalties, finish/reset, field scope, sponsor assignment, publication and anonymous mutation rejection. The PGlite fixture is not the complete production schema.
+- The real 18-team / 3-field E2E test now enables the feature via the admin UI, exercises field sponsor override, verifies stored events during the 100/300/500/1000/1500 spectator load, checks correction, and rejects inconsistent public snapshot event scores.
+- Required before production approval: full GitHub CI including actual migration and local Supabase E2E, Vercel Preview readiness, owner visual approval using a disposable test DB, migration/data-safety review and operator approval. No production load test.

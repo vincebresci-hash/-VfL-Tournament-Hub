@@ -214,6 +214,7 @@ export async function helperSetLiveScoreAction(
   liveAwayScore: number,
   liveHomePenalties: number | null = null,
   liveAwayPenalties: number | null = null,
+  goalSide: "home" | "away" | null = null,
 ): Promise<HelperActionResult> {
   if (
     !isUuid(matchId) ||
@@ -234,6 +235,21 @@ export async function helperSetLiveScoreAction(
     return fail("bambini", "Bei diesem Turnier wird kein Ergebnis erfasst.");
   }
 
+  if (goalSide !== null && goalSide !== "home" && goalSide !== "away") return fail("invalid", "Ungültige Toraktion.");
+  // One validated RPC. A missing wrapper (preview DB without migration) is the
+  // only fallback; never retry conflicts or a potentially committed write.
+  if (goalSide && liveHomePenalties === null && liveAwayPenalties === null) {
+    const goal = await helper.admin.rpc("helper_set_live_score_with_goal", {
+      p_session_hash: helper.context.sessionHash, p_match_id: matchId,
+      p_expected_row_version: expectedRowVersion, p_live_home_score: liveHomeScore,
+      p_live_away_score: liveAwayScore, p_goal_side: goalSide,
+    });
+    if (!goal.error) {
+      revalidateHelperSurfaces(helper.context);
+      return { error: null, code: "ok", rowVersion: rowVersionFrom(goal.data) };
+    }
+    if (goal.error.code !== "PGRST202") return mapRpcError(goal.error);
+  }
   const { data, error } = await helper.admin.rpc("helper_set_live_score", {
     p_session_hash: helper.context.sessionHash,
     p_match_id: matchId,
@@ -550,3 +566,4 @@ export async function helperFillKnockoutQualifiersAction(): Promise<{
     notice: `${scopedAssignments.length} freie Qualifikationsplätze auf deinen Feldern übernommen.`,
   };
 }
+

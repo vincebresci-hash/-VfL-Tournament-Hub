@@ -1,3 +1,5 @@
+import { TournamentGoalTickerCard } from "@/components/admin/TournamentGoalTickerCard";
+import { getGoalTickerSettings } from "@/lib/db/goal-ticker-queries";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TournamentAdminForm } from "@/components/admin/TournamentAdminForm";
@@ -42,7 +44,7 @@ export default async function AdminTournamentEditPage({
     notFound();
   }
 
-  const [applicationCount, occupancy, assignmentState, stage] = await Promise.all([
+  const [applicationCount, occupancy, assignmentState, stage, ticker] = await Promise.all([
     Promise.resolve(
       applicationsResult.applications.filter(
         (application) =>
@@ -53,6 +55,7 @@ export default async function AdminTournamentEditPage({
     getTournamentOccupancy(tournament.slug),
     getAdminTournamentPartnerAssignmentState(tournament.id),
     getAdminTournamentStage(tournament.id),
+    getGoalTickerSettings(tournament.id),
   ]);
 
   return (
@@ -75,6 +78,7 @@ export default async function AdminTournamentEditPage({
           initialPublishedAt={tournament.livePublishedAt}
           hasSchedule={stage.matches.length > 0}
         />
+        <TournamentGoalTickerCard tournamentId={tournament.id} initial={ticker} assignments={assignmentState.assignments}/>
         <TournamentPartnerAssignmentCard
           tournamentId={tournament.id}
           assignmentState={assignmentState}
@@ -83,3 +87,4 @@ export default async function AdminTournamentEditPage({
     </div>
   );
 }
+
