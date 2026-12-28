@@ -324,7 +324,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     const home = resolveLiveTeam(teamMap, match.homeApplicationId, match.homeExternalTeamId ?? null);
     const away = resolveLiveTeam(teamMap, match.awayApplicationId, match.awayExternalTeamId ?? null);
     const events = goalTickerForMatch(ticker,match.fieldId,match.id,match.status==="live"?match.liveHomeScore??0:match.homeScore,match.status==="live"?match.liveAwayScore??0:match.awayScore);
-    return <GoalTickerContent key={match.id} events={events} settings={goalTickerFieldSettings(ticker,match.fieldId)} sponsors={sponsors} homeLabel={home?.label??"Heim"} awayLabel={away?.label??"Gast"} live={match.status==="live"}/>;
+    return <GoalTickerContent key={match.id} events={events} settings={goalTickerFieldSettings(ticker,match.fieldId)} sponsors={sponsors} homeLabel={home?.label??"Heim"} awayLabel={away?.label??"Gast"} live={match.status==="live"} snapshotTimeIso={serverNowIso}/>;
   };
 
   const qualificationModel = hideScores

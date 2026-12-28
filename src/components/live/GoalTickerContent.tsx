@@ -4,22 +4,27 @@ import Image from "next/image";
 import { goalSponsor, type GoalEvent, type GoalTickerSettings } from "@/lib/live/goal-ticker";
 import type { TournamentSponsors } from "@/types/partner";
 
-export function GoalTickerContent({events,settings,sponsors,homeLabel,awayLabel,live}: {
-  events: GoalEvent[]; settings: GoalTickerSettings; sponsors: TournamentSponsors; homeLabel:string; awayLabel:string; live:boolean;
+export function GoalTickerContent({events,settings,sponsors,homeLabel,awayLabel,live,snapshotTimeIso}: {
+  events: GoalEvent[]; settings: GoalTickerSettings; sponsors: TournamentSponsors; homeLabel:string; awayLabel:string; live:boolean; snapshotTimeIso:string;
 }) {
   const last=events.at(-1);
   const lastId=last?.id??0, lastHome=last?.home??0, lastAway=last?.away??0, recordedAt=last?.recordedAt??"";
   const seen=useRef(lastId);
   const [active,setActive]=useState<{id:number;home:number;away:number}|null>(null);
   useEffect(()=>{
-    if (!lastId || !live || !settings.animation || lastId<=seen.current) return;
+    if (!lastId || lastId<=seen.current) return;
     seen.current=lastId;
-    const age=Date.now()-Date.parse(recordedAt);
-    if(age<0 || age>120_000) return;
+    if (!live || !settings.animation) return;
+    const age=Date.parse(snapshotTimeIso)-Date.parse(recordedAt);
+    if(!Number.isFinite(age) || age < -2000 || age>120_000) return;
     const timer=setTimeout(()=>setActive({id:lastId,home:lastHome,away:lastAway}),0);
+    return ()=>clearTimeout(timer);
+  },[lastId,recordedAt,lastHome,lastAway,live,settings.animation,snapshotTimeIso]); // snapshot-driven, never polls
+  useEffect(()=>{
+    if (!active) return;
     const expiry=setTimeout(()=>setActive(null),8_000);
-    return ()=>{clearTimeout(timer);clearTimeout(expiry);};
-  },[lastId,recordedAt,lastHome,lastAway,live,settings.animation]); // snapshot-driven, never polls
+    return ()=>clearTimeout(expiry);
+  },[active]);
   const label=(ev:GoalEvent)=>ev.side==="home"?homeLabel:awayLabel;
   const sponsor=last?goalSponsor(settings,sponsors,last.home+last.away-1):null;
   if (!last) return null;
