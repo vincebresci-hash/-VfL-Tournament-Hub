@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
+import { HelperTableLink } from "@/components/helper/HelperTableLink";
 import {
   appendPreviewGoal,
   previewClockText,
   previewGoalSponsor,
   previewScore,
+  previewTickerVisibility,
   type PreviewGoal,
   type PreviewSide,
   type PreviewSponsorMode,
@@ -96,7 +98,10 @@ const primaryClass = buttonBase + " border-brand-yellow bg-brand-yellow";
 export function GoalSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
   const [enabled, setEnabled] = useState(true);
   const [history, setHistory] = useState(true);
-  const [mode, setMode] = useState<PreviewSponsorMode>("fixed");
+  const [mode, setMode] = useState<PreviewSponsorMode>("main");
+  const [mainSponsorId, setMainSponsorId] = useState<string>("ksk");
+  const [fieldTickerEnabled, setFieldTickerEnabled] = useState(true);
+  const [tickerPanelOpen, setTickerPanelOpen] = useState(false);
   const [fixed, setFixed] = useState<string>("ksk");
   const [rotation, setRotation] = useState<string[]>(["ksk", "attinger"]);
   const [duration, setDuration] = useState(8);
@@ -114,7 +119,10 @@ export function GoalSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
   };
   useEffect(() => () => { if (timeout.current !== null) clearTimeout(timeout.current); }, []);
   const score = previewScore(goals);
-  const nextSponsorId = previewGoalSponsor(mode, mode === "rotate" ? rotation : [fixed], goals.length);
+  const nextSponsorId = previewGoalSponsor(mode, mode === "rotate" ? rotation : [fixed], goals.length, mainSponsorId || null);
+  const ticker = previewTickerVisibility(enabled, history, fieldTickerEnabled);
+  const fieldTickerAvailable = ticker.available;
+  const fieldTickerActive = ticker.active;
   const nextSponsor = SPONSORS.find((sponsor) => sponsor.id === nextSponsorId);
 
   const simulateGoal = (side: PreviewSide) => {
@@ -122,7 +130,7 @@ export function GoalSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
     const updated = appendPreviewGoal(goals, side, (Date.now() - Date.parse(clock.startedAt)) / 1000, nextSponsorId, ++sequence.current);
     setGoals(updated);
     clearFlash();
-    if (enabled) {
+    if (ticker.animation) {
       setFlash(updated.at(-1) ?? null);
       timeout.current = setTimeout(() => { setFlash(null); timeout.current = null; }, duration * 1000);
     }
@@ -164,22 +172,61 @@ export function GoalSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
             fieldLabel="Feld 1" groupOrRoundLabel="Gruppenphase" featured
             serverNowIso={clock.serverNow}
             eventContent={<>
-              {flash && enabled && !ended ? <GoalBanner key={flash.id} goal={flash} /> : null}
-              {history ? <GoalHistory goals={goals} ended={ended} /> : null}
+              {flash && ticker.animation && !ended ? <GoalBanner key={flash.id} goal={flash} /> : null}
+              {ticker.history ? <GoalHistory goals={goals} ended={ended} /> : null}
             </>}
           />
-          <div className="mt-3 border border-line bg-white p-3 sm:p-4">
-            <h3 className="font-semibold">Spiel simulieren</h3>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button type="button" className={primaryClass} onClick={() => simulateGoal("home")} disabled={ended}>+ Tor Heim<br/><span className="font-normal text-xs">{HOME.label}</span></button>
-              <button type="button" className={primaryClass} onClick={() => simulateGoal("away")} disabled={ended}>+ Tor Gast<br/><span className="font-normal text-xs">{AWAY.label}</span></button>
+          <section aria-label="Helfer-Link Vorschau" className="mt-5">
+            <h2 className="mb-2 font-display text-xl font-bold uppercase">Helfer-Link · Vorschau</h2>
+            <div className="rounded-xl border border-helper-line bg-helper-card p-3 sm:p-4">
+              {tickerPanelOpen ? (
+                <div data-preview-helper-ticker-settings>
+                  <button type="button" className={controlClass} onClick={() => setTickerPanelOpen(false)}>← Feldsteuerung</button>
+                  <h3 className="mt-4 font-display text-xl font-bold uppercase">Live-Ticker · Feld 1</h3>
+                  <label className="mt-3 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3 font-semibold">
+                    <span>Live-Ticker für mein Feld <span className="mt-0.5 block text-xs font-normal text-muted">{fieldTickerActive ? "Aktiv" : "Deaktiviert"}</span></span>
+                    <input type="checkbox" checked={fieldTickerActive} disabled={!fieldTickerAvailable}
+                      className="h-5 w-5 shrink-0 accent-navy"
+                      onChange={(event) => { setFieldTickerEnabled(event.target.checked); if (!event.target.checked) clearFlash(); }} />
+                  </label>
+                  <p className="mt-2 text-xs leading-5 text-muted">
+                    {fieldTickerAvailable ? "Toranimation und Spielverlauf können für dieses Feld ausgeblendet werden. Die Ergebniserfassung und der Spielplan bleiben unverändert." : "Der Admin hat Toranimation und Spielverlauf deaktiviert."}
+                  </p>
+                  <p className="mt-3 border-t border-line pt-3 text-xs leading-5 text-muted">Sponsor: {enabled ? (nextSponsor?.name ?? "Ohne Sponsor") : "Toranimation deaktiviert"} · vom Admin festgelegt.</p>
+                  <button type="button" className={primaryClass + " mt-3 w-full"} onClick={() => setTickerPanelOpen(false)}>Zur Feldsteuerung</button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-0 sm:flex-row sm:gap-2">
+                    <HelperTableLink href="/helper/tabellen-vorschau?zustand=laufend" />
+                    <button type="button" data-preview-helper-ticker-link aria-expanded={false}
+                      onClick={() => setTickerPanelOpen(true)}
+                      className="mb-3 inline-flex min-h-14 w-full items-center gap-3 rounded-xl bg-navy px-4 py-3.5 text-left text-white shadow-sm transition-colors hover:bg-navy-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue sm:max-w-sm">
+                      <span aria-hidden className="text-xl">⚽</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold leading-5">Live-Ticker</span>
+                        <span className="block text-xs leading-5 text-white/75">{fieldTickerActive ? "Aktiv · Einstellungen" : "Deaktiviert · Einstellungen"}</span>
+                      </span>
+                      <span aria-hidden className="text-xl">›</span>
+                    </button>
+                  </div>
+                  <div className="border-t border-line pt-3">
+                    <h3 className="font-display text-lg font-bold uppercase">Feld 1 · Spiel simulieren</h3>
+                    <p className="mt-1 text-xs text-muted">Die bestehenden Tor- und Ergebnisbuttons bleiben unverändert.</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button type="button" className={primaryClass} onClick={() => simulateGoal("home")} disabled={ended}>+ Tor Heim<br/><span className="font-normal text-xs">{HOME.label}</span></button>
+                      <button type="button" className={primaryClass} onClick={() => simulateGoal("away")} disabled={ended}>+ Tor Gast<br/><span className="font-normal text-xs">{AWAY.label}</span></button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" className={controlClass} disabled={!goals.length || ended} onClick={() => { clearFlash(); setGoals((current) => current.slice(0, -1)); }}>Letztes Tor zurücknehmen</button>
+                      <button type="button" className={controlClass} disabled={ended} onClick={() => { clearFlash(); setEnded(true); }}>Abpfiff</button>
+                      <button type="button" className={controlClass} onClick={reset}>Neues Testspiel</button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={controlClass} disabled={!goals.length || ended} onClick={() => { clearFlash(); setGoals((current) => current.slice(0, -1)); }}>Letztes Tor zurücknehmen</button>
-              <button type="button" className={controlClass} disabled={ended} onClick={() => { clearFlash(); setEnded(true); }}>Abpfiff</button>
-              <button type="button" className={controlClass} onClick={reset}>Neues Testspiel</button>
-            </div>
-          </div>
+          </section>
         </section>
 
         <section className="min-w-0" aria-label="Sponsoreneinstellungen Vorschau">
@@ -187,16 +234,26 @@ export function GoalSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
           <div className="space-y-4 border border-line bg-white p-3 sm:p-5">
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold"><span>Toranimation aktivieren</span><input type="checkbox" checked={enabled} onChange={(event) => { setEnabled(event.target.checked); if (!event.target.checked) clearFlash(); }} className="h-5 w-5 shrink-0 accent-navy" /></label>
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-line pt-3 font-semibold"><span>Spielverlauf anzeigen</span><input type="checkbox" checked={history} onChange={(event) => setHistory(event.target.checked)} className="h-5 w-5 shrink-0 accent-navy" /></label>
+            <div className="border-t border-line pt-3">
+              <label className="block text-sm font-semibold">Turnierhauptsponsor (Testauswahl)
+                <select value={mainSponsorId} onChange={(event) => { setMainSponsorId(event.target.value); clearFlash(); }} className="mt-1 min-h-11 w-full rounded-sm border border-line bg-white p-2 text-sm font-normal">
+                  <option value="">Kein Hauptsponsor</option>
+                  {SPONSORS.map((sponsor) => <option key={sponsor.id} value={sponsor.id}>{sponsor.name}</option>)}
+                </select>
+              </label>
+              <p className="mt-1 text-xs text-muted">Simuliert die bereits vorhandene Hauptsponsor-Einstellung eines Turniers.</p>
+            </div>
             <fieldset disabled={!enabled} className="space-y-2 border-t border-line pt-3 disabled:opacity-50">
               <legend className="sr-only">Tor-Sponsor</legend>
               <p className="font-semibold">Tor-Sponsor</p>
               <div className="space-y-2">
-                {([["fixed", "Fester Sponsor"], ["rotate", "Wechselnde Sponsoren"], ["none", "Ohne Sponsor"]] as const).map(([value,label]) => (
+                {([["main", "Hauptsponsor automatisch übernehmen (Standard)"], ["fixed", "Anderen Sponsor auswählen"], ["rotate", "Wechselnde Sponsoren"], ["none", "Ohne Sponsor"]] as const).map(([value,label]) => (
                   <label key={value} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
                     <input type="radio" name="sponsorMode" checked={mode === value} onChange={() => { setMode(value); clearFlash(); }} className="h-4 w-4 accent-navy" /> {label}
                   </label>
                 ))}
               </div>
+              {mode === "main" && !mainSponsorId ? <p className="text-xs text-muted">Kein Hauptsponsor hinterlegt – die Toranimation erscheint ohne Sponsorlogo.</p> : null}
               {mode === "fixed" ? (
                 <label className="block text-sm font-semibold">Sponsor auswählen
                   <select value={fixed} onChange={(event) => { setFixed(event.target.value); clearFlash(); }} className="mt-1 min-h-11 w-full rounded-sm border border-line bg-white p-2 text-sm font-normal">
@@ -227,7 +284,7 @@ export function GoalSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
                 </select>
               </label>
             </fieldset>
-            <p className="border-t border-line pt-3 text-xs leading-5 text-muted">Der Tor-Sponsor ist unabhängig vom Turnierhauptsponsor. Die Auswahl ist nur für diese Vorschau lokal im Browser wirksam.</p>
+            <p className="border-t border-line pt-3 text-xs leading-5 text-muted">Standardmäßig folgt der Tor-Sponsor automatisch dem Turnierhauptsponsor. Eine abweichende Auswahl bleibt möglich. Alle Einstellungen gelten nur in dieser Vorschau.</p>
           </div>
         </section>
       </div>
