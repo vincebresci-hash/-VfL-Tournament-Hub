@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
 import { LiveMatchClock } from "@/components/live/LiveMatchClock";
 import { LiveScoreFlash } from "@/components/live/LiveScoreFlash";
@@ -30,6 +31,8 @@ export type LiveMatchCardProps = {
    * Single-field featured does not set this flag.
    */
   equalMultiLive?: boolean;
+  /** Optional match-event presentation; absent on all existing live pages. */
+  eventContent?: ReactNode;
 };
 
 function scoreText(match: TournamentMatchRecord, variant: MatchCardVariant) {
@@ -91,6 +94,7 @@ export function LiveMatchCard({
   hideScore = false,
   serverNowIso,
   equalMultiLive = false,
+  eventContent,
 }: LiveMatchCardProps) {
   const layout: PublicMatchLayout = resolvePublicMatchLayout({
     variant,
@@ -349,6 +353,8 @@ export function LiveMatchCard({
     >
       {metaBlock}
       {body}
+      {eventContent}
     </article>
   );
 }
+
