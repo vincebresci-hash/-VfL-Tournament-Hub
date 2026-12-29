@@ -207,6 +207,34 @@ export async function helperStartMatchAction(
   return { error: null, code: "ok", rowVersion: rowVersionFrom(data) };
 }
 
+/**
+ * The whole cohort is started inside one database transaction. A stale/invalid
+ * member aborts every start; no sequential browser calls or partial starts.
+ */
+export async function helperStartMatchesTogetherAction(
+  matches: { matchId: string; expectedRowVersion: number }[],
+): Promise<HelperActionResult> {
+  if (
+    process.env.VERCEL_ENV === "preview" ||
+    !Array.isArray(matches) || matches.length < 2 || matches.length > 12 ||
+    matches.some((m) => !m || !isUuid(m.matchId) || !isRowVersion(m.expectedRowVersion)) ||
+    new Set(matches.map((m) => m.matchId)).size !== matches.length
+  ) {
+    return fail("invalid", "Gemeinsamer Start nicht verfügbar oder ungültige Auswahl.");
+  }
+  const helper = await requireHelper();
+  if (!helper.ok) return helper.result;
+  if (helper.context.fieldIds.length < matches.length) return fail("unauthorized", SESSION_ERROR);
+  const { error } = await helper.admin.rpc("helper_start_matches_together", {
+    p_session_hash: helper.context.sessionHash,
+    p_match_ids: matches.map((m) => m.matchId),
+    p_expected_row_versions: matches.map((m) => m.expectedRowVersion),
+  });
+  if (error) return mapRpcError(error);
+  revalidateHelperSurfaces(helper.context);
+  return { error: null, code: "ok" };
+}
+
 export async function helperSetLiveScoreAction(
   matchId: string,
   expectedRowVersion: number,

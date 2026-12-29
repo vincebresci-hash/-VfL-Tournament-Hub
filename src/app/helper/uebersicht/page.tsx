@@ -6,6 +6,7 @@ import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { HelperKnockoutPreparationPanel } from "@/components/helper/HelperKnockoutPreparationPanel";
 import { loadHelperKnockoutPreparation } from "@/lib/db/helper-knockout-preparation-queries";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
+import { HelperTogetherStart } from "@/components/helper/HelperTogetherStart";
 import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
@@ -189,6 +190,10 @@ export default async function HelperOverviewPage() {
         activeFieldId="__overview__"
         overviewHref={helperOverviewPath()}
       />
+
+      <div className={cn("mb-4", overviewShellClass(views.length))}>
+        <HelperTogetherStart views={views} previewReadOnly={process.env.VERCEL_ENV === "preview"} />
+      </div>
 
       <div
         className={cn(overviewShellClass(views.length), overviewGridClass(views.length))}

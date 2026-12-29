@@ -141,6 +141,35 @@ test.describe("Release 7.1.1 Bambini workflow", () => {
       await expect(banner).toContainText(name,{timeout:15_000});
       await expect(spectator.locator(`[data-bambini-live-sponsor][data-bambini-field="${field2.id}"]`)).toHaveCount(0);
       await expect(banner).toHaveCount(0,{timeout:12_000});
+
+      // Real multi-field helper overview, with the existing isolated fixture.
+      // Issue a distinct access token scoped to all three fields.
+      await panel.getByRole("button",{name:"Auswahl löschen"}).click();
+      for (const field of fieldResult.data!) {
+        await panel.getByRole("checkbox",{name:field.name,exact:true}).check();
+      }
+      await panel.locator("label").filter({hasText:/^Bezeichnung/}).locator("input").fill("Bambini Multi Start E2E");
+      await panel.locator("label").filter({hasText:/^Gültigkeit/}).locator("select").selectOption({label:"1 Stunde"});
+      await panel.getByRole("button",{name:"Zugang erstellen"}).click();
+      await expect(issued).toBeVisible();
+      const multiLink=new URL((await issued.locator("p.break-all").first().textContent())!.trim());
+      const multiContext=await browser.newContext({baseURL:"http://localhost:3000",viewport:{width:390,height:844}});
+      try {
+        const multi=await multiContext.newPage();
+        await multi.goto(multiLink.pathname+multiLink.search);
+        await multi.waitForURL(url=>url.pathname==="/helper/uebersicht");
+        const start=multi.locator("[data-helper-together-start-button]");
+        await expect(start).toBeEnabled({timeout:15_000});
+        await expect(start).toHaveText(/Alle [23] Spiele starten/);
+        const count=Number((await start.textContent())!.match(/Alle (\d+)/)![1]);
+        await start.click();
+        await expect(multi.locator("[data-helper-together-start]").getByRole("status")).toContainText(count+" Spiele gleichzeitig gestartet.");
+        const live=await db.from("tournament_matches").select("id,field_id,actual_started_at").eq("tournament_id",id).eq("status","live");
+        expect(live.error).toBeNull();
+        expect(live.data).toHaveLength(count);
+        expect(new Set(live.data!.map(m=>m.actual_started_at)).size).toBe(1);
+        expect(new Set(live.data!.map(m=>m.field_id)).size).toBe(count);
+      } finally { await multiContext.close(); }
     } finally {
       await helperContext.close();
       await spectatorContext.close();
