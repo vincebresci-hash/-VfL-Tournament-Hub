@@ -1,0 +1,20 @@
+.entrance {
+  animation: goal-banner-enter 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Keep text and sponsor artwork fully opaque throughout the celebration. */
+@keyframes goal-banner-enter {
+  from {
+    transform: translateY(3px) scale(0.98);
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance {
+    animation: none;
+  }
+}
