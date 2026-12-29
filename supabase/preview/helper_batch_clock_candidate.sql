@@ -44,7 +44,10 @@ begin
     seen:=seen+1;
   end loop;
   if seen<>n then raise exception 'Match not found' using errcode='22023'; end if;
-  perform public.assert_tournament_editable_for_control(tid);
+  -- Existing guarded start RPC owns the private lifecycle assertion. Lock
+  -- the same tournament row here without broadening that function's grants.
+  perform 1 from public.tournaments where id=tid for update;
+  if not found then raise exception 'Tournament not found' using errcode='22023'; end if;
   -- Recheck field order while serialized against the existing start RPC.
   for m in select * from public.tournament_matches where id=any(p_match_ids) order by id
   loop
