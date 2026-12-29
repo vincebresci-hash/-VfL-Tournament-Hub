@@ -942,6 +942,12 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
   const slug = `${SLUG_PREFIX}-spectator-load`;
   await login(page);
   const publicId = await loadPublicId(page, slug);
+  // Enable opt-in through the real admin controls (disposable seeded tournament).
+  const tickerSettings=page.locator("section").filter({has:page.getByRole("heading",{name:"Live-Ticker & Toranimation",exact:true})});
+  await tickerSettings.getByRole("checkbox",{name:"Toranimation",exact:true}).check();
+  await tickerSettings.getByRole("checkbox",{name:"Aufklappbarer Torverlauf",exact:true}).check();
+  await tickerSettings.getByRole("button",{name:"Einstellungen speichern"}).click();
+  await expect(tickerSettings.getByRole("status")).toHaveText("Gespeichert.");
   await page.goto(controlPath(slug));
   const fields = await controlFields(page);
   expect(fields).toHaveLength(3);
@@ -966,6 +972,20 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       const id = await match.getAttribute("data-helper-match");
       expect(id).toBeTruthy();
       helpers.push({ context, page: helper, id: id! });
+      // Settings stay off the scoring surface until opened, and only affect this field.
+      const tickerButton=helper.locator("[data-helper-goal-ticker-button]");
+      await expect(tickerButton).toBeVisible();
+      if (helpers.length===1) {
+        await tickerButton.click();
+        const tickerPanel=tickerButton.locator("..");
+        await tickerPanel.getByRole("combobox",{name:"Tor-Sponsor"}).selectOption("none");
+        await tickerPanel.getByRole("button",{name:"Speichern",exact:true}).click();
+        await expect(tickerPanel.getByText("Gespeichert.",{exact:true})).toBeVisible();
+        const fieldSettings=await localServiceDb()!.from("tournament_goal_ticker_fields").select("enabled,sponsor_mode").eq("field_id",field.id).single();
+        expect(fieldSettings.error).toBeNull();
+        expect(fieldSettings.data).toEqual({enabled:true,sponsor_mode:"none"});
+        await tickerButton.click();
+      }
       await helper.getByRole("button", { name: "Spiel starten" }).click();
       await expect(helper.locator(`[data-helper-match="${id}"]`)).toHaveAttribute("data-helper-status", "live");
       // Helper table must be available without public navigation.
@@ -1048,6 +1068,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
     expect(initial.data.participants).toHaveLength(18);
     expect(initial.data.stage.fields).toHaveLength(3);
     expect(initial.data.stage.matches).toHaveLength(45);
+    expect(initial.data.goalTicker.settings).toMatchObject({animation:true,history:true,sponsor_mode:"main"});
     expect(initial.data.stage.matches.every((m: Record<string, unknown>) => !("rowVersion" in m))).toBe(true);
     const wrong = await fetch(new URL("/live/snapshot/00000000-0000-4000-8000-000000000000", origin));
     expect(wrong.status).toBe(404);
@@ -1080,6 +1101,15 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
             const response = await fetch(endpoint, { redirect: "error", signal: AbortSignal.timeout(18_000) });
             const body = await response.text();
             if (response.status !== 200 || !body.includes(publicId)) failures.push(`status ${response.status}`);
+            else if (i%50===0) {
+              const snapshot=JSON.parse(body);
+              const ticker=snapshot.data.goalTicker;
+              if(!ticker) failures.push("ticker missing");
+              else for(const m of snapshot.data.stage.matches) {
+                const last=ticker.matches[m.id]?.at(-1);
+                if(last && (last.home!==m.liveHomeScore || last.away!==m.liveAwayScore)) failures.push("inconsistent ticker score");
+              }
+            }
           } catch { failures.push("request failed"); }
           durations.push(Date.now() - start);
           resolve();
@@ -1101,7 +1131,21 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         expect(row?.status).toBe("live");
         expect(row?.home_score).toBeNull();
         expect(row?.live_home_score).toBe(expectedLiveScore);
+        const ticker=await localServiceDb()!.from("tournament_goal_ticker_events").select("events").eq("match_id",helper.id).single();
+        expect(ticker.error).toBeNull();
+        expect(ticker.data?.events).toHaveLength(expectedLiveScore);
+        expect(ticker.data?.events.at(-1)).toMatchObject({home:expectedLiveScore,away:0,side:"home"});
       }
     }
+    // A minus click is a correction, not a new event or official result.
+    const first=helpers[0];
+    const card=first.page.locator(`[data-helper-match="${first.id}"]`);
+    await card.getByRole("button",{name:/Tor −1$/}).first().click();
+    await expect(card.locator(`[aria-label="Heim: ${expectedLiveScore-1}"]`)).toBeVisible();
+    const corrected=await localServiceDb()!.from("tournament_goal_ticker_events").select("events").eq("match_id",first.id).single();
+    expect(corrected.error).toBeNull();
+    expect(corrected.data?.events).toHaveLength(expectedLiveScore-1);
+    expect((await readMatchRow(first.id))?.home_score).toBeNull();
   } finally { await Promise.all(helpers.map(({ context }) => context.close())); }
 });
+

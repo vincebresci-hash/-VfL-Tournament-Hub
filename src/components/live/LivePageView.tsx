@@ -6,6 +6,8 @@ import { IconCalendar, IconPin } from "@/components/ui/icons";
 import { Container } from "@/components/layout/Container";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
+import { GoalTickerContent } from "@/components/live/GoalTickerContent";
+import { goalTickerForMatch, goalTickerFieldSettings } from "@/lib/live/goal-ticker";
 import { LiveSchedulePanel } from "@/components/live/LiveSchedulePanel";
 import { LiveShareActions } from "@/components/live/LiveShareActions";
 import { LiveStickyNav } from "@/components/live/LiveStickyNav";
@@ -316,6 +318,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
         playFormat: primary.playFormat,
       })
     : false;
+  const goalContent = (match: TournamentMatchRecord) => {
+    const ticker = data.goalTicker;
+    if (hideScores || staleClock || !ticker || !match.fieldId || ticker.disabledFieldIds.includes(match.fieldId)) return null;
+    const home = resolveLiveTeam(teamMap, match.homeApplicationId, match.homeExternalTeamId ?? null);
+    const away = resolveLiveTeam(teamMap, match.awayApplicationId, match.awayExternalTeamId ?? null);
+    const events = goalTickerForMatch(ticker,match.fieldId,match.id,match.status==="live"?match.liveHomeScore??0:match.homeScore,match.status==="live"?match.liveAwayScore??0:match.awayScore);
+    return <GoalTickerContent key={match.id} events={events} settings={goalTickerFieldSettings(ticker,match.fieldId)} sponsors={sponsors} homeLabel={home?.label??"Heim"} awayLabel={away?.label??"Gast"} live={match.status==="live"} snapshotTimeIso={serverNowIso}/>;
+  };
+
   const qualificationModel = hideScores
     ? buildLiveQualificationModel({
         mode: "none",
@@ -587,6 +598,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                           <LiveMatchCard
                             key={match.id}
                             match={displayMatch(match)}
+                            eventContent={goalContent(match)}
                             home={resolveLiveTeam(
                               teamMap,
                               match.homeApplicationId,
@@ -621,6 +633,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                       </div>
                       <LiveMatchCard
                         match={displayMatch(primaryMoment.match)}
+                        eventContent={goalContent(primaryMoment.match)}
                         home={resolveLiveTeam(
                           teamMap,
                           primaryMoment.match.homeApplicationId,
@@ -720,6 +733,7 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                         <LiveMatchCard
                           key={match.id}
                           match={match}
+                          eventContent={goalContent(match)}
                           home={resolveLiveTeam(
                             teamMap,
                             match.homeApplicationId,
@@ -1073,3 +1087,4 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
     </div>
   );
 }
+

@@ -1327,6 +1327,8 @@ export type Database = {
           },
         ]
       >;
+      tournament_goal_ticker_settings: Table<{ tournament_id: string; animation: boolean; history: boolean; sponsor_mode: "main" | "fixed" | "rotate" | "none"; sponsor_ids: string[] }, { tournament_id: string; animation: boolean; history: boolean; sponsor_mode: "main" | "fixed" | "rotate" | "none"; sponsor_ids: string[] }, { animation?: boolean; history?: boolean; sponsor_mode?: "main" | "fixed" | "rotate" | "none"; sponsor_ids?: string[] }>;
+      tournament_goal_ticker_fields: Table<{ field_id: string; enabled: boolean; sponsor_mode: "main" | "fixed" | "rotate" | "none" | null; sponsor_ids: string[] }, never, never>;
       tournament_matches: Table<
         TournamentMatchRow,
         Partial<TournamentMatchRow> & {
@@ -1486,6 +1488,9 @@ export type Database = {
         };
         Returns: Json;
       };
+      get_public_goal_ticker_snapshot: { Args: { p_tournament_id: string }; Returns: Json };
+      helper_set_goal_ticker_field: { Args: { p_session_hash: string; p_field_id: string; p_enabled: boolean; p_sponsor_mode: "main" | "fixed" | "rotate" | "none" | null; p_sponsor_ids: string[] }; Returns: boolean };
+      helper_set_live_score_with_goal: { Args: { p_session_hash: string; p_match_id: string; p_expected_row_version: number; p_live_home_score: number; p_live_away_score: number; p_goal_side: "home" | "away" }; Returns: Json };
       helper_set_live_score: {
         Args: {
           p_session_hash: string;
@@ -2206,3 +2211,4 @@ export type ApplicationWithRelations = ApplicationRow & {
       >[]
     | null;
 };
+

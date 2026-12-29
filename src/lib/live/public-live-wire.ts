@@ -1,3 +1,4 @@
+import { goalTickerForMatch, parseGoalTickerSnapshot } from "@/lib/live/goal-ticker";
 import type { LivePageData, LiveTeamRef } from "@/lib/db/live-queries";
 import type { TournamentSponsors } from "@/types/partner";
 import type { PublicLiveMessage } from "@/types/live-messages";
@@ -47,9 +48,16 @@ export function toPublicLiveWire({ data, generatedAt, sponsors, liveMessages }: 
     roster: data.stage.roster,
     matches: data.stage.matches.map(m => publicMatch(m, scoring)),
   } : null;
+  const ticker = scoring ? parseGoalTickerSnapshot(data.goalTicker) : null;
+  const goalTicker = ticker ? {...ticker, matches: Object.fromEntries((stage?.matches??[]).flatMap(m=>{
+    if (m.status!=="live" && m.status!=="completed") return [];
+    const events=goalTickerForMatch(ticker,m.fieldId,m.id,m.status==="live"?m.liveHomeScore??0:m.homeScore,m.status==="live"?m.liveAwayScore??0:m.awayScore);
+    return events.length?[[m.id,ticker.settings.history?events:events.slice(-1)] as const]:[];
+  }))} : null;
   return { version: 1, generatedAt, sponsors: sponsors ?? { mainSponsor: null, partners: [] }, liveMessages: liveMessages ?? [],
     data: {
       selection: data.selection, primary: data.primary, todayAlso: data.todayAlso, upcoming: data.upcoming, past: data.past,
+      goalTicker,
       stage, teamMapEntries: Array.from(data.teamMap.entries()), highlightMatches: [], recentResults: [],
       groups: scoring ? data.groups : [], knockoutRounds: scoring ? data.knockoutRounds : [],
       knockoutBracketRounds: scoring ? data.knockoutBracketRounds : [], knockoutPlacements: scoring ? data.knockoutPlacements : [],
@@ -80,3 +88,4 @@ export function isPublicLiveWire(value: unknown): value is PublicLiveWireSnapsho
       Array.isArray(wire.data.stage.roster) && Array.isArray(wire.data.stage.groups) && Array.isArray(wire.data.stage.fields))) &&
     !!wire.sponsors && Array.isArray(wire.sponsors.partners) && Array.isArray(wire.liveMessages);
 }
+

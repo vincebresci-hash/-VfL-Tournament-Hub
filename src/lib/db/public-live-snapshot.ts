@@ -5,6 +5,7 @@ import { getLivePageDataForTournamentId, getLivePageData, type LivePageData, typ
 import { listPublicForTournament } from "@/lib/db/live-message-queries";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { withAnonymousPublicRead } from "@/lib/supabase/server";
+import { getPublicGoalTickerSnapshot } from "@/lib/db/goal-ticker-queries";
 
 // Time-bucketed keys never serve an arbitrarily stale snapshot after a failed refresh.
 const TTL_SECONDS = 30;
@@ -14,19 +15,21 @@ const byId = unstable_cache(async (id: string, _bucket: number) => withAnonymous
   const data = await getLivePageDataForTournamentId(id);
   if (!data?.primary) return null;
   if (!data.stage?.ready) throw new Error("Public live stage unavailable");
-  const [sponsors, liveMessages] = await Promise.all([
+  const [sponsors, liveMessages, goalTicker] = await Promise.all([
     listTournamentSponsorsForSurface(data.primary.id, "live"),
     listPublicForTournament(data.primary.id),
+    getPublicGoalTickerSnapshot(data.primary.id),
   ]);
   const { teamMap, ...rest } = data;
-  return { data: { ...rest, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, liveMessages, generatedAt: new Date().toISOString() };
+  return { data: { ...rest, goalTicker, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, liveMessages, generatedAt: new Date().toISOString() };
 }), ["public-live-snapshot-incident-v2"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
 
 const overview = unstable_cache(async (_bucket: number) => withAnonymousPublicRead(async () => {
   const data = await getLivePageData();
   if (data.primary && !data.stage?.ready) throw new Error("Public live stage unavailable");
   const { teamMap, ...rest } = data;
-  return { data: { ...rest, teamMapEntries: Array.from(teamMap.entries()) }, generatedAt: new Date().toISOString() };
+  const goalTicker = data.primary ? await getPublicGoalTickerSnapshot(data.primary.id) : null;
+  return { data: { ...rest, goalTicker, teamMapEntries: Array.from(teamMap.entries()) }, generatedAt: new Date().toISOString() };
 }), ["public-live-overview-incident-v2"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
 
 function hydrate(data: Omit<LivePageData, "teamMap"> & { teamMapEntries: [string, LiveTeamRef][] }): LivePageData {
