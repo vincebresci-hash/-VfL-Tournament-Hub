@@ -1,3 +1,4 @@
+import type { BambiniSponsorSnapshot } from "@/lib/live/bambini-sponsor";
 import type { GoalTickerSnapshot } from "@/lib/live/goal-ticker";
 import { getPublishedLiveTournamentById, listPublicTournaments } from "@/lib/db/tournament-queries";
 import {
@@ -49,6 +50,7 @@ export type LiveLeagueMeta = {
 
 export type LivePageData = {
   goalTicker?: GoalTickerSnapshot | null;
+  bambiniSponsor?: BambiniSponsorSnapshot | null;
   selection: LiveTournamentSelection;
   primary: PublicTournament | null;
   todayAlso: PublicTournament[];

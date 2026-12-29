@@ -198,6 +198,6 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
     <LiveMessagesBanner messages={snapshot.liveMessages.filter(message => !message.expiresAt || Date.parse(message.expiresAt) > Date.parse(viewClock))} />
     {!data.primary ? <div className="mx-auto max-w-7xl px-4 py-2">{control}</div> : null}
     <LivePageView data={data} sponsors={snapshot.sponsors} refreshSlot={control}
-      viewNowIso={viewClock} canonicalSiteUrl={canonicalSiteUrl} buildSha={buildSha} staleClock={stale} />
+      viewNowIso={viewClock} snapshotGeneratedAt={snapshot.generatedAt} canonicalSiteUrl={canonicalSiteUrl} buildSha={buildSha} staleClock={stale} />
   </>;
 }

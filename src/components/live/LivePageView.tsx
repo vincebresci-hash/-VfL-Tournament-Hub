@@ -7,6 +7,8 @@ import { Container } from "@/components/layout/Container";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
 import { GoalTickerContent } from "@/components/live/GoalTickerContent";
+import { BambiniSponsorLive } from "@/components/live/BambiniSponsorLive";
+import { latestCompletedOnField } from "@/lib/live/bambini-sponsor";
 import { goalTickerForMatch, goalTickerFieldSettings } from "@/lib/live/goal-ticker";
 import { LiveSchedulePanel } from "@/components/live/LiveSchedulePanel";
 import { LiveShareActions } from "@/components/live/LiveShareActions";
@@ -59,6 +61,7 @@ type LivePageViewProps = {
   spectatorPollOnly?: boolean;
   refreshSlot?: ReactNode;
   viewNowIso?: string;
+  snapshotGeneratedAt?: string;
   canonicalSiteUrl?: string;
   buildSha?: string | null;
   staleClock?: boolean;
@@ -161,7 +164,7 @@ function ParticipantCard({
   );
 }
 
-export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [] }, spectatorPollOnly = false, refreshSlot, viewNowIso, canonicalSiteUrl, buildSha, staleClock = false }: LivePageViewProps) {
+export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [] }, spectatorPollOnly = false, refreshSlot, viewNowIso, snapshotGeneratedAt, canonicalSiteUrl, buildSha, staleClock = false }: LivePageViewProps) {
   const {
     primary,
     todayAlso,
@@ -318,7 +321,14 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
         playFormat: primary.playFormat,
       })
     : false;
+  const bambiniFieldBanner = (fieldId: string, match: TournamentMatchRecord|null, standalone = false) => {
+    if (!hideScores || staleClock || !snapshotGeneratedAt) return null;
+    const settings = data.bambiniSponsor?.fields[fieldId];
+    if (!settings?.enabled) return null;
+    return <BambiniSponsorLive key={fieldId} fieldId={fieldId} fieldLabel={fieldNameById.get(fieldId)??"Feld"} settings={settings} sponsors={sponsors} match={match} serverNowIso={serverNowIso} snapshotAt={snapshotGeneratedAt} standalone={standalone}/>;
+  };
   const goalContent = (match: TournamentMatchRecord) => {
+    if (hideScores) return match.status==="live" && match.fieldId && liveMatches.find(m=>m.fieldId===match.fieldId)?.id===match.id ? bambiniFieldBanner(match.fieldId,match) : null;
     const ticker = data.goalTicker;
     if (hideScores || staleClock || !ticker || !match.fieldId || ticker.disabledFieldIds.includes(match.fieldId)) return null;
     const home = resolveLiveTeam(teamMap, match.homeApplicationId, match.homeExternalTeamId ?? null);
@@ -669,6 +679,8 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
                     </div>
                   )}
                 </section>
+
+                {hideScores && data.bambiniSponsor ? (stage?.fields??[]).filter(f=>!liveMatches.some(m=>m.fieldId===f.id)).map(f=>bambiniFieldBanner(f.id,latestCompletedOnField(matches,f.id),true)) : null}
 
                 {/* 3 Next match(es) */}
                 {nextMatches.length > 0 ? (

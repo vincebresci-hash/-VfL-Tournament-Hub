@@ -6,6 +6,10 @@ import { listPublicForTournament } from "@/lib/db/live-message-queries";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { withAnonymousPublicRead } from "@/lib/supabase/server";
 import { getPublicGoalTickerSnapshot } from "@/lib/db/goal-ticker-queries";
+import { getPublicBambiniSponsorSnapshot } from "@/lib/db/bambini-sponsor-queries";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
+
+const isBambini = (data: LivePageData) => !!data.primary && !tournamentScoringEnabled({ competitionFormat: data.league.competitionFormat, ageGroup: data.primary.ageGroup, playFormat: data.primary.playFormat });
 
 // Time-bucketed keys never serve an arbitrarily stale snapshot after a failed refresh.
 const TTL_SECONDS = 30;
@@ -15,21 +19,28 @@ const byId = unstable_cache(async (id: string, _bucket: number) => withAnonymous
   const data = await getLivePageDataForTournamentId(id);
   if (!data?.primary) return null;
   if (!data.stage?.ready) throw new Error("Public live stage unavailable");
-  const [sponsors, liveMessages, goalTicker] = await Promise.all([
+  const bambini = isBambini(data);
+  const [sponsors, liveMessages, goalTicker, bambiniSponsor] = await Promise.all([
     listTournamentSponsorsForSurface(data.primary.id, "live"),
     listPublicForTournament(data.primary.id),
-    getPublicGoalTickerSnapshot(data.primary.id),
+    bambini ? null : getPublicGoalTickerSnapshot(data.primary.id),
+    bambini ? getPublicBambiniSponsorSnapshot(data.primary.id, (data.stage?.fields??[]).map(f=>f.id)) : null,
   ]);
   const { teamMap, ...rest } = data;
-  return { data: { ...rest, goalTicker, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, liveMessages, generatedAt: new Date().toISOString() };
+  return { data: { ...rest, goalTicker, bambiniSponsor, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, liveMessages, generatedAt: new Date().toISOString() };
 }), ["public-live-snapshot-incident-v2"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
 
 const overview = unstable_cache(async (_bucket: number) => withAnonymousPublicRead(async () => {
   const data = await getLivePageData();
   if (data.primary && !data.stage?.ready) throw new Error("Public live stage unavailable");
   const { teamMap, ...rest } = data;
-  const goalTicker = data.primary ? await getPublicGoalTickerSnapshot(data.primary.id) : null;
-  return { data: { ...rest, goalTicker, teamMapEntries: Array.from(teamMap.entries()) }, generatedAt: new Date().toISOString() };
+  const bambini = isBambini(data);
+  const [goalTicker,bambiniSponsor,sponsors] = await Promise.all([
+    data.primary && !bambini ? getPublicGoalTickerSnapshot(data.primary.id) : null,
+    data.primary && bambini ? getPublicBambiniSponsorSnapshot(data.primary.id,(data.stage?.fields??[]).map(f=>f.id)) : null,
+    data.primary && bambini ? listTournamentSponsorsForSurface(data.primary.id,"live") : undefined,
+  ]);
+  return { data: { ...rest, goalTicker, bambiniSponsor, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, generatedAt: new Date().toISOString() };
 }), ["public-live-overview-incident-v2"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
 
 function hydrate(data: Omit<LivePageData, "teamMap"> & { teamMapEntries: [string, LiveTeamRef][] }): LivePageData {
