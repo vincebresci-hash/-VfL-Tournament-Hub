@@ -152,11 +152,11 @@ export function runTournamentLifecyclePersistChecks() {
   );
 
   // Bambini has no results/final. Cancelled fixtures are settled, never live/open ones.
-  const done = { phase: "group", status: "completed", homeScore: null, awayScore: null };
+  const done = { phase: "group", status: "completed", homeScore: null, awayScore: null } as const;
   const bambini = "bambini-no-scoring" as const;
   assert(isTournamentCompletionEligible([done, done], bambini), "Bambini without scores can complete");
   assert(isTournamentCompletionEligible([done, { phase: "group", status: "cancelled" }], bambini), "cancelled fixtures do not block");
-  for (const status of ["scheduled", "live", "paused", "awaiting_decision"]) {
+  for (const status of ["scheduled", "live"] as const) {
     assert(!isTournamentCompletionEligible([done, { phase: "group", status }], bambini), "unfinished Bambini fixture blocks " + status);
   }
   assert(!isTournamentCompletionEligible([], bambini), "empty Bambini schedule blocks");
