@@ -149,6 +149,7 @@ export function TournamentAdminChrome({
             tournamentId={tournament.id}
             model={lifecycle}
             leaguePhase={leaguePhase || mode === "champions-league"}
+            bambini={mode === "bambini-no-scoring"}
           />
         ) : null}
       </div>

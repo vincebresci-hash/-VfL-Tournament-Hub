@@ -151,6 +151,19 @@ export function runTournamentLifecyclePersistChecks() {
     "final with winner → eligible",
   );
 
+  // Bambini has no results/final. Cancelled fixtures are settled, never live/open ones.
+  const done = { phase: "group", status: "completed", homeScore: null, awayScore: null };
+  const bambini = "bambini-no-scoring" as const;
+  assert(isTournamentCompletionEligible([done, done], bambini), "Bambini without scores can complete");
+  assert(isTournamentCompletionEligible([done, { phase: "group", status: "cancelled" }], bambini), "cancelled fixtures do not block");
+  for (const status of ["scheduled", "live", "paused", "awaiting_decision"]) {
+    assert(!isTournamentCompletionEligible([done, { phase: "group", status }], bambini), "unfinished Bambini fixture blocks " + status);
+  }
+  assert(!isTournamentCompletionEligible([], bambini), "empty Bambini schedule blocks");
+  assert(!isTournamentCompletionEligible([{ phase: "group", status: "cancelled" }], bambini), "all-cancelled Bambini blocks");
+  assert(!isTournamentCompletionEligible([done, { phase: "knockout", status: "completed" }], bambini), "unexpected KO blocks Bambini");
+  assert(!isTournamentCompletionEligible([done, done]), "scoring tournaments still need a final");
+  
   // Effective resolver still dominates persisted intent (D1 reuse)
   assert(
     resolveEffectiveTournamentLifecycle({

@@ -18,6 +18,7 @@ import { isGroupStageComplete } from "@/lib/schedule/knockout";
 import { TOURNAMENT_LIFECYCLE_KO_CORRECTION_HINT } from "@/lib/schedule/tournament-lifecycle-labels";
 import {
   isTournamentCompletionEligible,
+  resolveTournamentCompletionMode,
   type TournamentLifecycleState,
 } from "@/lib/schedule/tournament-lifecycle";
 import type { TournamentMatchRecord } from "@/types/schedule";
@@ -55,6 +56,8 @@ export type BuildTournamentMatchdayDashboardModelInput = {
   memberIdsByGroupId: Record<string, string[]>;
   matches: readonly TournamentMatchRecord[];
   competitionFormat?: "round-robin" | "groups-knockout" | "champions-league" | "bambini" | null;
+  ageGroup?: string | null;
+  playFormat?: string | null;
   permissions: MatchdayDashboardPermissions;
 };
 
@@ -76,6 +79,7 @@ export type MatchdayQuickAction = {
 export type TournamentMatchdayDashboardModel = {
   effective: TournamentLifecycleState;
   leaguePhase: boolean;
+  bambini: boolean;
   attention: MatchdayAttention;
   /** Secondary advisory when KO presence locks group results (C6-F). */
   correctionWarning: string | null;
@@ -113,8 +117,9 @@ function resolveAttention(input: {
   groupComplete: boolean;
   completionEligible: boolean;
   leaguePhase: boolean;
+  bambini: boolean;
 }): MatchdayAttention {
-  const { effective, base, groupScheduleExists, groupComplete, completionEligible, leaguePhase } =
+  const { effective, base, groupScheduleExists, groupComplete, completionEligible, leaguePhase, bambini } =
     input;
 
   if (effective === "completed") {
@@ -124,6 +129,10 @@ function resolveAttention(input: {
       href: null,
       linkLabel: null,
     };
+  }
+
+  if (bambini && completionEligible) {
+    return { kind: "completion_available", title: "Alle Spiele beendet – Turnier kann abgeschlossen werden", href: `${base}/bearbeiten`, linkLabel: "Turnier bearbeiten" };
   }
 
   if (effective === "knockout_stage") {
@@ -155,11 +164,12 @@ function resolveAttention(input: {
     if (!groupComplete) {
       return {
         kind: "group_results_pending",
-        title: leaguePhase ? "Ligaergebnisse offen" : "Gruppenergebnisse offen",
-        href: `${base}/ergebnisse`,
-        linkLabel: "Zu den Ergebnissen",
+        title: bambini ? "Spiele noch offen" : leaguePhase ? "Ligaergebnisse offen" : "Gruppenergebnisse offen",
+        href: `${base}/${bambini ? "steuerung" : "ergebnisse"}`,
+        linkLabel: bambini ? "Zur Steuerung" : "Zu den Ergebnissen",
       };
     }
+    if (bambini) return { kind: "group_results_pending", title: "Spielplan prüfen", href: `${base}/steuerung`, linkLabel: "Zur Steuerung" };
     return {
       kind: "qualification_ready",
       title: "Qualifikation bereit",
@@ -187,6 +197,8 @@ export function buildTournamentMatchdayDashboardModel(
   const { tournamentId, effective, groups, memberIdsByGroupId, matches, permissions } =
     input;
   const leaguePhase = input.competitionFormat === "champions-league";
+  const mode = resolveTournamentCompletionMode({ competitionFormat: input.competitionFormat, groupCount: groups.length, ageGroup: input.ageGroup, playFormat: input.playFormat });
+  const bambini = mode === "bambini-no-scoring";
   const base = `/admin/turniere/${tournamentId}`;
   const matchList = [...matches];
 
@@ -202,7 +214,7 @@ export function buildTournamentMatchdayDashboardModel(
   // never invent a full Jeder-gegen-jeden total (e.g. 11 teams → 55).
   const groupProgress =
     leaguePhase ||
-    input.competitionFormat === "bambini" ||
+    bambini ||
     input.competitionFormat === "round-robin"
       ? (() => {
           const expected = activeLeagueMatches.length;
@@ -217,7 +229,7 @@ export function buildTournamentMatchdayDashboardModel(
         })()
       : isGroupStageComplete(groups, memberIdsByGroupId, matchList);
   // Existing final-winner completion gate — no independent winner resolution.
-  const completionEligible = isTournamentCompletionEligible(matchList);
+  const completionEligible = isTournamentCompletionEligible(matchList, mode);
 
   // C6-F authoritative lock — ANY KO row including cancelled.
   const lock = canMutateGroupResults(matchList);
@@ -230,6 +242,7 @@ export function buildTournamentMatchdayDashboardModel(
     groupComplete: groupProgress.complete,
     completionEligible,
     leaguePhase,
+    bambini,
   });
 
   const koCompletedCount = koMatches.filter(
@@ -297,6 +310,7 @@ export function buildTournamentMatchdayDashboardModel(
   return {
     effective,
     leaguePhase,
+    bambini,
     attention,
     correctionWarning: groupResultsLocked
       ? `${TOURNAMENT_LIFECYCLE_KO_CORRECTION_HINT} ${GROUP_RESULT_LOCK_CORRECTION_MESSAGE}`
@@ -324,6 +338,6 @@ export function buildTournamentMatchdayDashboardModel(
       next,
       recent,
     },
-    quickActions,
+    quickActions: bambini ? quickActions.filter((action) => action.key !== "results" && action.key !== "knockout") : quickActions,
   };
 }

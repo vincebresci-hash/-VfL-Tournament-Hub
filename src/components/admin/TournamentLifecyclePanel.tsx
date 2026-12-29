@@ -23,6 +23,7 @@ type TournamentLifecyclePanelProps = {
   tournamentId: string;
   model: AdminLifecyclePanelModel;
   leaguePhase?: boolean;
+  bambini?: boolean;
 };
 
 function stepVisualState(
@@ -44,6 +45,7 @@ export function TournamentLifecyclePanel({
   tournamentId,
   model,
   leaguePhase = false,
+  bambini = false,
 }: TournamentLifecyclePanelProps) {
   const router = useRouter();
   const [reopenOpen, setReopenOpen] = useState(false);
@@ -85,7 +87,7 @@ export function TournamentLifecyclePanel({
         className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
         aria-label="Matchday-Phasen"
       >
-        {TOURNAMENT_LIFECYCLE_STEPS.map((step) => {
+        {TOURNAMENT_LIFECYCLE_STEPS.filter((step) => !bambini || step !== "knockout_stage").map((step) => {
           const visual = stepVisualState(step, model.effective);
           const label =
             leaguePhase && step === "group_stage"
@@ -127,7 +129,7 @@ export function TournamentLifecyclePanel({
       </ol>
 
       <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        {model.description}
+        {bambini && model.effective === "group_stage" ? "Kinderfestival ohne Wertung. Nach dem letzten Spiel kann das Turnier abgeschlossen werden." : model.description}
       </p>
 
       {model.correctionHint ? (
@@ -168,7 +170,12 @@ export function TournamentLifecyclePanel({
             Gruppen anlegen
           </Link>
         ) : null}
-        {model.effective === "group_stage" ? (
+        {bambini && model.effective === "group_stage" && model.completionEligible ? (
+          <Link href={`/admin/turniere/${tournamentId}/bearbeiten`} className={adminPrimaryButtonClass}>
+            Turnier abschließen
+          </Link>
+        ) : null}
+        {model.effective === "group_stage" && !bambini ? (
           <Link href={model.knockoutHref} className={adminSecondaryButtonClass}>
             Zur K.-o.-Runde
           </Link>
