@@ -72,17 +72,14 @@ jobs:
           test ! -f supabase/.temp/project-ref
           test ! -f supabase/preview/helper_batch_clock_candidate.sql
           printf '%s  %s\n' '0701e0a3fa3f49a6a87e5bb95fb91078e0664b64b065a7dc7fd4b821c0020eb5' 'supabase/migrations/20261229050928_helper_batch_clock_candidate.sql' | sha256sum --check
-      - name: Generate production ACL parity hotfix migration (local only)
+      - name: Verify fixed helper ACL hotfix migration identity
         run: |
           set -euo pipefail
           test -z "${SUPABASE_ACCESS_TOKEN:-}"
           test -z "${DATABASE_URL:-}"
           test ! -f supabase/.temp/project-ref
-          supabase migration new helper_batch_acl_boundary
-          file="$(find supabase/migrations -maxdepth 1 -name '*_helper_batch_acl_boundary.sql' -print)"
-          test "$(printf '%s\n' "$file" | wc -l)" = 1
-          cp supabase/preview/helper_batch_acl_boundary.sql "$file"
-          echo "Generated ACL candidate: $file"
+          test ! -f supabase/preview/helper_batch_acl_boundary.sql
+          printf '%s  %s\n' '3724fb8b43460b39915cb9a9f8e5425e285de1840f66a0a82e116322f0f27093' 'supabase/migrations/20261229063714_helper_batch_acl_boundary.sql' | sha256sum --check
       - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
       - name: Start local Supabase (isolated, with port-conflict retry)
         run: bash scripts/ci/start-local-supabase.sh
@@ -99,6 +96,7 @@ jobs:
           supabase migration list --local | tee e2e/metrics/bambini-migration-list.txt
           tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229025540[[:space:]]*\|[[:space:]]*20261229025540[[:space:]]*\|'
           tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229050928[[:space:]]*\|[[:space:]]*20261229050928[[:space:]]*\|'
+          tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229063714[[:space:]]*\|[[:space:]]*20261229063714[[:space:]]*\|'
           supabase db advisors --help >/dev/null
           supabase db advisors --local | tee e2e/metrics/bambini-db-advisors.txt
       - run: node e2e/seed/ci-seed.mjs
@@ -203,7 +201,7 @@ jobs:
             Release-7-0.1/
             supabase/migrations/20261229025540_bambini_sponsor_ci_candidate.sql
             supabase/migrations/20261229050928_helper_batch_clock_candidate.sql
-            supabase/migrations/*_helper_batch_acl_boundary.sql
+            supabase/migrations/20261229063714_helper_batch_acl_boundary.sql
           if-no-files-found: warn
           retention-days: 14
       - if: always()
