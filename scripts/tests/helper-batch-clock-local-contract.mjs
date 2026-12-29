@@ -65,6 +65,32 @@ try {
   const call=(f,ms)=>service.rpc("helper_start_matches_together",args(f,ms));
   const read=async f=>unwrap(await service.from("tournament_matches").select("id,status,actual_started_at,actual_ended_at,row_version,home_score,away_score,paused_at,pause_total_seconds").eq("tournament_id",f.id));
   const [a,p,z,outside,later]=b.matches;
+  // Production ACL parity: service role has no direct table SELECT/UPDATE.
+  // Temporary local transaction only; both ACL and trial match changes roll back.
+  await pg.query("BEGIN");
+  try {
+    await pg.query("REVOKE SELECT, UPDATE ON public.tournaments, public.tournament_matches FROM service_role, PUBLIC");
+    const acl=await pg.query(`select has_table_privilege('service_role','public.tournaments','SELECT') t_sel,
+      has_table_privilege('service_role','public.tournaments','UPDATE') t_upd,
+      has_table_privilege('service_role','public.tournament_matches','SELECT') m_sel,
+      has_table_privilege('service_role','public.tournament_matches','UPDATE') m_upd,
+      has_schema_privilege('anon','vfl_helper_batch','USAGE') anon_private,
+      has_schema_privilege('authenticated','vfl_helper_batch','USAGE') auth_private,
+      has_function_privilege('anon','vfl_helper_batch.start_matches_together(text,uuid[],integer[])','EXECUTE') anon_exec,
+      has_function_privilege('authenticated','vfl_helper_batch.start_matches_together(text,uuid[],integer[])','EXECUTE') auth_exec`);
+    assert.deepEqual(acl.rows[0],{t_sel:false,t_upd:false,m_sel:false,m_upd:false,anon_private:false,auth_private:false,anon_exec:false,auth_exec:false});
+    await pg.query("SET LOCAL ROLE service_role");
+    const strict=await pg.query("select public.helper_start_matches_together($1,$2::uuid[],$3::integer[]) as result",[b.sessionHash,[a.id,p.id,z.id],[a.row_version,p.row_version,z.row_version]]);
+    assert.equal(strict.rows[0].result.ok,true,"batch succeeds under production-denied table ACL");
+    await pg.query("RESET ROLE");
+    const started=await pg.query("select status,actual_started_at from public.tournament_matches where id=any($1::uuid[])",[[a.id,p.id,z.id]]);
+    assert.equal(started.rows.length,3);
+    assert.ok(started.rows.every(m=>m.status==="live"));
+    assert.equal(new Set(started.rows.map(m=>String(m.actual_started_at))).size,1);
+  } finally { await pg.query("ROLLBACK"); }
+  assert.ok((await read(b)).every(m=>m.status==="scheduled"),"local ACL trial rolled back cleanly");
+  console.log("Production-denied table ACL, private guarded batch and identical start time PASS");
+
   assert.ok((await anon.rpc("helper_start_matches_together",args(b))).error);
   assert.ok((await call(b,[a,outside])).error,"ungranted field");
   assert.ok((await call(b,[a,c.matches[0]])).error,"different tournament");
