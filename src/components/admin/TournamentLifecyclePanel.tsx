@@ -172,7 +172,7 @@ export function TournamentLifecyclePanel({
         ) : null}
         {bambini && model.effective === "group_stage" && model.completionEligible ? (
           <Link href={`/admin/turniere/${tournamentId}/bearbeiten`} className={adminPrimaryButtonClass}>
-            Turnier abschließen
+            Zum Turnierabschluss
           </Link>
         ) : null}
         {model.effective === "group_stage" && !bambini ? (
