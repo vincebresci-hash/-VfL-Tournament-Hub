@@ -536,7 +536,7 @@ function MatchPanel({
                 ? "Verlängerung · pausiert"
                 : "Verlängerung"
               : decisionPending
-                ? "Entscheidung ausstehend"
+                ? !scoringEnabled && match.phase === "group" && !paused ? "Spielzeit abgelaufen" : "Entscheidung ausstehend"
                 : paused
                   ? "Pausiert"
                   : "Läuft"}
@@ -702,12 +702,16 @@ function MatchPanel({
             data-helper-decision-period={clockPeriod}
           >
             <p className="text-[14px] font-semibold text-brand-yellow">
-              {clockPeriod === "extra-time-expired"
+              {!scoringEnabled && match.phase === "group" && !paused
+                ? "Spielzeit abgelaufen – wird automatisch beendet"
+                : clockPeriod === "extra-time-expired"
                 ? "Verlängerung abgelaufen – Entscheidung ausstehend"
                 : "Reguläre Spielzeit abgelaufen – Entscheidung ausstehend"}
             </p>
             <p className="mt-1 text-[12px] text-helper-panel-muted">
-              {clockPeriod === "extra-time-expired"
+              {!scoringEnabled && match.phase === "group" && !paused
+                ? "Das nächste Spiel wird erst durch einen Startknopf gestartet. Bei Bedarf kannst du dieses Spiel auch manuell beenden."
+                : clockPeriod === "extra-time-expired"
                 ? "Bei weiterem Unentschieden Elfmeterschießen eintragen und Spiel beenden. Kein automatisches Spielende, kein automatischer Start des nächsten Spiels."
                 : canStartExtraTime
                   ? "Zuerst Verlängerung ausdrücklich starten. Elfmeterschießen erst danach bei weiterem Unentschieden. Kein automatisches Spielende."

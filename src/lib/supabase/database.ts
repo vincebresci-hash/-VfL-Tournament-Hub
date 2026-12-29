@@ -1480,6 +1480,14 @@ export type Database = {
         Args: { p_session_hash: string };
         Returns: Json;
       };
+      helper_start_matches_together: {
+        Args: {
+          p_session_hash: string;
+          p_match_ids: string[];
+          p_expected_row_versions: number[];
+        };
+        Returns: Json;
+      };
       helper_start_match: {
         Args: {
           p_session_hash: string;

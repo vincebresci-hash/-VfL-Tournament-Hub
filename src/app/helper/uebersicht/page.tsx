@@ -6,6 +6,7 @@ import { HelperAccessValidity } from "@/components/helper/HelperAccessValidity";
 import { HelperKnockoutPreparationPanel } from "@/components/helper/HelperKnockoutPreparationPanel";
 import { loadHelperKnockoutPreparation } from "@/lib/db/helper-knockout-preparation-queries";
 import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
+import { HelperTogetherStart } from "@/components/helper/HelperTogetherStart";
 import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
@@ -102,7 +103,9 @@ export default async function HelperOverviewPage() {
     );
   }
 
-  const primary = views[0]!;
+  // One shared server clock anchor for every field in the same overview.
+  const sharedServerNowIso = new Date().toISOString();
+  const primary = { ...views[0]!, serverNowIso: sharedServerNowIso };
   const messages = await listForHelper({
     tournamentId: context.tournamentId,
     fieldId: primary.fieldId,
@@ -190,6 +193,10 @@ export default async function HelperOverviewPage() {
         overviewHref={helperOverviewPath()}
       />
 
+      <div className={cn("mb-4", overviewShellClass(views.length))}>
+        <HelperTogetherStart views={views} previewReadOnly={process.env.VERCEL_ENV === "preview"} />
+      </div>
+
       <div
         className={cn(overviewShellClass(views.length), overviewGridClass(views.length))}
         id="helper-ko-paarungen-overview"
@@ -213,7 +220,7 @@ export default async function HelperOverviewPage() {
             </div>
             <HelperFieldBoard
               key={view.fieldId}
-              view={view}
+              view={{ ...view, serverNowIso: sharedServerNowIso }}
               chrome="overview-card"
               knockoutAssignEnabled={isModuleFWritesEnabled()}
             />

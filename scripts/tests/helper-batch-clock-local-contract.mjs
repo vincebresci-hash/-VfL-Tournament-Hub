@@ -1,0 +1,118 @@
+// Strictly disposable CI. Real helper RPC, auth scope, shared start timestamp,
+// transaction rollback, cron execution, paused/extended clocks, scoring isolation.
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { loadLocalSupabaseEnv, createPgClient } from "../ci/inbox-sql/lib.mjs";
+const url=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL??"");
+assert.equal(url.protocol,"http:");
+assert.ok(["localhost","127.0.0.1"].includes(url.hostname));
+assert.equal(url.port,"54321");
+assert.equal(process.env.INBOX_SQL_CI,"1");
+assert.ok(!process.env.SUPABASE_ACCESS_TOKEN);
+const env=loadLocalSupabaseEnv();
+const pg=createPgClient(env.dbUrl);
+const opts={auth:{persistSession:false,autoRefreshToken:false}};
+const service=createClient(url.href,process.env.SUPABASE_SERVICE_ROLE_KEY,opts);
+const anon=createClient(url.href,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,opts);
+const admin=createClient(url.href,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,opts);
+const suffix=randomBytes(4).toString("hex");
+const unwrap=({data,error})=>{assert.equal(error,null,error?.message);return data;};
+const ids=[];
+const clubs=[];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let connected=false;
+try {
+  await pg.connect(); connected=true;
+  const job=await pg.query("select active,schedule from cron.job where jobname='vfl-bambini-auto-finish'");
+  assert.equal(job.rows.length,1,"real pg_cron job installed");
+  assert.equal(job.rows[0].active,true);
+  assert.equal(job.rows[0].schedule,"10 seconds");
+  const perms=await pg.query(`select has_function_privilege('anon','public.helper_start_matches_together(text,uuid[],integer[])','EXECUTE') anon,
+    has_function_privilege('authenticated','public.helper_start_matches_together(text,uuid[],integer[])','EXECUTE') auth,
+    has_function_privilege('service_role','public.helper_start_matches_together(text,uuid[],integer[])','EXECUTE') svc,
+    has_schema_privilege('service_role','vfl_match_clock','USAGE') cron_svc`);
+  assert.deepEqual(perms.rows[0],{anon:false,auth:false,svc:true,cron_svc:false});
+  unwrap(await admin.auth.signInWithPassword({email:process.env.E2E_ADMIN_EMAIL,password:process.env.E2E_ADMIN_PASSWORD}));
+  const club=unwrap(await service.from("clubs").insert({name:"Clock Contract "+suffix}).select("id").single());
+  clubs.push(club.id);
+  async function fixture(mode,fieldCount) {
+    const name="clock-"+mode+"-"+suffix;
+    const tournament=unwrap(await service.from("tournaments").insert({
+      slug:name,name,age_group:mode==="bambini"?"U7":"U13",date:new Date().toISOString().slice(0,10),
+      competition_format:mode,live_published_at:new Date().toISOString(),max_teams:fieldCount*2,allow_multiple_teams:true,
+    }).select("id").single());
+    ids.push(tournament.id);
+    const fields=unwrap(await service.from("tournament_fields").insert(Array.from({length:fieldCount},(_,i)=>({tournament_id:tournament.id,name:"Feld "+(i+1),sort_order:i}))).select("id,sort_order")).sort((a,b)=>a.sort_order-b.sort_order);
+    const teams=unwrap(await service.from("applications").insert(Array.from({length:fieldCount*2},(_,i)=>({
+      tournament_id:tournament.id,status:"accepted",contact_email:name+"-"+i+"@example.test",contact_first_name:"Clock "+i,team_name:"Team "+i,club_name:"Clock Contract "+suffix,club_id:club.id,
+    }))).select("id"));
+    const slot=new Date(Date.now()+3600000).toISOString();
+    const next=new Date(Date.now()+7200000).toISOString();
+    const matches=unwrap(await service.from("tournament_matches").insert([
+      ...fields.map((f,i)=>({tournament_id:tournament.id,field_id:f.id,home_application_id:teams[i*2].id,away_application_id:teams[i*2+1].id,scheduled_at:slot,duration_minutes:5,status:"scheduled",phase:"group",sort_order:i})),
+      {tournament_id:tournament.id,field_id:fields[0].id,home_application_id:teams[0].id,away_application_id:teams[2].id,scheduled_at:next,duration_minutes:5,status:"scheduled",phase:"group",sort_order:fieldCount},
+    ]).select("id,field_id,sort_order,row_version")).sort((a,b)=>a.sort_order-b.sort_order);
+    const tokenHash=randomBytes(32).toString("hex"),sessionHash=randomBytes(32).toString("hex");
+    const allowed=fields.slice(0,Math.min(3,fieldCount)).map(f=>f.id);
+    const token=unwrap(await admin.rpc("issue_tournament_helper_token_multi",{p_tournament_id:tournament.id,p_field_ids:allowed,p_label:name,p_token_hash:tokenHash,p_expires_at:new Date(Date.now()+3600000).toISOString()}));
+    unwrap(await service.rpc("exchange_tournament_helper_token",{p_token_hash:tokenHash,p_session_hash:sessionHash,p_session_ttl_seconds:1800}));
+    return {id:tournament.id,fields,matches,sessionHash,token:token.token_id};
+  }
+  const b=await fixture("bambini",4);
+  const c=await fixture("groups-knockout",2);
+  const args=(f,ms=f.matches.slice(0,Math.min(3,f.fields.length)))=>({p_session_hash:f.sessionHash,p_match_ids:ms.map(m=>m.id),p_expected_row_versions:ms.map(m=>m.row_version)});
+  const call=(f,ms)=>service.rpc("helper_start_matches_together",args(f,ms));
+  const read=async f=>unwrap(await service.from("tournament_matches").select("id,status,actual_started_at,actual_ended_at,row_version,home_score,away_score,paused_at,pause_total_seconds").eq("tournament_id",f.id));
+  const [a,p,z,outside,later]=b.matches;
+  assert.ok((await anon.rpc("helper_start_matches_together",args(b))).error);
+  assert.ok((await call(b,[a,outside])).error,"ungranted field");
+  assert.ok((await call(b,[a,c.matches[0]])).error,"different tournament");
+  assert.ok((await call(b,[a,p,later])).error,"different kickoff");
+  assert.ok((await call(b,[a,a])).error,"duplicate");
+  assert.ok((await service.rpc("helper_start_matches_together",{...args(b),p_expected_row_versions:[a.row_version,p.row_version+1,z.row_version]})).error,"stale version");
+  assert.ok((await read(b)).every(m=>m.status==="scheduled"),"invalid batch is atomic");
+  const race=await Promise.all([call(b,[a,p,z]),call(b,[a,p,z])]);
+  assert.equal(race.filter(r=>!r.error).length,1,"only one concurrent batch succeeds");
+  let rows=await read(b);
+  let live=rows.filter(m=>m.status==="live");
+  assert.equal(live.length,3);
+  assert.equal(new Set(live.map(m=>m.actual_started_at)).size,1,"same transaction timestamp");
+  assert.ok(live.every(m=>m.row_version===b.matches.find(x=>x.id===m.id).row_version+1));
+  assert.equal(rows.find(m=>m.id===outside.id).status,"scheduled");
+  assert.equal(rows.find(m=>m.id===later.id).status,"scheduled");
+  unwrap(await call(c,c.matches.slice(0,2)));
+  // Verify genuine scheduler execution, not direct invocation. Backdate clocks
+  // atomically in local fixture only. Match a due, p paused, z extended by pauses.
+  await pg.query("BEGIN");
+  await pg.query("update public.tournament_matches set actual_started_at=clock_timestamp()-interval '310 seconds' where id=any($1::uuid[])",[[a.id,p.id,z.id,...c.matches.slice(0,2).map(m=>m.id)]]);
+  await pg.query("update public.tournament_matches set paused_at=clock_timestamp() where id=$1",[p.id]);
+  await pg.query("update public.tournament_matches set pause_total_seconds=120 where id=$1",[z.id]);
+  await pg.query("COMMIT");
+  for(let i=0;i<20;i++){rows=await read(b);if(rows.find(m=>m.id===a.id).status==="completed")break;await wait(1000);}
+  const ended=rows.find(m=>m.id===a.id);
+  assert.equal(ended.status,"completed","cron must finish due match without browser or helper action");
+  assert.equal(ended.home_score,null);assert.equal(ended.away_score,null);
+  assert.equal(Date.parse(ended.actual_ended_at)-Date.parse(ended.actual_started_at),300000);
+  assert.equal(ended.row_version,a.row_version+2);
+  assert.equal(rows.find(m=>m.id===p.id).status,"live","paused never auto-finishes");
+  assert.equal(rows.find(m=>m.id===z.id).status,"live","accumulated pauses extend deadline");
+  assert.equal(rows.find(m=>m.id===later.id).status,"scheduled","no automatic next kickoff");
+  assert.equal((await read(c)).filter(m=>m.status==="completed").length,0,"scoring tournaments unaffected");
+  const audit=await pg.query("select actor_type,action from public.tournament_control_audit where entity_id=$1 and action='bambini_auto_finish'",[a.id]);
+  assert.deepEqual(audit.rows,[{actor_type:"system",action:"bambini_auto_finish"}]);
+  await wait(11000);
+  assert.equal((await pg.query("select count(*)::int as n from public.tournament_control_audit where entity_id=$1 and action='bambini_auto_finish'",[a.id])).rows[0].n,1,"idempotent scheduler");
+  unwrap(await admin.rpc("revoke_tournament_helper_token",{p_token_id:b.token}));
+  assert.ok((await call(b,[a,p])).error,"revoked access rejected");
+  console.log("Atomic multi-field start, permissions, cron auto-finish, pause and scoring isolation PASS");
+} finally {
+  if(connected){try{await pg.query("ROLLBACK");}catch{}}
+  for(const id of ids){
+    await service.from("tournament_matches").delete().eq("tournament_id",id);
+    await service.from("tournaments").update({live_published_at:null}).eq("id",id);
+    await service.from("tournaments").delete().eq("id",id);
+  }
+  for(const id of clubs) await service.from("clubs").delete().eq("id",id);
+  if(connected) await pg.end();
+}

@@ -64,6 +64,14 @@ jobs:
           test -z "${DATABASE_URL:-}"
           test ! -f supabase/preview/bambini_sponsor_candidate.sql
           printf '%s  %s\n' '8f8f460be63abdad3cbb851c323b99cf60f380bb817b2b7d38306ad3a5b79134' 'supabase/migrations/20261229025540_bambini_sponsor_ci_candidate.sql' | sha256sum --check
+      - name: Verify fixed helper batch clock migration identity
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          test ! -f supabase/.temp/project-ref
+          test ! -f supabase/preview/helper_batch_clock_candidate.sql
+          printf '%s  %s\n' '0701e0a3fa3f49a6a87e5bb95fb91078e0664b64b065a7dc7fd4b821c0020eb5' 'supabase/migrations/20261229050928_helper_batch_clock_candidate.sql' | sha256sum --check
       - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
       - name: Start local Supabase (isolated, with port-conflict retry)
         run: bash scripts/ci/start-local-supabase.sh
@@ -79,11 +87,14 @@ jobs:
           supabase migration list --help >/dev/null
           supabase migration list --local | tee e2e/metrics/bambini-migration-list.txt
           tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229025540[[:space:]]*\|[[:space:]]*20261229025540[[:space:]]*\|'
+          tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229050928[[:space:]]*\|[[:space:]]*20261229050928[[:space:]]*\|'
           supabase db advisors --help >/dev/null
           supabase db advisors --local | tee e2e/metrics/bambini-db-advisors.txt
       - run: node e2e/seed/ci-seed.mjs
       - name: Bambini sponsor isolated database permission and cooldown contract
         run: node scripts/tests/bambini-sponsor-local-contract.mjs
+      - name: Atomic multi-field start and Bambini scheduler contract (local only)
+        run: node scripts/tests/helper-batch-clock-local-contract.mjs
       - name: Seed Release 7.1 control tournaments (local stack only)
         run: node e2e/seed/ci-seed-release-7-1.mjs
       - run: npm run test:release7
@@ -180,6 +191,7 @@ jobs:
             e2e/test-results/
             Release-7-0.1/
             supabase/migrations/20261229025540_bambini_sponsor_ci_candidate.sql
+            supabase/migrations/20261229050928_helper_batch_clock_candidate.sql
           if-no-files-found: warn
           retention-days: 14
       - if: always()
