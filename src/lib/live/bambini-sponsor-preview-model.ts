@@ -4,13 +4,14 @@ export const MANUAL_COOLDOWN_MS = 15_000;
 export const DEMO_MATCH_SECONDS = 9 * 60;
 
 export type SponsorMode = "main" | "schuler" | "jako" | "attinger";
-export type SponsorTrigger = "manual" | "half" | "break";
-export type SponsorSettings = { enabled: boolean; autoHalf: boolean; autoBreak: boolean; sponsor: SponsorMode };
+export type SponsorTrigger = "manual" | "kickoff" | "half" | "break";
+export type SponsorSettings = { enabled: boolean; autoStart: boolean; autoHalf: boolean; autoBreak: boolean; sponsor: SponsorMode };
 export type DemoField = {
   id: string;
   matchNumber: number;
   elapsed: number;
   phase: "playing" | "paused" | "break";
+  kickoffSeen: boolean;
   halfSeen: boolean;
   breakSeen: boolean;
   settings: SponsorSettings;
@@ -18,12 +19,13 @@ export type DemoField = {
   banner: { trigger: SponsorTrigger; sponsorId: Exclude<SponsorMode, "main">; startsAt: number; endsAt: number } | null;
 };
 
-export function createDemoField(id: string): DemoField {
-  return {
-    id, matchNumber: 1, elapsed: 0, phase: "playing", halfSeen: false, breakSeen: false,
-    settings: { enabled: true, autoHalf: true, autoBreak: true, sponsor: "main" },
+export function createDemoField(id: string, now?: number): DemoField {
+  const field: DemoField = {
+    id, matchNumber: 1, elapsed: 0, phase: "playing", kickoffSeen: false, halfSeen: false, breakSeen: false,
+    settings: { enabled: true, autoStart: true, autoHalf: true, autoBreak: true, sponsor: "main" },
     lastManualAt: null, banner: null,
   };
+  return now === undefined ? field : presentKickoff(field, now);
 }
 
 export function visibleSponsor(field: DemoField, now: number) {
@@ -31,11 +33,19 @@ export function visibleSponsor(field: DemoField, now: number) {
 }
 
 function announce(field: DemoField, trigger: SponsorTrigger, now: number): DemoField {
-  if (!field.settings.enabled || visibleSponsor(field, now)) return field;
+  // An automatic match boundary replaces an earlier banner instead of stacking it.
+  // Manual requests remain blocked while a banner is visible.
+  if (!field.settings.enabled || (trigger === "manual" && visibleSponsor(field, now))) return field;
   return { ...field, banner: {
     trigger, sponsorId: field.settings.sponsor === "main" ? "schuler" : field.settings.sponsor,
     startsAt: now, endsAt: now + SPONSOR_DISPLAY_MS,
   } };
+}
+
+export function presentKickoff(field: DemoField, now: number): DemoField {
+  if (field.kickoffSeen || field.phase !== "playing" || field.elapsed !== 0) return field;
+  const started = { ...field, kickoffSeen: true };
+  return started.settings.autoStart ? announce(started, "kickoff", now) : started;
 }
 
 export function manualWaitSeconds(field: DemoField, now: number) {
@@ -73,6 +83,6 @@ export function updateSponsorSettings(field: DemoField, patch: Partial<SponsorSe
   return { ...field, settings, banner: settings.enabled ? field.banner : null };
 }
 
-export function nextDemoMatch(field: DemoField): DemoField {
-  return { ...field, matchNumber: field.matchNumber + 1, elapsed: 0, phase: "playing", halfSeen: false, breakSeen: false, banner: null };
+export function nextDemoMatch(field: DemoField, now: number): DemoField {
+  return presentKickoff({ ...field, matchNumber: field.matchNumber + 1, elapsed: 0, phase: "playing", kickoffSeen: false, halfSeen: false, breakSeen: false, banner: null }, now);
 }

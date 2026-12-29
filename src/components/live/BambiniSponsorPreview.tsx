@@ -58,9 +58,9 @@ function PublicField({ field, index, now }: { field: DemoField; index: number; n
         <div className="h-full bg-brand-yellow transition-[width]" style={{ width: (field.elapsed / DEMO_MATCH_SECONDS * 100) + "%" }} />
       </div>
       {banner && sponsor ? (
-        <div key={banner.startsAt} role="status" data-bambini-sponsor-banner={banner.trigger}
+        <div key={banner.trigger + "-" + banner.startsAt} role="status" data-bambini-sponsor-banner={banner.trigger}
           className={styles.entrance + " mt-4 min-w-0 rounded-xl border-2 border-[#d6a600] bg-brand-yellow p-3 text-center text-navy"}>
-          <p className="font-display text-3xl font-bold leading-none">{banner.trigger === "break" ? "SPIELPAUSE" : "SPIELSPASS PUR!"}</p>
+          <p className="font-display text-3xl font-bold leading-none">{banner.trigger === "kickoff" ? "ANPFIFF!" : banner.trigger === "break" ? "SPIELPAUSE" : "SPIELSPASS PUR!"}</p>
           <div className="mx-auto mt-3 flex w-full max-w-[16rem] min-w-0 flex-col items-center gap-1 rounded-lg bg-white px-3 py-2">
             <span className="text-[11px] font-semibold tracking-wide">Präsentiert von</span>
             <SponsorArtwork key={banner.sponsorId} {...sponsor} />
@@ -72,7 +72,7 @@ function PublicField({ field, index, now }: { field: DemoField; index: number; n
 }
 
 export function BambiniSponsorPreview({ serverNowIso }: { serverNowIso: string }) {
-  const [fields, setFields] = useState(() => [1, 2, 3].map(n => createDemoField("field-" + n)));
+  const [fields, setFields] = useState(() => [1, 2, 3].map(n => createDemoField("field-" + n, Date.parse(serverNowIso))));
   const [selected, setSelected] = useState("field-1");
   const [panel, setPanel] = useState(false);
   const [now, setNow] = useState(() => Date.parse(serverNowIso));
@@ -129,6 +129,7 @@ export function BambiniSponsorPreview({ serverNowIso }: { serverNowIso: string }
             <div className="mt-3 space-y-3 rounded-xl border border-[#334155] bg-[#141f30] p-3" data-demo-sponsor-settings>
               {([
                 ["enabled", "Sponsorenanimation aktiv"],
+                ["autoStart", "Automatisch beim Anpfiff"],
                 ["autoHalf", "Automatisch zur Spielhälfte"],
                 ["autoBreak", "Automatisch in der Spielpause"],
               ] as const).map(([key, label]) => (
@@ -162,7 +163,7 @@ export function BambiniSponsorPreview({ serverNowIso }: { serverNowIso: string }
                 onClick={() => change((value, current) => advanceDemoField(value, DEMO_MATCH_SECONDS - value.elapsed, current))}>Spiel beenden</button>
               <button type="button" className={button} disabled={field.phase === "break"}
                 onClick={() => change(value => ({ ...value, phase: value.phase === "playing" ? "paused" : "playing" }))}>{field.phase === "paused" ? "Fortsetzen" : "Unterbrechen"}</button>
-              <button type="button" className={button} onClick={() => change(nextDemoMatch)}>Neues Testspiel</button>
+              <button type="button" className={button} onClick={() => change(nextDemoMatch)}>Neues Testspiel starten</button>
             </div>
           </div>
         </section>
