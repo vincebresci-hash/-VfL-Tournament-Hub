@@ -78,7 +78,7 @@ jobs:
           mkdir -p e2e/metrics
           supabase migration list --help >/dev/null
           supabase migration list --local | tee e2e/metrics/bambini-migration-list.txt
-          grep -E '20261229025540[[:space:]]*\|[[:space:]]*20261229025540' e2e/metrics/bambini-migration-list.txt
+          tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229025540[[:space:]]*\|[[:space:]]*20261229025540[[:space:]]*\|'
           supabase db advisors --help >/dev/null
           supabase db advisors --local | tee e2e/metrics/bambini-db-advisors.txt
       - run: node e2e/seed/ci-seed.mjs
