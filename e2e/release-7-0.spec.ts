@@ -321,11 +321,34 @@ test("Release 7.0: Polling ohne WebSocket und sofortige Rücknahme der Live-Frei
   saveMetrics(info, "polling-fallback", { transport: "json-snapshot", pollingIntervalMs: 60_000, pollingUpdateMs });
   console.log(`[release-7 polling] update=${pollingUpdateMs}ms`);
 
+  const snapshotPath = `/live/snapshot/${livePath.split("/").at(-1)}`;
   await page.goto(`/admin/turniere/${slug}/bearbeiten`);
-  await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
-  await expect(page.getByText("Entwurf – nicht öffentlich")).toBeVisible();
-  const unpublished = await fallbackPage.goto(livePath);
-  expect(unpublished?.status()).toBe(404);
-  expect((await fallbackContext.request.get(`/live/snapshot/${livePath.split("/").at(-1)}`)).status()).toBe(404);
+  // Prime both warm caches, including the admin page's automatic link prefetch.
+  expect((await fallbackContext.request.get(snapshotPath)).status()).toBe(200);
+  expect((await fallbackPage.goto(livePath))?.status()).toBe(200);
+
+  async function withdrawAndAssert() {
+    await page.getByRole("button", { name: "Live-Freigabe zurückziehen" }).click();
+    await expect(page.getByText("Entwurf – nicht öffentlich")).toBeVisible();
+    // Assert immediately, without sleeping or waiting for the 30s cache bucket.
+    const [json, html] = await Promise.all([
+      fallbackContext.request.get(snapshotPath),
+      fallbackPage.goto(livePath),
+    ]);
+    expect(json.status()).toBe(404);
+    expect(await json.json()).toEqual({error:"not_found"});
+    expect(html?.status()).toBe(404);
+    await expect(fallbackPage.locator('[data-live-transport="snapshot"]')).toHaveCount(0);
+  }
+  await withdrawAndAssert();
+
+  // A new publication generation must work immediately, not inherit the 404
+  // or old cached snapshot. Then repeat withdrawal with warm caches.
+  await page.getByRole("button", { name: "Live-Seite veröffentlichen" }).click();
+  await expect(page.getByText("Öffentlich freigegeben")).toBeVisible();
+  expect((await fallbackContext.request.get(snapshotPath)).status()).toBe(200);
+  expect((await fallbackPage.goto(livePath))?.status()).toBe(200);
+  await expect(fallbackPage.locator('[data-live-transport="snapshot"]')).toBeVisible();
+  await withdrawAndAssert();
   await fallbackContext.close();
 });

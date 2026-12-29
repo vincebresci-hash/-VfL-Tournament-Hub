@@ -194,7 +194,10 @@ jobs:
       - name: Release 7.1 CL 18-team / 3-field simulation
         run: npm run test:release7-1-cl-sim
       - name: Live goal ticker and sponsor tests (offline)
-        run: node --no-warnings --experimental-strip-types --test scripts/tests/live-goal-ticker.test.mjs scripts/tests/live-goal-preview.test.mjs
+        run: node --no-warnings --experimental-strip-types --test scripts/tests/live-goal-ticker.test.mjs scripts/tests/live-goal-preview.test.mjs scripts/tests/live-bambini-sponsor-preview.test.mjs scripts/tests/live-bambini-sponsor.test.mjs
+
+      - name: Public live withdrawal race regression (offline)
+        run: node --test scripts/tests/public-live-revocation.test.mjs
 
       - name: Release 7.1.1 live polish unit tests
         run: npm run test:release7-1-1

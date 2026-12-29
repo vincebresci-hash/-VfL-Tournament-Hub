@@ -4,32 +4,43 @@ import { cache } from "react";
 import { getLivePageDataForTournamentId, getLivePageData, type LivePageData, type LiveTeamRef } from "@/lib/db/live-queries";
 import { listPublicForTournament } from "@/lib/db/live-message-queries";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
-import { withAnonymousPublicRead } from "@/lib/supabase/server";
+import { createClient, withAnonymousPublicRead } from "@/lib/supabase/server";
 import { getPublicGoalTickerSnapshot } from "@/lib/db/goal-ticker-queries";
+import { getPublicBambiniSponsorSnapshot } from "@/lib/db/bambini-sponsor-queries";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
+
+const isBambini = (data: LivePageData) => !!data.primary && !tournamentScoringEnabled({ competitionFormat: data.league.competitionFormat, ageGroup: data.primary.ageGroup, playFormat: data.primary.playFormat });
 
 // Time-bucketed keys never serve an arbitrarily stale snapshot after a failed refresh.
 const TTL_SECONDS = 30;
 const bucketNow = () => Math.floor(Date.now() / (TTL_SECONDS * 1000));
 const PUBLIC_LIVE_CACHE_TAG = "public-live-snapshots";
-const byId = unstable_cache(async (id: string, _bucket: number) => withAnonymousPublicRead(async () => {
+const byId = unstable_cache(async (id: string, _bucket: number, publishedAt: string) => withAnonymousPublicRead(async () => {
   const data = await getLivePageDataForTournamentId(id);
-  if (!data?.primary) return null;
+  if (!data?.primary || data.primary.livePublishedAt !== publishedAt) return null;
   if (!data.stage?.ready) throw new Error("Public live stage unavailable");
-  const [sponsors, liveMessages, goalTicker] = await Promise.all([
+  const bambini = isBambini(data);
+  const [sponsors, liveMessages, goalTicker, bambiniSponsor] = await Promise.all([
     listTournamentSponsorsForSurface(data.primary.id, "live"),
     listPublicForTournament(data.primary.id),
-    getPublicGoalTickerSnapshot(data.primary.id),
+    bambini ? null : getPublicGoalTickerSnapshot(data.primary.id),
+    bambini ? getPublicBambiniSponsorSnapshot(data.primary.id, (data.stage?.fields??[]).map(f=>f.id)) : null,
   ]);
   const { teamMap, ...rest } = data;
-  return { data: { ...rest, goalTicker, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, liveMessages, generatedAt: new Date().toISOString() };
-}), ["public-live-snapshot-incident-v2"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
+  return { data: { ...rest, goalTicker, bambiniSponsor, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, liveMessages, generatedAt: new Date().toISOString() };
+}), ["public-live-snapshot-publication-v3"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
 
 const overview = unstable_cache(async (_bucket: number) => withAnonymousPublicRead(async () => {
   const data = await getLivePageData();
   if (data.primary && !data.stage?.ready) throw new Error("Public live stage unavailable");
   const { teamMap, ...rest } = data;
-  const goalTicker = data.primary ? await getPublicGoalTickerSnapshot(data.primary.id) : null;
-  return { data: { ...rest, goalTicker, teamMapEntries: Array.from(teamMap.entries()) }, generatedAt: new Date().toISOString() };
+  const bambini = isBambini(data);
+  const [goalTicker,bambiniSponsor,sponsors] = await Promise.all([
+    data.primary && !bambini ? getPublicGoalTickerSnapshot(data.primary.id) : null,
+    data.primary && bambini ? getPublicBambiniSponsorSnapshot(data.primary.id,(data.stage?.fields??[]).map(f=>f.id)) : null,
+    data.primary && bambini ? listTournamentSponsorsForSurface(data.primary.id,"live") : undefined,
+  ]);
+  return { data: { ...rest, goalTicker, bambiniSponsor, teamMapEntries: Array.from(teamMap.entries()) }, sponsors, generatedAt: new Date().toISOString() };
 }), ["public-live-overview-incident-v2"], { revalidate: TTL_SECONDS, tags: [PUBLIC_LIVE_CACHE_TAG] });
 
 function hydrate(data: Omit<LivePageData, "teamMap"> & { teamMapEntries: [string, LiveTeamRef][] }): LivePageData {
@@ -37,15 +48,37 @@ function hydrate(data: Omit<LivePageData, "teamMap"> & { teamMapEntries: [string
   return { ...rest, teamMap: new Map(teamMapEntries) };
 }
 
+// Publication is an authorization boundary, not a 30-second data-cache entry.
+// An admin prefetch/in-flight snapshot can finish after updateTag() and refill
+// the old bucket. Never return it to a new origin request after withdrawal.
+// Only a narrow anonymous SELECT, once per request (React cache dedupes metadata
+// and page); heavy snapshots and the existing CDN/polling policy stay cached.
+async function readLivePublication(id: string): Promise<string | null> {
+  return withAnonymousPublicRead(async () => {
+    const client = await createClient();
+    const { data, error } = await client.from("tournaments")
+      .select("live_published_at")
+      .eq("id", id)
+      .is("archived_at", null)
+      .not("live_published_at", "is", null)
+      .maybeSingle();
+    if (error) throw new Error("Public live publication unavailable");
+    return typeof data?.live_published_at === "string" ? data.live_published_at : null;
+  });
+}
+
 // Coalesce cold-cache reads within this server instance as well as sharing the Data Cache.
 const inflight = new Map<string, Promise<Awaited<ReturnType<typeof byId>>>>();
 export const getPublicLiveSnapshotById = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return null;
+  const publishedAt = await readLivePublication(id);
+  if (!publishedAt) return null;
   const bucket = bucketNow();
-  const key = `${id}:${bucket}`;
+  // Re-publishing creates a new generation too, so no old in-flight read can poison it.
+  const key = JSON.stringify([id, publishedAt, bucket]);
   let request = inflight.get(key);
   if (!request) {
-    request = byId(id, bucket);
+    request = byId(id, bucket, publishedAt);
     inflight.set(key, request);
     const clear = () => { if (inflight.get(key) === request) inflight.delete(key); };
     void request.then(clear, clear);

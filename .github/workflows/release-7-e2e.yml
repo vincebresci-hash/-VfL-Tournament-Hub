@@ -57,12 +57,33 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.120.0
+      - name: Verify fixed Bambini sponsor migration identity
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          test ! -f supabase/preview/bambini_sponsor_candidate.sql
+          printf '%s  %s\n' '8f8f460be63abdad3cbb851c323b99cf60f380bb817b2b7d38306ad3a5b79134' 'supabase/migrations/20261229025540_bambini_sponsor_ci_candidate.sql' | sha256sum --check
       - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
       - name: Start local Supabase (isolated, with port-conflict retry)
         run: bash scripts/ci/start-local-supabase.sh
       - run: node e2e/verify-local-environment.mjs
       - run: node scripts/ci/inbox-sql/apply-migrations.mjs
+      - name: Verify local migration ledger and inspect local database advisors
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          test ! -f supabase/.temp/project-ref
+          mkdir -p e2e/metrics
+          supabase migration list --help >/dev/null
+          supabase migration list --local | tee e2e/metrics/bambini-migration-list.txt
+          tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229025540[[:space:]]*\|[[:space:]]*20261229025540[[:space:]]*\|'
+          supabase db advisors --help >/dev/null
+          supabase db advisors --local | tee e2e/metrics/bambini-db-advisors.txt
       - run: node e2e/seed/ci-seed.mjs
+      - name: Bambini sponsor isolated database permission and cooldown contract
+        run: node scripts/tests/bambini-sponsor-local-contract.mjs
       - name: Seed Release 7.1 control tournaments (local stack only)
         run: node e2e/seed/ci-seed-release-7-1.mjs
       - run: npm run test:release7
@@ -88,6 +109,7 @@ jobs:
         run: npm run test:release7-1-1
       - run: npm run build
       - name: Start app
+        id: start_app
         run: |
           set -euo pipefail
           (npm run start > .next-start.log 2>&1 &)
@@ -98,6 +120,7 @@ jobs:
           cat .next-start.log >&2
           exit 1
       - name: Install Chromium
+        id: install_chromium
         run: |
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
@@ -105,6 +128,9 @@ jobs:
       - name: Verify U16/U17 and tournament image persistence
         run: npx playwright test --config e2e/playwright.config.ts release-7-design-polish.spec
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
+      - name: Bambini workflow and sponsor browser E2E (independent of preceding test failure)
+        if: ${{ !cancelled() && steps.start_app.outcome == 'success' && steps.install_chromium.outcome == 'success' }}
+        run: npx playwright test --config e2e/playwright.config.ts release-7-1-1-bambini.spec --project=desktop-chromium
       - name: Release 7.0.1 visual/functional acceptance (KSK, Normannia, QR)
         run: npx playwright test --config e2e/playwright.config.ts release-7-0-1-acceptance.spec
       - name: Release 7.0.4 admin tournament filters + Sommercup/NLZ gallery
@@ -118,8 +144,6 @@ jobs:
         run: npx playwright test --config e2e/playwright.config.ts release-7-1-control.spec
       - name: Release 7.1G Ergebnis-Reset E2E (Korrektur, Einzel-/Voll-Reset, Confirm-Dialoge)
         run: npx playwright test --config e2e/playwright.config.ts release-7-1-result-reset.spec --project=desktop-chromium
-      - name: Release 7.1.1 Bambini workflow E2E (preview → apply → reload)
-        run: npx playwright test --config e2e/playwright.config.ts release-7-1-1-bambini.spec --project=desktop-chromium
       - name: Complete 30-game tournament and generate bracket/multipage artifacts
         run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
       - name: Decode QR codes from the actual generated PDFs
@@ -155,6 +179,7 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
             Release-7-0.1/
+            supabase/migrations/20261229025540_bambini_sponsor_ci_candidate.sql
           if-no-files-found: warn
           retention-days: 14
       - if: always()

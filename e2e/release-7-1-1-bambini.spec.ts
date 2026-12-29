@@ -6,6 +6,7 @@
  * `npm run test:bambini-priority2-711` (no prod writes).
  */
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me";
@@ -29,7 +30,8 @@ test.describe("Release 7.1.1 Bambini workflow", () => {
     await login(page);
   });
 
-  test("select Bambini → preview → apply → reload keeps stored mode", async ({ page }) => {
+  test("select Bambini → preview → apply → reload keeps stored mode", async ({ page, browser }) => {
+    test.setTimeout(180_000);
     await page.goto(`/admin/turniere/${SLUG}/spielplan`);
     await expect(page.getByLabel("Wettbewerbsmodus")).toBeVisible({ timeout: 20_000 });
 
@@ -67,5 +69,81 @@ test.describe("Release 7.1.1 Bambini workflow", () => {
     await expect(
       page.getByRole("button", { name: "Spiel speichern", exact: true }).first(),
     ).toBeVisible({ timeout: 15_000 });
+
+    // A real helper session and real public renderer against disposable CI only.
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    expect(url.protocol).toBe("http:");
+    expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
+    expect(url.port).toBe("54321");
+    expect(process.env.INBOX_SQL_CI).toBe("1");
+    const db = createClient(url.href, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const tournamentResult = await db.from("tournaments").select("id").eq("slug",SLUG).single();
+    expect(tournamentResult.error).toBeNull();
+    const id = tournamentResult.data!.id;
+    const fieldResult = await db.from("tournament_fields").select("id,name").eq("tournament_id",id).order("sort_order");
+    expect(fieldResult.error).toBeNull();
+    expect(fieldResult.data!.length).toBeGreaterThanOrEqual(2);
+    const [field1, field2] = fieldResult.data!;
+    const name = "Bambini Browser E2E Sponsor " + Date.now();
+    const partner = await db.from("partners").insert({name,is_active:true}).select("id").single();
+    expect(partner.error).toBeNull();
+    const assignment = await db.from("tournament_partners").insert({tournament_id:id,partner_id:partner.data!.id,role:"main",show_live:true,sort_order:0});
+    expect(assignment.error).toBeNull();
+
+    await page.goto(`/admin/turniere/${SLUG}/steuerung`);
+    const panel = page.locator('[data-helper-token-panel="true"]');
+    await expect(panel.getByRole("heading",{name:"Helfer-Zugänge pro Feld"})).toBeVisible();
+    await panel.getByRole("button",{name:"Auswahl löschen"}).click();
+    await panel.getByRole("checkbox",{name:field1.name,exact:true}).check();
+    await panel.locator("label").filter({hasText:/^Bezeichnung/}).locator("input").fill("Bambini E2E");
+    await panel.locator("label").filter({hasText:/^Gültigkeit/}).locator("select").selectOption({label:"1 Stunde"});
+    await panel.getByRole("button",{name:"Zugang erstellen"}).click();
+    const issued=panel.locator('[data-helper-issued="true"]');
+    await expect(issued).toBeVisible();
+    const link=new URL((await issued.locator("p.break-all").first().textContent())!.trim());
+    const helperContext=await browser.newContext({baseURL:"http://localhost:3000",viewport:{width:390,height:844}});
+    const spectatorContext=await browser.newContext({baseURL:"http://localhost:3000",viewport:{width:390,height:844}});
+    try {
+      const helper=await helperContext.newPage();
+      await helper.goto(link.pathname+link.search);
+      await helper.waitForURL(url=>url.pathname===`/helper/feld/${field1.id}`);
+      const settings=helper.locator("[data-helper-bambini-sponsor]");
+      await expect(settings).toBeVisible();
+      await expect(settings.getByLabel("Automatisch beim Anpfiff")).toHaveCount(0);
+      await settings.getByRole("button",{name:/Sponsorenanimation/}).click();
+      await expect(settings.getByLabel("Automatisch beim Anpfiff")).toBeChecked();
+      await expect(settings.getByLabel("Automatisch zur Spielhälfte")).toBeChecked();
+      await expect(settings.getByLabel("Automatisch in der Spielpause")).toBeChecked();
+      await expect(settings.locator("select")).toHaveValue("main");
+      await settings.getByLabel("Automatisch beim Anpfiff").uncheck();
+      await settings.getByRole("button",{name:"Speichern",exact:true}).click();
+      await expect(settings.getByRole("status")).toContainText("Gespeichert");
+      await helper.reload();
+      await settings.getByRole("button",{name:/Sponsorenanimation/}).click();
+      await expect(settings.getByLabel("Automatisch beim Anpfiff")).not.toBeChecked();
+      const present=settings.locator("[data-helper-bambini-present]");
+      await present.click();
+      await expect(settings.getByRole("status")).toContainText("Einblendung erfasst");
+      await expect(present).toBeDisabled();
+
+      const persisted=await db.from("tournament_bambini_sponsor_fields").select("field_id,auto_start,manual_at").in("field_id",[field1.id,field2.id]);
+      expect(persisted.error).toBeNull();
+      expect(persisted.data).toHaveLength(1);
+      expect(persisted.data![0]).toMatchObject({field_id:field1.id,auto_start:false});
+      expect(persisted.data![0].manual_at).toBeTruthy();
+
+      // First public viewer uses the normal cached snapshot, no artificial refresh burst.
+      const spectator=await spectatorContext.newPage();
+      await spectator.goto(`/live/${id}`);
+      const banner=spectator.locator(`[data-bambini-live-sponsor="manual"][data-bambini-field="${field1.id}"]`);
+      await expect(banner).toContainText(name,{timeout:15_000});
+      await expect(spectator.locator(`[data-bambini-live-sponsor][data-bambini-field="${field2.id}"]`)).toHaveCount(0);
+      await expect(banner).toHaveCount(0,{timeout:12_000});
+    } finally {
+      await helperContext.close();
+      await spectatorContext.close();
+    }
   });
 });

@@ -1488,6 +1488,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      get_public_bambini_sponsor_snapshot: { Args: { p_tournament_id: string }; Returns: Json };
+      helper_get_bambini_sponsor: { Args: { p_session_hash: string; p_field_id: string }; Returns: Json };
+      helper_save_bambini_sponsor: { Args: { p_session_hash: string; p_field_id: string; p_enabled: boolean; p_auto_start: boolean; p_auto_half: boolean; p_auto_break: boolean; p_sponsor_id: string | null }; Returns: boolean };
+      helper_present_bambini_sponsor: { Args: { p_session_hash: string; p_field_id: string }; Returns: Json };
       get_public_goal_ticker_snapshot: { Args: { p_tournament_id: string }; Returns: Json };
       helper_set_goal_ticker_field: { Args: { p_session_hash: string; p_field_id: string; p_enabled: boolean; p_sponsor_mode: "main" | "fixed" | "rotate" | "none" | null; p_sponsor_ids: string[] }; Returns: boolean };
       helper_set_live_score_with_goal: { Args: { p_session_hash: string; p_match_id: string; p_expected_row_version: number; p_live_home_score: number; p_live_away_score: number; p_goal_side: "home" | "away" }; Returns: Json };

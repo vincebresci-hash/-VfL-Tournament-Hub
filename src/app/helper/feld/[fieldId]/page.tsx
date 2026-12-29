@@ -1,3 +1,5 @@
+import { HelperBambiniSponsorButton } from "@/components/helper/HelperBambiniSponsorButton";
+import { getHelperBambiniSponsor } from "@/lib/db/bambini-sponsor-queries";
 import { HelperGoalTickerButton } from "@/components/helper/HelperGoalTickerButton";
 import { getHelperGoalTickerSettings } from "@/lib/db/goal-ticker-queries";
 import type { Metadata } from "next";
@@ -89,7 +91,11 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     fieldId: view.fieldId,
   });
 
-  const [knockoutPreparation, ticker] = await Promise.all([loadHelperKnockoutPreparation(resolved.context), view.scoringEnabled ? getHelperGoalTickerSettings(resolved.context.tournamentId, view.fieldId) : null]);
+  const [knockoutPreparation, ticker, bambiniSponsor] = await Promise.all([
+    loadHelperKnockoutPreparation(resolved.context),
+    view.scoringEnabled ? getHelperGoalTickerSettings(resolved.context.tournamentId, view.fieldId) : null,
+    !view.scoringEnabled ? getHelperBambiniSponsor(resolved.context.tournamentId,view.fieldId,resolved.context.sessionHash) : null,
+  ]);
 
   return (
     <main
@@ -103,6 +109,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
       <div className="mx-auto mb-5 w-full max-w-3xl">
         {view.scoringEnabled ? <HelperTableLink /> : null}
         {ticker ? <HelperGoalTickerButton key={view.fieldId} fieldId={view.fieldId} enabled={ticker.enabled} mode={ticker.mode} sponsorIds={ticker.sponsorIds} sponsors={ticker.sponsors}/> : null}
+        {bambiniSponsor ? <HelperBambiniSponsorButton key={view.fieldId} fieldId={view.fieldId} initial={bambiniSponsor.settings} sponsors={bambiniSponsor.sponsors}/> : null}
         <HelperMessages messages={messages} />
       </div>
       <HelperFieldBoard

@@ -42,19 +42,30 @@ export async function setTournamentLivePublishedAction(
   }
 
   const publishedAt = published ? new Date().toISOString() : null;
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("tournaments")
     .update({ live_published_at: publishedAt })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, live_published_at")
+    .maybeSingle();
   if (error) {
     return { error: toUserFacingDbError("Die Live-Freigabe konnte nicht gespeichert werden.", error) };
+  }
+
+  // RLS can return zero updated rows without an error. Never report success
+  // unless the persisted publication version matches the requested value.
+  const persistedAt = updated?.live_published_at ?? null;
+  if (!updated || (publishedAt === null ? persistedAt !== null :
+      persistedAt === null || Date.parse(persistedAt) !== Date.parse(publishedAt))) {
+    return { error: "Die Live-Freigabe konnte nicht bestätigt werden." };
   }
 
   // Publishing/withdrawing must invalidate cached visibility immediately.
   updateTag("public-live-snapshots");
   revalidatePath(`/live/${id}`);
+  revalidatePath(`/live/snapshot/${id}`);
   revalidatePath("/live");
   revalidatePath(`/admin/turniere/${id}`);
   revalidatePath(`/admin/turniere/${id}/bearbeiten`);
-  return { error: null, publishedAt };
+  return { error: null, publishedAt: persistedAt };
 }

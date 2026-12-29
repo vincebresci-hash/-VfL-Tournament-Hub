@@ -1,3 +1,4 @@
+import { parseBambiniSponsorSnapshot } from "@/lib/live/bambini-sponsor";
 import { goalTickerForMatch, parseGoalTickerSnapshot } from "@/lib/live/goal-ticker";
 import type { LivePageData, LiveTeamRef } from "@/lib/db/live-queries";
 import type { TournamentSponsors } from "@/types/partner";
@@ -58,6 +59,7 @@ export function toPublicLiveWire({ data, generatedAt, sponsors, liveMessages }: 
     data: {
       selection: data.selection, primary: data.primary, todayAlso: data.todayAlso, upcoming: data.upcoming, past: data.past,
       goalTicker,
+      bambiniSponsor: !scoring && data.primary ? parseBambiniSponsorSnapshot(data.bambiniSponsor,(stage?.fields??[]).map(f=>f.id)) : null,
       stage, teamMapEntries: Array.from(data.teamMap.entries()), highlightMatches: [], recentResults: [],
       groups: scoring ? data.groups : [], knockoutRounds: scoring ? data.knockoutRounds : [],
       knockoutBracketRounds: scoring ? data.knockoutBracketRounds : [], knockoutPlacements: scoring ? data.knockoutPlacements : [],
