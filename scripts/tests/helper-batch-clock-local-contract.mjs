@@ -41,6 +41,7 @@ try {
     const tournament=unwrap(await service.from("tournaments").insert({
       slug:name,name,age_group:mode==="bambini"?"U7":"U13",date:new Date().toISOString().slice(0,10),
       competition_format:mode,live_published_at:new Date().toISOString(),max_teams:fieldCount*2,allow_multiple_teams:true,
+      ...(mode==="champions-league"?{league_matches_per_team:1,knockout_cutoff:4}:{}),
     }).select("id").single());
     ids.push(tournament.id);
     const fields=unwrap(await service.from("tournament_fields").insert(Array.from({length:fieldCount},(_,i)=>({tournament_id:tournament.id,name:"Feld "+(i+1),sort_order:i}))).select("id,sort_order")).sort((a,b)=>a.sort_order-b.sort_order);
@@ -132,6 +133,63 @@ try {
   unwrap(await admin.rpc("revoke_tournament_helper_token",{p_token_id:b.token}));
   assert.ok((await call(b,[a,p])).error,"revoked access rejected");
   console.log("Atomic multi-field start, permissions, cron auto-finish, pause and scoring isolation PASS");
+  // Explicit opt-in group and Champions League clock contract. No production.
+  const l=await fixture("champions-league",4);
+  const g=await fixture(null,2);
+  const settingArgs=f=>({p_tournament_id:f.id});
+  const getSetting=f=>admin.rpc("get_group_auto_finish",settingArgs(f));
+  const setSetting=(f,enabled)=>admin.rpc("set_group_auto_finish",{...settingArgs(f),p_enabled:enabled});
+  for(const f of [l,g]){
+    assert.equal(unwrap(await getSetting(f)).enabled,false,"scoring tournaments default OFF");
+    assert.ok((await anon.rpc("set_group_auto_finish",{...settingArgs(f),p_enabled:true})).error);
+    assert.ok((await service.rpc("set_group_auto_finish",{...settingArgs(f),p_enabled:true})).error);
+    assert.equal(unwrap(await setSetting(f,true)).enabled,true);
+    assert.equal(unwrap(await getSetting(f)).enabled,true);
+  }
+  assert.equal(unwrap(await getSetting(b)).reason,"bambini");
+  assert.ok((await setSetting(b,false)).error,"existing Bambini policy unchanged");
+  const [lDraw,lPaused,lMissing,lKo,lNext]=l.matches;
+  const [gWin,gExtended,gNext]=g.matches;
+  // Make a separate scheduled knockout row before matchday begins.
+  await pg.query("update public.tournament_matches set phase='knockout',round='quarterfinal' where id=$1",[lKo.id]);
+  unwrap(await call(l,[lDraw,lPaused,lMissing]));
+  unwrap(await call(g,[gWin,gExtended]));
+  assert.equal(unwrap(await getSetting(l)).reason,"live");
+  assert.ok((await setSetting(l,false)).error,"cannot change setting during a live game");
+  // Install results/clock times in a single local fixture transaction. A due
+  // match without a persisted score, a paused game and any knockout stay live.
+  await pg.query("BEGIN");
+  await pg.query("update public.tournament_matches set actual_started_at=clock_timestamp()-interval '310 seconds' where id=any($1::uuid[])",[[lDraw.id,lPaused.id,lMissing.id,gWin.id,gExtended.id]]);
+  await pg.query("update public.tournament_matches set live_home_score=2,live_away_score=2 where id=$1",[lDraw.id]);
+  await pg.query("update public.tournament_matches set paused_at=clock_timestamp() where id=$1",[lPaused.id]);
+  await pg.query("update public.tournament_matches set live_home_score=null,live_away_score=null where id=$1",[lMissing.id]);
+  await pg.query("update public.tournament_matches set status='live',actual_started_at=clock_timestamp()-interval '310 seconds',live_home_score=1,live_away_score=1 where id=$1",[lKo.id]);
+  await pg.query("update public.tournament_matches set live_home_score=3,live_away_score=1 where id=$1",[gWin.id]);
+  await pg.query("update public.tournament_matches set pause_total_seconds=120 where id=$1",[gExtended.id]);
+  await pg.query("COMMIT");
+  for(let i=0;i<20;i++){
+    if((await read(l)).find(m=>m.id===lDraw.id).status==="completed"&&(await read(g)).find(m=>m.id===gWin.id).status==="completed")break;
+    await wait(1000);
+  }
+  let lr=await read(l),gr=await read(g);
+  const ld=lr.find(m=>m.id===lDraw.id),gw=gr.find(m=>m.id===gWin.id);
+  assert.deepEqual([ld.status,ld.home_score,ld.away_score],["completed",2,2],"CL draw official result");
+  assert.deepEqual([gw.status,gw.home_score,gw.away_score],["completed",3,1],"classic league official result");
+  assert.equal(Date.parse(ld.actual_ended_at)-Date.parse(ld.actual_started_at),300000);
+  assert.equal(lr.find(m=>m.id===lPaused.id).status,"live");
+  assert.equal(lr.find(m=>m.id===lMissing.id).status,"live","never invent a missing score");
+  assert.equal(lr.find(m=>m.id===lKo.id).status,"live","KO remains manual");
+  assert.equal(gr.find(m=>m.id===gExtended.id).status,"live","accumulated pauses extend deadline");
+  assert.equal(lr.find(m=>m.id===lNext.id).status,"scheduled");
+  assert.equal(gr.find(m=>m.id===gNext.id).status,"scheduled");
+  assert.equal((await read(c)).filter(m=>m.status==="completed").length,0,"non-opted-in normal tournament unaffected");
+  const groupAudit=await pg.query("select entity_id,actor_type from public.tournament_control_audit where action='group_auto_finish' and entity_id=any($1::uuid[])",[[lDraw.id,gWin.id]]);
+  assert.equal(groupAudit.rows.length,2);
+  assert.ok(groupAudit.rows.every(a=>a.actor_type==="system"));
+  const priv=await pg.query("select has_table_privilege('authenticated','vfl_group_clock_settings.tournament_settings','SELECT') AS read, has_table_privilege('authenticated','vfl_group_clock_settings.tournament_settings','UPDATE') AS write,has_schema_privilege('anon','vfl_group_clock_settings','USAGE') AS anon_schema");
+  assert.deepEqual(priv.rows[0],{read:false,write:false,anon_schema:false});
+  console.log("Opt-in league scoring, official draws, paused/KO/missing scores and unchanged ACL PASS");
+
 } finally {
   if(connected){try{await pg.query("ROLLBACK");}catch{}}
   for(const id of ids){

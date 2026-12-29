@@ -80,6 +80,14 @@ jobs:
           test ! -f supabase/.temp/project-ref
           test ! -f supabase/preview/helper_batch_acl_boundary.sql
           printf '%s  %s\n' '3724fb8b43460b39915cb9a9f8e5425e285de1840f66a0a82e116322f0f27093' 'supabase/migrations/20261229063714_helper_batch_acl_boundary.sql' | sha256sum --check
+      - name: Verify fixed group clock migration identity
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          test ! -f supabase/.temp/project-ref
+          test ! -f supabase/preview/group_auto_finish_opt_in.sql
+          printf '%s  %s\n' 'd5af0dfa62e70faffb7f0ab0c8e292d1e7bb29780d54946219b73f2c79ba7b22' 'supabase/migrations/20261229163222_group_auto_finish_opt_in.sql' | sha256sum --check
       - run: node scripts/ci/inbox-sql/disable-auto-migrations.mjs
       - name: Start local Supabase (isolated, with port-conflict retry)
         run: bash scripts/ci/start-local-supabase.sh
@@ -97,6 +105,7 @@ jobs:
           tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229025540[[:space:]]*\|[[:space:]]*20261229025540[[:space:]]*\|'
           tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229050928[[:space:]]*\|[[:space:]]*20261229050928[[:space:]]*\|'
           tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229063714[[:space:]]*\|[[:space:]]*20261229063714[[:space:]]*\|'
+          tr -d '`' < e2e/metrics/bambini-migration-list.txt | grep -E '^[[:space:]]*20261229163222[[:space:]]*\|[[:space:]]*20261229163222[[:space:]]*\|'
           supabase db advisors --help >/dev/null
           supabase db advisors --local | tee e2e/metrics/bambini-db-advisors.txt
       - run: node e2e/seed/ci-seed.mjs
@@ -160,6 +169,8 @@ jobs:
       # Runs every project from e2e/playwright.config.ts: desktop-chromium
       # (desktop 1280 + tablet 820x1180) and mobile-chromium (390x844), each on
       # its own seeded tournament. Screenshots -> e2e/screenshots/release-7-1/.
+      - name: Group clock setting admin browser E2E (local only)
+        run: npx playwright test --config e2e/playwright.config.ts group-auto-finish.spec --project=desktop-chromium
       - name: Release 7.1 Smart Tournament Control (admin HQ, helper, live, panels; desktop + tablet + mobile)
         run: npx playwright test --config e2e/playwright.config.ts release-7-1-control.spec
       - name: Release 7.1G Ergebnis-Reset E2E (Korrektur, Einzel-/Voll-Reset, Confirm-Dialoge)
@@ -202,6 +213,7 @@ jobs:
             supabase/migrations/20261229025540_bambini_sponsor_ci_candidate.sql
             supabase/migrations/20261229050928_helper_batch_clock_candidate.sql
             supabase/migrations/20261229063714_helper_batch_acl_boundary.sql
+            supabase/migrations/20261229163222_group_auto_finish_opt_in.sql
           if-no-files-found: warn
           retention-days: 14
       - if: always()

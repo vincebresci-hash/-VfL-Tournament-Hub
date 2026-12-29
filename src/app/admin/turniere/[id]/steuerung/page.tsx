@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { TournamentAdminChrome } from "@/components/admin/TournamentAdminChrome";
 import { HelperTokenPanel } from "@/components/admin/control/HelperTokenPanel";
 import { ControlTimePanel } from "@/components/admin/control/ControlTimePanel";
+import { GroupAutoFinishPanel } from "@/components/admin/control/GroupAutoFinishPanel";
+import { getGroupAutoFinishSetting } from "@/lib/db/group-auto-finish-actions";
 import { ControlAssistantPanel } from "@/components/admin/control/ControlAssistantPanel";
 import { LiveMessagesPanel } from "@/components/admin/control/LiveMessagesPanel";
 import { listForAdmin } from "@/lib/db/live-message-queries";
@@ -92,6 +94,10 @@ export default async function AdminTournamentControlPage({
     playFormat: tournament.playFormat,
   });
 
+  const groupAutoFinish = stage.ready && !resultAccess.error && mode !== "bambini-no-scoring"
+    ? await getGroupAutoFinishSetting(tournament.id)
+    : null;
+
   const model = buildControlHqModel({
     tournamentId: tournament.id,
     fields: stage.fields,
@@ -170,6 +176,12 @@ export default async function AdminTournamentControlPage({
               previewReadOnly: process.env.VERCEL_ENV === "preview",
             } : null}
           />
+          {groupAutoFinish ? <GroupAutoFinishPanel
+            tournamentId={tournament.id}
+            setting={groupAutoFinish.setting}
+            error={groupAutoFinish.error}
+            previewReadOnly={process.env.VERCEL_ENV === "preview"}
+          /> : null}
           <ControlTimePanel
             tournamentId={tournament.id}
             matches={stage.matches.map(matchRecordToTimeInput)}

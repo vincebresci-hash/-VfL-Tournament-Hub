@@ -1480,6 +1480,8 @@ export type Database = {
         Args: { p_session_hash: string };
         Returns: Json;
       };
+      get_group_auto_finish: { Args: { p_tournament_id: string }; Returns: Json };
+      set_group_auto_finish: { Args: { p_tournament_id: string; p_enabled: boolean }; Returns: Json };
       helper_start_matches_together: {
         Args: {
           p_session_hash: string;
