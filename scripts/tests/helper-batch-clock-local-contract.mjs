@@ -41,6 +41,7 @@ try {
     const tournament=unwrap(await service.from("tournaments").insert({
       slug:name,name,age_group:mode==="bambini"?"U7":"U13",date:new Date().toISOString().slice(0,10),
       competition_format:mode,live_published_at:new Date().toISOString(),max_teams:fieldCount*2,allow_multiple_teams:true,
+      ...(mode==="champions-league"?{league_matches_per_team:1,knockout_cutoff:4}:{}),
     }).select("id").single());
     ids.push(tournament.id);
     const fields=unwrap(await service.from("tournament_fields").insert(Array.from({length:fieldCount},(_,i)=>({tournament_id:tournament.id,name:"Feld "+(i+1),sort_order:i}))).select("id,sort_order")).sort((a,b)=>a.sort_order-b.sort_order);
