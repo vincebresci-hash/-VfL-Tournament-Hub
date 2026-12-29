@@ -7,6 +7,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { PNG } from "pngjs";
+import { runIsolatedOriginLoad } from "./release-7-2-origin-load";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me";
@@ -95,7 +96,7 @@ function saveMetrics(info: TestInfo, name: string, metrics: Record<string, unkno
 }
 
 test("Release 7.0: lastgeschützte Zuschaueranzeige, Cache, Offline-Verhalten und visuelle Kernartefakte", async ({ page, browser }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await login(page);
   const viewport = viewportKey(info);
   const slug = slugFor(info);
@@ -165,6 +166,12 @@ test("Release 7.0: lastgeschützte Zuschaueranzeige, Cache, Offline-Verhalten un
   expect(new Set(jsonTimes).size).toBeLessThanOrEqual(2);
   saveMetrics(info, "public-cache", { htmlRequests: burst.length, distinctHtmlSnapshots: new Set(snapshotTimes).size,
     jsonRequests: jsonBurst.length, distinctJsonSnapshots: new Set(jsonTimes).size });
+
+  // Run once per CI stack, only after this synthetic tournament is published.
+  // Local origin (no CDN); the helper independently rejects hosted endpoints.
+  if (viewport === "desktop" && process.env.GITHUB_ACTIONS === "true") {
+    await runIsolatedOriginLoad(publicId, (name, metrics) => saveMetrics(info, name, metrics));
+  }
 
   const favorite = spectator.getByRole("button", { name: /Blue Team|Yellow Team/ }).first();
   await favorite.click();
