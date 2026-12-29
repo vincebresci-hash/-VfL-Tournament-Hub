@@ -100,6 +100,7 @@ jobs:
         run: npm run test:release7-1-1
       - run: npm run build
       - name: Start app
+        id: start_app
         run: |
           set -euo pipefail
           (npm run start > .next-start.log 2>&1 &)
@@ -110,6 +111,7 @@ jobs:
           cat .next-start.log >&2
           exit 1
       - name: Install Chromium
+        id: install_chromium
         run: |
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
@@ -117,6 +119,9 @@ jobs:
       - name: Verify U16/U17 and tournament image persistence
         run: npx playwright test --config e2e/playwright.config.ts release-7-design-polish.spec
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec
+      - name: Bambini workflow and sponsor browser E2E (independent of preceding test failure)
+        if: ${{ !cancelled() && steps.start_app.outcome == 'success' && steps.install_chromium.outcome == 'success' }}
+        run: npx playwright test --config e2e/playwright.config.ts release-7-1-1-bambini.spec --project=desktop-chromium
       - name: Release 7.0.1 visual/functional acceptance (KSK, Normannia, QR)
         run: npx playwright test --config e2e/playwright.config.ts release-7-0-1-acceptance.spec
       - name: Release 7.0.4 admin tournament filters + Sommercup/NLZ gallery
@@ -130,8 +135,6 @@ jobs:
         run: npx playwright test --config e2e/playwright.config.ts release-7-1-control.spec
       - name: Release 7.1G Ergebnis-Reset E2E (Korrektur, Einzel-/Voll-Reset, Confirm-Dialoge)
         run: npx playwright test --config e2e/playwright.config.ts release-7-1-result-reset.spec --project=desktop-chromium
-      - name: Release 7.1.1 Bambini workflow E2E (preview → apply → reload)
-        run: npx playwright test --config e2e/playwright.config.ts release-7-1-1-bambini.spec --project=desktop-chromium
       - name: Complete 30-game tournament and generate bracket/multipage artifacts
         run: npx playwright test --config e2e/playwright.config.ts cl-release-6-2-full.spec --project=desktop-chromium
       - name: Decode QR codes from the actual generated PDFs
