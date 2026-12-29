@@ -7,6 +7,8 @@
  * Supplements C6-B / C6-F / C6-G; never replaces their hard invariants.
  */
 
+import { parseCompetitionFormat } from "@/lib/schedule/competition-config";
+import { resolveTournamentMode, type TournamentMode } from "@/lib/schedule/tournament-navigation";
 import type { RegenerationPolicyResult } from "@/lib/schedule/plan-preview";
 import {
   canMutateGroupResults,
@@ -335,13 +337,33 @@ type CompletionEligibilityMatch = Partial<KnockoutMatchLike> & {
   status?: KnockoutMatchLike["status"] | string | null;
 };
 
+/** Resolve from stored tournament data; malformed formats never bypass the final guard. */
+export function resolveTournamentCompletionMode(input: {
+  competitionFormat: unknown;
+  groupCount: number;
+  ageGroup?: string | null;
+  playFormat?: string | null;
+}): TournamentMode {
+  const parsed = parseCompetitionFormat(input.competitionFormat);
+  return parsed.ok ? resolveTournamentMode({ ...input, competitionFormat: parsed.format }) : "groups-knockout";
+}
+
 /**
- * Existing product completion eligibility: final has a resolvable winner.
+ * Bambini: all scheduled festival games settled, at least one completed, no KO.
+ * Scoring tournaments: existing final has a resolvable winner.
  * Reuses resolveKnockoutOutcome — no second KO-completion algorithm.
  */
 export function isTournamentCompletionEligible(
   matches: ReadonlyArray<CompletionEligibilityMatch>,
+  mode: TournamentMode = "groups-knockout",
 ): boolean {
+  if (mode === "bambini-no-scoring") {
+    return matches.some((match) => match.status === "completed") &&
+      matches.every((match) =>
+        (match.phase == null || match.phase === "group") &&
+        (match.status === "completed" || match.status === "cancelled"),
+      );
+  }
   const finalMatch = matches.find(
     (match) => match.phase === "knockout" && match.round === "final",
   );

@@ -123,6 +123,8 @@ export default async function AdminTournamentDetailPage({
         matches: stage.matches,
         competitionFormat:
           leagueConfig.status === "ok" ? leagueConfig.competitionFormat : null,
+        ageGroup: tournament.ageGroup,
+        playFormat: tournament.playFormat,
         permissions,
       })
     : null;

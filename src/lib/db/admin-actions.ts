@@ -32,7 +32,7 @@ import { slugifyTournamentName } from "@/lib/tournaments";
 import { validateMeinTurnierplanInput } from "@/lib/mein-turnierplan";
 import { canAcceptApplicationIntoCapacity } from "@/lib/mein-turnierplan-participants";
 import { getAdminTournamentStage } from "@/lib/db/schedule-queries";
-import { isTournamentCompletionEligible } from "@/lib/db/tournament-lifecycle";
+import { isTournamentCompletionEligible, resolveTournamentCompletionMode } from "@/lib/db/tournament-lifecycle";
 import {
   assertParticipantMembershipMutationAllowed,
   deleteTournamentOwnedGroupMembership,
@@ -882,7 +882,7 @@ export async function updateTournamentAction(
   const supabase = await createClient();
   const { data: existing, error: existingError } = await supabase
     .from("tournaments")
-    .select("id, status")
+    .select("id, status, competition_format, age_group, play_format")
     .eq("id", id)
     .maybeSingle();
 
@@ -903,12 +903,30 @@ export async function updateTournamentAction(
     };
   }
 
-  // C6-H D2: entering completed requires the same final-winner eligibility as completeTournamentAction.
+  // Keep completion rules shared with completeTournamentAction; use stored mode, never form intent.
   if (previousStatus !== "completed" && nextStatus === "completed") {
     const stage = await getAdminTournamentStage(id);
-    if (!isTournamentCompletionEligible(stage.matches)) {
+    if (!stage.ready) return { error: "Der Spielplan konnte nicht geprüft werden." };
+    const mode = resolveTournamentCompletionMode({
+      competitionFormat: existing.competition_format,
+      groupCount: stage.groups.length,
+      ageGroup: existing.age_group,
+      playFormat: existing.play_format,
+    });
+    const savedMode = resolveTournamentCompletionMode({
+      competitionFormat: existing.competition_format,
+      groupCount: stage.groups.length,
+      ageGroup: parsed.value.age_group,
+      playFormat: parsed.value.play_format,
+    });
+    if (mode !== savedMode && (mode === "bambini-no-scoring" || savedMode === "bambini-no-scoring")) {
+      return { error: "Bitte die Turnierform zuerst separat speichern." };
+    }
+    if (!isTournamentCompletionEligible(stage.matches, mode)) {
       return {
-        error: "Das Finale muss zuerst mit einem eindeutigen Sieger abgeschlossen sein.",
+        error: mode === "bambini-no-scoring"
+          ? "Alle Bambini-Spiele müssen zuerst beendet oder abgesagt sein. Mindestens ein Spiel muss beendet sein."
+          : "Das Finale muss zuerst mit einem eindeutigen Sieger abgeschlossen sein.",
       };
     }
     Object.assign(parsed.value, { lifecycle_state: "completed" as const });

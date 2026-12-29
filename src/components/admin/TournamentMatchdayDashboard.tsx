@@ -134,11 +134,11 @@ export function TournamentMatchdayDashboard({
             label={model.leaguePhase ? "Ligaspiele" : "Gruppenspiele"}
             value={String(progress.groupMatchCount)}
           />
-          <ProgressStat label="K.-o.-Spiele" value={String(progress.koMatchCount)} />
+          {!model.bambini ? <ProgressStat label="K.-o.-Spiele" value={String(progress.koMatchCount)} /> : null}
         </div>
         <div className={`mt-3 ${adminCardShellClass} px-4 py-3.5`}>
           <p className="text-[14px] text-ink">{progress.groupProgressLabel}</p>
-          {progress.groupProgress.complete && progress.koMatchCount === 0 ? (
+          {!model.bambini && progress.groupProgress.complete && progress.koMatchCount === 0 ? (
             <p className="mt-1 text-[13px] text-muted">Qualifikation bereit</p>
           ) : null}
           {progress.koProgressLabel ? (

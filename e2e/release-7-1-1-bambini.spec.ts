@@ -175,5 +175,37 @@ test.describe("Release 7.1.1 Bambini workflow", () => {
       await helperContext.close();
       await spectatorContext.close();
     }
+
+    // Same real edit form as the production report: an unfinished festival
+    // must be blocked, but completed scoreless fixtures need no final.
+    await page.goto(`/admin/turniere/${id}/bearbeiten`);
+    await page.getByLabel("Öffentlicher Turnierstatus").selectOption("completed");
+    await page.getByRole("button", { name: "Änderungen speichern", exact: true }).click();
+    await expect(page.getByText(/Alle Bambini-Spiele müssen zuerst beendet/)).toBeVisible();
+    const unfinished = await db.from("tournaments").select("status,lifecycle_state").eq("id",id).single();
+    expect(unfinished.error).toBeNull();
+    expect(unfinished.data!.status).not.toBe("completed");
+
+    // Fixture preparation only, explicitly guarded local Supabase above.
+    const completed = await db.from("tournament_matches").update({
+      status: "completed", home_score: null, away_score: null,
+      actual_ended_at: new Date().toISOString(), paused_at: null,
+      live_home_score: null, live_away_score: null, live_home_penalties: null, live_away_penalties: null,
+    }).eq("tournament_id",id).eq("phase","group");
+    expect(completed.error).toBeNull();
+    const before = await db.from("tournament_matches").select("*").eq("tournament_id",id).order("id");
+    expect(before.error).toBeNull();
+    expect(before.data!.length).toBeGreaterThan(0);
+    expect(before.data!.every(m => m.phase === "group" && m.status === "completed" && m.home_score === null && m.away_score === null)).toBe(true);
+    await page.reload();
+    await page.getByLabel("Öffentlicher Turnierstatus").selectOption("completed");
+    await page.getByRole("button", { name: "Änderungen speichern", exact: true }).click();
+    await expect(page.getByText("Turnier gespeichert.", { exact: true })).toBeVisible();
+    const closed = await db.from("tournaments").select("status,lifecycle_state").eq("id",id).single();
+    expect(closed.error).toBeNull();
+    expect(closed.data).toEqual({status:"completed",lifecycle_state:"completed"});
+    const after = await db.from("tournament_matches").select("*").eq("tournament_id",id).order("id");
+    expect(after.error).toBeNull();
+    expect(after.data).toEqual(before.data);
   });
 });

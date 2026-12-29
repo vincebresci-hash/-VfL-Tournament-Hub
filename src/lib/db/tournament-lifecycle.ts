@@ -10,13 +10,14 @@ import { isGroupStageComplete, knockoutHasResults } from "@/lib/schedule/knockou
 import {
   canTransitionTournamentLifecycle,
   isTournamentCompletionEligible,
+  resolveTournamentCompletionMode,
   resolveEffectiveTournamentLifecycle,
   TOURNAMENT_LIFECYCLE_STATES,
   type TournamentLifecycleFacts,
   type TournamentLifecycleState,
 } from "@/lib/schedule/tournament-lifecycle";
 
-export { isTournamentCompletionEligible };
+export { isTournamentCompletionEligible, resolveTournamentCompletionMode };
 
 export type TournamentLifecycleSnapshot = {
   persisted: TournamentLifecycleState;
@@ -105,7 +106,7 @@ export async function loadTournamentLifecycleSnapshot(
   const supabase = await createClient();
   const { data: tournament, error: tournamentError } = await supabase
     .from("tournaments")
-    .select("id, status, lifecycle_state")
+    .select("id, status, lifecycle_state, competition_format, age_group, play_format")
     .eq("id", tournamentId)
     .maybeSingle();
 
@@ -144,7 +145,13 @@ export async function loadTournamentLifecycleSnapshot(
       ).complete;
     }
     if (options.includeCompletionEligible) {
-      completionEligible = isTournamentCompletionEligible(stage.matches);
+      const mode = resolveTournamentCompletionMode({
+        competitionFormat: tournament.competition_format,
+        groupCount: stage.groups.length,
+        ageGroup: tournament.age_group,
+        playFormat: tournament.play_format,
+      });
+      completionEligible = stage.ready && isTournamentCompletionEligible(stage.matches, mode);
     }
   } else {
     const [groups, knockout] = await Promise.all([

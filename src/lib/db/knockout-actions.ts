@@ -35,6 +35,7 @@ import { buildChampionsLeagueKnockoutSeedPlan } from "@/lib/schedule/league-knoc
 import { fillChampionsLeagueKnockoutQualifiers } from "@/lib/db/knockout-qualifier-fill";
 import {
   isTournamentCompletionEligible,
+  resolveTournamentCompletionMode,
   planReopenTournamentLifecycle,
   syncLifecycleAfterKnockoutPersisted,
   syncLifecycleAfterKnockoutRemoved,
@@ -62,7 +63,7 @@ async function loadTournament(tournamentId: string) {
   const { data, error } = await supabase
     .from("tournaments")
     .select(
-      "id, slug, date, start_time, match_duration_minutes, break_minutes, minimum_rest_minutes, lunch_break_start, lunch_break_end, status",
+      "id, slug, date, start_time, match_duration_minutes, break_minutes, minimum_rest_minutes, lunch_break_start, lunch_break_end, status, competition_format, age_group, play_format",
     )
     .eq("id", tournamentId)
     .maybeSingle();
@@ -906,8 +907,17 @@ export async function completeTournamentAction(
   }
 
   const stage = await getAdminTournamentStage(tournamentId);
-  if (!isTournamentCompletionEligible(stage.matches)) {
-    return { error: "Das Finale muss zuerst mit einem eindeutigen Sieger abgeschlossen sein." };
+  if (!stage.ready) return { error: "Der Spielplan konnte nicht geprüft werden." };
+  const mode = resolveTournamentCompletionMode({
+    competitionFormat: loaded.tournament.competition_format,
+    groupCount: stage.groups.length,
+    ageGroup: loaded.tournament.age_group,
+    playFormat: loaded.tournament.play_format,
+  });
+  if (!isTournamentCompletionEligible(stage.matches, mode)) {
+    return { error: mode === "bambini-no-scoring"
+      ? "Alle Bambini-Spiele müssen zuerst beendet oder abgesagt sein. Mindestens ein Spiel muss beendet sein."
+      : "Das Finale muss zuerst mit einem eindeutigen Sieger abgeschlossen sein." };
   }
 
   const supabase = await createClient();
