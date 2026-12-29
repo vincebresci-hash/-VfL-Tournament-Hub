@@ -25,7 +25,8 @@
  * Never point this at a hosted/production URL (playwright.config.ts refuses
  * non-localhost; the optional DB probe below refuses non-local Supabase too).
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { runIsolatedOriginLoad } from "./release-7-2-origin-load";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -933,7 +934,7 @@ test.describe("Release 7.1 Helfer · Negativpfade", () => {
 // No hosted URL is accepted; no production DB or WAF is exercised by this test.
 test("Spectator snapshot load and three helper fields (local only)", async ({ browser, page, baseURL }, info) => {
   test.skip(info.project.name !== "desktop-chromium", "load runs once in the desktop project");
-  test.setTimeout(9 * 60_000);
+  test.setTimeout(14 * 60_000);
   const origin = new URL(baseURL ?? "http://localhost:3000");
   if (origin.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(origin.hostname) || origin.port !== "3000") {
     throw new Error("Spectator load refuses non-local application");
@@ -1136,6 +1137,13 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         expect(ticker.data?.events).toHaveLength(expectedLiveScore);
         expect(ticker.data?.events.at(-1)).toMatchObject({home:expectedLiveScore,away:0,side:"home"});
       }
+    }
+    if (process.env.GITHUB_ACTIONS === "true") {
+      const metricsDir = info.outputPath("release-7-2-origin");
+      mkdirSync(metricsDir, { recursive: true });
+      await runIsolatedOriginLoad(publicId, (name, metrics) => {
+        writeFileSync(path.join(metricsDir, `${name}.json`), JSON.stringify(metrics, null, 2));
+      });
     }
     // A minus click is a correction, not a new event or official result.
     const first=helpers[0];

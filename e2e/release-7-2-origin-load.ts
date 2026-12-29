@@ -51,7 +51,8 @@ export async function runIsolatedOriginLoad(publicId: string, record: (name: str
         const snapshot = JSON.parse(body);
         const stamp = snapshot.generatedAt;
         if (snapshot.version !== 1 || snapshot.data?.primary?.id !== publicId ||
-            typeof stamp !== "string" || !Number.isFinite(Date.parse(stamp))) {
+            snapshot.data?.participants?.length !== 18 || snapshot.data?.stage?.fields?.length !== 3 ||
+            snapshot.data?.stage?.matches?.length !== 45 || typeof stamp !== "string" || !Number.isFinite(Date.parse(stamp))) {
           return { ms: performance.now() - start, status, stamp: null, error: "invalid_snapshot" };
         }
         return { ms: performance.now() - start, status, stamp, error: null };
