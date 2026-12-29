@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   appendPreviewGoal,
   previewScore,
@@ -34,4 +35,19 @@ test("toggle presentation without changing the existing score/history", () => {
   assert.deepEqual(previewScore(after), { home: 1, away: 1 });
   assert.deepEqual(after.map((g) => g.sponsorId), ["ksk", "attinger"]);
   assert.deepEqual(previewScore(after.slice(0, -1)), { home: 1, away: 0 });
+});
+
+test("live and preview share the goal banner; entrance never fades sponsor or score", () => {
+  const source = (name) => readFileSync(new URL("../../src/components/live/" + name, import.meta.url), "utf8");
+  const ticker = source("GoalTickerContent.tsx");
+  const preview = source("GoalSponsorPreview.tsx");
+  const banner = source("GoalTickerBanner.tsx");
+  const animation = source("GoalTickerBanner.module.css");
+  assert.match(ticker, /<GoalTickerBanner\b/);
+  assert.match(preview, /<GoalTickerBanner\b/);
+  assert.match(banner, /data-goal-animation=/);
+  assert.match(banner, /data-preview-goal-banner=/);
+  assert.doesNotMatch(banner, /animate-pulse|opacity-/);
+  assert.doesNotMatch(animation, /opacity\s*:/);
+  assert.match(animation, /prefers-reduced-motion:\s*reduce/);
 });

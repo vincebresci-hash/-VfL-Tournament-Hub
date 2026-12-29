@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
+import { GoalTickerBanner } from "@/components/live/GoalTickerBanner";
 import { HelperTableLink } from "@/components/helper/HelperTableLink";
 import {
   appendPreviewGoal,
@@ -50,21 +51,12 @@ function SponsorLogo({ sponsor, compact = false }: { sponsor: Sponsor; compact?:
 function GoalBanner({ goal }: { goal: PreviewGoal }) {
   const sponsor = SPONSORS.find((item) => item.id === goal.sponsorId);
   return (
-    <div role="status" data-preview-goal-banner className="mt-4 overflow-hidden border border-line bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-2 border-l-4 border-brand-yellow bg-navy px-3 py-2.5 text-white sm:px-4">
-        <div className="min-w-0">
-          <span className="font-display text-2xl font-bold tracking-wider text-brand-yellow uppercase motion-safe:animate-pulse">⚽ Tor!</span>
-          <p className="text-sm font-semibold leading-snug">{teamLabel(goal.side)}</p>
-        </div>
-        <p className="shrink-0 font-display text-3xl font-bold tabular-nums">{goal.score.home}:{goal.score.away}</p>
-      </div>
-      {sponsor ? (
-        <div className="flex flex-col items-center gap-1 px-3 py-2.5">
-          <p className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">Tor präsentiert von</p>
-          <SponsorLogo key={sponsor.id} sponsor={sponsor} />
-        </div>
-      ) : null}
-    </div>
+    <GoalTickerBanner
+      preview
+      score={`${goal.score.home}:${goal.score.away}`}
+      teamLabel={teamLabel(goal.side)}
+      sponsor={sponsor ? { name: sponsor.name, logoUrl: sponsor.logo } : null}
+    />
   );
 }
 
