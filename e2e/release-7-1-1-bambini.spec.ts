@@ -152,6 +152,7 @@ test.describe("Release 7.1.1 Bambini workflow", () => {
       await panel.locator("label").filter({hasText:/^Gültigkeit/}).locator("select").selectOption({label:"1 Stunde"});
       await panel.getByRole("button",{name:"Zugang erstellen"}).click();
       await expect(issued).toBeVisible();
+      await expect(issued.locator("p.break-all").first()).not.toHaveText(link.href);
       const multiLink=new URL((await issued.locator("p.break-all").first().textContent())!.trim());
       const multiContext=await browser.newContext({baseURL:"http://localhost:3000",viewport:{width:390,height:844}});
       try {

@@ -103,7 +103,9 @@ export default async function HelperOverviewPage() {
     );
   }
 
-  const primary = views[0]!;
+  // One shared server clock anchor for every field in the same overview.
+  const sharedServerNowIso = new Date().toISOString();
+  const primary = { ...views[0]!, serverNowIso: sharedServerNowIso };
   const messages = await listForHelper({
     tournamentId: context.tournamentId,
     fieldId: primary.fieldId,
@@ -218,7 +220,7 @@ export default async function HelperOverviewPage() {
             </div>
             <HelperFieldBoard
               key={view.fieldId}
-              view={view}
+              view={{ ...view, serverNowIso: sharedServerNowIso }}
               chrome="overview-card"
               knockoutAssignEnabled={isModuleFWritesEnabled()}
             />
