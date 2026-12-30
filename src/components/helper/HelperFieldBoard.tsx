@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { HelperMatchCenter } from "@/components/helper/HelperMatchCenter";
+import type { MatchCenterSnapshot } from "@/lib/live/smart-match-center";
+import { Fragment, useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
@@ -1132,12 +1134,14 @@ export function HelperFieldBoard({
   knockoutAssignEnabled = false,
   knockoutPreparation = null,
   knockoutPreviewReadOnly = false,
+  matchCenter = null,
 }: {
   view: HelperFieldView;
   chrome?: "standalone" | "overview-card";
   knockoutAssignEnabled?: boolean;
   knockoutPreparation?: HelperKnockoutPreparation | null;
   knockoutPreviewReadOnly?: boolean;
+  matchCenter?: MatchCenterSnapshot | null;
 }) {
   const isOverviewCard = chrome === "overview-card";
   const router = useRouter();
@@ -1217,6 +1221,7 @@ export function HelperFieldBoard({
             Aktuelles Spiel
           </h2>
           {live.map((match) => (
+            <Fragment key={match.id}>
             <MatchPanel
               key={match.id}
               match={match}
@@ -1232,10 +1237,13 @@ export function HelperFieldBoard({
               knockoutAssignEnabled={knockoutAssignEnabled}
               onMutated={refresh}
             />
+            {matchCenter && view.scoringEnabled && <HelperMatchCenter key={match.id+"-scenes"} initial={matchCenter} matchId={match.id} startedAt={match.actualStartedAt} home={match.homeLabel} away={match.awayLabel} disabled={!online || accessExpired || knockoutPreviewReadOnly} paused={!!match.pausedAt} />}
+            </Fragment>
           ))}
         </div>
       ) : null}
 
+      {live.length===0 && matchCenter && view.scoringEnabled && <HelperMatchCenter initial={matchCenter} matchId={null} home="" away="" disabled={!online || accessExpired || knockoutPreviewReadOnly} />}
       {nextScheduled ? (
         <div className="flex flex-col gap-3">
           <h2 className="font-display text-xl font-bold tracking-wide text-helper-heading uppercase">

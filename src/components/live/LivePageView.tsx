@@ -15,6 +15,8 @@ import { LiveShareActions } from "@/components/live/LiveShareActions";
 import { LiveStickyNav } from "@/components/live/LiveStickyNav";
 import { LiveTournamentProgress } from "@/components/live/LiveTournamentProgress";
 import type { LivePageData, LiveTeamRef } from "@/lib/db/live-queries";
+import { MatchCenterLive } from "@/components/live/MatchCenterLive";
+import { isPilotTournament, parseMatchCenter } from "@/lib/live/smart-match-center";
 import { resolveLiveTeam } from "@/lib/live/live-standings";
 import {
   LIVE_TYPO,
@@ -330,11 +332,15 @@ export function LivePageView({ data, sponsors = { mainSponsor: null, partners: [
   const goalContent = (match: TournamentMatchRecord) => {
     if (hideScores) return match.status==="live" && match.fieldId && liveMatches.find(m=>m.fieldId===match.fieldId)?.id===match.id ? bambiniFieldBanner(match.fieldId,match) : null;
     const ticker = data.goalTicker;
-    if (hideScores || staleClock || !ticker || !match.fieldId || ticker.disabledFieldIds.includes(match.fieldId)) return null;
+    if (staleClock || !match.fieldId) return null;
     const home = resolveLiveTeam(teamMap, match.homeApplicationId, match.homeExternalTeamId ?? null);
     const away = resolveLiveTeam(teamMap, match.awayApplicationId, match.awayExternalTeamId ?? null);
+    const goal = ticker && !ticker.disabledFieldIds.includes(match.fieldId) ? (()=>{
     const events = goalTickerForMatch(ticker,match.fieldId,match.id,match.status==="live"?match.liveHomeScore??0:match.homeScore,match.status==="live"?match.liveAwayScore??0:match.awayScore);
     return <GoalTickerContent key={match.id} events={events} settings={goalTickerFieldSettings(ticker,match.fieldId)} sponsors={sponsors} homeLabel={home?.label??"Heim"} awayLabel={away?.label??"Gast"} live={match.status==="live"} snapshotTimeIso={serverNowIso}/>;
+    })() : null;
+    const center = primary && isPilotTournament(primary.id,Date.parse(serverNowIso)) ? parseMatchCenter(data.matchCenter) : null;
+    return center?.enabled && match.status==="live" && center.matchId===match.id && center.fieldId===match.fieldId && !!center.startedAt && !!match.actualStartedAt && Date.parse(center.startedAt)===Date.parse(match.actualStartedAt) ? <>{goal}<MatchCenterLive key={match.id+"-scenes"} snapshot={center} home={home?.label??"Heim"} away={away?.label??"Gast"} nowIso={serverNowIso} paused={!!match.pausedAt}/></> : goal;
   };
 
   const qualificationModel = hideScores

@@ -109,6 +109,10 @@ jobs:
           supabase db advisors --help >/dev/null
           supabase db advisors --local | tee e2e/metrics/bambini-db-advisors.txt
       - run: node e2e/seed/ci-seed.mjs
+      - name: U16 match center pure and isolated database contracts
+        run: |
+          node --experimental-strip-types --test scripts/tests/match-center-pilot.test.mjs
+          node scripts/tests/match-center-local-contract.mjs
       - name: Bambini sponsor isolated database permission and cooldown contract
         run: node scripts/tests/bambini-sponsor-local-contract.mjs
       - name: Atomic multi-field start and Bambini scheduler contract (local only)
@@ -154,6 +158,8 @@ jobs:
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
       - run: mkdir -p e2e/screenshots e2e/screenshots/release-7-1 e2e/pdfs e2e/metrics e2e/pdf-renders
+      - name: U16 pilot mobile browser acceptance (local only)
+        run: npx playwright test --config e2e/playwright.config.ts match-center-pilot.spec --project=mobile-chromium
       - name: Verify U16/U17 and tournament image persistence
         run: npx playwright test --config e2e/playwright.config.ts release-7-design-polish.spec
       - run: npx playwright test --config e2e/playwright.config.ts release-7-0.spec

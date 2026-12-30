@@ -49,6 +49,7 @@ export type LiveLeagueMeta = {
 };
 
 export type LivePageData = {
+  matchCenter?: import("@/lib/live/smart-match-center").MatchCenterSnapshot | null;
   goalTicker?: GoalTickerSnapshot | null;
   bambiniSponsor?: BambiniSponsorSnapshot | null;
   selection: LiveTournamentSelection;
