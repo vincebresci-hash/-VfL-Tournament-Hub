@@ -1283,7 +1283,7 @@ test("Soccer-Teck: 18 teams, three simultaneous helper finishes and full KO seed
       await helper.waitForURL(new RegExp(`/helper/feld/${field.id}$`));
       const card=helper.locator(`[data-helper-match="${match!.id}"]`);
       await expect(card).toHaveAttribute("data-helper-status","scheduled");
-      await helper.getByRole("button",{name:"Spiel starten"}).click();
+      await card.getByRole("button",{name:"Spiel starten",exact:true}).click();
       await expect(card).toHaveAttribute("data-helper-status","live");
       await card.getByRole("button",{name:/Tor \+1$/}).first().click();
       await expect(card.locator('[aria-label="Heim: 1"]')).toBeVisible();
