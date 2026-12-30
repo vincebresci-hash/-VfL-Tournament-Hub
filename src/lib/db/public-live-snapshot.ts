@@ -19,7 +19,10 @@ const TTL_SECONDS = 30;
 const bucketNow = () => Math.floor(Date.now() / (TTL_SECONDS * 1000));
 // Distinct short-lived bucket namespace only for the exact, expiring one-field pilot.
 // This retains the shared Data Cache and the fresh publication check per origin read.
-const idBucketNow = (id: string) => isPilotTournament(id) ? -Math.floor(Date.now() / 3000) : bucketNow();
+const idBucketNow = (id: string) => {
+  const now = Date.now();
+  return isPilotTournament(id, now) ? -Math.floor(now / 3000) : Math.floor(now / (TTL_SECONDS * 1000));
+};
 const PUBLIC_LIVE_CACHE_TAG = "public-live-snapshots";
 const byId = unstable_cache(async (id: string, _bucket: number, publishedAt: string) => withAnonymousPublicRead(async () => {
   const data = await getLivePageDataForTournamentId(id);
