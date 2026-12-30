@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/knockout-qualifier-fill";
 import { planKnockoutAdvancement } from "@/lib/schedule/knockout-advance";
 import { isModuleFWritesEnabled } from "@/lib/admin/ops-write-gates";
+import { retryKnockoutWriteConflict } from "@/lib/control/knockout-post-finish-retry";
 import {
   applyKnockoutControlWrites,
   type KnockoutControlWrite,
@@ -27,11 +28,17 @@ type ControlClient = Awaited<ReturnType<typeof createClient>>;
  * Groups-KO fill and winner advance require the Module F flag and persist
  * through one atomic RPC together with any pending CL fill.
  */
-export async function runPostFinishKnockoutControl(input: {
+type PostFinishInput = {
   tournamentId: string;
   matchId: string;
   client: ControlClient;
-}): Promise<{ error: string | null }> {
+};
+
+export async function runPostFinishKnockoutControl(input: PostFinishInput): Promise<{ error: string | null }> {
+  return retryKnockoutWriteConflict(() => planAndPersistPostFinish(input));
+}
+
+async function planAndPersistPostFinish(input: PostFinishInput): Promise<{ error: string | null }> {
   const { data: match, error: matchError } = await input.client
     .from("tournament_matches")
     .select("id, tournament_id, phase")
@@ -40,7 +47,7 @@ export async function runPostFinishKnockoutControl(input: {
     .maybeSingle();
 
   if (matchError || !match) {
-    return { error: null };
+    return { error: "Das Ergebnis ist gespeichert. Die K.-o.-Prüfung konnte nicht abgeschlossen werden. Bitte erneut versuchen." };
   }
 
   if (!isModuleFWritesEnabled()) {

@@ -25,7 +25,9 @@
  * Never point this at a hosted/production URL (playwright.config.ts refuses
  * non-localhost; the optional DB probe below refuses non-local Supabase too).
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { runIsolatedOriginLoad } from "./release-7-2-origin-load";
+import { computeGroupStandings } from "../src/lib/schedule/standings";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -933,7 +935,7 @@ test.describe("Release 7.1 Helfer · Negativpfade", () => {
 // No hosted URL is accepted; no production DB or WAF is exercised by this test.
 test("Spectator snapshot load and three helper fields (local only)", async ({ browser, page, baseURL }, info) => {
   test.skip(info.project.name !== "desktop-chromium", "load runs once in the desktop project");
-  test.setTimeout(9 * 60_000);
+  test.setTimeout(14 * 60_000);
   const origin = new URL(baseURL ?? "http://localhost:3000");
   if (origin.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(origin.hostname) || origin.port !== "3000") {
     throw new Error("Spectator load refuses non-local application");
@@ -1075,6 +1077,34 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
     expect(wrong.headers.get("cache-control")).toContain("no-store");
     await wrong.text();
 
+    // Fresh publication authorization must hold even with a warm origin cache.
+    // Only the disposable synthetic fixture, never a hosted database.
+    if (process.env.GITHUB_ACTIONS === "true") {
+      const db = localServiceDb()!;
+      const hidden = await db.from("tournaments").update({live_published_at:null})
+        .eq("id",publicId).eq("slug",slug).select("id").single();
+      expect(hidden.error).toBeNull();
+      expect(hidden.data?.id).toBe(publicId);
+      const revoked = await Promise.all(Array.from({length:20}, async () => {
+        const response = await fetch(endpoint,{redirect:"error",signal:AbortSignal.timeout(18_000)});
+        return {status:response.status,cache:response.headers.get("cache-control"),body:await response.json()};
+      }));
+      for (const response of revoked) {
+        expect(response.status).toBe(404);
+        expect(response.cache).toContain("no-store");
+        expect(response.body).toEqual({error:"not_found"});
+      }
+      const newGeneration = new Date().toISOString();
+      const published = await db.from("tournaments").update({live_published_at:newGeneration})
+        .eq("id",publicId).eq("slug",slug).select("live_published_at").single();
+      expect(published.error).toBeNull();
+      const republished = await fetch(endpoint,{redirect:"error",signal:AbortSignal.timeout(18_000)});
+      expect(republished.status).toBe(200);
+      const restored = await republished.json();
+      expect(restored.data.primary.livePublishedAt).toBe(published.data?.live_published_at);
+      expect(restored.data.primary.livePublishedAt).not.toBe(initial.data.primary.livePublishedAt);
+    }
+
     const spectatorContext = await browser.newContext({ baseURL: origin.origin });
     try {
       const spectator = await spectatorContext.newPage();
@@ -1137,6 +1167,13 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         expect(ticker.data?.events.at(-1)).toMatchObject({home:expectedLiveScore,away:0,side:"home"});
       }
     }
+    if (process.env.GITHUB_ACTIONS === "true") {
+      const metricsDir = info.outputPath("release-7-2-origin");
+      mkdirSync(metricsDir, { recursive: true });
+      await runIsolatedOriginLoad(publicId, (name, metrics) => {
+        writeFileSync(path.join(metricsDir, `${name}.json`), JSON.stringify(metrics, null, 2));
+      });
+    }
     // A minus click is a correction, not a new event or official result.
     const first=helpers[0];
     const card=first.page.locator(`[data-helper-match="${first.id}"]`);
@@ -1149,3 +1186,142 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
   } finally { await Promise.all(helpers.map(({ context }) => context.close())); }
 });
 
+
+
+// Real server actions through three independent browser sessions. Only CI's
+// disposable DB is used. 42 synthetic official results are prepared directly;
+// the final three are started, scored and completed through actual helper UI.
+test("Soccer-Teck: 18 teams, three simultaneous helper finishes and full KO seeding (local only)", async ({browser,page,baseURL}, info) => {
+  test.skip(info.project.name !== "desktop-chromium" || process.env.GITHUB_ACTIONS !== "true", "isolated CI only");
+  test.setTimeout(240_000);
+  const origin = new URL(baseURL ?? "http://localhost:3000");
+  if (!["http://localhost:3000","http://127.0.0.1:3000"].includes(origin.origin)) throw Error("non-local app");
+  for (const key of ["SUPABASE_ACCESS_TOKEN","SUPABASE_DB_PASSWORD","DATABASE_URL"]) {
+    if (process.env[key]) throw Error("hosted environment detected");
+  }
+  const db = localServiceDb()!;
+  if (!db) throw Error("disposable database required");
+  const slug = `${SLUG_PREFIX}-soccer-teck-ko`;
+  await login(page);
+  const publicId = await loadPublicId(page,slug);
+  const fixture = await db.from("tournaments").select("id").eq("slug",slug).eq("id",publicId).single();
+  expect(fixture.error).toBeNull();
+  expect(fixture.data?.id).toBe(publicId);
+  await page.goto(`/admin/turniere/${slug}/spielplan`);
+  await page.getByLabel("Wettbewerbsmodus").selectOption("champions-league");
+  await page.getByLabel("Spielzeit in Minuten").fill("9");
+  await page.getByLabel("Pause zwischen Spielen").fill("1");
+  await page.getByLabel("Mindestruhezeit").fill("0");
+  await page.getByRole("button",{name:"Einstellungen speichern"}).click();
+  await expect(page.getByText("Die Spielplan-Einstellungen wurden gespeichert.")).toBeVisible();
+  await page.getByLabel("Spiele pro Team").fill("5");
+  await page.getByLabel("K.-o.-Qualifikation").selectOption("16");
+  await page.getByRole("checkbox",{name:/Mannschaften desselben Vereins/}).uncheck();
+  await page.getByRole("button",{name:/Vorschau erstellen|Vorschau aktualisieren/}).click();
+  await expect(page.getByText(/45\s*\/\s*45 Ligabegegnungen/).first()).toBeVisible({timeout:30_000});
+  await page.getByRole("button",{name:"Spielplan übernehmen",exact:true}).click();
+  const replace = page.getByRole("button",{name:"Spielplan ersetzen",exact:true});
+  if (await replace.isVisible().catch(()=>false)) await replace.click();
+  await expect(page.getByText("Der Spielplan wurde erfolgreich übernommen.")).toBeVisible({timeout:30_000});
+  await page.goto(`/admin/turniere/${slug}/ko-runde`);
+  await page.getByRole("button",{name:/Endrunde vorab planen/}).click();
+  await expect(page.getByText(/Endrundenspiele mit Platzhaltern geplant/)).toBeVisible({timeout:30_000});
+
+  const readAll = async () => {
+    const result = await db.from("tournament_matches").select("id,field_id,phase,status,home_application_id,away_application_id,home_score,away_score,home_seed,away_seed,scheduled_at,row_version")
+      .eq("tournament_id",publicId).order("scheduled_at",{ascending:false});
+    expect(result.error).toBeNull();
+    return result.data!;
+  };
+  const initial = await readAll();
+  const league = initial.filter(m=>m.phase==="group");
+  const bracket = initial.filter(m=>m.phase==="knockout");
+  expect(league).toHaveLength(45);
+  expect(bracket).toHaveLength(16);
+  const seeded = bracket.filter(m=>m.home_seed!=null && m.away_seed!=null);
+  expect(seeded).toHaveLength(8);
+  expect(seeded.every(m=>m.home_application_id==null && m.away_application_id==null)).toBe(true);
+  const fields = [...new Set(league.map(m=>m.field_id))];
+  expect(fields).toHaveLength(3);
+  const perField=fields.map(field=>league.filter(m=>m.field_id===field));
+  let chosen: typeof league = [];
+  outer: for (const a of perField[0]) for (const b of perField[1]) for (const c of perField[2]) {
+    const teams=[a,b,c].flatMap(m=>[m.home_application_id,m.away_application_id]);
+    if (teams.every(Boolean) && new Set(teams).size===6) {chosen=[a,b,c];break outer;}
+  }
+  expect(chosen).toHaveLength(3);
+  const ids = chosen.map(m=>m.id);
+  const prepared = await db.from("tournament_matches").update({
+    status:"completed",home_score:2,away_score:0,decided_by:"regular",
+    actual_started_at:new Date(Date.now()-1200_000).toISOString(),
+    actual_ended_at:new Date(Date.now()-600_000).toISOString()
+  }).eq("tournament_id",publicId).in("id",league.filter(m=>!ids.includes(m.id)).map(m=>m.id)).select("id");
+  expect(prepared.error).toBeNull();
+  expect(prepared.data).toHaveLength(42);
+  await page.goto(controlPath(slug));
+  const controls = await controlFields(page);
+  expect(controls).toHaveLength(3);
+  const panel = page.locator('[data-helper-token-panel="true"]');
+  const helpers: {context:Awaited<ReturnType<Browser["newContext"]>>;page:Page;id:string}[]=[];
+  try {
+    for (const field of controls) {
+      const match = chosen.find(m=>m.field_id===field.id);
+      expect(match).toBeTruthy();
+      const label = `KO concurrency ${field.name} ${Date.now()}`;
+      await panel.getByRole("button",{name:"Auswahl löschen"}).click();
+      await panel.getByRole("checkbox",{name:field.name,exact:true}).check();
+      await panel.locator("label").filter({hasText:/^Bezeichnung/}).locator("input").fill(label);
+      await panel.locator("label").filter({hasText:/^Gültigkeit/}).locator("select").selectOption({label:"6 Stunden"});
+      await panel.getByRole("button",{name:"Zugang erstellen"}).click();
+      const issued = panel.locator('[data-helper-issued="true"]').filter({hasText:label});
+      await expect(issued).toBeVisible();
+      const access = new URL((await issued.locator("p.break-all").first().textContent())!.trim());
+      const context = await browser.newContext({baseURL:origin.origin});
+      const helper=await context.newPage();
+      helpers.push({context,page:helper,id:match!.id});
+      await helper.goto(access.pathname+access.search);
+      await helper.waitForURL(new RegExp(`/helper/feld/${field.id}$`));
+      const card=helper.locator(`[data-helper-match="${match!.id}"]`);
+      await expect(card).toHaveAttribute("data-helper-status","scheduled");
+      await card.getByRole("button",{name:"Spiel starten",exact:true}).click();
+      await expect(card).toHaveAttribute("data-helper-status","live");
+      await card.getByRole("button",{name:/Tor \+1$/}).first().click();
+      await expect(card.locator('[aria-label="Heim: 1"]')).toBeVisible();
+      await card.getByRole("button",{name:"Spiel beenden",exact:true}).click();
+      await expect(card.getByRole("button",{name:"Ja, Spiel beenden"})).toBeVisible();
+    }
+    const before = await readAll();
+    expect(before.filter(m=>m.phase==="group"&&m.status==="completed")).toHaveLength(42);
+    expect(before.filter(m=>m.phase==="knockout").every(m=>m.home_application_id==null && m.away_application_id==null)).toBe(true);
+    // Release confirmations together, rather than awaiting each full server action.
+    await Promise.all(helpers.map(h=>h.page.locator(`[data-helper-match="${h.id}"]`).getByRole("button",{name:"Ja, Spiel beenden"}).click()));
+    await Promise.all(helpers.map(h=>expect(h.page.locator(`[data-helper-match="${h.id}"]`)).toHaveCount(0,{timeout:30_000})));
+    const after = await readAll();
+    const official = after.filter(m=>m.phase==="group");
+    expect(official).toHaveLength(45);
+    expect(official.every(m=>m.status==="completed"&&m.home_score!=null&&m.away_score!=null)).toBe(true);
+    for(const id of ids) expect(official.find(m=>m.id===id)).toMatchObject({home_score:1,away_score:0});
+    const members=[...new Set(official.flatMap(m=>[m.home_application_id,m.away_application_id]))] as string[];
+    expect(members).toHaveLength(18);
+    const standings=computeGroupStandings(members,official.map(m=>({
+      homeApplicationId:m.home_application_id,awayApplicationId:m.away_application_id,
+      homeExternalTeamId:null,awayExternalTeamId:null,homeScore:m.home_score,awayScore:m.away_score,status:m.status
+    })));
+    expect(standings.every(row=>row.played===5)).toBe(true);
+    const afterKO=after.filter(m=>m.phase==="knockout");
+    expect(afterKO).toHaveLength(16);
+    const afterSeeded=afterKO.filter(m=>m.home_seed!=null&&m.away_seed!=null);
+    expect(afterSeeded).toHaveLength(8);
+    const placed=afterSeeded.flatMap(m=>[m.home_application_id,m.away_application_id]);
+    expect(new Set(placed).size).toBe(16);
+    for (const m of afterSeeded) {
+      expect(m.home_application_id).toBe(standings[m.home_seed-1].applicationId);
+      expect(m.away_application_id).toBe(standings[m.away_seed-1].applicationId);
+    }
+    for (const m of afterKO) {
+      expect(m.status).toBe("scheduled");
+      expect(m.scheduled_at).toBe(bracket.find(old=>old.id===m.id)?.scheduled_at);
+    }
+    console.log("[release72 KO] 45 official + 16 unique seeded qualifiers; three independent helper finishes");
+  } finally { await Promise.all(helpers.map(h=>h.context.close())); }
+});
