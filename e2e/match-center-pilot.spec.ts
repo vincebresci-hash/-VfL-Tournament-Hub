@@ -31,6 +31,7 @@ test("U16 pilot compact mobile controls and public scene display (localhost only
       expect((await svc.from("tournaments").insert({id,slug:"ci-match-center-mobile-"+suffix,name:"Pilot Mobile",age_group:"U16",date:"2026-12-30",competition_format:"groups-knockout",live_published_at:new Date().toISOString()})).error).toBeNull();
     }
     created=true;
+    expect((await svc.from("tournament_goal_ticker_settings").upsert({tournament_id:id,animation:true,history:true,sponsor_mode:"none",sponsor_ids:[]})).error).toBeNull();
     const existingFields=await svc.from("tournament_fields").select("id").eq("tournament_id",id);
     expect(existingFields.error).toBeNull();
     let field:string;
@@ -80,11 +81,14 @@ test("U16 pilot compact mobile controls and public scene display (localhost only
       await live.screenshot({path:"e2e/screenshots/u16-pilot-live-mobile.png",fullPage:true});
       // A third scene must arrive on the already-open spectator page; no reload,
       // manual refresh, focus change or interaction with the spectator is needed.
-      await expect(live.getByText("Abruf etwa alle 15–20 Sekunden",{exact:true})).toBeVisible();
+      await expect(live.getByText("Abruf etwa alle 3 Sekunden",{exact:true})).toBeVisible();
       await expect(live.getByText("Freistoß",{exact:true})).toHaveCount(0);
       await section.getByRole("button",{name:/: Freistoß$/}).first().click();
       await expect(section.getByRole("button",{name:/Letzte Szene zurücknehmen · Freistoß/})).toBeVisible();
-      await expect(live.getByText("Freistoß",{exact:true})).toBeVisible({timeout:75_000});
+      await expect(live.getByText("Freistoß",{exact:true})).toBeVisible({timeout:25_000});
+      await page.getByRole("button",{name:/Tor \+1$/}).first().click();
+      await expect(live.locator('[data-goal-animation="true"]')).toBeVisible({timeout:25_000});
+      await expect(live.getByText("Torverlauf · 1",{exact:true})).toBeVisible();
       await section.getByRole("button",{name:/Letzte Szene zurücknehmen/}).click();
       await expect(section.getByRole("button",{name:/Letzte Szene zurücknehmen · Großchance/})).toBeVisible();
     } finally {await spectator.close();}

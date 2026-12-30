@@ -9,6 +9,7 @@ import { createClient, withAnonymousPublicRead } from "@/lib/supabase/server";
 import { getPublicGoalTickerSnapshot } from "@/lib/db/goal-ticker-queries";
 import { getPublicBambiniSponsorSnapshot } from "@/lib/db/bambini-sponsor-queries";
 import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
+import { isPilotTournament } from "@/lib/live/smart-match-center";
 import { createFreshPublicationBatcher } from "@/lib/live/fresh-publication-batcher";
 
 const isBambini = (data: LivePageData) => !!data.primary && !tournamentScoringEnabled({ competitionFormat: data.league.competitionFormat, ageGroup: data.primary.ageGroup, playFormat: data.primary.playFormat });
@@ -16,6 +17,12 @@ const isBambini = (data: LivePageData) => !!data.primary && !tournamentScoringEn
 // Time-bucketed keys never serve an arbitrarily stale snapshot after a failed refresh.
 const TTL_SECONDS = 30;
 const bucketNow = () => Math.floor(Date.now() / (TTL_SECONDS * 1000));
+// Distinct short-lived bucket namespace only for the exact, expiring one-field pilot.
+// This retains the shared Data Cache and the fresh publication check per origin read.
+const idBucketNow = (id: string) => {
+  const now = Date.now();
+  return isPilotTournament(id, now) ? -Math.floor(now / 3000) : Math.floor(now / (TTL_SECONDS * 1000));
+};
 const PUBLIC_LIVE_CACHE_TAG = "public-live-snapshots";
 const byId = unstable_cache(async (id: string, _bucket: number, publishedAt: string) => withAnonymousPublicRead(async () => {
   const data = await getLivePageDataForTournamentId(id);
@@ -82,7 +89,7 @@ export const getPublicLiveSnapshotById = cache(async (id: string) => {
   id = id.toLowerCase();
   const publishedAt = await readLivePublication(id);
   if (!publishedAt) return null;
-  const bucket = bucketNow();
+  const bucket = idBucketNow(id);
   // Re-publishing creates a new generation too, so no old in-flight read can poison it.
   const key = JSON.stringify([id, publishedAt, bucket]);
   let request = inflight.get(key);

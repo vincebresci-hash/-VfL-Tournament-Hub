@@ -30,6 +30,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const [unavailable, setUnavailable] = useState(false);
   const [retryAt, setRetryAt] = useState<number | null>(null);
   const pilot = !!snapshot.data.primary && isPilotTournament(snapshot.data.primary.id, Date.parse(viewClock));
+  const fastPilot = pilot && snapshotId !== "overview" && isPilotTournament(snapshotId, Date.parse(viewClock));
   const inFlight = useRef<AbortController | null>(null);
   const lastRequestAt = useRef(0);
   const failures = useRef(0);
@@ -40,7 +41,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const request = useCallback(async () => {
     const now = Date.now();
     if (removed.current || inFlight.current || now < nextRetryAt.current ||
-        !spectatorRefreshAllowed(now, lastRequestAt.current, document.visibilityState === "visible", navigator.onLine)) return;
+        !spectatorRefreshAllowed(now, lastRequestAt.current, document.visibilityState === "visible", navigator.onLine, fastPilot)) return;
     const controller = new AbortController();
     inFlight.current = controller;
     lastRequestAt.current = now;
@@ -82,7 +83,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
       if (inFlight.current === controller) inFlight.current = null;
       if (mounted.current) setPending(false);
     }
-  }, [snapshotId, buildSha]);
+  }, [snapshotId, buildSha, fastPilot]);
 
   useEffect(() => {
     mounted.current = true;
@@ -157,12 +158,12 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
     let timer: number | undefined;
     const schedule = () => {
       if (disposed) return;
-      const delay = Math.min(2_147_000_000, Math.max(spectatorPollingDelay(pilot), nextRetryAt.current - Date.now()));
+      const delay = Math.min(2_147_000_000, Math.max(spectatorPollingDelay(pilot, Math.random(), fastPilot), nextRetryAt.current - Date.now()));
       timer = window.setTimeout(async () => { await request(); schedule(); }, delay);
     };
     schedule();
     return () => { disposed = true; window.clearTimeout(timer); };
-  }, [visible, online, idle, unavailable, finished, pilot, request, retryAt]);
+  }, [visible, online, idle, unavailable, finished, pilot, fastPilot, request, retryAt]);
 
   if (unavailable) return (
     <div className="mx-auto max-w-xl p-5">
@@ -178,7 +179,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const stale = retryAt != null || !online || idle || !visible;
   const control = <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite" data-live-transport="snapshot" data-live-online={online ? "yes" : "no"}>
     <div className="text-muted">
-      <p>{!online ? "Offline – letzter Datenstand" : retryAt != null ? `Abruf verzögert – nächster Versuch frühestens ${clockLabel(new Date(retryAt).toISOString())}` : idle ? "Pausiert – zum Fortsetzen tippen" : finished ? "Turnier beendet" : pilot ? "Abruf etwa alle 15–20 Sekunden" : "Aktualisierung etwa alle 60 Sekunden"}</p>
+      <p>{!online ? "Offline – letzter Datenstand" : retryAt != null ? `Abruf verzögert – nächster Versuch frühestens ${clockLabel(new Date(retryAt).toISOString())}` : idle ? "Pausiert – zum Fortsetzen tippen" : finished ? "Turnier beendet" : fastPilot ? "Abruf etwa alle 3 Sekunden" : pilot ? "Abruf etwa alle 15–20 Sekunden" : "Aktualisierung etwa alle 60 Sekunden"}</p>
       <p>Letzter Datenstand {clockLabel(snapshot.generatedAt)} Uhr</p>
     </div>
     <button type="button" disabled={pending || !online} onClick={() => void request()}

@@ -104,3 +104,14 @@ test("Only the pilot has shorter polling and stays active without interaction", 
   assert.equal(spectatorShouldIdle(true, false), false);
   assert.equal(spectatorRefreshAllowed(20_000, 10_000, false, true), false);
 });
+
+test("Fast isolated pilot uses 2.5–3 second stagger and keeps visibility and offline guard", () => {
+  assert.equal(spectatorPollingDelay(true, 0, true), 2500);
+  assert.equal(spectatorPollingDelay(true, 1, true), 3000);
+  assert.equal(spectatorPollingDelay(false, 0, true), 60_000);
+  assert.equal(spectatorRefreshAllowed(3000, 1000, true, true, true), true);
+  assert.equal(spectatorRefreshAllowed(2999, 1000, true, true, true), false);
+  assert.equal(spectatorRefreshAllowed(3000, 1000, false, true, true), false);
+  assert.equal(spectatorRefreshAllowed(3000, 1000, true, false, true), false);
+  assert.equal(spectatorRefreshAllowed(3000, 1000, true, true), false);
+});
