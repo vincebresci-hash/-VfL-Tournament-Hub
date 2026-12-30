@@ -8,6 +8,7 @@ import { createClient, withAnonymousPublicRead } from "@/lib/supabase/server";
 import { getPublicGoalTickerSnapshot } from "@/lib/db/goal-ticker-queries";
 import { getPublicBambiniSponsorSnapshot } from "@/lib/db/bambini-sponsor-queries";
 import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
+import { createFreshPublicationBatcher } from "@/lib/live/fresh-publication-batcher";
 
 const isBambini = (data: LivePageData) => !!data.primary && !tournamentScoringEnabled({ competitionFormat: data.league.competitionFormat, ageGroup: data.primary.ageGroup, playFormat: data.primary.playFormat });
 
@@ -51,26 +52,31 @@ function hydrate(data: Omit<LivePageData, "teamMap"> & { teamMapEntries: [string
 // Publication is an authorization boundary, not a 30-second data-cache entry.
 // An admin prefetch/in-flight snapshot can finish after updateTag() and refill
 // the old bucket. Never return it to a new origin request after withdrawal.
-// Only a narrow anonymous SELECT, once per request (React cache dedupes metadata
-// and page); heavy snapshots and the existing CDN/polling policy stay cached.
-async function readLivePublication(id: string): Promise<string | null> {
+// Every new origin request still gets a fresh authorization decision: only
+// waiters queued before a query starts can share that query. Never reuse
+// completed decisions or join an already-dispatched authorization read.
+const readLivePublication = createFreshPublicationBatcher(async (ids) => {
   return withAnonymousPublicRead(async () => {
     const client = await createClient();
     const { data, error } = await client.from("tournaments")
-      .select("live_published_at")
-      .eq("id", id)
+      .select("id, live_published_at")
+      .in("id", ids)
       .is("archived_at", null)
-      .not("live_published_at", "is", null)
-      .maybeSingle();
-    if (error) throw new Error("Public live publication unavailable");
-    return typeof data?.live_published_at === "string" ? data.live_published_at : null;
+      .not("live_published_at", "is", null);
+    if (error || !data) throw new Error("Public live publication unavailable");
+    const decisions = new Map<string, string>();
+    for (const row of data) {
+      if (typeof row.live_published_at === "string") decisions.set(row.id, row.live_published_at);
+    }
+    return decisions;
   });
-}
+});
 
 // Coalesce cold-cache reads within this server instance as well as sharing the Data Cache.
 const inflight = new Map<string, Promise<Awaited<ReturnType<typeof byId>>>>();
 export const getPublicLiveSnapshotById = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return null;
+  id = id.toLowerCase();
   const publishedAt = await readLivePublication(id);
   if (!publishedAt) return null;
   const bucket = bucketNow();
