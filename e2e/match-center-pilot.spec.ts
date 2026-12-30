@@ -6,7 +6,7 @@ import {mkdirSync} from "node:fs";
 test("U16 pilot compact mobile controls and public scene display (localhost only)",async({page,browser},info)=>{
   test.skip(info.project.name!=="mobile-chromium","single isolated mobile scenario");
   test.skip(Date.now()>=Date.parse("2026-12-30T19:30:00Z"),"pilot expired");
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const url=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL??"");
   if(url.protocol!=="http:"||!["localhost","127.0.0.1"].includes(url.hostname)||url.port!=="54321"||process.env.INBOX_SQL_CI!=="1"||process.env.SUPABASE_ACCESS_TOKEN)throw Error("Local isolation required");
   const opts={auth:{persistSession:false,autoRefreshToken:false}};
@@ -78,6 +78,15 @@ test("U16 pilot compact mobile controls and public scene display (localhost only
       await expect(live.getByText("Großchance",{exact:true})).toBeVisible();
       expect(await live.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
       await live.screenshot({path:"e2e/screenshots/u16-pilot-live-mobile.png",fullPage:true});
+      // A third scene must arrive on the already-open spectator page; no reload,
+      // manual refresh, focus change or interaction with the spectator is needed.
+      await expect(live.getByText("Abruf etwa alle 15–20 Sekunden",{exact:true})).toBeVisible();
+      await expect(live.getByText("Freistoß",{exact:true})).toHaveCount(0);
+      await section.getByRole("button",{name:/: Freistoß$/}).first().click();
+      await expect(section.getByRole("button",{name:/Letzte Szene zurücknehmen · Freistoß/})).toBeVisible();
+      await expect(live.getByText("Freistoß",{exact:true})).toBeVisible({timeout:75_000});
+      await section.getByRole("button",{name:/Letzte Szene zurücknehmen/}).click();
+      await expect(section.getByRole("button",{name:/Letzte Szene zurücknehmen · Großchance/})).toBeVisible();
     } finally {await spectator.close();}
     await section.getByRole("button",{name:/Letzte Szene zurücknehmen/}).click();
     await expect(section.getByRole("button",{name:/Letzte Szene zurücknehmen · Chance/})).toBeVisible();

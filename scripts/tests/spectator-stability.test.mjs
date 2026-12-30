@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { displayPenaltyScore, displayWinnerSide, officialScoresOnly } from "../../src/lib/control/live-score-display.ts";
-import { coalesce, spectatorRefreshAllowed, SPECTATOR_IDLE_MS } from "../../src/lib/live/spectator-refresh-policy.ts";
+import { coalesce, spectatorRefreshAllowed, spectatorPollingDelay, spectatorShouldIdle, SPECTATOR_IDLE_MS } from "../../src/lib/live/spectator-refresh-policy.ts";
 
 const tie = {
   status: "live", phase: "knockout", decidedBy: "regular",
@@ -92,4 +92,15 @@ test("Public DTO excludes write metadata and strips no-scoring scores and rankin
   const scoreWire = toPublicLiveWire({ data: { ...data, primary: { ...t, ageGroup: "U13", playFormat: null }, league: { competitionFormat: "champions-league" } }, generatedAt: wire.generatedAt });
   assert.equal(scoreWire.data.stage.matches[0].homeScore, 4);
   assert.equal(scoreWire.data.stage.matches[0].liveHomeScore, 2);
+});
+
+test("Only the pilot has shorter polling and stays active without interaction", () => {
+  assert.equal(spectatorPollingDelay(true, 0), 15_000);
+  assert.equal(spectatorPollingDelay(true, 1), 20_000);
+  assert.equal(spectatorPollingDelay(false, 0), 60_000);
+  assert.equal(spectatorPollingDelay(false, 1), 75_000);
+  assert.equal(spectatorShouldIdle(false, false), true);
+  assert.equal(spectatorShouldIdle(false, true), false);
+  assert.equal(spectatorShouldIdle(true, false), false);
+  assert.equal(spectatorRefreshAllowed(20_000, 10_000, false, true), false);
 });

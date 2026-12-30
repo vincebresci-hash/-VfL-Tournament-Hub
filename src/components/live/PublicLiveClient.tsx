@@ -5,7 +5,9 @@ import { LivePageView } from "@/components/live/LivePageView";
 import { LiveMessagesBanner } from "@/components/live/LiveMessagesBanner";
 import { PublicLiveAvailability } from "@/components/live/PublicLiveAvailability";
 import { hydratePublicLiveWire, isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
-import { spectatorRefreshAllowed, spectatorRetryDelay, SPECTATOR_IDLE_MS } from "@/lib/live/spectator-refresh-policy";
+import { spectatorRefreshAllowed, spectatorRetryDelay, spectatorPollingDelay, spectatorShouldIdle, SPECTATOR_IDLE_MS } from "@/lib/live/spectator-refresh-policy";
+
+import { isPilotTournament } from "@/lib/live/smart-match-center";
 
 type Props = {
   initial: PublicLiveWireSnapshot;
@@ -15,8 +17,6 @@ type Props = {
   buildSha: string | null;
 };
 
-const INTERVAL = 60_000;
-const stagger = () => Math.floor(Math.random() * 15_000);
 const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" });
 
 export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalSiteUrl, buildSha }: Props) {
@@ -29,6 +29,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const [pending, setPending] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [retryAt, setRetryAt] = useState<number | null>(null);
+  const pilot = !!snapshot.data.primary && isPilotTournament(snapshot.data.primary.id, Date.parse(viewClock));
   const inFlight = useRef<AbortController | null>(null);
   const lastRequestAt = useRef(0);
   const failures = useRef(0);
@@ -104,7 +105,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
       isIdle = false;
       setIdle(false);
       window.clearTimeout(idleTimer);
-      if (!hall) idleTimer = window.setTimeout(() => { isIdle = true; setIdle(true); }, SPECTATOR_IDLE_MS);
+      if (spectatorShouldIdle(hall, pilot)) idleTimer = window.setTimeout(() => { isIdle = true; setIdle(true); }, SPECTATOR_IDLE_MS);
     };
     const visibility = () => {
       const shown = document.visibilityState === "visible";
@@ -144,7 +145,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
       window.removeEventListener("online", connectivity);
       window.removeEventListener("offline", connectivity);
     };
-  }, [hall, request]);
+  }, [hall, pilot, request]);
 
   const data = useMemo(() => hydratePublicLiveWire(snapshot), [snapshot]);
   const matches = data.stage?.matches ?? [];
@@ -156,12 +157,12 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
     let timer: number | undefined;
     const schedule = () => {
       if (disposed) return;
-      const delay = Math.min(2_147_000_000, Math.max(INTERVAL + stagger(), nextRetryAt.current - Date.now()));
+      const delay = Math.min(2_147_000_000, Math.max(spectatorPollingDelay(pilot), nextRetryAt.current - Date.now()));
       timer = window.setTimeout(async () => { await request(); schedule(); }, delay);
     };
     schedule();
     return () => { disposed = true; window.clearTimeout(timer); };
-  }, [visible, online, idle, unavailable, finished, request, retryAt]);
+  }, [visible, online, idle, unavailable, finished, pilot, request, retryAt]);
 
   if (unavailable) return (
     <div className="mx-auto max-w-xl p-5">
@@ -177,7 +178,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const stale = retryAt != null || !online || idle || !visible;
   const control = <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite" data-live-transport="snapshot" data-live-online={online ? "yes" : "no"}>
     <div className="text-muted">
-      <p>{!online ? "Offline – letzter Datenstand" : retryAt != null ? `Abruf verzögert – nächster Versuch frühestens ${clockLabel(new Date(retryAt).toISOString())}` : idle ? "Pausiert – zum Fortsetzen tippen" : finished ? "Turnier beendet" : "Aktualisierung etwa alle 60 Sekunden"}</p>
+      <p>{!online ? "Offline – letzter Datenstand" : retryAt != null ? `Abruf verzögert – nächster Versuch frühestens ${clockLabel(new Date(retryAt).toISOString())}` : idle ? "Pausiert – zum Fortsetzen tippen" : finished ? "Turnier beendet" : pilot ? "Abruf etwa alle 15–20 Sekunden" : "Aktualisierung etwa alle 60 Sekunden"}</p>
       <p>Letzter Datenstand {clockLabel(snapshot.generatedAt)} Uhr</p>
     </div>
     <button type="button" disabled={pending || !online} onClick={() => void request()}
