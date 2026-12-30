@@ -1076,6 +1076,34 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
     expect(wrong.headers.get("cache-control")).toContain("no-store");
     await wrong.text();
 
+    // Fresh publication authorization must hold even with a warm origin cache.
+    // Only the disposable synthetic fixture, never a hosted database.
+    if (process.env.GITHUB_ACTIONS === "true") {
+      const db = localServiceDb()!;
+      const hidden = await db.from("tournaments").update({live_published_at:null})
+        .eq("id",publicId).eq("slug",slug).select("id").single();
+      expect(hidden.error).toBeNull();
+      expect(hidden.data?.id).toBe(publicId);
+      const revoked = await Promise.all(Array.from({length:20}, async () => {
+        const response = await fetch(endpoint,{redirect:"error",signal:AbortSignal.timeout(18_000)});
+        return {status:response.status,cache:response.headers.get("cache-control"),body:await response.json()};
+      }));
+      for (const response of revoked) {
+        expect(response.status).toBe(404);
+        expect(response.cache).toContain("no-store");
+        expect(response.body).toEqual({error:"not_found"});
+      }
+      const newGeneration = new Date().toISOString();
+      const published = await db.from("tournaments").update({live_published_at:newGeneration})
+        .eq("id",publicId).eq("slug",slug).select("live_published_at").single();
+      expect(published.error).toBeNull();
+      const republished = await fetch(endpoint,{redirect:"error",signal:AbortSignal.timeout(18_000)});
+      expect(republished.status).toBe(200);
+      const restored = await republished.json();
+      expect(restored.data.primary.livePublishedAt).toBe(published.data?.live_published_at);
+      expect(restored.data.primary.livePublishedAt).not.toBe(initial.data.primary.livePublishedAt);
+    }
+
     const spectatorContext = await browser.newContext({ baseURL: origin.origin });
     try {
       const spectator = await spectatorContext.newPage();
