@@ -13,7 +13,7 @@ const b="2026-12-29T02:00:03+00:00";
 const source=readFileSync(new URL("../../src/lib/db/public-live-snapshot.ts",import.meta.url),"utf8");
 const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
 
-function createHarness(initial=a){
+function createHarness(initial=a, matchCenter=null){
   let published=initial, failure=false, heavy=0, checks=0, pendingRead=null, pendingAuthorization=null;
   const modules={
     "server-only":{},
@@ -46,6 +46,7 @@ function createHarness(initial=a){
     "@/lib/db/live-message-queries":{listPublicForTournament:async()=>[]},
     "@/lib/partners/queries":{listTournamentSponsorsForSurface:async()=>({})},
     "@/lib/db/goal-ticker-queries":{getPublicGoalTickerSnapshot:async()=>null},
+    "@/lib/db/match-center-queries":{getPublicMatchCenter:async()=>matchCenter},
     "@/lib/db/bambini-sponsor-queries":{getPublicBambiniSponsorSnapshot:async()=>null},
     "@/lib/schedule/tournament-navigation":{tournamentScoringEnabled:()=>true},
   };
@@ -116,5 +117,15 @@ test("new request after withdrawal cannot join an already-dispatched authorizati
   assert.equal((await old).data.primary.livePublishedAt,a);
   assert.equal(await newer,null);
   assert.equal(h.counts().checks,3);
+  assert.equal(h.counts().heavy,1);
+});
+
+
+test("optional match center cannot bypass publication withdrawal through warm cache",async()=>{
+  const pilot={enabled:true,fieldId:"f",matchId:"m",startedAt:a,events:[{id:"1",kind:"chance",side:"home",recordedAt:a}]};
+  const h=createHarness(a,pilot);
+  assert.equal((await h.get(id)).data.matchCenter.events.length,1);
+  h.publish(null);
+  assert.equal(await h.get(id),null);
   assert.equal(h.counts().heavy,1);
 });
