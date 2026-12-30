@@ -60,7 +60,7 @@
     "test:release7-1-time": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-time.test.mjs",
     "test:release7-1-conflicts": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-conflicts.test.mjs",
     "test:release7-1-messages": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-messages.test.mjs",
-    "test:release7-1-cl-sim": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-cl-sim.test.mjs scripts/tests/release-7-2-soccer-teck.test.mjs",
+    "test:release7-1-cl-sim": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-cl-sim.test.mjs scripts/tests/release-7-2-soccer-teck.test.mjs scripts/tests/knockout-post-finish-retry.test.mjs",
     "test:release7-1-result-reset": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-result-reset.test.mjs",
     "test:release7-1-qualification": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-live-qualification.test.mjs",
     "test:release7-1-next-startable": "node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/release-7-1-next-startable.test.mjs",

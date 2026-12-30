@@ -123,6 +123,9 @@ export async function planChampionsLeagueKnockoutQualifierFill(
 ): Promise<{ assignments: QualifierFillAssignment[]; error: string | null; stage: AdminTournamentStage | null }> {
   const supabase = client ?? (await createClient());
   const leagueConfig = await readStoredLeagueScheduleConfig(tournamentId, supabase);
+  if (leagueConfig.status === "error" || leagueConfig.status === "not_found") {
+    return { assignments: [], error: leagueConfig.status === "error" ? leagueConfig.message : "Das Turnier wurde nicht gefunden.", stage: null };
+  }
   if (
     leagueConfig.status !== "ok" ||
     leagueConfig.competitionFormat !== "champions-league" ||
@@ -184,6 +187,9 @@ export async function planGroupsKnockoutQualifierAssignments(
 ): Promise<{ assignments: QualifierFillAssignment[]; error: string | null; stage: AdminTournamentStage | null }> {
   const supabase = client ?? (await createClient());
   const leagueConfig = await readStoredLeagueScheduleConfig(tournamentId, supabase);
+  if (leagueConfig.status === "error" || leagueConfig.status === "not_found") {
+    return { assignments: [], error: leagueConfig.status === "error" ? leagueConfig.message : "Das Turnier wurde nicht gefunden.", stage: null };
+  }
   if (leagueConfig.status === "ok" && leagueConfig.competitionFormat === "champions-league") {
     return { assignments: [], error: null, stage: null };
   }

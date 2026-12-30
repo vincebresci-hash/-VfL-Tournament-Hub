@@ -1,6 +1,7 @@
 import "server-only";
 
 import { toUserFacingDbError } from "@/lib/db/errors";
+import { KNOCKOUT_WRITE_CONFLICT } from "@/lib/control/knockout-post-finish-retry";
 
 type RpcError = { message?: string; code?: string } | null;
 
@@ -60,7 +61,7 @@ export async function applyKnockoutControlWrites(
     return "Die atomare K.-o.-Speicherung ist noch nicht freigegeben. Es wurde nichts geändert.";
   }
   if (error.code === "40001" || (error.message ?? "").includes("Row version conflict")) {
-    return "Der Spielstand wurde zwischenzeitlich geändert. Bitte erneut prüfen.";
+    return KNOCKOUT_WRITE_CONFLICT;
   }
   return toUserFacingDbError("Die K.-o.-Änderung konnte nicht gespeichert werden.", error);
 }

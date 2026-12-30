@@ -429,6 +429,15 @@ await ensureResetScenario();
 await ensureBambiniReadyScenario();
 await ensureSpectatorLoadScenario();
 
+// Dedicated disposable 18-team CL tournament. The browser builds the actual
+// 45-match schedule and its pre-planned KO; no fixture may reuse the load test.
+const koSlug = `${slugPrefix}-soccer-teck-ko`;
+const koTournament = await ensureTournament(koSlug, "R7.2 Soccer-Teck KO (isoliert)");
+const koConfig = await db.from("tournaments").update({max_teams:18}).eq("id",koTournament.id);
+if (koConfig.error) fail(`KO fixture config failed: ${koConfig.error.message}`);
+await ensureFields(koTournament.id, koSlug);
+await ensureTeams(koTournament.id, koSlug, 18);
+
 console.log(
   `ci-seed-release-7-1 ok: ${slugPrefix}-{desktop,tablet,mobile} (3 fields, 6 teams, 9 matches, live published) + ${slugPrefix}-conflict + ${slugPrefix}-reset + ${slugPrefix}-bambini`,
 );
