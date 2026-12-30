@@ -1,9 +1,10 @@
 export const SPECTATOR_IDLE_MS = 5 * 60_000;
 export const SPECTATOR_MIN_REFRESH_MS = 10_000;
+export const PILOT_MIN_REFRESH_MS = 2_000;
 
 export function spectatorRefreshAllowed(now: number, lastRequestAt: number,
-  visible: boolean, online: boolean): boolean {
-  return visible && online && now - lastRequestAt >= SPECTATOR_MIN_REFRESH_MS;
+  visible: boolean, online: boolean, fastPilot = false): boolean {
+  return visible && online && now - lastRequestAt >= (fastPilot ? PILOT_MIN_REFRESH_MS : SPECTATOR_MIN_REFRESH_MS);
 }
 
 /** One pending upstream request per distinct key per runtime instance. */
@@ -27,7 +28,8 @@ export function spectatorRetryDelay(failures: number, retryAfter: string | null,
 }
 
 /** The short-lived one-field pilot keeps passive visible spectators updated. */
-export function spectatorPollingDelay(pilot: boolean, random = Math.random()): number {
+export function spectatorPollingDelay(pilot: boolean, random = Math.random(), fastPilot = false): number {
+  if (pilot && fastPilot) return 2_500 + Math.floor(Math.max(0, Math.min(1, random)) * 500);
   return (pilot ? 15_000 : 60_000) + Math.floor(Math.max(0, Math.min(1, random)) * (pilot ? 5_000 : 15_000));
 }
 

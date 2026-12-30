@@ -1,4 +1,5 @@
 import { getPublicLiveSnapshotById, getPublicLiveOverviewSnapshot } from "@/lib/db/public-live-snapshot";
+import { isPilotTournament } from "@/lib/live/smart-match-center";
 import { toPublicLiveWire } from "@/lib/live/public-live-wire";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,7 +19,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   try {
     const snapshot = id === "overview" ? await getPublicLiveOverviewSnapshot() : await getPublicLiveSnapshotById(id);
     if (!snapshot) return Response.json({ error: "not_found" }, { status: 404, headers: noStore });
-    return Response.json(toPublicLiveWire(snapshot), { headers: successHeaders });
+    const headers = isPilotTournament(id.toLowerCase()) ? { ...successHeaders, "Vercel-CDN-Cache-Control": "public, s-maxage=2", "CDN-Cache-Control": "public, s-maxage=2" } : successHeaders;
+    return Response.json(toPublicLiveWire(snapshot), { headers });
   } catch {
     return Response.json({ error: "temporarily_unavailable" }, { status: 503,
       headers: { ...noStore, "Retry-After": "60" } });
