@@ -25,3 +25,12 @@ export function spectatorRetryDelay(failures: number, retryAfter: string | null,
   const requested = Number.isFinite(seconds) ? seconds : Number.isFinite(dateDelay) ? dateDelay : 0;
   return Math.max(exponential, requested) + Math.floor(Math.max(0, Math.min(1, random)) * 15_000);
 }
+
+/** The short-lived one-field pilot keeps passive visible spectators updated. */
+export function spectatorPollingDelay(pilot: boolean, random = Math.random()): number {
+  return (pilot ? 15_000 : 60_000) + Math.floor(Math.max(0, Math.min(1, random)) * (pilot ? 5_000 : 15_000));
+}
+
+export function spectatorShouldIdle(hall: boolean, pilot: boolean): boolean {
+  return !hall && !pilot;
+}
