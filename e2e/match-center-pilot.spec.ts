@@ -17,13 +17,37 @@ test("U16 pilot compact mobile controls and public scene display (localhost only
   let created=false;
   try {
     expect((await admin.auth.signInWithPassword({email:process.env.E2E_ADMIN_EMAIL!,password:process.env.E2E_ADMIN_PASSWORD!})).error).toBeNull();
-    expect((await svc.from("tournaments").insert({id,slug:"ci-match-center-mobile-"+suffix,name:"Pilot Mobile",age_group:"U16",date:"2026-12-30",competition_format:"groups-knockout",live_published_at:new Date().toISOString()})).error).toBeNull();
+    // The preceding DB contract can leave an unpublished synthetic tournament
+    // because historical FK constraints prevent parent deletion. Reuse only
+    // that explicitly identified local fixture; never touch any other row.
+    const existing=await svc.from("tournaments").select("id,slug,live_published_at").eq("id",id).maybeSingle();
+    expect(existing.error).toBeNull();
+    if(existing.data){
+      expect(existing.data.slug).toMatch(/^ci-match-center-[0-9a-f]+$/);
+      expect(existing.data.live_published_at).toBeNull();
+      expect((await svc.from("tournament_matches").delete().eq("tournament_id",id)).error).toBeNull();
+      expect((await svc.from("tournaments").update({slug:"ci-match-center-mobile-"+suffix,name:"Pilot Mobile",live_published_at:new Date().toISOString()}).eq("id",id)).error).toBeNull();
+    }else{
+      expect((await svc.from("tournaments").insert({id,slug:"ci-match-center-mobile-"+suffix,name:"Pilot Mobile",age_group:"U16",date:"2026-12-30",competition_format:"groups-knockout",live_published_at:new Date().toISOString()})).error).toBeNull();
+    }
     created=true;
-    const f=await svc.from("tournament_fields").insert({tournament_id:id,name:"Pilot field",sort_order:1}).select("id").single();expect(f.error).toBeNull();const field=f.data!.id;
-    expect((await svc.from("match_center_pilot_fields").insert({field_id:field})).error).toBeNull();
-    const clubs=await svc.from("clubs").select("id").limit(1);expect(clubs.error).toBeNull();
-    const teams=await svc.from("applications").insert(["A","B"].map(t=>({tournament_id:id,status:"accepted",contact_email:t+suffix+"@example.test",contact_first_name:t,team_name:"Pilot "+t,club_name:"Pilot",club_id:clubs.data![0].id}))).select("id");expect(teams.error).toBeNull();
-    const m=await svc.from("tournament_matches").insert({tournament_id:id,field_id:field,home_application_id:teams.data![0].id,away_application_id:teams.data![1].id,scheduled_at:new Date().toISOString(),duration_minutes:10,status:"scheduled",phase:"group",sort_order:1}).select("id").single();expect(m.error).toBeNull();
+    const existingFields=await svc.from("tournament_fields").select("id").eq("tournament_id",id);
+    expect(existingFields.error).toBeNull();
+    let field:string;
+    if(existingFields.data!.length===1)field=existingFields.data![0].id;
+    else{
+      expect(existingFields.data!.length).toBe(0);
+      const f=await svc.from("tournament_fields").insert({tournament_id:id,name:"Pilot field",sort_order:1}).select("id").single();expect(f.error).toBeNull();field=f.data!.id;
+    }
+    expect((await svc.from("match_center_pilot_fields").upsert({field_id:field,enabled:false})).error).toBeNull();
+    const roster=await svc.from("applications").select("id").eq("tournament_id",id).eq("status","accepted");expect(roster.error).toBeNull();
+    let teams=roster.data!;
+    if(teams.length===0){
+      const clubs=await svc.from("clubs").select("id").limit(1);expect(clubs.error).toBeNull();
+      const inserted=await svc.from("applications").insert(["A","B"].map(t=>({tournament_id:id,status:"accepted",contact_email:t+suffix+"@example.test",contact_first_name:t,team_name:"Pilot "+t,club_name:"Pilot",club_id:clubs.data![0].id}))).select("id");expect(inserted.error).toBeNull();teams=inserted.data!;
+    }
+    expect(teams.length).toBe(2);
+    const m=await svc.from("tournament_matches").insert({tournament_id:id,field_id:field,home_application_id:teams[0].id,away_application_id:teams[1].id,scheduled_at:new Date().toISOString(),duration_minutes:10,status:"scheduled",phase:"group",sort_order:1}).select("id").single();expect(m.error).toBeNull();
     const token=randomBytes(32).toString("base64url");
     expect((await admin.rpc("issue_tournament_helper_token_multi",{p_tournament_id:id,p_field_ids:[field],p_label:"Pilot Mobile",p_token_hash:createHash("sha256").update(token).digest("hex"),p_expires_at:new Date(Date.now()+3600000).toISOString()})).error).toBeNull();
     await page.setViewportSize({width:390,height:844});
