@@ -1502,6 +1502,9 @@ export type Database = {
       helper_get_bambini_sponsor: { Args: { p_session_hash: string; p_field_id: string }; Returns: Json };
       helper_save_bambini_sponsor: { Args: { p_session_hash: string; p_field_id: string; p_enabled: boolean; p_auto_start: boolean; p_auto_half: boolean; p_auto_break: boolean; p_sponsor_id: string | null }; Returns: boolean };
       helper_present_bambini_sponsor: { Args: { p_session_hash: string; p_field_id: string }; Returns: Json };
+      match_center_public_snapshot: { Args: { p_tournament_id: string }; Returns: Json };
+      match_center_helper_snapshot: { Args: { p_session_hash: string; p_field_id: string }; Returns: Json };
+      match_center_helper_action: { Args: { p_session_hash: string; p_field_id: string; p_match_id: string | null; p_expected_started_at: string | null; p_operation: string; p_event_id: string | null; p_kind: string | null; p_side: string | null }; Returns: Json };
       get_public_goal_ticker_snapshot: { Args: { p_tournament_id: string }; Returns: Json };
       helper_set_goal_ticker_field: { Args: { p_session_hash: string; p_field_id: string; p_enabled: boolean; p_sponsor_mode: "main" | "fixed" | "rotate" | "none" | null; p_sponsor_ids: string[] }; Returns: boolean };
       helper_set_live_score_with_goal: { Args: { p_session_hash: string; p_match_id: string; p_expected_row_version: number; p_live_home_score: number; p_live_away_score: number; p_goal_side: "home" | "away" }; Returns: Json };

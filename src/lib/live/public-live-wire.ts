@@ -1,3 +1,4 @@
+import { parseMatchCenter, isPilotTournament } from "@/lib/live/smart-match-center";
 import { parseBambiniSponsorSnapshot } from "@/lib/live/bambini-sponsor";
 import { goalTickerForMatch, parseGoalTickerSnapshot } from "@/lib/live/goal-ticker";
 import type { LivePageData, LiveTeamRef } from "@/lib/db/live-queries";
@@ -55,10 +56,13 @@ export function toPublicLiveWire({ data, generatedAt, sponsors, liveMessages }: 
     const events=goalTickerForMatch(ticker,m.fieldId,m.id,m.status==="live"?m.liveHomeScore??0:m.homeScore,m.status==="live"?m.liveAwayScore??0:m.awayScore);
     return events.length?[[m.id,ticker.settings.history?events:events.slice(-1)] as const]:[];
   }))} : null;
+  const matchCenter = scoring && data.primary && isPilotTournament(data.primary.id,Date.parse(generatedAt)) ? parseMatchCenter(data.matchCenter) : null;
+  const activeCenter = matchCenter?.enabled && stage?.matches.some(m=>m.id===matchCenter.matchId && m.fieldId===matchCenter.fieldId && m.status==="live" && !!m.actualStartedAt && !!matchCenter.startedAt && Date.parse(m.actualStartedAt)===Date.parse(matchCenter.startedAt)) ? matchCenter : null;
   return { version: 1, generatedAt, sponsors: sponsors ?? { mainSponsor: null, partners: [] }, liveMessages: liveMessages ?? [],
     data: {
       selection: data.selection, primary: data.primary, todayAlso: data.todayAlso, upcoming: data.upcoming, past: data.past,
       goalTicker,
+      ...(activeCenter ? {matchCenter:activeCenter} : {}),
       bambiniSponsor: !scoring && data.primary ? parseBambiniSponsorSnapshot(data.bambiniSponsor,(stage?.fields??[]).map(f=>f.id)) : null,
       stage, teamMapEntries: Array.from(data.teamMap.entries()), highlightMatches: [], recentResults: [],
       groups: scoring ? data.groups : [], knockoutRounds: scoring ? data.knockoutRounds : [],

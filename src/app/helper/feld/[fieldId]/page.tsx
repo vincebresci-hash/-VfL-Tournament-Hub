@@ -1,3 +1,4 @@
+import { getHelperMatchCenter } from "@/lib/db/match-center-queries";
 import { HelperBambiniSponsorButton } from "@/components/helper/HelperBambiniSponsorButton";
 import { getHelperBambiniSponsor } from "@/lib/db/bambini-sponsor-queries";
 import { HelperGoalTickerButton } from "@/components/helper/HelperGoalTickerButton";
@@ -91,10 +92,11 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
     fieldId: view.fieldId,
   });
 
-  const [knockoutPreparation, ticker, bambiniSponsor] = await Promise.all([
+  const [knockoutPreparation, ticker, bambiniSponsor, matchCenter] = await Promise.all([
     loadHelperKnockoutPreparation(resolved.context),
     view.scoringEnabled ? getHelperGoalTickerSettings(resolved.context.tournamentId, view.fieldId) : null,
     !view.scoringEnabled ? getHelperBambiniSponsor(resolved.context.tournamentId,view.fieldId,resolved.context.sessionHash) : null,
+    view.scoringEnabled ? getHelperMatchCenter(resolved.context.tournamentId,view.fieldId,resolved.context.sessionHash) : null,
   ]);
 
   return (
@@ -115,6 +117,7 @@ export default async function HelperFieldPage({ params }: HelperFieldPageProps) 
       <HelperFieldBoard
         key={view.fieldId}
         view={view}
+        matchCenter={matchCenter}
         knockoutAssignEnabled={isModuleFWritesEnabled()}
         knockoutPreparation={knockoutPreparation}
         knockoutPreviewReadOnly={process.env.VERCEL_ENV === "preview"}
