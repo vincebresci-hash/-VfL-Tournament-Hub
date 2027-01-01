@@ -175,12 +175,15 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSn
       inFlight = controller;
       last = Date.now();
       const full = !latest.current || last-lastMetadata >= HALL_METADATA_MS;
+      // A failed slow metadata refresh must not cause repeated full reads
+      // or hold up subsequent lightweight score updates.
+      if (full && latest.current) lastMetadata=last;
       const timeout = window.setTimeout(() => controller.abort(),9_000);
       let retryAfter: string|null = null;
       try {
         const response = await fetch("/admin/turniere/"+encodeURIComponent(tournamentId)+"/hallenanzeige/daten"+(full?"?voll=1":""), {method:"GET",headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store",signal:controller.signal});
         retryAfter = response.headers.get("Retry-After");
-        if (response.redirected && new URL(response.url).pathname.startsWith("/admin/login") ||
+        if ((response.redirected && new URL(response.url).pathname.startsWith("/admin/login")) ||
             response.status===401 || response.status===403 || response.status===404) {
           terminal = true;
           if (!disposed) {latest.current=null;setFeed({snapshot:null,goals:[]});setProblem("Zugang oder Turnier nicht verfügbar. Bitte Hallenanzeige erneut öffnen.");}

@@ -143,6 +143,7 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   // Only the intercepted response is changed. The seeded tournament remains untouched.
   let fixture: HallSnapshot | null = null;
   let requestGoal = false;
+  let allowFixture = false;
   let recordedAt: string | null = null;
   let goalDeliveries = 0;
   let spectatorRequests=0;
@@ -155,6 +156,10 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
       failNext=false;
       failed++;
       await route.fulfill({status:503,headers:{"Retry-After":"5"},json:{error:"temporarily_unavailable"}});
+      return;
+    }
+    if (!allowFixture) {
+      await route.fulfill({status:200,json:{...original,generatedAt:new Date().toISOString()},headers:{Date:new Date().toUTCString()}});
       return;
     }
     const wire = structuredClone(fixture ??= liveFixture(original));
@@ -181,6 +186,7 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   expect(scheduled.allCardsFit).toBe(true);
   expect(scheduled.vertical).toBeLessThanOrEqual(2);
 
+  allowFixture=true;
   // The actual HallDisplay refresh transport consumes the isolated fixture.
   await expect(board.locator("[data-hall-score]")).toHaveCount(3, { timeout: 40_000 });
   await expect(board.locator("[data-hall-time-bar]")).toHaveCount(1);

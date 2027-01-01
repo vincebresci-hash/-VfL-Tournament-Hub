@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS, hallSnapshotCredentials, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS } from "@/lib/control/hall-display";
+import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS } from "@/lib/control/hall-display";
 
 const base = Date.parse("2027-01-02T08:00:00Z");
 const field = (id,sortOrder) => ({id, tournamentId:"t",name:"Feld "+sortOrder,sortOrder});
@@ -76,11 +76,6 @@ test("no sponsors hides slider; a single partner is stable and has no main-spons
   assert.equal(hallSponsorAt(undefined,0),null);
   assert.equal(hallSponsorAt({mainSponsor:null,partners:[]},0),null);
   assert.deepEqual(hallSponsorAt({mainSponsor:null,partners:[partner]},999_999),{sponsor:partner,main:false});
-});
-
-test("preview snapshot uses existing same-origin protection credentials; production remains anonymous",()=>{
-  assert.equal(hallSnapshotCredentials(true),"same-origin");
-  assert.equal(hallSnapshotCredentials(false),"omit");
 });
 
 test("each court previews its next distinct scheduled match, in scheduled order",()=>{

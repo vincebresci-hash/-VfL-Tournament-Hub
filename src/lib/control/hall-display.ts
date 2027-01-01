@@ -78,11 +78,6 @@ export function hallSponsorAt(sponsors: TournamentSponsors | null | undefined, e
   return ordered[Math.floor(elapsed / HALL_SPONSOR_ROTATION_MS) % ordered.length] ?? null;
 }
 
-/** Preview protection requires the existing same-origin cookie. Production stays anonymous. */
-export function hallSnapshotCredentials(protectedPreview: boolean): "same-origin" | "omit" {
-  return protectedPreview ? "same-origin" : "omit";
-}
-
 export const HALL_GOAL_DURATION_MS = 3_000;
 const HALL_GOAL_MAX_AGE_MS = 75_000;
 export type HallGoal = { fieldId: string; matchId: string; eventId: number; home: number; away: number; sponsor: PublicPartner | null };
