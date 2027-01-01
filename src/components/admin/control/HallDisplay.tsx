@@ -56,31 +56,39 @@ function FieldTeamName({team}: {team: LiveTeamRef}) {
   return <p className="w-full min-w-0 self-start break-words text-center font-bold leading-tight text-[clamp(.82rem,min(1.95vw,5cqh),4rem)]">{team.label}</p>;
 }
 
-function NextTeam({team}: {team: LiveTeamRef}) {
-  return <div className="flex min-w-0 items-center justify-center gap-[.45vw]">
-    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="sm" className="!h-[clamp(1.25rem,8.5cqh,6rem)] !w-[clamp(1.25rem,8.5cqh,6rem)] rounded p-[2px]" />
-    <p className="min-w-0 break-words text-[clamp(.72rem,min(1.45vw,4cqh),2.6rem)] font-bold leading-tight text-white">{team.label}</p>
+function NextTeamLogo({team}: {team: LiveTeamRef}) {
+  const logo = team.logoUrl?.trim();
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  if (!logo || failedLogo === logo) {
+    return <p className="min-w-0 break-words text-center text-[clamp(.65rem,min(1.1vw,1.9vh),1.65rem)] font-bold leading-tight text-white">{team.label}</p>;
+  }
+  return <div title={team.label} className="relative h-[clamp(2rem,7vh,7rem)] w-full max-w-[clamp(2rem,7vh,7rem)] justify-self-center overflow-hidden rounded-md bg-white">
+    <Image key={logo} src={logo} alt={team.label} fill sizes="(max-width: 767px) 12vw, 7vw" className="object-contain p-[2px]" unoptimized onError={() => setFailedLogo(logo)}/>
   </div>;
 }
 
-function NextMatch({board, teams}: {board: HallField; teams: Map<string,LiveTeamRef>}) {
-  const match = board.nextMatch;
-  const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
-  const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
-  return <footer data-hall-next-match={match?.id ?? ""} className="flex min-h-0 flex-col justify-start gap-[min(.65vh,1.4cqh)] overflow-y-auto border-t-2 border-[#35435a] bg-[#0f1b2c] px-[1vw] py-[min(.9vh,1.5cqh)]">
-    {match && home && away ? <>
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <p className="font-bold uppercase text-[clamp(.66rem,min(1.1vw,3.3cqh),2rem)] text-[#b8c6db]">{board.match?.status === "scheduled" ? "Danach" : "Nächste Partie"}</p>
-        <p className="whitespace-nowrap font-display text-[clamp(.85rem,min(1.6vw,4.6cqh),2.8rem)] font-bold tabular-nums text-[#ffce00]">{formatBerlinClock(match.scheduledAt) ?? "Termin offen"}</p>
-      </div>
-      <div className="grid min-h-min flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[.5vw]">
-        <NextTeam team={home}/><span className="font-bold text-[clamp(.65rem,min(1vw,3cqh),1.6rem)] text-[#b8c6db]">VS</span><NextTeam team={away}/>
-      </div>
-    </> : <p className="m-auto text-center text-[clamp(.75rem,min(1.4vw,4cqh),2rem)] font-semibold text-[#b8c6db]">Keine weitere Partie geplant</p>}
-  </footer>;
+function NextMatches({boards, teams}: {boards: readonly HallField[]; teams: Map<string,LiveTeamRef>}) {
+  if (!boards.length) return null;
+  return <section aria-label="Nächste Partien" className="mt-[.7vh] flex min-w-0 flex-col gap-[.45vh]">
+    <h2 className="font-display text-[clamp(.8rem,min(1.4vw,2.4vh),2.1rem)] font-bold uppercase leading-tight text-[#ffce00]">Nächste Partien</h2>
+    {boards.map((board,index) => {
+      const match = board.nextMatch;
+      const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
+      const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
+      return <div key={board.field.id} data-hall-next-match={match?.id ?? ""} aria-label={board.field.name} className="grid min-w-0 grid-cols-[minmax(0,0.72fr)_minmax(0,1.65fr)] items-center gap-[.5vw] rounded-lg border border-[#35435a] bg-[#142033] px-[.65vw] py-[.3vh]">
+        <div className="min-w-0">
+          <p className="font-bold uppercase leading-tight text-[clamp(.7rem,min(1.35vw,2.4vh),2rem)] text-white">Feld {index+1}</p>
+          {match ? <p className="font-display text-[clamp(.9rem,min(1.6vw,2.8vh),2.7rem)] font-bold leading-tight tabular-nums text-[#ffce00]">{formatBerlinClock(match.scheduledAt) ?? "Termin offen"}</p> : null}
+        </div>
+        {match && home && away ? <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[.35vw]" aria-label={home.label+" gegen "+away.label}>
+          <NextTeamLogo team={home}/><span className="text-[clamp(.65rem,min(1.05vw,1.8vh),1.6rem)] font-bold text-[#b8c6db]">VS</span><NextTeamLogo team={away}/>
+        </div> : <p className="text-center text-[clamp(.65rem,min(1.05vw,1.8vh),1.6rem)] text-[#b8c6db]">Keine weitere Partie</p>}
+      </div>;
+    })}
+  </section>;
 }
 
-function FieldCard({board, teams, now, scoring}: {board: HallField; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean}) {
+function FieldCard({board, fieldNumber, teams, now, scoring}: {board: HallField; fieldNumber:number; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean}) {
   const {field,match} = board;
   const live = match?.status === "live";
   const completed = match?.status === "completed";
@@ -91,8 +99,9 @@ function FieldCard({board, teams, now, scoring}: {board: HallField; teams: Map<s
   const status = match ? completed ? "Beendet" : live ? penalty ? "Strafstoßschießen" : clock?.isPaused ? "Pause" : clock?.remainingSeconds === 0 ? "Spielende ausstehend" : "Live" : "Nächstes Spiel" : "Spielfrei";
   const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
   const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
-  return <article data-hall-field={field.id} className="grid min-h-[15rem] min-w-0 grid-rows-[minmax(2rem,12%)_minmax(0,1fr)_minmax(4rem,28%)] overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033] [container-type:size]">
+  return <article data-hall-field={field.id} className="grid min-h-[15rem] min-w-0 grid-rows-[minmax(2rem,12%)_minmax(0,1fr)] overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033] [container-type:size]">
     <header className="flex min-h-0 items-center justify-center bg-[#ffce00] px-3 py-1 text-center font-display text-[clamp(.9rem,min(2vw,5.1cqh),4rem)] font-bold leading-tight text-[#0b1321]">
+      {field.name.trim().toLowerCase() !== ("Feld "+fieldNumber).toLowerCase() ? <span className="mr-2 shrink-0 rounded bg-[#0b1321] px-2 py-1 text-[clamp(.7rem,min(1.3vw,3.7cqh),2rem)] font-bold leading-none text-[#ffce00]">{fieldNumber}</span> : null}
       {field.name}
     </header>
     <div className="grid min-h-0 grid-rows-[auto_minmax(min-content,1fr)] items-center gap-[min(.8vh,1.5cqh)] overflow-y-auto px-[1vw] py-[min(1.2vh,2cqh)] text-center">
@@ -110,7 +119,6 @@ function FieldCard({board, teams, now, scoring}: {board: HallField; teams: Map<s
         <FieldTeamName team={away}/>
       </div> : <p className="text-center text-xl text-[#b8c6db]">Kein Spiel angesetzt</p>}
     </div>
-    <NextMatch board={board} teams={teams}/>
   </article>;
 }
 
@@ -213,7 +221,8 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     <header className="grid shrink-0 grid-cols-2 items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <div className="order-1 min-w-0">
         <p className="text-sm font-bold tracking-widest text-[#ffce00] uppercase">VfL Tournament Hub</p>
-        <h1 className="mt-1 font-display text-[clamp(1rem,2.1vw,2.5rem)] font-bold leading-tight">{data?.primary?.name ?? "Hallenanzeige"}</h1>
+        <h1 className="mt-1 font-display text-[clamp(1rem,min(2.1vw,3.8vh),2.5rem)] font-bold leading-tight">{data?.primary?.name ?? "Hallenanzeige"}</h1>
+        <NextMatches boards={boards} teams={teams}/>
       </div>
       <div className="order-3 col-span-2 self-center text-center md:order-2 md:col-span-1">
         <p data-hall-clock-label className="mx-auto max-w-[80vw] md:max-w-[35vw] text-[clamp(.75rem,1.6vw,1.8rem)] font-bold text-[#b8c6db]">{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
@@ -231,7 +240,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     {!stale && time.progress ? <div className="mt-[1.4vh] shrink-0"><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
     {stale ? <p role="status" className="mt-3 rounded bg-[#6b4100] px-3 py-2 text-center text-sm font-bold text-white">{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
     <section aria-label="Spielfelder" className={`mt-[2vh] grid min-h-fit flex-1 gap-[1.4vw] md:min-h-0 ${columns}`}>
-      {boards.map(board => <FieldCard key={board.field.id} board={board} teams={teams} now={now} scoring={scoring}/>)}
+      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring}/>)}
       {!boards.length ? <div className="flex items-center justify-center text-xl text-[#b8c6db]">Keine veröffentlichten Spielfelder verfügbar.</div> : null}
     </section>
     <footer className="mt-[1vh] flex shrink-0 items-center justify-between text-[clamp(.7rem,1vw,1.1rem)] text-[#b8c6db]">
