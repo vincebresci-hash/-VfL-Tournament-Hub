@@ -165,12 +165,16 @@ export default async function AdminTournamentControlPage({
         </p>
       ) : (
         <div className="grid gap-5">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-3">
             {/* Full HTML navigation opens a separate screen; no RSC prefetch. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href={`/admin/turniere/${tournament.id}/hallenanzeige`} target="_blank" rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 bg-brand-yellow px-4 font-semibold text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">
               Hallenanzeige öffnen ↗
+            </a>
+            <a href={`/admin/turniere/${tournament.id}/hallenlink`} target="_blank" rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 border border-line bg-white px-4 font-semibold text-navy">
+              Hallenlink (ohne Anmeldung) ↗
             </a>
           </div>
           <TournamentControlHq
@@ -228,4 +232,5 @@ export default async function AdminTournamentControlPage({
     </TournamentAdminChrome>
   );
 }
+
 

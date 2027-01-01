@@ -246,3 +246,66 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   await expect(board.getByText(/Verbindung gestört/)).toHaveCount(0,{timeout:10_000});
   expect(spectatorRequests).toBe(0);
 });
+
+
+test("Hallenlink grants only the selected board in a fresh browser without an account", async ({page,browser}, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "isolated hall guest coverage");
+  test.setTimeout(60_000);
+  await login(page);
+  await page.goto("/admin/turniere/"+SLUG+"/bearbeiten");
+  const liveUrl = await page.locator("section").filter({hasText:"Smart Live & QR"}).locator("p.font-mono").first().textContent();
+  const id = new URL(liveUrl!.trim()).pathname.split("/").at(-1)!;
+  const origin = new URL(page.url()).origin;
+  const hall = "/hallenanzeige/"+id;
+  await page.goto("/admin/turniere/"+id+"/hallenlink");
+  const link=await page.getByRole("link",{name:/Hallenanzeige ohne Anmeldung öffnen/}).getAttribute("href");
+  expect(link).toMatch(new RegExp("^"+hall+"/zugang#v1\\."));
+  const token=link!.split("#")[1];
+  const ctx=await browser.newContext({baseURL:origin});
+  try {
+    const noAccess=await ctx.request.get(hall+"/daten?voll=1");
+    expect(noAccess.status()).toBe(401);
+    expect(await noAccess.json()).toEqual({error:"invalid_access"});
+    const screen=await ctx.newPage();
+    await screen.goto(hall);
+    await expect(screen.getByText(/Kein gültiger Zugang/)).toBeVisible();
+    await expect(screen.locator("[data-hall-display]")).toHaveCount(0);
+    const header={"Origin":origin,"Content-Type":"text/plain"};
+    const other="00000000-0000-4000-8000-000000000001";
+    expect((await ctx.request.post("/hallenanzeige/"+other+"/session",{headers:header,data:token})).status()).toBe(401);
+    expect((await ctx.request.post(hall+"/session",{headers:{...header,Origin:"https://example.invalid"},data:token})).status()).toBe(403);
+    const tampered=token.slice(0,-1)+(token.endsWith("a")?"b":"a");
+    expect((await ctx.request.post(hall+"/session",{headers:header,data:tampered})).status()).toBe(401);
+    let publicRequests=0;
+    await screen.route("**/live/snapshot/**",route=>{publicRequests++;return route.fulfill({status:429,body:"rate limited"});});
+    await screen.goto(link!);
+    await screen.waitForURL(url=>url.pathname===hall&&!url.hash);
+    await expect(screen.locator("[data-hall-display] [data-hall-field]")).toHaveCount(3,{timeout:15_000});
+    const cookies=await ctx.cookies();
+    const cookie=cookies.find(c=>c.name==="vfl_hall_read");
+    expect(cookie).toBeDefined();
+    expect(cookie?.httpOnly).toBe(true);
+    expect(cookie?.sameSite).toBe("Strict");
+    expect(cookie?.path).toBe(hall);
+    expect(cookies.some(c=>c.name==="vfl_helper_session"||c.name.startsWith("sb-"))).toBe(false);
+    const result=await ctx.request.get(hall+"/daten?voll=1");
+    expect(result.status()).toBe(200);
+    expect(result.headers()["cache-control"]).toContain("no-store");
+    const snapshot:HallSnapshot=await result.json();
+    expect(snapshot.tournamentId).toBe(id);
+    expect(snapshot.metadata.fields).toHaveLength(3);
+    expect(snapshot.metadata.teamMapEntries.length).toBeGreaterThan(0);
+    expect((await ctx.request.get("/hallenanzeige/"+other+"/daten")).status()).toBe(401);
+    expect((await ctx.request.get("/helper/tabelle/daten")).status()).toBe(401);
+    const denied=await ctx.request.get("/admin/turniere/"+id+"/hallenanzeige/daten",{maxRedirects:0});
+    expect([302,303,307,308,401,403]).toContain(denied.status());
+    expect((await ctx.request.post(hall+"/daten",{data:{homeScore:99}})).status()).toBe(405);
+    // Actual client transport, not a mock score update.
+    await screen.reload();
+    await expect(screen.locator("[data-hall-display] [data-hall-field]")).toHaveCount(3);
+    const delta=await screen.waitForResponse(r=>new URL(r.url()).pathname===hall+"/daten",{timeout:12_000});
+    expect(delta.status()).toBe(200);
+    expect((await delta.json()).metadata).toBeUndefined();
+    expect(publicRequests).toBe(0);
+  } finally {await ctx.close();}
+});
