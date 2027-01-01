@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
-import { hallClock, hallFields, hallMatchClock, hallProgress, type HallField, type HallProgress } from "@/lib/control/hall-display";
+import { hallClock, hallFields, hallMatchClock, hallProgress, hallSponsorAt, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
 import { formatRegulationClock, serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
@@ -26,6 +27,21 @@ function TimeBar({progress, label, compact = false}: {progress: HallProgress; la
     style={{ borderColor: progress.percent === 0 ? color : "#46566f" }}>
     <div className="h-full rounded-full transition-[width,background-color] duration-700 ease-linear motion-reduce:transition-none"
       style={{width: `${progress.percent}%`, backgroundColor: color}}/>
+  </div>;
+}
+
+function SponsorSlide({slide}: {slide: HallSponsor}) {
+  const {sponsor, main} = slide;
+  const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
+  const url = sponsor.logoUrl?.trim();
+  return <div data-hall-sponsor={sponsor.id} className="mx-auto mb-[.9vh] flex h-[clamp(2rem,6.6vh,8rem)] max-w-[38vw] items-center justify-center gap-2">
+    <span className="shrink-0 text-[clamp(.65rem,.85vw,1.5rem)] font-medium text-[#b8c6db]">{main ? "Präsentiert von" : "Turnierpartner"}</span>
+    <div className="relative flex h-full w-[clamp(6rem,19vw,43rem)] min-w-0 items-center justify-center overflow-hidden rounded-md bg-white text-[#0b1321]">
+      {url && !failedUrls.has(url) ? <Image key={url} src={url} alt={sponsor.name} fill
+        sizes="(max-width: 640px) 25vw, 19vw" className="object-contain p-[.4vh]" unoptimized
+        onError={() => setFailedUrls(old => new Set(old).add(url))}/> :
+        <span className="px-2 text-center text-[clamp(.75rem,1.35vw,2.4rem)] font-bold leading-tight">{sponsor.name}</span>}
+    </div>
   </div>;
 }
 
@@ -161,6 +177,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:Public
   const scoring = !!data?.primary && tournamentScoringEnabled({competitionFormat:data.league.competitionFormat,ageGroup:data.primary.ageGroup,playFormat:data.primary.playFormat});
   const stale = !!problem || !!snapshot && now-Date.parse(snapshot.generatedAt)>STALE_MS;
   const time = hallClock(boards,now);
+  const sponsorSlide = hallSponsorAt(snapshot?.sponsors, now - Date.parse(serverNowIso));
   const count = Math.max(1,boards.length);
   const columns = count===1 ? "grid-cols-1" : count===2 ? "grid-cols-1 sm:grid-cols-2" : count===3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
 
@@ -171,6 +188,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:Public
         <h1 className="mt-1 font-display text-[clamp(1rem,2.1vw,2.5rem)] font-bold leading-tight">{data?.primary?.name ?? "Hallenanzeige"}</h1>
       </div>
       <div className="text-center">
+        {sponsorSlide ? <SponsorSlide slide={sponsorSlide}/> : null}
         <p data-hall-clock-label className="max-w-[35vw] text-[clamp(.75rem,1.6vw,1.8rem)] font-bold text-[#b8c6db]">{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
         <p data-hall-main-clock className="font-display text-[clamp(3.2rem,min(11vw,22vh),26rem)] font-bold leading-[.9] tabular-nums text-[#ffce00]">{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
       </div>

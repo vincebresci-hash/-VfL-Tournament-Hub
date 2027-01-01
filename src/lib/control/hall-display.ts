@@ -1,6 +1,7 @@
 import { computeMatchCountdown, formatRegulationClock, type MatchCountdown } from "@/lib/control/match-countdown";
 import { displayPenaltyScore } from "@/lib/control/live-score-display";
 import type { TournamentFieldRecord, TournamentMatchRecord } from "@/types/schedule";
+import type { PublicPartner, TournamentSponsors } from "@/types/partner";
 
 export type HallField = { field: TournamentFieldRecord; match: TournamentMatchRecord | null };
 export type HallProgress = { percent: number; tone: "green" | "yellow" | "red" };
@@ -50,4 +51,25 @@ export function hallClock(fields: readonly HallField[], now: number): HallClock 
   const label = shared ? "Gemeinsame Restzeit" :
     first.field.name + (first.clock.isPaused ? " · Pause" : first.clock.remainingSeconds === 0 ? " · Spielende ausstehend" : " · Restzeit");
   return { label, value: formatRegulationClock(first.clock), running: !first.clock.isPaused && first.clock.remainingSeconds > 0, shared, progress: hallProgress(first.clock, first.match.durationMinutes) };
+}
+
+export const HALL_SPONSOR_ROTATION_MS = 12_000;
+export type HallSponsor = { sponsor: PublicPartner; main: boolean };
+
+/** Public, tournament-assigned sponsors only. The first slide is always the main sponsor. */
+export function hallSponsorAt(sponsors: TournamentSponsors | null | undefined, elapsedMs: number): HallSponsor | null {
+  if (!sponsors) return null;
+  const entries = [
+    ...(sponsors.mainSponsor ? [{ sponsor: sponsors.mainSponsor, main: true }] : []),
+    ...sponsors.partners.map(sponsor => ({ sponsor, main: false })),
+  ];
+  const seen = new Set<string>();
+  const ordered = entries.filter(({sponsor}) => {
+    if (!sponsor.id || !sponsor.name.trim() || seen.has(sponsor.id)) return false;
+    seen.add(sponsor.id);
+    return true;
+  });
+  if (!ordered.length) return null;
+  const elapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  return ordered[Math.floor(elapsed / HALL_SPONSOR_ROTATION_MS) % ordered.length] ?? null;
 }

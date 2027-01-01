@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hallFields, hallClock, hallMatchClock, hallProgress } from "@/lib/control/hall-display";
+import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS } from "@/lib/control/hall-display";
 
 const base = Date.parse("2027-01-02T08:00:00Z");
 const field = (id,sortOrder) => ({id, tournamentId:"t",name:"Feld "+sortOrder,sortOrder});
@@ -59,4 +59,21 @@ test("same end but different duration must not display shared percentage",()=>{
   assert.equal(main.shared,false);
   assert.equal(main.label,"Feld 1 · Restzeit");
   assert.notEqual(main.progress.percent,hallProgress(hallMatchClock(boards[1].match,base+180_000),8).percent);
+});
+
+test("sponsor slider starts with main sponsor, rotates in assignment order, deduplicates and loops",()=>{
+  const sponsor = (id,name=id) => ({id,name,logoUrl:null,websiteUrl:null,description:null,sortOrder:0});
+  const main=sponsor("main"), a=sponsor("a"), b=sponsor("b");
+  const sponsors={mainSponsor:main,partners:[a,main,b,a]};
+  assert.deepEqual(hallSponsorAt(sponsors,0),{sponsor:main,main:true});
+  assert.equal(hallSponsorAt(sponsors,HALL_SPONSOR_ROTATION_MS-1).sponsor.id,"main");
+  assert.deepEqual(hallSponsorAt(sponsors,HALL_SPONSOR_ROTATION_MS),{sponsor:a,main:false});
+  assert.equal(hallSponsorAt(sponsors,2*HALL_SPONSOR_ROTATION_MS).sponsor.id,"b");
+  assert.equal(hallSponsorAt(sponsors,3*HALL_SPONSOR_ROTATION_MS).sponsor.id,"main");
+});
+test("no sponsors hides slider; a single partner is stable and has no main-sponsor label",()=>{
+  const partner={id:"p",name:"Partner",logoUrl:null,websiteUrl:null,description:null,sortOrder:0};
+  assert.equal(hallSponsorAt(undefined,0),null);
+  assert.equal(hallSponsorAt({mainSponsor:null,partners:[]},0),null);
+  assert.deepEqual(hallSponsorAt({mainSponsor:null,partners:[partner]},999_999),{sponsor:partner,main:false});
 });
