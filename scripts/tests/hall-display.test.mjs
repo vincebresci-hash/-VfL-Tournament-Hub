@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hallFields, hallClock, hallMatchClock } from "@/lib/control/hall-display";
+import { hallFields, hallClock, hallMatchClock, hallProgress } from "@/lib/control/hall-display";
 
 const base = Date.parse("2027-01-02T08:00:00Z");
 const field = (id,sortOrder) => ({id, tournamentId:"t",name:"Feld "+sortOrder,sortOrder});
@@ -13,7 +13,7 @@ const match = (id, fieldId, status="live", extra={}) => ({
 test("three fields in stable order, current games only and no duplicate field",()=>{
   const boards=hallFields(fields,[match("b","b"),match("a","a"),match("c","c"),match("next","a","scheduled"),match("unassigned",null)]);
   assert.deepEqual(boards.map(b=>b.match.id),["a","b","c"]);
-  assert.deepEqual(hallClock(boards,base+60_000),{label:"Gemeinsame Restzeit",value:"08:00",running:true});
+  assert.deepEqual(hallClock(boards,base+60_000),{label:"Gemeinsame Restzeit",value:"08:00",running:true,shared:true,progress:{percent:480/540*100,tone:"green"}});
 });
 test("offset starts must never be shown as a shared clock",()=>{
   const boards=hallFields(fields,[match("a","a"),match("b","b","live",{actualStartedAt:new Date(base+10_000).toISOString()}),match("c","c")]);
@@ -36,4 +36,27 @@ test("regulation end is 00:00 and shootout or missing timestamp has no clock",()
   assert.equal(hallClock(boards,base+600_000).value,"00:00");
   assert.equal(hallMatchClock(match("p","b","live",{phase:"knockout",liveHomeScore:1,liveAwayScore:1,liveHomePenalties:2,liveAwayPenalties:1}),base),null);
   assert.equal(hallMatchClock(match("x","c","live",{actualStartedAt:null}),base),null);
+});
+
+test("restzeit bar runs from 100 percent through yellow to red and zero",()=>{
+  const boards=hallFields(fields,[match("a","a")]);
+  assert.deepEqual(hallClock(boards,base).progress,{percent:100,tone:"green"});
+  assert.deepEqual(hallClock(boards,base+270_000).progress,{percent:50,tone:"yellow"});
+  assert.deepEqual(hallClock(boards,base+432_000).progress,{percent:20,tone:"red"});
+  assert.deepEqual(hallClock(boards,base+540_000).progress,{percent:0,tone:"red"});
+});
+test("paused progress stays frozen; no countdown means no progress",()=>{
+  const paused=hallFields(fields,[match("a","a","live",{pausedAt:new Date(base+270_000).toISOString()})]);
+  assert.deepEqual(hallClock(paused,base+300_000).progress,{percent:50,tone:"yellow"});
+  assert.deepEqual(hallClock(paused,base+400_000).progress,{percent:50,tone:"yellow"});
+  assert.equal(hallClock([],base).progress,null);
+  assert.equal(hallProgress(null,9),null);
+  assert.equal(hallProgress(hallMatchClock(paused[0].match,base+300_000),0),null);
+});
+test("same end but different duration must not display shared percentage",()=>{
+  const boards=hallFields(fields,[match("a","a"),match("b","b","live",{durationMinutes:8,actualStartedAt:new Date(base+60_000).toISOString()})]);
+  const main=hallClock(boards,base+180_000);
+  assert.equal(main.shared,false);
+  assert.equal(main.label,"Feld 1 · Restzeit");
+  assert.notEqual(main.progress.percent,hallProgress(hallMatchClock(boards[1].match,base+180_000),8).percent);
 });
