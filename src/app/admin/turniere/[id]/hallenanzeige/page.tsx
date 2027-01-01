@@ -18,5 +18,5 @@ export default async function HallDisplayPage({ params }: { params: Promise<{id:
     // The isolated board starts with an explicit unavailable state and retries
     // through the same public, cached snapshot transport as the spectator page.
   }
-  return <HallDisplay initial={initial} tournamentId={id.toLowerCase()} serverNowIso={new Date().toISOString()} />;
+  return <HallDisplay initial={initial} tournamentId={id.toLowerCase()} serverNowIso={new Date().toISOString()} protectedPreview={process.env.VERCEL_ENV === "preview"} />;
 }

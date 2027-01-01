@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
-import { hallClock, hallFields, hallMatchClock, hallProgress, hallSponsorAt, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
+import { hallClock, hallFields, hallMatchClock, hallProgress, hallSponsorAt, hallSnapshotCredentials, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
 import { formatRegulationClock, serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
@@ -34,11 +34,14 @@ function SponsorSlide({slide}: {slide: HallSponsor}) {
   const {sponsor, main} = slide;
   const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
   const url = sponsor.logoUrl?.trim();
-  return <div data-hall-sponsor={sponsor.id} className="mx-auto mb-[.9vh] flex h-[clamp(2rem,6.6vh,8rem)] max-w-[38vw] items-center justify-center gap-2">
-    <span className="shrink-0 text-[clamp(.65rem,.85vw,1.5rem)] font-medium text-[#b8c6db]">{main ? "Präsentiert von" : "Turnierpartner"}</span>
+  return <div data-hall-sponsor={sponsor.id} className="mx-auto mb-[.9vh] flex h-[clamp(2.5rem,8vh,10rem)] max-w-[43vw] items-center justify-center gap-3">
+    <div className="min-w-0 max-w-[18vw] text-right">
+      <p className="text-[clamp(.65rem,.85vw,1.5rem)] font-medium text-[#b8c6db]">{main ? "Präsentiert von" : "Turnierpartner"}</p>
+      <p className="break-words text-[clamp(.85rem,1.25vw,2.4rem)] font-bold leading-tight text-white">{sponsor.name}</p>
+    </div>
     <div className="relative flex h-full w-[clamp(6rem,19vw,43rem)] min-w-0 items-center justify-center overflow-hidden rounded-md bg-white text-[#0b1321]">
       {url && !failedUrls.has(url) ? <Image key={url} src={url} alt={sponsor.name} fill
-        sizes="(max-width: 640px) 25vw, 19vw" className="object-contain p-[.4vh]" unoptimized
+        sizes="(max-width: 640px) 25vw, 19vw" className="object-contain p-[.2vh]" unoptimized
         onError={() => setFailedUrls(old => new Set(old).add(url))}/> :
         <span className="px-2 text-center text-[clamp(.75rem,1.35vw,2.4rem)] font-bold leading-tight">{sponsor.name}</span>}
     </div>
@@ -86,7 +89,7 @@ function FieldCard({board, teams, now, scoring, stale, showFieldBar}: {board: Ha
   </article>;
 }
 
-export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:PublicLiveWireSnapshot|null;tournamentId:string;serverNowIso:string}) {
+export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=false}: {initial:PublicLiveWireSnapshot|null;tournamentId:string;serverNowIso:string;protectedPreview?:boolean}) {
   const [snapshot,setSnapshot] = useState(initial);
   const [now,setNow] = useState(() => Date.parse(serverNowIso));
   const [problem,setProblem] = useState(initial ? "" : "Noch keine veröffentlichten Spieldaten verfügbar");
@@ -125,7 +128,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:Public
       const timeout = window.setTimeout(() => controller.abort(),18_000);
       let retryAfter: string|null = null;
       try {
-        const response = await fetch("/live/snapshot/"+encodeURIComponent(tournamentId), {method:"GET",headers:{Accept:"application/json"},credentials:"omit",signal:controller.signal});
+        const response = await fetch("/live/snapshot/"+encodeURIComponent(tournamentId), {method:"GET",headers:{Accept:"application/json"},credentials:hallSnapshotCredentials(protectedPreview),signal:controller.signal});
         retryAfter = response.headers.get("Retry-After");
         if (response.status===404 || response.status===410) {
           terminal = true;
@@ -162,7 +165,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:Public
     window.addEventListener("offline",offline);
     if (!navigator.onLine) { timer=window.setTimeout(offline,0); } else schedule();
     return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",visibility);window.removeEventListener("offline",offline);};
-  },[tournamentId]);
+  },[tournamentId,protectedPreview]);
 
   useEffect(() => {
     const changed = () => setFullscreen(document.fullscreenElement === container.current);

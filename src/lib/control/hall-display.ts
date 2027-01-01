@@ -73,3 +73,8 @@ export function hallSponsorAt(sponsors: TournamentSponsors | null | undefined, e
   const elapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
   return ordered[Math.floor(elapsed / HALL_SPONSOR_ROTATION_MS) % ordered.length] ?? null;
 }
+
+/** Preview protection requires the existing same-origin cookie. Production stays anonymous. */
+export function hallSnapshotCredentials(protectedPreview: boolean): "same-origin" | "omit" {
+  return protectedPreview ? "same-origin" : "omit";
+}
