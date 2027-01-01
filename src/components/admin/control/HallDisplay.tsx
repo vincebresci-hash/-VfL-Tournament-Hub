@@ -60,28 +60,28 @@ function NextTeamLogo({team}: {team: LiveTeamRef}) {
   const logo = team.logoUrl?.trim();
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   if (!logo || failedLogo === logo) {
-    return <p className="min-w-0 break-words text-center text-[clamp(.65rem,min(1.1vw,1.9vh),1.65rem)] font-bold leading-tight text-white">{team.label}</p>;
+    return <p className="min-w-0 break-words text-center text-[clamp(.65rem,min(1.35vw,2.4vh),2rem)] font-bold leading-tight text-white">{team.label}</p>;
   }
-  return <div title={team.label} className="relative h-[clamp(2rem,8vh,8rem)] w-full max-w-[clamp(2rem,8vh,8rem)] justify-self-center overflow-hidden rounded-md bg-white">
+  return <div title={team.label} className="relative h-[clamp(2.4rem,10vh,10rem)] w-full max-w-[clamp(2.4rem,10vh,10rem)] justify-self-center overflow-hidden rounded-md bg-white">
     <Image key={logo} src={logo} alt={team.label} fill sizes="(max-width: 767px) 12vw, 7vw" className="object-contain p-[2px]" unoptimized onError={() => setFailedLogo(logo)}/>
   </div>;
 }
 
 function NextMatches({boards, teams}: {boards: readonly HallField[]; teams: Map<string,LiveTeamRef>}) {
   if (!boards.length) return null;
-  return <section aria-label="Nächste Partien" className="mt-[.7vh] flex w-full min-w-0 max-w-[50vh] flex-col gap-[.45vh]">
-    <h2 className="font-display text-[clamp(.8rem,min(1.4vw,2.4vh),2.1rem)] font-bold uppercase leading-tight text-[#ffce00]">Nächste Partien</h2>
+  return <section aria-label="Nächste Partien" className="mt-[.7vh] flex w-full min-w-0 max-w-[78vh] flex-col gap-[.45vh]">
+    <h2 className="font-display text-[clamp(.8rem,min(1.65vw,2.8vh),2.4rem)] font-bold uppercase leading-tight text-[#ffce00]">Nächste Partien</h2>
     {boards.map((board,index) => {
       const match = board.nextMatch;
       const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
       const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
       return <div key={board.field.id} data-hall-next-match={match?.id ?? ""} aria-label={board.field.name} className="grid min-w-0 grid-cols-[minmax(0,.8fr)_minmax(0,1.35fr)] items-center gap-[.65vh] rounded-lg border border-[#35435a] bg-[#142033] px-[clamp(.4rem,1vh,1.2rem)] py-[.3vh]">
         <div className="min-w-0">
-          <p className="font-bold uppercase leading-tight text-[clamp(.7rem,min(1.5vw,2.7vh),2rem)] text-white">Feld {index+1}</p>
-          {match ? <p className="font-display text-[clamp(.9rem,min(1.8vw,3vh),2.7rem)] font-bold leading-tight tabular-nums text-[#ffce00]">{formatBerlinClock(match.scheduledAt) ?? "Termin offen"}</p> : null}
+          <p className="font-bold uppercase leading-tight text-[clamp(.7rem,min(1.8vw,3.2vh),2.6rem)] text-white">Feld {index+1}</p>
+          {match ? <p className="font-display text-[clamp(.9rem,min(2.1vw,3.6vh),3.2rem)] font-bold leading-tight tabular-nums text-[#ffce00]">{formatBerlinClock(match.scheduledAt) ?? "Termin offen"}</p> : null}
         </div>
-        {match && home && away ? <div className="grid w-full min-w-0 max-w-[25vh] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[.65vh] justify-self-end" aria-label={home.label+" gegen "+away.label}>
-          <NextTeamLogo team={home}/><span className="text-[clamp(.65rem,min(1.05vw,1.8vh),1.6rem)] font-bold text-[#b8c6db]">VS</span><NextTeamLogo team={away}/>
+        {match && home && away ? <div className="grid w-full min-w-0 max-w-[32vh] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[.65vh] justify-self-center" aria-label={home.label+" gegen "+away.label}>
+          <NextTeamLogo team={home}/><span className="text-[clamp(.65rem,min(1.25vw,2.3vh),2rem)] font-bold text-[#b8c6db]">VS</span><NextTeamLogo team={away}/>
         </div> : <p className="text-center text-[clamp(.65rem,min(1.05vw,1.8vh),1.6rem)] text-[#b8c6db]">Keine weitere Partie</p>}
       </div>;
     })}
