@@ -17,7 +17,12 @@ export function hallFields(fields: readonly TournamentFieldRecord[], matches: re
 
 export function hallMatchClock(match: TournamentMatchRecord | null, now: number): MatchCountdown | null {
   if (!match || match.status !== "live" || displayPenaltyScore(match)) return null;
-  const clock = computeMatchCountdown(match, now);
+  const clock = computeMatchCountdown({
+    actualStartedAt: match.actualStartedAt,
+    durationMinutes: match.durationMinutes,
+    pauseTotalSeconds: match.pauseTotalSeconds,
+    pausedAt: match.pausedAt,
+  }, now);
   return clock.hasTimestamps ? clock : null;
 }
 

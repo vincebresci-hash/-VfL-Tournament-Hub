@@ -17,8 +17,8 @@ const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", {t
 
 function Team({team}: {team: LiveTeamRef}) {
   return <div className="flex min-w-0 flex-col items-center justify-start gap-[1.2vh] text-center">
-    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(3rem,10vh,8rem)] !w-[clamp(3rem,10vh,8rem)] rounded-lg p-1" />
-    <p className="w-full break-words font-bold leading-tight text-[clamp(1rem,2.1vw,2.5rem)]">{team.label}</p>
+    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(3rem,14vh,18rem)] !w-[clamp(3rem,14vh,18rem)] rounded-lg p-1" />
+    <p className="w-full break-words font-bold leading-tight text-[clamp(1rem,2.1vw,4rem)]">{team.label}</p>
   </div>;
 }
 
@@ -32,7 +32,7 @@ function FieldCard({board, teams, now, scoring, stale}: {board: HallField; teams
   const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
   const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
   return <article data-hall-field={field.id} className="flex min-h-[15rem] min-w-0 flex-col overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033]">
-    <header className="flex min-h-[12%] items-center justify-center bg-[#ffce00] px-3 py-2 text-center font-display text-[clamp(1.05rem,2vw,2.2rem)] font-bold leading-tight text-[#0b1321]">
+    <header className="flex min-h-[12%] items-center justify-center bg-[#ffce00] px-3 py-2 text-center font-display text-[clamp(1.05rem,2vw,4rem)] font-bold leading-tight text-[#0b1321]">
       {field.name}
     </header>
     <div className="flex flex-1 flex-col items-center justify-evenly gap-[1vh] px-[1vw] py-[1.5vh]">
@@ -41,12 +41,12 @@ function FieldCard({board, teams, now, scoring, stale}: {board: HallField; teams
         <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-[.6vw]">
           <Team team={home}/><span className="self-center text-sm font-bold text-[#b8c6db]">VS</span><Team team={away}/>
         </div>
-        <p data-hall-score className="whitespace-nowrap font-display text-[clamp(3rem,6.8vw,9rem)] font-bold leading-none tabular-nums text-white">
+        <p data-hall-score className="whitespace-nowrap font-display text-[clamp(3rem,min(7.8vw,15vh),20rem)] font-bold leading-none tabular-nums text-white">
           {!scoring || (!live && !completed) ? "VS" : displayScoreForLiveCard(match, live ? "live" : "completed")}
         </p>
         {penalty ? <p className="text-center text-[clamp(1rem,1.8vw,2rem)] font-bold text-[#ffce00]">{penalty}</p> :
           clock ? <div className="text-center">
-            <p data-hall-remaining className="font-display text-[clamp(2rem,4vw,5rem)] font-bold leading-none tabular-nums text-[#ffce00]">{stale ? "–:–" : formatRegulationClock(clock)}</p>
+            <p data-hall-remaining className="font-display text-[clamp(2rem,min(4.5vw,9vh),11rem)] font-bold leading-none tabular-nums text-[#ffce00]">{stale ? "–:–" : formatRegulationClock(clock)}</p>
             <p className="mt-1 text-[clamp(.7rem,1.2vw,1.2rem)] text-[#b8c6db]">{stale ? "Restzeit nicht aktuell" : clock.isPaused ? "Pausiert" : clock.remainingSeconds === 0 ? "Reguläre Zeit abgelaufen" : "Restzeit"}</p>
           </div> : !live && !completed ? <p className="font-bold text-[clamp(1rem,2vw,2.2rem)] text-[#b8c6db]">Anstoß {formatBerlinClock(match.scheduledAt) ?? "offen"}</p> : null}
       </> : <p className="text-center text-2xl text-[#b8c6db]">Kein Spiel angesetzt</p>}
@@ -156,7 +156,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:Public
       </div>
       <div className="text-center">
         <p data-hall-clock-label className="max-w-[35vw] text-[clamp(.75rem,1.6vw,1.8rem)] font-bold text-[#b8c6db]">{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
-        <p data-hall-main-clock className="font-display text-[clamp(3.2rem,10vw,11rem)] font-bold leading-[.9] tabular-nums text-[#ffce00]">{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
+        <p data-hall-main-clock className="font-display text-[clamp(3.2rem,min(11vw,22vh),26rem)] font-bold leading-[.9] tabular-nums text-[#ffce00]">{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
       </div>
       <div className="flex min-w-0 flex-col items-end gap-2">
         <button type="button" className="rounded border border-[#50617a] px-3 py-2 text-sm font-semibold hover:bg-[#26354b] focus-visible:outline-2 focus-visible:outline-[#ffce00]" onClick={async () => {
