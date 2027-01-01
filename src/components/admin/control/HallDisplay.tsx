@@ -135,7 +135,7 @@ function FieldCard({board, fieldNumber, teams, now, scoring, announcement}: {boa
   </article>;
 }
 
-export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSnapshot|null;tournamentId:string;serverNowIso:string}) {
+export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {initial:HallSnapshot|null;tournamentId:string;serverNowIso:string;guest?:boolean}) {
   const [feed,setFeed] = useState<{snapshot: HallSnapshot | null; goals: HallGoalWindow[]}>({snapshot:initial,goals:[]});
   const {snapshot,goals} = feed;
   const latest = useRef(initial);
@@ -181,7 +181,8 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSn
       const timeout = window.setTimeout(() => controller.abort(),9_000);
       let retryAfter: string|null = null;
       try {
-        const response = await fetch("/admin/turniere/"+encodeURIComponent(tournamentId)+"/hallenanzeige/daten"+(full?"?voll=1":""), {method:"GET",headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store",signal:controller.signal});
+        const endpoint = guest ? "/hallenanzeige/"+encodeURIComponent(tournamentId)+"/daten" : "/admin/turniere/"+encodeURIComponent(tournamentId)+"/hallenanzeige/daten";
+        const response = await fetch(endpoint+(full?"?voll=1":""), {method:"GET",headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store",signal:controller.signal});
         retryAfter = response.headers.get("Retry-After");
         if ((response.redirected && new URL(response.url).pathname.startsWith("/admin/login")) ||
             response.status===401 || response.status===403 || response.status===404) {
@@ -225,7 +226,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSn
     window.addEventListener("offline",offline);
     if (!navigator.onLine) { timer=window.setTimeout(offline,0); } else schedule();
     return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",visibility);window.removeEventListener("offline",offline);};
-  },[tournamentId,initial]);
+  },[tournamentId,initial,guest]);
 
   useEffect(() => {
     if (!goals.length) return;
@@ -288,3 +289,4 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSn
     </footer>
   </div>;
 }
+

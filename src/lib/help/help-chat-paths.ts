@@ -1,6 +1,7 @@
 const EXCLUDED_PREFIXES = [
   "/admin",
   "/helper",
+  "/hallenanzeige",
   "/verein",
   "/teilnahme",
   "/mitteilung",
@@ -37,3 +38,4 @@ export function isHelpWidgetPathAllowed(pathname: string) {
 
   return true;
 }
+

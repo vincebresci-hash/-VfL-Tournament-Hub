@@ -1,6 +1,6 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
-import { getTournamentParticipants } from "@/lib/db/tournament-participants-queries";
+import { createClient, withAnonymousPublicRead } from "@/lib/supabase/server";
+import { getTournamentParticipants, getTournamentParticipantsFromRoster } from "@/lib/db/tournament-participants-queries";
 import { tournamentParticipantsToPublicRoster } from "@/lib/tournament-participants";
 import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { rosterTeamMap } from "@/lib/live/live-standings";
@@ -11,15 +11,18 @@ import type { TournamentMatchRecord } from "@/types/schedule";
 
 export const HALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Caller must enforce tournaments.view. Authenticated RLS reads only.
+/** Admin caller must enforce tournaments.view. Guest caller must enforce the
+ * signed, tournament-scoped read capability and use the anonymous RLS wrapper.
  * No spectator cache, no public HTTP request, no writes, no service role. */
-export async function readHallUpdate(tournamentId: string, full: boolean): Promise<HallUpdate | null> {
+export async function readHallUpdate(tournamentId: string, full: boolean, publishedOnly = false): Promise<HallUpdate | null> {
   if (!HALL_ID.test(tournamentId)) return null;
   const client = await createClient();
   const generatedAt = new Date().toISOString();
   const signal = AbortSignal.timeout(5_000);
+  const tournamentQuery = client.from("tournaments").select("id,name,slug,age_group,play_format,competition_format").eq("id",tournamentId).is("archived_at",null);
+  const visibleTournament = publishedOnly ? tournamentQuery.not("live_published_at","is",null) : tournamentQuery;
   const [tournament, result] = await Promise.all([
-    client.from("tournaments").select("id,name,age_group,play_format,competition_format").eq("id",tournamentId).is("archived_at",null).abortSignal(signal).maybeSingle(),
+    visibleTournament.abortSignal(signal).maybeSingle(),
     client.from("tournament_matches").select("id,tournament_id,group_id,field_id,home_application_id,away_application_id,home_external_team_id,away_external_team_id,scheduled_at,duration_minutes,home_score,away_score,status,phase,sort_order,round,decided_by,home_penalties,away_penalties,live_home_score,live_away_score,live_home_penalties,live_away_penalties,actual_started_at,actual_ended_at,paused_at,pause_total_seconds").eq("tournament_id",tournamentId).order("sort_order").abortSignal(signal),
   ]);
   if (tournament.error || result.error) throw new Error("Hall feed unavailable");
@@ -57,7 +60,7 @@ export async function readHallUpdate(tournamentId: string, full: boolean): Promi
     if (!full) return undefined;
     const [fields, participants, sponsors] = await Promise.all([
       client.from("tournament_fields").select("id,tournament_id,name,sort_order").eq("tournament_id",tournamentId).order("sort_order").abortSignal(AbortSignal.timeout(5_000)),
-      getTournamentParticipants(tournamentId),
+      publishedOnly ? getTournamentParticipantsFromRoster(row.slug,tournamentId) : getTournamentParticipants(tournamentId),
       listTournamentSponsorsForSurface(tournamentId,"live"),
     ]);
     if (fields.error || (matches.some(m=>m.fieldId) && !fields.data?.length) ||
@@ -69,4 +72,11 @@ export async function readHallUpdate(tournamentId: string, full: boolean): Promi
   };
   const [goalTicker,metadata] = await Promise.all([ticker(),loadMetadata()]);
   return {version:1,tournamentId:row.id,tournamentName:row.name,scoring,generatedAt,matches,goalTicker,metadata};
+}
+
+
+/** Only callable after guest capability verification. Uses existing anonymous
+ * client and public roster, never a privileged database client. No shared cache. */
+export async function readGuestHallUpdate(id: string, full: boolean) {
+  return withAnonymousPublicRead(() => readHallUpdate(id,full,true));
 }

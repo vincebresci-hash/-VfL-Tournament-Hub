@@ -24,6 +24,10 @@ export async function proxy(request: NextRequest) {
       /^\/live\/snapshot\/(?:overview|[0-9a-f-]{36})$/i.test(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
+  // Guest hall capability is checked in its own handlers; no admin auth refresh.
+  if (/^\/hallenanzeige\/[0-9a-f-]{36}(?:\/(?:daten|session|zugang))?$/i.test(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   const { supabaseResponse, user, role } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
@@ -96,3 +100,4 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
+

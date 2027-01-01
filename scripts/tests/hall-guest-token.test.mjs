@@ -1,0 +1,21 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {issueHallGuestToken,verifyHallGuestToken,HALL_GUEST_TTL_SECONDS} from "../../src/lib/control/hall-guest-token.ts";
+const secret="local-test-secret-only-not-a-real-key",id="a6344690-3748-434a-9dfd-d2ebc6f235c8";
+const other="23050efa-5b9a-442b-bd73-5210c696beb4";
+const now=1_798_000_000_000;
+test("Hall capability is signed, tournament-scoped, purpose-specific and expires",()=>{
+  const {token,expires}=issueHallGuestToken(secret,id,now);
+  assert.equal(expires,Math.floor(now/1000)+HALL_GUEST_TTL_SECONDS);
+  assert.equal(verifyHallGuestToken(secret,id,token,now).expires,expires);
+  assert.equal(verifyHallGuestToken(secret,other,token,now),null);
+  assert.equal(verifyHallGuestToken(secret+"x",id,token,now),null);
+  assert.equal(verifyHallGuestToken(secret,id,token.slice(0,-1)+(token.endsWith("a")?"b":"a"),now),null);
+  const [v,e,n,s]=token.split(".");
+  assert.equal(verifyHallGuestToken(secret,id,[v,+e+1,n,s].join("."),now),null);
+  assert.equal(verifyHallGuestToken(secret,id,token,expires*1000),null);
+  assert.equal(verifyHallGuestToken(secret,id,token,now-1000),null);
+  assert.equal(verifyHallGuestToken(secret,id,"x".repeat(43),now),null);
+  assert.equal(issueHallGuestToken("",id,now),null);
+  assert.notEqual(issueHallGuestToken(secret,id,now).token,token);
+});

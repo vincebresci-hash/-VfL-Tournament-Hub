@@ -173,6 +173,8 @@ jobs:
 
       # Release 7.1 Smart Tournament Control (pure / offline suites; DB contracts
       # run in cl-postgres via test:competition-postgres).
+      - name: Hall guest capability security (offline)
+        run: node --no-warnings --experimental-strip-types --test scripts/tests/hall-guest-token.test.mjs
       - name: Separate hall display clock and field selection (offline)
         run: node --no-warnings --experimental-strip-types --import ./scripts/tests/register-alias.mjs --test scripts/tests/hall-display.test.mjs
 
@@ -285,5 +287,6 @@ jobs:
         env:
           DISPOSABLE_PG17_BIN: ${{ steps.pg.outputs.root }}
         run: npm run test:migration-compat-r6
+
 
 
