@@ -6,7 +6,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import type { PublicLiveWireSnapshot } from "../src/lib/live/public-live-wire";
+import type { HallSnapshot } from "../src/lib/control/hall-feed";
 
 const SLUG = (process.env.E2E_SLUG_71 ?? "release71-control") + "-desktop";
 const VIEWPORTS = [
@@ -41,16 +41,16 @@ function logo(index: number) {
   );
 }
 
-function liveFixture(snapshot: PublicLiveWireSnapshot) {
+function liveFixture(snapshot: HallSnapshot) {
   const wire = structuredClone(snapshot);
-  const stage = wire.data.stage!;
+  const stage = { fields:wire.metadata.fields, matches:wire.matches };
   const fieldNames = [
     "Kreissparkasse Esslingen-Nürtingen Court",
     "Scaffidi Markisen Court",
     "Haus & Holz Court",
   ];
   const names = ["Blau-Weiß Testmannschaft 01", "SG Testverein 02", "FC Testmannschaft 03", "VfL Testverein 04", "SV Testmannschaft 05", "TSV Testverein 06"];
-  if (wire.data.primary) wire.data.primary.name = "U12 – Kreissparkassen Next Generation Cup";
+  wire.tournamentName = "U12 – Kreissparkassen Next Generation Cup";
   const startedAt = Date.now();
   stage.fields.sort((a,b) => a.sortOrder-b.sortOrder).forEach((field,index) => {
     field.name = fieldNames[index];
@@ -64,23 +64,23 @@ function liveFixture(snapshot: PublicLiveWireSnapshot) {
     current.liveHomeScore = index === 1 ? 10 : 1;
     current.liveAwayScore = index === 1 ? 12 : 0;
   });
-  wire.data.teamMapEntries = wire.data.teamMapEntries.map(([id,team],index) => [
+  wire.metadata.teamMapEntries = wire.metadata.teamMapEntries.map(([id,team],index) => [
     id, { ...team, label: names[index % names.length], clubName: names[index % names.length], logoUrl: index === 2 ? null : logo(index) },
   ]);
   // Same club crest on both upcoming teams; aliases retain identical team data.
   const next = stage.matches.filter(m => m.fieldId === stage.fields[0].id && m.status === "scheduled")
     .sort((a,b) => (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? "") || a.sortOrder-b.sortOrder)[0];
   if (!next) throw new Error("Missing next match fixture");
-  const map = new Map(wire.data.teamMapEntries);
+  const map = new Map(wire.metadata.teamMapEntries);
   const a = map.get(next.homeApplicationId ?? next.homeExternalTeamId ?? "");
   const b = map.get(next.awayApplicationId ?? next.awayExternalTeamId ?? "");
   if (!a || !b || a.id === b.id) throw new Error("Missing distinct teams for next-match badge fixture");
-  wire.data.teamMapEntries = wire.data.teamMapEntries.map(([id,team]) => {
+  wire.metadata.teamMapEntries = wire.metadata.teamMapEntries.map(([id,team]) => {
     const number = team.id === a.id ? "1" : team.id === b.id ? "2" : null;
     return [id, number ? {...team, clubName: "VfL Testclub", teamName: number, label: "VfL Testclub " + number, logoUrl: logo(1)} : team];
   });
-  wire.data.goalTicker = { settings: { animation: true, history: true, sponsor_mode: "main", sponsor_ids: [] }, disabledFieldIds: [], matches: {} };
-  wire.sponsors = { mainSponsor: { id: "local-sponsor", name: "Kreissparkasse Esslingen-Nürtingen", logoUrl: logo(1), websiteUrl: null, description: null, sortOrder: 0 }, partners: [] };
+  wire.goalTicker = { settings: { animation: true, history: true, sponsor_mode: "main", sponsor_ids: [] }, disabledFieldIds: [], matches: {} };
+  wire.metadata.sponsors = { mainSponsor: { id: "local-sponsor", name: "Kreissparkasse Esslingen-Nürtingen", logoUrl: logo(1), websiteUrl: null, description: null, sortOrder: 0 }, partners: [] };
   wire.generatedAt = new Date().toISOString();
   return wire;
 }
@@ -125,27 +125,47 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   const liveUrl = await page.locator("section").filter({ hasText: "Smart Live & QR" }).locator("p.font-mono").first().textContent();
   const id = new URL(liveUrl!.trim()).pathname.split("/").at(-1)!;
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
-  const snapshotResponse = await page.request.get("/live/snapshot/" + id);
+  const feedPath = "/admin/turniere/" + id + "/hallenanzeige/daten";
+  const guest = await page.context().browser()!.newContext({baseURL:page.url().split("/admin/")[0]});
+  try {
+    const blocked = await guest.request.get(feedPath + "?voll=1",{maxRedirects:0});
+    expect([302,303,307,308,401,403]).toContain(blocked.status());
+  } finally { await guest.close(); }
+  const snapshotResponse = await page.request.get(feedPath + "?voll=1");
   expect(snapshotResponse.ok()).toBeTruthy();
-  const original: PublicLiveWireSnapshot = await snapshotResponse.json();
-  expect(original.data.stage?.fields).toHaveLength(3);
+  const original: HallSnapshot = await snapshotResponse.json();
+  expect(original.metadata.fields).toHaveLength(3);
+  expect(snapshotResponse.headers()["cache-control"]).toContain("no-store");
+  const deltaResponse = await page.request.get(feedPath);
+  expect(deltaResponse.ok()).toBeTruthy();
+  expect((await deltaResponse.json()).metadata).toBeUndefined();
 
   // Only the intercepted response is changed. The seeded tournament remains untouched.
-  let fixture: PublicLiveWireSnapshot | null = null;
+  let fixture: HallSnapshot | null = null;
   let requestGoal = false;
   let recordedAt: string | null = null;
   let goalDeliveries = 0;
-  await page.route("**/live/snapshot/" + id, async route => {
+  let spectatorRequests=0;
+  let failNext=false;
+  let failed=0;
+  await page.route("**/live/snapshot/**",route=>{spectatorRequests++;return route.fulfill({status:429,body:"rate limited"});});
+  await page.route(url=>url.pathname===feedPath, async route => {
     expect(new URL(route.request().url()).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+    if (failNext) {
+      failNext=false;
+      failed++;
+      await route.fulfill({status:503,headers:{"Retry-After":"5"},json:{error:"temporarily_unavailable"}});
+      return;
+    }
     const wire = structuredClone(fixture ??= liveFixture(original));
     wire.generatedAt = new Date().toISOString();
     if (requestGoal) {
-      const firstField = wire.data.stage!.fields[0];
-      const current = wire.data.stage!.matches.find(m => m.fieldId === firstField.id && m.status === "live")!;
+      const firstField = wire.metadata.fields[0];
+      const current = wire.matches.find(m => m.fieldId === firstField.id && m.status === "live")!;
       const goalHome = (current.liveHomeScore ?? 0) + 1;
       current.liveHomeScore = goalHome;
       recordedAt ??= wire.generatedAt;
-      wire.data.goalTicker!.matches[current.id] = [{id:1,side:"home",home:goalHome,away:current.liveAwayScore ?? 0,recordedAt,elapsedSeconds:1}];
+      wire.goalTicker!.matches[current.id] = [{id:1,side:"home",home:goalHome,away:current.liveAwayScore ?? 0,recordedAt,elapsedSeconds:1}];
       goalDeliveries++;
     }
     await route.fulfill({ status: 200, json: wire, headers: { Date: new Date().toUTCString() } });
@@ -189,9 +209,11 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   // A new, persisted goal appears in the next intercepted response only.
   // Never send a write or simulate a goal on the actual database.
   await page.setViewportSize({width:1920,height:1080});
+  const goalRequestedAt=Date.now();
   requestGoal = true;
   const firstCard = board.locator("[data-hall-field]").first();
-  await expect(firstCard.locator("[data-hall-goal-banner]")).toBeVisible({timeout:40_000});
+  await expect(firstCard.locator("[data-hall-goal-banner]")).toBeVisible({timeout:7_000});
+  expect(Date.now()-goalRequestedAt).toBeLessThan(7_000);
   await expect(board.locator("[data-hall-goal-active]")).toHaveCount(1);
   await expect(firstCard.locator("[data-hall-goal-sponsor]")).toHaveAttribute("data-hall-goal-sponsor","local-sponsor");
   await expect(firstCard.locator("[data-hall-score]")).toHaveText("2:0");
@@ -205,4 +227,13 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   const delivered = goalDeliveries;
   await expect.poll(()=>goalDeliveries,{timeout:25_000}).toBeGreaterThan(delivered);
   await expect(board.locator("[data-hall-goal-banner]")).toHaveCount(0);
+  // A transient hall failure retains the three latest scores; viewer 429
+  // is independently simulated and must not reach the hall transport.
+  failNext=true;
+  await expect.poll(()=>failed,{timeout:7_000}).toBe(1);
+  await expect(board.getByText(/Verbindung gestört/)).toBeVisible();
+  await expect(board.locator("[data-hall-score]")).toHaveCount(3);
+  await expect(firstCard.locator("[data-hall-score]")).toHaveText("2:0");
+  await expect(board.getByText(/Verbindung gestört/)).toHaveCount(0,{timeout:10_000});
+  expect(spectatorRequests).toBe(0);
 });

@@ -4,17 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./HallDisplay.module.css";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
-import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallSnapshotCredentials, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS, type HallGoal, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
+import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS, type HallGoal, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
 import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
-import { isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
-import { spectatorRefreshAllowed, spectatorRetryDelay } from "@/lib/live/spectator-refresh-policy";
+import { asHallGoalFeed, mergeHallUpdate, hallRetryDelay, HALL_POLL_MS, HALL_METADATA_MS, HALL_STALE_MS, type HallSnapshot } from "@/lib/control/hall-feed";
 import { resolveLiveTeam, type LiveTeamRef } from "@/lib/live/live-standings";
-import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 
-const HALL_POLL_MS = 15_000;
-const STALE_MS = 75_000;
 const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", {timeZone:"Europe/Berlin"});
 
 const PROGRESS_COLOR = { green: "#4ade80", yellow: "#ffce00", red: "#f87171" } as const;
@@ -139,11 +135,12 @@ function FieldCard({board, fieldNumber, teams, now, scoring, announcement}: {boa
   </article>;
 }
 
-export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=false}: {initial:PublicLiveWireSnapshot|null;tournamentId:string;serverNowIso:string;protectedPreview?:boolean}) {
-  const [feed,setFeed] = useState<{snapshot: PublicLiveWireSnapshot | null; goals: HallGoal[]}>({snapshot:initial,goals:[]});
+export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSnapshot|null;tournamentId:string;serverNowIso:string}) {
+  const [feed,setFeed] = useState<{snapshot: HallSnapshot | null; goals: HallGoal[]}>({snapshot:initial,goals:[]});
   const {snapshot,goals} = feed;
+  const latest = useRef(initial);
   const [now,setNow] = useState(() => Date.parse(serverNowIso));
-  const [problem,setProblem] = useState(initial ? "" : "Noch keine veröffentlichten Spieldaten verfügbar");
+  const [problem,setProblem] = useState(initial ? "" : "Spieldaten werden geladen");
   const [fullscreen,setFullscreen] = useState(false);
   const [fullscreenError,setFullscreenError] = useState(false);
   const offset = useRef(0);
@@ -163,44 +160,50 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     let timer: number | undefined;
     let inFlight: AbortController | null = null;
     let last = Date.now();
+    let lastMetadata = initial ? Date.now() : 0;
     let nextRetry = 0;
     let failures = 0;
-    const schedule = (delay = HALL_POLL_MS + Math.floor(Math.random()*2500)) => {
+    const schedule = (delay = HALL_POLL_MS + Math.floor(Math.random()*350)) => {
       window.clearTimeout(timer);
       if (disposed || terminal || document.visibilityState !== "visible" || !navigator.onLine) return;
-      timer = window.setTimeout(() => void poll(), Math.min(2_147_000_000,Math.max(delay,nextRetry-Date.now(),0)));
+      timer = window.setTimeout(() => void poll(), Math.min(2_147_000_000,Math.max(delay,nextRetry-Date.now(),last+HALL_POLL_MS-Date.now(),0)));
     };
     const poll = async () => {
       if (disposed || terminal || inFlight) return;
-      if (!spectatorRefreshAllowed(Date.now(),last,document.visibilityState==="visible",navigator.onLine) || Date.now()<nextRetry) { schedule(); return; }
+      if (document.visibilityState !== "visible" || !navigator.onLine || Date.now()<nextRetry || Date.now()<last+HALL_POLL_MS) { schedule(); return; }
       const controller = new AbortController();
       inFlight = controller;
       last = Date.now();
-      const timeout = window.setTimeout(() => controller.abort(),18_000);
+      const full = !latest.current || last-lastMetadata >= HALL_METADATA_MS;
+      const timeout = window.setTimeout(() => controller.abort(),9_000);
       let retryAfter: string|null = null;
       try {
-        const response = await fetch("/live/snapshot/"+encodeURIComponent(tournamentId), {method:"GET",headers:{Accept:"application/json"},credentials:hallSnapshotCredentials(protectedPreview),signal:controller.signal});
+        const response = await fetch("/admin/turniere/"+encodeURIComponent(tournamentId)+"/hallenanzeige/daten"+(full?"?voll=1":""), {method:"GET",headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store",signal:controller.signal});
         retryAfter = response.headers.get("Retry-After");
-        if (response.status===404 || response.status===410) {
+        if (response.redirected && new URL(response.url).pathname.startsWith("/admin/login") ||
+            response.status===401 || response.status===403 || response.status===404) {
           terminal = true;
-          if (!disposed) {setFeed({snapshot:null,goals:[]});setProblem("Live-Anzeige nicht veröffentlicht oder nicht mehr verfügbar. Seite bei Bedarf neu öffnen.");}
+          if (!disposed) {latest.current=null;setFeed({snapshot:null,goals:[]});setProblem("Zugang oder Turnier nicht verfügbar. Bitte Hallenanzeige erneut öffnen.");}
           return;
         }
-        if (!response.ok) throw new Error("snapshot unavailable");
-        const next: unknown = await response.json();
-        if (!isPublicLiveWire(next) || next.data.primary?.id!==tournamentId) throw new Error("invalid snapshot");
+        if (!response.ok) throw new Error("hall feed unavailable");
+        const incoming: unknown = await response.json();
+        const previous = latest.current;
+        const next = mergeHallUpdate(previous,incoming,tournamentId);
+        if (!next || next === previous) throw new Error("invalid or stale hall feed");
         if (disposed) return;
         const date = Date.parse(response.headers.get("Date") ?? "");
-        const age = Math.max(0,Number(response.headers.get("Age") ?? 0)||0);
-        if (Number.isFinite(date)) offset.current = date + age*1000 - Date.now();
+        if (Number.isFinite(date)) offset.current = date - Date.now();
         const receivedAt = Date.now()+offset.current;
-        setFeed(old => old.snapshot && Date.parse(next.generatedAt)<=Date.parse(old.snapshot.generatedAt) ? old :
-          {snapshot:next,goals:hallGoalAnnouncements(old.snapshot,next,receivedAt)});
+        latest.current=next;
+        if(full) lastMetadata=Date.now();
+        const events=hallGoalAnnouncements(asHallGoalFeed(previous),asHallGoalFeed(next)!,receivedAt);
+        setFeed(old=>({snapshot:next,goals:events.length?events:old.goals}));
         failures=0; nextRetry=0; setProblem("");
       } catch {
         if (disposed) return;
         failures++;
-        nextRetry=Date.now()+spectatorRetryDelay(failures,retryAfter,Date.now());
+        nextRetry=Date.now()+hallRetryDelay(failures,retryAfter,Date.now());
         setProblem("Verbindung gestört – letzter Datenstand");
       } finally {
         window.clearTimeout(timeout);
@@ -218,7 +221,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     window.addEventListener("offline",offline);
     if (!navigator.onLine) { timer=window.setTimeout(offline,0); } else schedule();
     return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",visibility);window.removeEventListener("offline",offline);};
-  },[tournamentId,protectedPreview]);
+  },[tournamentId,initial]);
 
   useEffect(() => {
     if (!goals.length) return;
@@ -232,14 +235,13 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     return () => document.removeEventListener("fullscreenchange",changed);
   },[]);
 
-  const data = snapshot?.data;
-  const stage = data?.stage;
-  const teams = useMemo(() => new Map(data?.teamMapEntries ?? []),[data?.teamMapEntries]);
-  const boards = useMemo(() => hallFields(stage?.fields ?? [],stage?.matches ?? []),[stage]);
-  const scoring = !!data?.primary && tournamentScoringEnabled({competitionFormat:data.league.competitionFormat,ageGroup:data.primary.ageGroup,playFormat:data.primary.playFormat});
-  const stale = !!problem || !!snapshot && now-Date.parse(snapshot.generatedAt)>STALE_MS;
+  const metadata = snapshot?.metadata;
+  const teams = useMemo(() => new Map(metadata?.teamMapEntries ?? []),[metadata?.teamMapEntries]);
+  const boards = useMemo(() => hallFields(metadata?.fields ?? [],snapshot?.matches ?? []),[metadata?.fields,snapshot?.matches]);
+  const scoring = !!snapshot?.scoring;
+  const stale = !snapshot || now-Date.parse(snapshot.generatedAt)>HALL_STALE_MS;
   const time = hallClock(boards,now);
-  const sponsorSlide = hallSponsorAt(snapshot?.sponsors, now - Date.parse(serverNowIso));
+  const sponsorSlide = hallSponsorAt(metadata?.sponsors, now - Date.parse(serverNowIso));
   const count = Math.max(1,boards.length);
 
 
@@ -247,7 +249,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     <header className={styles.header}>
       <div className={styles.upcomingColumn}>
         <p className={styles.brand}>VfL Tournament Hub</p>
-        <h1 className={styles.tournamentName}>{data?.primary?.name ?? "Hallenanzeige"}</h1>
+        <h1 className={styles.tournamentName}>{snapshot?.tournamentName ?? "Hallenanzeige"}</h1>
         <NextMatches boards={boards} teams={teams}/>
       </div>
       <div className={styles.clock}>
@@ -264,10 +266,10 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
       </div>
     </header>
     {!stale && time.progress ? <div className={styles.timeBarWrap}><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
-    {stale ? <p role="status" className={styles.warning}>{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
+    {stale || problem ? <p role="status" className={styles.warning}>{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
     <section aria-label="Spielfelder" data-hall-count={count} className={styles.fields}>
-      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring} announcement={stale ? undefined : goals.find(goal => goal.fieldId === board.field.id)}/>)}
-      {!boards.length ? <div className={styles.fieldEmptyGrid}>Keine veröffentlichten Spielfelder verfügbar.</div> : null}
+      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring} announcement={stale || problem ? undefined : goals.find(goal => goal.fieldId === board.field.id)}/>)}
+      {!boards.length ? <div className={styles.fieldEmptyGrid}>Keine Spielfelder verfügbar.</div> : null}
     </section>
     <footer className={styles.footer}>
       <span>{boards.filter(b=>b.match?.status==="live").length} Live-Spiele</span>

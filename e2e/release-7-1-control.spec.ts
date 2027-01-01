@@ -1118,6 +1118,17 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       await expect(spectator.getByRole("heading", { name: /R7.1 Zuschauerlast/ }).first()).toBeVisible();
     } finally { await spectatorContext.close(); }
 
+    // Real authenticated board, same three games, no spectator snapshot route.
+    // Every measured helper score must propagate during the isolated load.
+    let hallSpectatorRequests = 0;
+    await page.route("**/live/snapshot/**",route => {
+      hallSpectatorRequests++;
+      return route.fulfill({status:429,body:"rate limited"});
+    });
+    await page.goto(`/admin/turniere/${publicId}/hallenanzeige`);
+    const hallScores=page.locator("[data-hall-display] [data-hall-score]");
+    await expect(hallScores).toHaveCount(3);
+    await expect(hallScores).toHaveText(["0:0","0:0","0:0"]);
     let expectedLiveScore = 0;
     for (const count of [100, 300, 500, 1000, 1500]) {
       expectedLiveScore++;
@@ -1152,6 +1163,10 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         await expect(card.locator(`[aria-label="Heim: ${expectedLiveScore}"]`)).toBeVisible();
         await expect(card).toHaveAttribute("data-helper-status", "live");
       }));
+      const confirmedAt = Date.now();
+      await expect(hallScores).toHaveText(Array(3).fill(`${expectedLiveScore}:0`),{timeout:12_000});
+      console.log(`local hall score update after helper confirmation: spectators=${count} observed=${Date.now()-confirmedAt}ms`);
+      expect(hallSpectatorRequests).toBe(0);
       await Promise.all(requests);
       durations.sort((a, b) => a - b);
       console.log(`local spectator load: n=${count} failed=${failures.length} p95=${durations[Math.floor(durations.length * .95)]}ms elapsed=${Date.now() - began}ms`);
@@ -1167,6 +1182,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         expect(ticker.data?.events.at(-1)).toMatchObject({home:expectedLiveScore,away:0,side:"home"});
       }
     }
+    await page.goto("about:blank");
     if (process.env.GITHUB_ACTIONS === "true") {
       const metricsDir = info.outputPath("release-7-2-origin");
       mkdirSync(metricsDir, { recursive: true });
@@ -1325,3 +1341,4 @@ test("Soccer-Teck: 18 teams, three simultaneous helper finishes and full KO seed
     console.log("[release72 KO] 45 official + 16 unique seeded qualifiers; three independent helper finishes");
   } finally { await Promise.all(helpers.map(h=>h.context.close())); }
 });
+

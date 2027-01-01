@@ -177,3 +177,24 @@ test("next-match badges distinguish explicitly numbered same-crest teams and ded
   assert.equal(hallNextTeamBadges([a,a]).size,0);
   assert.equal(hallNextTeamBadges([a,{...b,logoUrl:"different"}]).size,0);
 });
+
+test("private hall feed merges metadata-free updates, rejects cross-tournament and stale data", async () => {
+  const {mergeHallUpdate, hallRetryDelay, HALL_POLL_MS}=await import("../../src/lib/control/hall-feed.ts");
+  const id="a6344690-3748-434a-9dfd-d2ebc6f235c8";
+  const initial={version:1,tournamentId:id,tournamentName:"Cup",scoring:true,generatedAt:"2027-01-01T20:00:00Z",matches:[],goalTicker:null,
+    metadata:{fields:[],teamMapEntries:[],sponsors:{mainSponsor:null,partners:[]}}};
+  const first=mergeHallUpdate(null,initial,id);
+  assert.ok(first);
+  const delta={...initial,metadata:undefined,generatedAt:"2027-01-01T20:00:03Z"};
+  const merged=mergeHallUpdate(first,delta,id);
+  assert.equal(merged.metadata,first.metadata);
+  assert.equal(mergeHallUpdate(merged,initial,id),merged);
+  assert.equal(mergeHallUpdate(first,{...delta,tournamentId:"other"},id),null);
+  assert.equal(mergeHallUpdate(null,delta,id),null);
+  assert.equal(HALL_POLL_MS,3000);
+  assert.equal(hallRetryDelay(1,null,0),5000);
+  assert.equal(hallRetryDelay(3,null,0),20000);
+  assert.equal(hallRetryDelay(10,null,0),60000);
+  assert.equal(hallRetryDelay(1,"120",0),120000);
+  assert.equal(hallRetryDelay(1,"Thu, 01 Jan 1970 00:01:00 GMT",0),60000);
+});
