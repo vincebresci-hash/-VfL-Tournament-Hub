@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS, hallSnapshotCredentials } from "@/lib/control/hall-display";
+import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS, hallSnapshotCredentials, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS } from "@/lib/control/hall-display";
 
 const base = Date.parse("2027-01-02T08:00:00Z");
 const field = (id,sortOrder) => ({id, tournamentId:"t",name:"Feld "+sortOrder,sortOrder});
@@ -13,7 +13,7 @@ const match = (id, fieldId, status="live", extra={}) => ({
 test("three fields in stable order, current games only and no duplicate field",()=>{
   const boards=hallFields(fields,[match("b","b"),match("a","a"),match("c","c"),match("next","a","scheduled"),match("unassigned",null)]);
   assert.deepEqual(boards.map(b=>b.match.id),["a","b","c"]);
-  assert.deepEqual(hallClock(boards,base+60_000),{label:"Gemeinsame Restzeit",value:"08:00",running:true,shared:true,progress:{percent:480/540*100,tone:"green"}});
+  assert.deepEqual(hallClock(boards,base+60_000),{label:"Gemeinsame Restzeit",value:"08:00",running:true,shared:true,finalThirty:false,progress:{percent:480/540*100,tone:"green"}});
 });
 test("offset starts must never be shown as a shared clock",()=>{
   const boards=hallFields(fields,[match("a","a"),match("b","b","live",{actualStartedAt:new Date(base+10_000).toISOString()}),match("c","c")]);
@@ -103,4 +103,77 @@ test("no duplicate next preview with one scheduled match, no matches or no actua
   assert.deepEqual(boards.map(b=>b.nextMatch),[null,null,null]);
   assert.equal(boards[0].match.id,"only");
   assert.equal(hallClock(boards,base).label,"Uhrzeit");
+});
+
+test("only the chosen match clock turns red from 30 seconds including paused and expired", () => {
+  const boards=hallFields(fields,[match("a","a")]);
+  assert.equal(hallClock(boards,base+509_000).finalThirty,false);
+  assert.equal(hallClock(boards,base+510_000).finalThirty,true);
+  assert.equal(hallClock(boards,base+540_000).finalThirty,true);
+  assert.equal(hallClock([],base+510_000).finalThirty,false);
+  const paused=hallFields(fields,[match("a","a","live",{pausedAt:new Date(base+520_000).toISOString()})]);
+  assert.equal(hallClock(paused,base+600_000).finalThirty,true);
+});
+
+const sponsor = id => ({id,name:id,logoUrl:null,websiteUrl:null,description:null,sortOrder:0});
+const game = (id, fieldId, home=0, away=0, status="live", extra={}) =>
+  match(id, fieldId, status, {liveHomeScore:home, liveAwayScore:away,...extra});
+const event = (id,home,away,side="home",recordedAt=new Date(base+15_000).toISOString()) =>
+  ({id,home,away,side,recordedAt,elapsedSeconds:15});
+const goalFeed = (ms, games, events={}, options={}) => ({
+  generatedAt:new Date(base+ms).toISOString(),
+  sponsors:{mainSponsor:sponsor("main"),partners:[sponsor("field")]},
+  data:{stage:{matches:games},goalTicker:{
+    settings:{animation:true,history:true,sponsor_mode:"main",sponsor_ids:[],...options.settings},
+    disabledFieldIds:options.disabledFieldIds??[],
+    matches:events,fieldOverrides:options.fieldOverrides??{},
+  }},
+});
+
+test("confirmed fresh goals are scoped to their match/field and existing assigned sponsor",()=>{
+  const before=goalFeed(10_000,[game("a","a"),game("b","b"),game("c","c")]);
+  const after=goalFeed(20_000,[game("a","a",1),game("b","b"),game("c","c",0,1)],{
+    a:[event(1,1,0)],c:[event(2,0,1,"away")],
+  },{fieldOverrides:{c:{sponsor_mode:"fixed",sponsor_ids:["field"]}}});
+  const result=hallGoalAnnouncements(before,after,base+20_000);
+  assert.deepEqual(result.map(g=>[g.fieldId,g.eventId,g.home,g.away,g.sponsor.id]),[["a",1,1,0,"main"],["c",2,0,1,"field"]]);
+  assert.equal(HALL_GOAL_DURATION_MS,3000);
+  assert.deepEqual(hallGoalAnnouncements(null,after,base+20_000),[]);
+  assert.deepEqual(hallGoalAnnouncements(after,{...after,generatedAt:new Date(base+25_000).toISOString()},base+25_000),[]);
+});
+
+test("no fabricated banner for corrections, mismatched snapshots, old events, match changes or no-scoring/disabled ticker",()=>{
+  const before=goalFeed(10_000,[game("a","a",1,0)],{a:[event(1,1,0,"home",new Date(base+5000).toISOString())]});
+  const feed=(mk,events,options)=>goalFeed(20_000,[mk],events,options);
+  const fresh=event(2,2,0);
+  const next=feed(game("a","a",2),{a:[fresh]});
+  assert.equal(hallGoalAnnouncements(before,next,base+20_000).length,1);
+  for (const bad of [
+    feed(game("a","a",2),{}),
+    feed(game("a","a",2),{a:[event(2,3,0)]}),
+    feed(game("a","a",0),{a:[event(2,0,0)]}),
+    feed(game("a","a",2),{a:[fresh]},{settings:{animation:false}}),
+    feed(game("a","a",2),{a:[fresh]},{disabledFieldIds:["a"]}),
+    feed(game("a","a",2,0,"completed"),{a:[fresh]}),
+    feed(game("new","a",2),{new:[fresh]}),
+    feed(game("a","a",2,0,"live",{actualStartedAt:new Date(base+12_000).toISOString()}),{a:[fresh]}),
+    feed(game("a","a",1,1,"live",{phase:"knockout",liveHomePenalties:1,liveAwayPenalties:0}),{a:[event(2,1,1,"away")]}),
+    feed(game("a","a",2),{a:[event(2,2,0,"home",new Date(base-1).toISOString())]}),
+  ]) assert.deepEqual(hallGoalAnnouncements(before,bad,base+20_000),[]);
+  assert.deepEqual(hallGoalAnnouncements(before,next,base+100_000),[]);
+  const withoutSponsor=feed(game("a","a",2),{a:[fresh]},{settings:{sponsor_mode:"none"}});
+  assert.equal(hallGoalAnnouncements(before,withoutSponsor,base+20_000)[0].sponsor,null);
+});
+
+test("next-match badges distinguish explicitly numbered same-crest teams and deduplicate aliases",()=>{
+  const team=(id,clubName,teamName,label,logoUrl="crest")=>({id,clubName,teamName,label,logoUrl});
+  const a=team("1","VfL Kirchheim","U12-1","VfL Kirchheim 1");
+  const b=team("2","VFL KIRCHHEIM","2","VfL Kirchheim 2");
+  const c=team("3","FV 09","FV 09","FV 09","other");
+  const d=team("4","TSV","TSV","TSV","x");
+  const e=team("5","TSV","TSV II","TSV II","x");
+  const actual=hallNextTeamBadges([a,a,b,c,d,e]);
+  assert.deepEqual([...actual],[["1","1"],["2","2"],["4",null],["5","II"]]);
+  assert.equal(hallNextTeamBadges([a,a]).size,0);
+  assert.equal(hallNextTeamBadges([a,{...b,logoUrl:"different"}]).size,0);
 });

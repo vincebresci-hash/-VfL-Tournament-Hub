@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./HallDisplay.module.css";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
-import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallSnapshotCredentials, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
+import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallSnapshotCredentials, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS, type HallGoal, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
 import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
@@ -57,18 +57,20 @@ function FieldTeamName({team}: {team: LiveTeamRef}) {
   return <p className={styles.fieldTeamName}>{team.label}</p>;
 }
 
-function NextTeamLogo({team}: {team: LiveTeamRef}) {
+function NextTeamLogo({team, badge}: {team: LiveTeamRef; badge?: string | null}) {
   const logo = team.logoUrl?.trim();
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
-  if (!logo || failedLogo === logo) {
+  if (!logo || failedLogo === logo || badge === null) {
     return <p className={styles.nextFallback}>{team.label}</p>;
   }
   return <div title={team.label} className={styles.nextLogo}>
     <Image key={logo} src={logo} alt={team.label} fill sizes="(max-width: 767px) 12vw, 7vw" className={styles.nextImage} unoptimized onError={() => setFailedLogo(logo)}/>
+    {badge ? <span data-hall-team-number={badge} aria-hidden="true" className={styles.nextBadge}>{badge}</span> : null}
   </div>;
 }
 
 function NextMatches({boards, teams}: {boards: readonly HallField[]; teams: Map<string,LiveTeamRef>}) {
+  const badges = hallNextTeamBadges(teams.values());
   if (!boards.length) return null;
   return <section aria-label="Nächste Partien" className={styles.nextMatches}>
     <h2 className={styles.nextHeading}>Nächste Partien</h2>
@@ -82,14 +84,27 @@ function NextMatches({boards, teams}: {boards: readonly HallField[]; teams: Map<
           {match ? <p className={styles.nextKickoff}>{formatBerlinClock(match.scheduledAt) ?? "Termin offen"}</p> : null}
         </div>
         {match && home && away ? <div className={styles.nextPair} aria-label={home.label+" gegen "+away.label}>
-          <NextTeamLogo team={home}/><span className={styles.nextVs}>VS</span><NextTeamLogo team={away}/>
+          <NextTeamLogo team={home} badge={badges.get(home.id)}/><span className={styles.nextVs}>VS</span><NextTeamLogo team={away} badge={badges.get(away.id)}/>
         </div> : <p className={styles.nextEmpty}>Keine weitere Partie</p>}
       </div>;
     })}
   </section>;
 }
 
-function FieldCard({board, fieldNumber, teams, now, scoring}: {board: HallField; fieldNumber:number; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean}) {
+function GoalHighlight({goal}: {goal: HallGoal}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const sponsor = goal.sponsor;
+  const logo = sponsor?.logoUrl?.trim();
+  return <div role="status" aria-label="Tor!" data-hall-goal-banner={goal.eventId} className={styles.goalStrip}>
+    <strong className={styles.goalTitle}>TOR!</strong>
+    {sponsor ? <div data-hall-goal-sponsor={sponsor.id} className={styles.goalSponsor} title={"Tor präsentiert von " + sponsor.name}>
+      {logo && failedSrc !== logo ? <Image src={logo} alt={"Tor präsentiert von " + sponsor.name} fill sizes="15vw" className={styles.goalSponsorImage} unoptimized onError={() => setFailedSrc(logo)}/> :
+        <span className={styles.goalSponsorName}>{sponsor.name}</span>}
+    </div> : null}
+  </div>;
+}
+
+function FieldCard({board, fieldNumber, teams, now, scoring, announcement}: {board: HallField; fieldNumber:number; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean; announcement?: HallGoal}) {
   const {field,match} = board;
   const live = match?.status === "live";
   const completed = match?.status === "completed";
@@ -100,13 +115,14 @@ function FieldCard({board, fieldNumber, teams, now, scoring}: {board: HallField;
   const status = match ? completed ? "Beendet" : live ? penalty ? "Strafstoßschießen" : clock?.isPaused ? "Pause" : clock?.remainingSeconds === 0 ? "Spielende ausstehend" : "Live" : "Nächstes Spiel" : "Spielfrei";
   const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
   const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
-  return <article data-hall-field={field.id} className={styles.fieldCard}>
+  const goal = scoring && live && match && announcement && announcement.matchId === match.id && announcement.home === match.liveHomeScore && announcement.away === match.liveAwayScore ? announcement : null;
+  return <article data-hall-field={field.id} data-hall-goal-active={goal ? "true" : undefined} className={styles.fieldCard}>
     <header className={styles.fieldHeading}>
       {field.name.trim().toLowerCase() !== ("Feld "+fieldNumber).toLowerCase() ? <span className={styles.fieldNumber}>{fieldNumber}</span> : null}
       <span className={styles.fieldTitle}>{field.name}</span>
     </header>
-    <div className={styles.fieldBody}>
-      <p className={live ? `${styles.fieldStatus} ${styles.liveStatus}` : styles.fieldStatus}>{status}</p>
+    <div className={goal ? `${styles.fieldBody} ${styles.goalBody}` : styles.fieldBody}>
+      {goal ? <GoalHighlight key={goal.eventId} goal={goal}/> : <p className={live ? `${styles.fieldStatus} ${styles.liveStatus}` : styles.fieldStatus}>{status}</p>}
       {match && home && away ? <div data-hall-match-layout="score-between-logos" className={styles.fieldMatch}>
         <FieldTeamLogo team={home}/>
         {!live && !completed ? <p data-hall-kickoff className={styles.fieldKickoff}>{formatBerlinClock(match.scheduledAt)?.replace(/\s+Uhr$/i, "") ?? "offen"}</p> :
@@ -124,7 +140,8 @@ function FieldCard({board, fieldNumber, teams, now, scoring}: {board: HallField;
 }
 
 export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=false}: {initial:PublicLiveWireSnapshot|null;tournamentId:string;serverNowIso:string;protectedPreview?:boolean}) {
-  const [snapshot,setSnapshot] = useState(initial);
+  const [feed,setFeed] = useState<{snapshot: PublicLiveWireSnapshot | null; goals: HallGoal[]}>({snapshot:initial,goals:[]});
+  const {snapshot,goals} = feed;
   const [now,setNow] = useState(() => Date.parse(serverNowIso));
   const [problem,setProblem] = useState(initial ? "" : "Noch keine veröffentlichten Spieldaten verfügbar");
   const [fullscreen,setFullscreen] = useState(false);
@@ -166,7 +183,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
         retryAfter = response.headers.get("Retry-After");
         if (response.status===404 || response.status===410) {
           terminal = true;
-          if (!disposed) {setSnapshot(null);setProblem("Live-Anzeige nicht veröffentlicht oder nicht mehr verfügbar. Seite bei Bedarf neu öffnen.");}
+          if (!disposed) {setFeed({snapshot:null,goals:[]});setProblem("Live-Anzeige nicht veröffentlicht oder nicht mehr verfügbar. Seite bei Bedarf neu öffnen.");}
           return;
         }
         if (!response.ok) throw new Error("snapshot unavailable");
@@ -176,7 +193,9 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
         const date = Date.parse(response.headers.get("Date") ?? "");
         const age = Math.max(0,Number(response.headers.get("Age") ?? 0)||0);
         if (Number.isFinite(date)) offset.current = date + age*1000 - Date.now();
-        setSnapshot(old => !old || Date.parse(next.generatedAt)>=Date.parse(old.generatedAt) ? next : old);
+        const receivedAt = Date.now()+offset.current;
+        setFeed(old => old.snapshot && Date.parse(next.generatedAt)<=Date.parse(old.snapshot.generatedAt) ? old :
+          {snapshot:next,goals:hallGoalAnnouncements(old.snapshot,next,receivedAt)});
         failures=0; nextRetry=0; setProblem("");
       } catch {
         if (disposed) return;
@@ -200,6 +219,12 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     if (!navigator.onLine) { timer=window.setTimeout(offline,0); } else schedule();
     return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",visibility);window.removeEventListener("offline",offline);};
   },[tournamentId,protectedPreview]);
+
+  useEffect(() => {
+    if (!goals.length) return;
+    const expiry = window.setTimeout(() => setFeed(old => old.goals === goals ? {...old,goals:[]} : old),HALL_GOAL_DURATION_MS);
+    return () => window.clearTimeout(expiry);
+  },[goals]);
 
   useEffect(() => {
     const changed = () => setFullscreen(document.fullscreenElement === container.current);
@@ -227,7 +252,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
       </div>
       <div className={styles.clock}>
         <p data-hall-clock-label className={styles.clockLabel}>{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
-        <p data-hall-main-clock className={`${styles.mainClock} ${time.label === "Uhrzeit" ? styles.wallClock : ""}`}>{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
+        <p data-hall-main-clock data-hall-final-thirty={!stale && time.finalThirty ? "true" : undefined} className={`${styles.mainClock} ${time.label === "Uhrzeit" ? styles.wallClock : ""} ${!stale && time.finalThirty ? styles.mainClockUrgent : ""}`}>{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
       </div>
       <div className={styles.sponsorColumn}>
         <button type="button" className={styles.fullscreen} onClick={async () => {
@@ -241,7 +266,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     {!stale && time.progress ? <div className={styles.timeBarWrap}><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
     {stale ? <p role="status" className={styles.warning}>{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
     <section aria-label="Spielfelder" data-hall-count={count} className={styles.fields}>
-      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring}/>)}
+      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring} announcement={stale ? undefined : goals.find(goal => goal.fieldId === board.field.id)}/>)}
       {!boards.length ? <div className={styles.fieldEmptyGrid}>Keine veröffentlichten Spielfelder verfügbar.</div> : null}
     </section>
     <footer className={styles.footer}>
