@@ -11,7 +11,7 @@ export function HallGuestExchange({tournamentId}:{tournamentId:string}) {
     // Fragment is never sent with the original GET, nor repeated on polling.
     window.history.replaceState(null,"",window.location.pathname);
     if(!/^v1\.\d{10}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/.test(token)){
-      setMessage("Kein gültiger Hallenlink. Bitte den Link der Turnierleitung erneut öffnen.");
+      window.setTimeout(() => setMessage("Kein gültiger Hallenlink. Bitte den Link der Turnierleitung erneut öffnen."),0);
       return;
     }
     const path="/hallenanzeige/"+encodeURIComponent(tournamentId);
