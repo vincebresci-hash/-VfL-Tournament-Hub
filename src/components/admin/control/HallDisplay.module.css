@@ -1,0 +1,314 @@
+/* Dedicated Hallenanzeige. No public live or admin-wide selectors. */
+.display {
+  --hall-navy: #0b1321;
+  --hall-card: #142033;
+  --hall-yellow: #ffce00;
+  --hall-muted: #b8c6db;
+  --hall-line: #35435a;
+  --hall-display-font: var(--font-barlow, "Arial Narrow", Arial), sans-serif;
+  --next-logo: clamp(2.4rem, min(10vh, 6.2vw), 10rem);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: clamp(.5rem, 2vh, 2rem) clamp(.5rem, 2vw, 4rem);
+  background: var(--hall-navy);
+  color: #fff;
+}
+.header {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.5rem, 1vh, 1.5rem);
+}
+.upcomingColumn { min-width: 0; order: 2; }
+.brand {
+  color: var(--hall-yellow);
+  font-size: clamp(.7rem, min(1.05vw, 1.9vh), 1.4rem);
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.tournamentName {
+  margin-top: .2rem;
+  font: 700 clamp(1.1rem, min(2.1vw, 3.8vh), 2.8rem)/1.1 var(--hall-display-font);
+  overflow-wrap: anywhere;
+}
+.minWidth { min-width: 0; }
+.clock {
+  order: 1;
+  min-width: 0;
+  align-self: center;
+  text-align: center;
+}
+.clockLabel {
+  color: var(--hall-muted);
+  font-size: clamp(.85rem, min(1.65vw, 2.8vh), 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.mainClock {
+  color: var(--hall-yellow);
+  font: 700 clamp(3.2rem, min(22vw, 19vh), 14rem)/.95 var(--hall-display-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wallClock { font-size: clamp(2.5rem, min(15vw, 15vh), 10rem); }
+.sponsorColumn {
+  order: 3;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: clamp(.25rem, .6vh, .75rem);
+}
+.fullscreen {
+  background: transparent;
+  color: #fff;
+  border: 1px solid #50617a;
+  border-radius: .25rem;
+  padding: .5rem .75rem;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fullscreen:hover { background: #26354b; }
+.fullscreen:focus-visible { outline: 2px solid var(--hall-yellow); outline-offset: 2px; }
+.fullscreenError { color: var(--hall-muted); font-size: .75rem; text-align: right; }
+.sponsor {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 78vh;
+  flex-direction: column;
+  gap: .6vh;
+}
+.sponsorHeading { min-width: 0; text-align: center; }
+.sponsorLabel { color: var(--hall-muted); font-size: clamp(.75rem, min(1.05vw, 1.8vh), 1.5rem); font-weight: 500; }
+.sponsorName {
+  color: #fff;
+  font-size: clamp(.9rem, min(1.6vw, 2.6vh), 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sponsorTile {
+  position: relative;
+  display: flex;
+  height: clamp(3rem, 13vh, 12rem);
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: .5rem;
+  background: #fff;
+  color: var(--hall-navy);
+}
+.sponsorImage { object-fit: contain; padding: .4vh; }
+.sponsorFallback { padding: .5rem; text-align: center; font-size: clamp(.9rem, 1.7vw, 3rem); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.nextMatches {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 78vh;
+  flex-direction: column;
+  gap: clamp(.25rem, .45vh, .6rem);
+  margin-top: .7vh;
+}
+.nextHeading {
+  color: var(--hall-yellow);
+  font: 700 clamp(.9rem, min(1.65vw, 2.8vh), 2.4rem)/1.15 var(--hall-display-font);
+  text-transform: uppercase;
+}
+.nextRow {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: .65vh;
+  padding: clamp(.2rem, .3vh, .5rem) clamp(.4rem, 1vh, 1.2rem);
+  border: 1px solid var(--hall-line);
+  border-radius: .5rem;
+  background: var(--hall-card);
+}
+.nextField {
+  color: #fff;
+  font-size: clamp(.8rem, min(1.8vw, 3.2vh), 2.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.nextKickoff {
+  color: var(--hall-yellow);
+  font: 700 clamp(1rem, min(2.1vw, 3.6vh), 3.2rem)/1.12 var(--hall-display-font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.nextPair {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 32vh;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-self: center;
+  gap: .65vh;
+}
+.nextLogo {
+  position: relative;
+  width: 100%;
+  max-width: var(--next-logo);
+  aspect-ratio: 1;
+  justify-self: center;
+  overflow: hidden;
+  border-radius: .375rem;
+  background: #fff;
+}
+.nextImage { object-fit: contain; padding: 2px; }
+.nextFallback { min-width: 0; color: #fff; font-size: clamp(.7rem, min(1.35vw, 2.4vh), 2rem); text-align: center; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.nextVs { color: var(--hall-muted); font-size: clamp(.65rem, min(1.25vw, 2.3vh), 2rem); font-weight: 700; }
+.nextEmpty { color: var(--hall-muted); text-align: center; font-size: clamp(.75rem, min(1.05vw, 1.8vh), 1.6rem); }
+.timeBarWrap { flex-shrink: 0; margin-top: 1.4vh; }
+.timeBar { width: 100%; height: clamp(.8rem, 2.4vh, 2.8rem); overflow: hidden; border: 1px solid #46566f; border-radius: 9999px; background: #25354c; }
+.timeFill { height: 100%; border-radius: 9999px; transition: width 700ms linear, background-color 700ms linear; }
+@media (prefers-reduced-motion: reduce) { .timeFill { transition: none; } }
+.warning { margin-top: .6rem; padding: .5rem .75rem; flex-shrink: 0; border-radius: .375rem; background: #6b4100; color: #fff; font-size: clamp(.75rem, 1.3vw, 1.4rem); text-align: center; font-weight: 700; }
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(clamp(15rem, 36vh, 28rem), 1fr);
+  flex: 1 0 auto;
+  gap: clamp(.6rem, 1.4vw, 2rem);
+  margin-top: 2vh;
+  min-width: 0;
+}
+.fieldCard {
+  display: grid;
+  grid-template-rows: minmax(2.25rem, 12%) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid var(--hall-line);
+  border-radius: .75rem;
+  background: var(--hall-card);
+  container-type: size;
+}
+.fieldHeading {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: .25rem .65rem;
+  background: var(--hall-yellow);
+  color: var(--hall-navy);
+  font: 700 clamp(.9rem, min(4.5cqh, 4.2cqw), 4rem)/1.1 var(--hall-display-font);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.fieldNumber {
+  flex-shrink: 0;
+  margin-right: .4rem;
+  border-radius: .25rem;
+  background: var(--hall-navy);
+  color: var(--hall-yellow);
+  padding: .2rem .4rem;
+  font-size: clamp(.7rem, min(3.7cqh, 3.4cqw), 2rem);
+  font-weight: 700;
+  line-height: 1;
+}
+.fieldBody {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-rows: minmax(1.2rem, 5cqh) minmax(0, 1fr);
+  align-items: center;
+  gap: min(.8vh, 1.5cqh);
+  overflow: auto;
+  padding: min(1.2vh, 2cqh) min(1vw, 3cqw);
+  text-align: center;
+}
+.fieldStatus { color: var(--hall-muted); font-size: clamp(.75rem, min(3.8cqh, 3.2cqw), 1.8rem); line-height: 1.15; font-weight: 600; text-transform: uppercase; }
+.liveStatus { color: var(--hall-yellow); font-weight: 700; }
+.fieldMatch {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) minmax(2.5rem, 28%);
+  align-items: center;
+  gap: min(1.2vh, 2.4cqh) min(.5vw, 2cqw);
+}
+.fieldLogo {
+  width: clamp(2rem, min(19vh, 30cqh, 22cqw), 18rem) !important;
+  height: clamp(2rem, min(19vh, 30cqh, 22cqw), 18rem) !important;
+  justify-self: center;
+  border-radius: .5rem;
+  padding: .25rem;
+}
+.fieldTeamName { width: 100%; min-width: 0; align-self: start; font-size: clamp(.82rem, min(5cqh, 4.2cqw), 4rem); font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.fieldScore, .fieldKickoff {
+  min-width: 0;
+  color: #fff;
+  font-family: var(--hall-display-font);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scoreLarge { font-size: clamp(2rem, min(32cqh, 25cqw, 22vh), 24rem); }
+.scoreMedium { font-size: clamp(1.6rem, min(28cqh, 18cqw, 19vh), 20rem); }
+.scoreSmall { font-size: clamp(1.25rem, min(24cqh, 12cqw, 16vh), 16rem); }
+.fieldKickoff { font-size: clamp(1.5rem, min(24cqh, 16cqw, 18vh), 15rem); }
+.fieldDetails { min-width: 0; align-self: start; text-align: center; }
+.kickoffLabel { color: var(--hall-muted); font-size: clamp(.75rem, min(4cqh, 3.5cqw), 2rem); font-weight: 600; }
+.penalty { color: var(--hall-yellow); font-size: clamp(.7rem, min(4cqh, 3.5cqw), 2rem); font-weight: 700; overflow-wrap: anywhere; }
+.fieldEmpty { text-align: center; font-size: 1.25rem; color: var(--hall-muted); }
+.fieldEmptyGrid { display: flex; align-items: center; justify-content: center; color: var(--hall-muted); font-size: 1.25rem; }
+.footer { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: space-between; gap: .25rem; margin-top: 1vh; color: var(--hall-muted); font-size: clamp(.7rem, 1vw, 1.1rem); }
+@media (min-width: 640px) {
+  .header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .clock { grid-column: 1 / -1; }
+  .display { --next-logo: clamp(2.4rem, min(10vh, 8vw), 10rem); }
+}
+@media (max-width: 639px) {
+  .display { --next-logo: clamp(2.4rem, min(10vh, 16vw), 6rem); }
+  .sponsorColumn { align-items: stretch; }
+  .fullscreen { align-self: flex-end; }
+  .nextMatches, .sponsor { max-width: none; }
+  .nextPair { max-width: none; }
+}
+/* Landscape scoreboards: same three columns and fixed-size cards, all at a glance. */
+@media (min-width: 960px) and (min-aspect-ratio: 4/3) {
+  .display { --next-logo: clamp(2.4rem, min(10vh, 6.2vw), 10rem); }
+  .header { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(.5rem, 1vw, 1.5rem); }
+  .upcomingColumn { order: 1; }
+  .clock { order: 2; grid-column: auto; }
+  .mainClock { font-size: clamp(3.2rem, min(12vw, 24vh), 26rem); }
+  .wallClock { font-size: clamp(2.5rem, min(8.7vw, 18vh), 20rem); }
+  .sponsorTile { height: clamp(3.2rem, 18vh, 18rem); }
+  .fields {
+    flex: 1 0 auto;
+    min-height: clamp(13rem, 30vh, 22rem);
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .fields[data-hall-count="1"] { grid-template-columns: minmax(0, 1fr); }
+  .fields[data-hall-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fields[data-hall-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fields[data-hall-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* A short projector window must still fit the essentials. */
+@media (min-width: 960px) and (min-aspect-ratio: 4/3) and (max-height: 650px) {
+  .display { --next-logo: clamp(1.8rem, 8.5vh, 4rem); padding-block: 1vh; }
+  .nextMatches { gap: .3vh; margin-top: .4vh; }
+  .nextRow { padding-block: .2vh; }
+  .timeBarWrap { margin-top: 1vh; }
+  .fields { margin-top: 1vh; }
+}

@@ -1,0 +1,151 @@
+/**
+ * Hallenanzeige viewport acceptance. Playwright config enforces a local origin.
+ * Reuses the read-only local control seed and mocks a live snapshot in this
+ * browser only. Does not start games, change data, or call production.
+ */
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import type { PublicLiveWireSnapshot } from "../src/lib/live/public-live-wire";
+
+const SLUG = (process.env.E2E_SLUG_71 ?? "release71-control") + "-desktop";
+const VIEWPORTS = [
+  { width: 1024, height: 600, landscape: true },
+  { width: 1280, height: 720, landscape: true },
+  { width: 1366, height: 768, landscape: true },
+  { width: 1920, height: 1080, landscape: true },
+  { width: 1920, height: 1200, landscape: true },
+  { width: 3440, height: 1440, landscape: true },
+  { width: 5120, height: 1440, landscape: true },
+  { width: 820, height: 1180, landscape: false },
+  { width: 390, height: 844, landscape: false },
+];
+const SHOTS = path.join("e2e", "screenshots", "hall-display");
+
+async function login(page: Page) {
+  await page.goto("/admin/login");
+  await page.getByLabel(/e-?mail/i).fill(process.env.E2E_ADMIN_EMAIL ?? "admin@example.invalid");
+  await page.getByLabel(/passwort/i).fill(process.env.E2E_ADMIN_PASSWORD ?? "change-me");
+  await Promise.all([
+    page.waitForURL(url => url.pathname.startsWith("/admin") && url.pathname !== "/admin/login"),
+    page.getByRole("button", { name: /anmelden|login/i }).click(),
+  ]);
+}
+
+function logo(index: number) {
+  const colors = ["#1746a0", "#b91c1c", "#047857"];
+  // Synthetic artwork, never a request to an external logo server.
+  return "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="white"/><circle cx="80" cy="80" r="72" fill="' + colors[index % colors.length] + '"/><text x="80" y="95" text-anchor="middle" fill="white" font-size="44" font-weight="bold">' + (index + 1) + '</text></svg>',
+  );
+}
+
+function liveFixture(snapshot: PublicLiveWireSnapshot) {
+  const wire = structuredClone(snapshot);
+  const stage = wire.data.stage!;
+  const fieldNames = [
+    "Kreissparkasse Esslingen-Nürtingen Court",
+    "Scaffidi Markisen Court",
+    "Haus & Holz Court",
+  ];
+  const names = ["Blau-Weiß Testmannschaft 01", "SG Testverein 02", "FC Testmannschaft 03", "VfL Testverein 04", "SV Testmannschaft 05", "TSV Testverein 06"];
+  if (wire.data.primary) wire.data.primary.name = "U12 – Kreissparkassen Next Generation Cup";
+  stage.fields.sort((a,b) => a.sortOrder-b.sortOrder).forEach((field,index) => {
+    field.name = fieldNames[index];
+    const current = stage.matches.filter(m => m.fieldId === field.id && m.status === "scheduled")
+      .sort((a,b) => (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? "") || a.sortOrder-b.sortOrder)[0];
+    if (!current) throw new Error("Missing local match fixture");
+    current.status = "live";
+    current.actualStartedAt = new Date(Date.now()-60_000).toISOString();
+    current.pauseTotalSeconds = 0;
+    current.pausedAt = null;
+    current.liveHomeScore = index === 1 ? 10 : 1;
+    current.liveAwayScore = index === 1 ? 12 : 0;
+  });
+  wire.data.teamMapEntries = wire.data.teamMapEntries.map(([id,team],index) => [
+    id, { ...team, label: names[index % names.length], clubName: names[index % names.length], logoUrl: index === 2 ? null : logo(index) },
+  ]);
+  wire.sponsors = { mainSponsor: { id: "local-sponsor", name: "Kreissparkasse Esslingen-Nürtingen", logoUrl: logo(1), websiteUrl: null, description: null, sortOrder: 0 }, partners: [] };
+  wire.generatedAt = new Date().toISOString();
+  return wire;
+}
+
+async function measure(page: Page, landscape: boolean) {
+  return page.locator("[data-hall-display]").evaluate((element, wide) => {
+    const root = element as HTMLElement;
+    const rect = root.getBoundingClientRect();
+    const essential = Array.from(root.querySelectorAll<HTMLElement>("[data-hall-main-clock],[data-hall-field],[data-hall-next-match],[data-hall-sponsor]"));
+    const scores = Array.from(root.querySelectorAll<HTMLElement>("[data-hall-score],[data-hall-kickoff]"));
+    const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-hall-field]"));
+    const horizontal = essential.filter(node => {
+      const r = node.getBoundingClientRect();
+      return r.left < rect.left-2 || r.right > rect.right+2 || node.scrollWidth > node.clientWidth+2;
+    }).map(node => node.getAttribute("data-hall-field") ?? node.getAttribute("data-hall-next-match") ?? node.textContent);
+    return {
+      horizontal: root.scrollWidth-root.clientWidth,
+      vertical: root.scrollHeight-root.clientHeight,
+      outside: horizontal,
+      clippedScores: scores.filter(node => node.scrollWidth > node.clientWidth+2).map(node => node.textContent),
+      allCardsFit: !wide || cards.every(node => {
+        const r = node.getBoundingClientRect();
+        // Inspect the body as well as the card: overflow-hidden must not hide a clipped match.
+        const match = node.querySelector<HTMLElement>("[data-hall-match-layout]");
+        const body = match?.parentElement;
+        return r.bottom <= rect.bottom+2 && r.top >= rect.top-2 &&
+          (!body || (body.scrollHeight <= body.clientHeight+2 && body.scrollWidth <= body.clientWidth+2));
+      }),
+      oneRow: !wide || cards.every(node => Math.abs(node.getBoundingClientRect().top - cards[0].getBoundingClientRect().top) <= 2),
+    };
+  }, landscape);
+}
+
+test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "explicit viewport matrix");
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await login(page);
+  await page.goto("/admin/turniere/" + SLUG + "/bearbeiten");
+  const liveUrl = await page.locator("section").filter({ hasText: "Smart Live & QR" }).locator("p.font-mono").first().textContent();
+  const id = new URL(liveUrl!.trim()).pathname.split("/").at(-1)!;
+  expect(id).toMatch(/^[0-9a-f-]{36}$/);
+  const snapshotResponse = await page.request.get("/live/snapshot/" + id);
+  expect(snapshotResponse.ok()).toBeTruthy();
+  const original: PublicLiveWireSnapshot = await snapshotResponse.json();
+  expect(original.data.stage?.fields).toHaveLength(3);
+
+  // Only the intercepted response is changed. The seeded tournament remains untouched.
+  await page.route("**/live/snapshot/" + id, async route => {
+    expect(new URL(route.request().url()).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+    const wire = liveFixture(original);
+    await route.fulfill({ status: 200, json: wire, headers: { Date: new Date().toUTCString() } });
+  });
+  await page.goto("/admin/turniere/" + id + "/hallenanzeige");
+  const board = page.locator("[data-hall-display]");
+  await expect(board).toBeVisible();
+  await expect(board.locator("[data-hall-field]")).toHaveCount(3);
+  await expect(board.locator("[data-hall-kickoff]")).toHaveCount(3);
+  const scheduled = await measure(page, true);
+  expect(scheduled.horizontal).toBeLessThanOrEqual(2);
+  expect(scheduled.clippedScores).toEqual([]);
+
+  // The actual HallDisplay refresh transport consumes the isolated fixture.
+  await expect(board.locator("[data-hall-score]")).toHaveCount(3, { timeout: 40_000 });
+  await expect(board.locator("[data-hall-time-bar]")).toHaveCount(1);
+  await expect(board.locator("[data-hall-next-match]")).toHaveCount(3);
+  await expect(board.locator("[data-hall-sponsor]")).toHaveCount(1);
+  await expect(board.locator("[data-hall-score]").nth(1)).toHaveText("10:12");
+  await page.evaluate(async () => { await document.fonts.ready; });
+  mkdirSync(SHOTS, { recursive: true });
+
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const label = viewport.width + "x" + viewport.height;
+    await expect.poll(async () => measure(page, viewport.landscape), { message: label }).toMatchObject({
+      outside: [], clippedScores: [], allCardsFit: true, oneRow: true,
+    });
+    const fitted = await measure(page, viewport.landscape);
+    expect(fitted.horizontal, label + " no horizontal scroll").toBeLessThanOrEqual(2);
+    if (viewport.landscape) expect(fitted.vertical, label + " all fields fit without scrolling").toBeLessThanOrEqual(2);
+    await page.screenshot({path: path.join(SHOTS, label + ".png")});
+  }
+});
