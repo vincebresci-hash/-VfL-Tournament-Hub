@@ -268,9 +268,9 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.scoreLarge { font-size: clamp(2rem, min(35cqh, 25cqw, 24vh), 32rem); }
-.scoreMedium { font-size: clamp(1.6rem, min(28cqh, 14cqw, 20vh), 25rem); }
-.scoreSmall { font-size: clamp(1.25rem, min(24cqh, 10cqw, 16vh), 20rem); }
+.scoreLarge { font-size: clamp(2rem, min(40.25cqh, 28.75cqw, 27.6vh), 36.8rem); }
+.scoreMedium { font-size: clamp(1.6rem, min(32.2cqh, 15cqw, 23vh), 28.75rem); }
+.scoreSmall { font-size: clamp(1.25rem, min(27.6cqh, 10cqw, 18.4vh), 23rem); }
 .fieldKickoff { font-size: clamp(1.5rem, min(24cqh, 13cqw, 18vh), 20rem); }
 .fieldDetails { min-width: 0; align-self: start; text-align: center; }
 .kickoffLabel { color: var(--hall-muted); font-size: clamp(.75rem, min(4cqh, 3.5cqw), 2rem); font-weight: 600; }
@@ -375,4 +375,29 @@
   font: 700 clamp(.55rem, min(2.9cqh, 2.7cqw), 2.8rem)/1.07 var(--hall-display-font);
   overflow-wrap: anywhere;
   padding: .1em .2em;
+}
+
+
+.hallActions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.3rem; }
+.standings { flex:1 0 auto; display:grid; gap:1vh 1vw; min-width:0; margin-top:1vh; }
+.standingsGroup { display:flex; flex-direction:column; min-width:0; background:var(--hall-card); border:2px solid var(--hall-line); border-radius:.6rem; padding:clamp(.4rem,1vh,1.3rem); gap:.5vh; }
+.standingsHeading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.3rem 1rem; }
+.standingsHeading h2 { color:var(--hall-yellow); font:800 clamp(1.05rem,min(2.4vw,3.8vh),3rem)/1.1 var(--hall-display-font); }
+.standingsHeading p { color:#b9f4d0; font-weight:700; font-size:clamp(.7rem,min(1.4vw,2.1vh),1.6rem); }
+.tableColumns { display:grid; grid-template-columns:minmax(0,1fr); gap:.5vh 1vw; flex:1; min-width:0; }
+.standingsTable { width:100%; table-layout:fixed; border-collapse:collapse; font-size:clamp(.7rem,min(1.55vw,2.6vh),2.5rem); font-variant-numeric:tabular-nums; line-height:1.12; }
+.standingsTable th,.standingsTable td { text-align:center; padding:.22vh .18em; border-bottom:1px solid var(--hall-line); }
+.standingsTable th { color:var(--hall-muted); font-weight:700; }
+.standingsTable th:first-child { width:8%; }
+.standingsTable th:nth-child(2) { width:49%; text-align:left; }
+.standingsTable th:nth-child(3),.standingsTable th:nth-child(5),.standingsTable th:nth-child(6) { width:10%; }
+.standingsTable th:nth-child(4) { width:13%; }
+.standingTeam { display:flex; min-width:0; align-items:center; gap:.4em; text-align:left; font-weight:700; overflow-wrap:anywhere; }
+.standingLogo { width:clamp(1.2rem,2.9vh,3rem) !important; height:clamp(1.2rem,2.9vh,3rem) !important; flex-shrink:0; }
+.standingPoints { font-weight:800; }
+.standingsTable tr[data-hall-qualification="provisional"],.standingsTable tr[data-hall-qualification="qualified"] { background:#174c3e; }
+.standingsTable tr[data-hall-qualification="qualified"] td:first-child { border-left:3px solid #65e9a1; }
+@media (min-width:960px) and (min-aspect-ratio:4/3) {
+  .tableColumns[data-hall-table-columns="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .standings { grid-template-columns:repeat(auto-fit,minmax(min(32rem,100%),1fr)); }
 }

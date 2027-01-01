@@ -309,3 +309,58 @@ test("Hallenlink grants only the selected board in a fresh browser without an ac
     expect(publicRequests).toBe(0);
   } finally {await ctx.close();}
 });
+
+
+test("Hallenanzeige shows an 18-team table only between games and returns immediately to live fields", async ({page},info) => {
+  test.skip(info.project.name !== "desktop-chromium", "local board acceptance");
+  test.setTimeout(60_000);
+  await page.setViewportSize({width:1920,height:1080});
+  await login(page);
+  await page.goto("/admin/turniere/"+SLUG+"/bearbeiten");
+  const liveUrl=await page.locator("section").filter({hasText:"Smart Live & QR"}).locator("p.font-mono").first().textContent();
+  const id=new URL(liveUrl!.trim()).pathname.split("/").at(-1)!;
+  const feedPath="/admin/turniere/"+id+"/hallenanzeige/daten";
+  const original:HallSnapshot=await (await page.request.get(feedPath+"?voll=1")).json();
+  const fixture=liveFixture(original);
+  const ids=Array.from({length:18},(_,i)=>"table-team-"+i);
+  fixture.scoring=true;
+  fixture.metadata.teamMapEntries=ids.map((teamId,i)=>[teamId,{id:teamId,label:"Testverein "+(i+1),clubName:"Testverein "+(i+1),teamName:"",logoUrl:logo(i)}]);
+  fixture.metadata.standings={groups:[{id:null,name:"Ligaphase",memberIds:ids}],knockoutCutoff:16,matchesPerTeam:5};
+  const template=fixture.matches.find(m=>m.status==="live")!;
+  const endTime=()=>new Date().toISOString();
+  let end=endTime();
+  let running=false;
+  fixture.matches=fixture.metadata.fields.flatMap((field,i)=>[
+    {...template,id:"done-"+i,fieldId:field.id,homeApplicationId:ids[i*2],awayApplicationId:ids[i*2+1],homeExternalTeamId:null,awayExternalTeamId:null,phase:"group" as const,status:"completed" as const,homeScore:3,awayScore:1,actualEndedAt:end},
+    {...template,id:"next-"+i,fieldId:field.id,homeApplicationId:ids[6+i*2],awayApplicationId:ids[7+i*2],homeExternalTeamId:null,awayExternalTeamId:null,phase:"group" as const,status:"scheduled" as const,homeScore:null,awayScore:null,actualEndedAt:null,actualStartedAt:null},
+  ]);
+  let calls=0;
+  await page.route(url=>url.pathname===feedPath,async route=>{
+    calls++;
+    const wire=structuredClone(fixture);
+    wire.generatedAt=endTime();
+    for(const m of wire.matches){
+      if(m.id.startsWith("done"))m.actualEndedAt=end;
+      else if(running){m.status="live";m.actualStartedAt=endTime();m.liveHomeScore=0;m.liveAwayScore=0;}
+    }
+    await route.fulfill({status:200,json:wire,headers:{Date:new Date().toUTCString()}});
+  });
+  await page.goto("/admin/turniere/"+id+"/hallenanzeige");
+  const table=page.locator("[data-hall-standings]");
+  await expect(table).toBeVisible({timeout:10_000});
+  await expect(table.locator("tbody tr")).toHaveCount(18);
+  await expect(table.locator("[data-hall-qualification=provisional]")).toHaveCount(16);
+  await expect(table.getByText(/vorläufiger/)).toBeVisible();
+  expect(await table.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2);
+  await page.screenshot({path:path.join(SHOTS,"standings-18-teams.png")});
+  await page.getByRole("button",{name:"Tabelle automatisch: An"}).click();
+  await expect(table).toHaveCount(0);
+  await expect(page.locator("[data-hall-field]")).toHaveCount(3);
+  end=endTime();
+  await page.getByRole("button",{name:"Tabelle automatisch: Aus"}).click();
+  await expect(table).toBeVisible({timeout:7_000});
+  running=true;
+  await expect(table).toHaveCount(0,{timeout:7_000});
+  await expect(page.locator("[data-hall-field]")).toHaveCount(3);
+  expect(calls).toBeGreaterThan(1);
+});

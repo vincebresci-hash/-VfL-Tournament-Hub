@@ -6,10 +6,13 @@ import type { LiveTeamRef } from "@/lib/live/live-standings";
 export const HALL_POLL_MS = 3_000;
 export const HALL_METADATA_MS = 60_000;
 export const HALL_STALE_MS = 20_000;
+export type HallStandingGroup = { id: string | null; name: string; memberIds: string[] };
+export type HallStandingConfig = { groups: HallStandingGroup[]; knockoutCutoff: 4 | 8 | 16 | null; matchesPerTeam: number | null };
 export type HallMetadata = {
   fields: TournamentFieldRecord[];
   teamMapEntries: [string, LiveTeamRef][];
   sponsors: TournamentSponsors;
+  standings?: HallStandingConfig;
 };
 export type HallUpdate = {
   version: 1;
@@ -50,3 +53,4 @@ export function hallRetryDelay(failures: number, retryAfter: string | null, now:
   const retry = Number.isFinite(numeric) ? numeric : Number.isFinite(date) ? date : 0;
   return Math.max(Math.min(60_000, 5_000 * 2 ** Math.min(4, Math.max(0, failures-1))), retry, 0);
 }
+

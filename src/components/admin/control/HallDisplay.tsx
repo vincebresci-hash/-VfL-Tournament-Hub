@@ -9,6 +9,7 @@ import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { asHallGoalFeed, mergeHallUpdate, hallRetryDelay, HALL_POLL_MS, HALL_METADATA_MS, HALL_STALE_MS, type HallSnapshot } from "@/lib/control/hall-feed";
 import { resolveLiveTeam, type LiveTeamRef } from "@/lib/live/live-standings";
+import { hallTableGroups, hallTableVisible, type HallTableGroup, type HallTableRow } from "@/lib/control/hall-standings";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
 
 const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", {timeZone:"Europe/Berlin"});
@@ -135,12 +136,42 @@ function FieldCard({board, fieldNumber, teams, now, scoring, announcement}: {boa
   </article>;
 }
 
+function HallTableRows({rows}: {rows: HallTableRow[]}) {
+  return <table className={styles.standingsTable}>
+    <thead><tr><th scope="col">Pl.</th><th scope="col">Mannschaft</th><th scope="col">Sp.</th><th scope="col">Tore</th><th scope="col">TD</th><th scope="col">Pkt.</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.applicationId} data-hall-qualification={row.qualification}>
+      <td>{row.rank}</td><td><div className={styles.standingTeam}>
+        <ParticipantClubLogo logoUrl={row.team.logoUrl} clubName={row.team.clubName} size="lg" className={styles.standingLogo}/>
+        <span>{row.team.label}</span>
+      </div></td><td>{row.played}</td><td>{row.goalsFor}:{row.goalsAgainst}</td><td>{row.goalDiff>0?"+":""}{row.goalDiff}</td><td className={styles.standingPoints}>{row.points}</td>
+    </tr>)}</tbody>
+  </table>;
+}
+
+function HallTable({groups}: {groups: HallTableGroup[]}) {
+  return <section aria-label="Aktueller Tabellenstand" data-hall-standings className={styles.standings}>
+    {groups.map(group => {
+      const split = group.rows.length > 10 ? Math.ceil(group.rows.length/2) : group.rows.length;
+      return <div key={group.name} className={styles.standingsGroup}>
+        <div className={styles.standingsHeading}><h2>{group.name} · Tabelle</h2>
+          {group.qualificationLabel ? <p>{group.qualificationLabel}</p> : null}
+        </div>
+        <div className={styles.tableColumns} data-hall-table-columns={split < group.rows.length ? "2" : "1"}>
+          <HallTableRows rows={group.rows.slice(0,split)}/>
+          {split < group.rows.length ? <HallTableRows rows={group.rows.slice(split)}/> : null}
+        </div>
+      </div>;
+    })}
+  </section>;
+}
+
 export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {initial:HallSnapshot|null;tournamentId:string;serverNowIso:string;guest?:boolean}) {
   const [feed,setFeed] = useState<{snapshot: HallSnapshot | null; goals: HallGoalWindow[]}>({snapshot:initial,goals:[]});
   const {snapshot,goals} = feed;
   const latest = useRef(initial);
   const [now,setNow] = useState(() => Date.parse(serverNowIso));
   const [problem,setProblem] = useState(initial ? "" : "Spieldaten werden geladen");
+  const [autoTable,setAutoTable] = useState(true);
   const [fullscreen,setFullscreen] = useState(false);
   const [fullscreenError,setFullscreenError] = useState(false);
   const offset = useRef(0);
@@ -255,6 +286,8 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
   const time = hallClock(boards,now);
   const sponsorSlide = hallSponsorAt(metadata?.sponsors, now - Date.parse(serverNowIso));
   const count = Math.max(1,boards.length);
+  const standings = useMemo(() => hallTableGroups(snapshot),[snapshot]);
+  const showTable = standings.length > 0 && hallTableVisible(snapshot, now, autoTable, stale || !!problem);
 
 
   return <div ref={container} data-hall-display="true" className={styles.display}>
@@ -269,24 +302,28 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
         <p data-hall-main-clock data-hall-final-thirty={!stale && time.finalThirty ? "true" : undefined} className={`${styles.mainClock} ${time.label === "Uhrzeit" ? styles.wallClock : ""} ${!stale && time.finalThirty ? styles.mainClockUrgent : ""}`}>{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
       </div>
       <div className={styles.sponsorColumn}>
-        <button type="button" className={styles.fullscreen} onClick={async () => {
+        <div className={styles.hallActions}>
+          {scoring ? <button type="button" className={styles.fullscreen} aria-pressed={autoTable} onClick={()=>setAutoTable(v=>!v)}>Tabelle automatisch: {autoTable?"An":"Aus"}</button> : null}
+          <button type="button" className={styles.fullscreen} onClick={async () => {
           try { if (document.fullscreenElement === container.current) await document.exitFullscreen(); else if(container.current?.requestFullscreen) await container.current.requestFullscreen(); else setFullscreenError(true); }
           catch {setFullscreenError(true);}
         }}>{fullscreen ? "Vollbild verlassen" : "Vollbild"}</button>
+        </div>
         {fullscreenError ? <p className={styles.fullscreenError}>Vollbild im Browser: F11</p> : null}
         {sponsorSlide ? <SponsorSlide slide={sponsorSlide}/> : null}
       </div>
     </header>
     {!stale && time.progress ? <div className={styles.timeBarWrap}><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
     {stale || problem ? <p role="status" className={styles.warning}>{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
-    <section aria-label="Spielfelder" data-hall-count={count} className={styles.fields}>
+    {showTable ? <HallTable groups={standings}/> : <section aria-label="Spielfelder" data-hall-count={count} className={styles.fields}>
       {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring} announcement={stale || problem ? undefined : goals.find(goal => goal.fieldId === board.field.id)}/>)}
       {!boards.length ? <div className={styles.fieldEmptyGrid}>Keine Spielfelder verfügbar.</div> : null}
-    </section>
+    </section>}
     <footer className={styles.footer}>
       <span>{boards.filter(b=>b.match?.status==="live").length} Live-Spiele</span>
       <span>{snapshot ? "Datenstand "+clockLabel(snapshot.generatedAt)+" Uhr" : "Kein Datenstand"}</span>
     </footer>
   </div>;
 }
+
 
