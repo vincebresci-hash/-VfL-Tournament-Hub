@@ -81,7 +81,7 @@ export async function readHallUpdate(tournamentId: string, full: boolean, publis
     const standings: HallStandingConfig | undefined = scoring && roster.length > 0 && [...grouped.values()].reduce((sum,g) => sum + g.memberIds.length,0) === roster.length
       ? { groups: [...grouped.values()].sort((a,b) => a.name.localeCompare(b.name,"de")),
           knockoutCutoff: format === "champions-league" && (cutoff === 4 || cutoff === 8 || cutoff === 16) ? cutoff : null,
-          matchesPerTeam: format === "champions-league" ? row.league_matches_per_team : null }
+          matchesPerTeam: format === "champions-league" ? (row.league_matches_per_team ?? null) : null }
       : undefined;
     return { fields:(fields.data ?? []).map(f=>({id:f.id,tournamentId:f.tournament_id,name:f.name,sortOrder:f.sort_order})),
       teamMapEntries:[...rosterTeamMap(roster)],sponsors,standings };
