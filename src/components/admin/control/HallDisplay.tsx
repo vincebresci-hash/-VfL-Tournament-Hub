@@ -1,0 +1,179 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
+import { hallClock, hallFields, hallMatchClock, type HallField } from "@/lib/control/hall-display";
+import { formatRegulationClock, serverClockOffsetMs } from "@/lib/control/match-countdown";
+import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
+import { isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
+import { spectatorRefreshAllowed, spectatorRetryDelay } from "@/lib/live/spectator-refresh-policy";
+import { resolveLiveTeam, type LiveTeamRef } from "@/lib/live/live-standings";
+import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
+import { formatBerlinClock } from "@/lib/schedule/datetime";
+
+const HALL_POLL_MS = 15_000;
+const STALE_MS = 75_000;
+const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", {timeZone:"Europe/Berlin"});
+
+function Team({team}: {team: LiveTeamRef}) {
+  return <div className="flex min-w-0 flex-col items-center justify-start gap-[1.2vh] text-center">
+    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(3rem,10vh,8rem)] !w-[clamp(3rem,10vh,8rem)] rounded-lg p-1" />
+    <p className="w-full break-words font-bold leading-tight text-[clamp(1rem,2.1vw,2.5rem)]">{team.label}</p>
+  </div>;
+}
+
+function FieldCard({board, teams, now, scoring, stale}: {board: HallField; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean; stale:boolean}) {
+  const {field,match} = board;
+  const live = match?.status === "live";
+  const completed = match?.status === "completed";
+  const clock = hallMatchClock(match, now);
+  const penalty = scoring && match ? displayPenaltyScore(match) : null;
+  const status = match ? completed ? "Beendet" : live ? penalty ? "Strafstoßschießen" : clock?.isPaused ? "Pause" : clock?.remainingSeconds === 0 ? "Spielende ausstehend" : "Live" : "Nächstes Spiel" : "Spielfrei";
+  const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
+  const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
+  return <article data-hall-field={field.id} className="flex min-h-[15rem] min-w-0 flex-col overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033]">
+    <header className="flex min-h-[12%] items-center justify-center bg-[#ffce00] px-3 py-2 text-center font-display text-[clamp(1.05rem,2vw,2.2rem)] font-bold leading-tight text-[#0b1321]">
+      {field.name}
+    </header>
+    <div className="flex flex-1 flex-col items-center justify-evenly gap-[1vh] px-[1vw] py-[1.5vh]">
+      <p className={live ? "font-bold text-[#ffce00] uppercase text-[clamp(.8rem,1.3vw,1.4rem)]" : "font-semibold uppercase text-[#b8c6db] text-[clamp(.8rem,1.3vw,1.4rem)]"}>{status}</p>
+      {match && home && away ? <>
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-[.6vw]">
+          <Team team={home}/><span className="self-center text-sm font-bold text-[#b8c6db]">VS</span><Team team={away}/>
+        </div>
+        <p data-hall-score className="whitespace-nowrap font-display text-[clamp(3rem,6.8vw,9rem)] font-bold leading-none tabular-nums text-white">
+          {!scoring || (!live && !completed) ? "VS" : displayScoreForLiveCard(match, live ? "live" : "completed")}
+        </p>
+        {penalty ? <p className="text-center text-[clamp(1rem,1.8vw,2rem)] font-bold text-[#ffce00]">{penalty}</p> :
+          clock ? <div className="text-center">
+            <p data-hall-remaining className="font-display text-[clamp(2rem,4vw,5rem)] font-bold leading-none tabular-nums text-[#ffce00]">{stale ? "–:–" : formatRegulationClock(clock)}</p>
+            <p className="mt-1 text-[clamp(.7rem,1.2vw,1.2rem)] text-[#b8c6db]">{stale ? "Restzeit nicht aktuell" : clock.isPaused ? "Pausiert" : clock.remainingSeconds === 0 ? "Reguläre Zeit abgelaufen" : "Restzeit"}</p>
+          </div> : !live && !completed ? <p className="font-bold text-[clamp(1rem,2vw,2.2rem)] text-[#b8c6db]">Anstoß {formatBerlinClock(match.scheduledAt) ?? "offen"}</p> : null}
+      </> : <p className="text-center text-2xl text-[#b8c6db]">Kein Spiel angesetzt</p>}
+    </div>
+  </article>;
+}
+
+export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:PublicLiveWireSnapshot|null;tournamentId:string;serverNowIso:string}) {
+  const [snapshot,setSnapshot] = useState(initial);
+  const [now,setNow] = useState(() => Date.parse(serverNowIso));
+  const [problem,setProblem] = useState(initial ? "" : "Noch keine veröffentlichten Spieldaten verfügbar");
+  const [fullscreen,setFullscreen] = useState(false);
+  const [fullscreenError,setFullscreenError] = useState(false);
+  const offset = useRef(0);
+  const container = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    offset.current = serverClockOffsetMs(serverNowIso,Date.now());
+    const tick = () => setNow(Date.now()+offset.current);
+    const first = window.setTimeout(tick,0);
+    const interval = window.setInterval(tick,1000);
+    return () => { window.clearTimeout(first); window.clearInterval(interval); };
+  },[serverNowIso]);
+
+  useEffect(() => {
+    let disposed = false;
+    let terminal = false;
+    let timer: number | undefined;
+    let inFlight: AbortController | null = null;
+    let last = Date.now();
+    let nextRetry = 0;
+    let failures = 0;
+    const schedule = (delay = HALL_POLL_MS + Math.floor(Math.random()*2500)) => {
+      window.clearTimeout(timer);
+      if (disposed || terminal || document.visibilityState !== "visible" || !navigator.onLine) return;
+      timer = window.setTimeout(() => void poll(), Math.min(2_147_000_000,Math.max(delay,nextRetry-Date.now(),0)));
+    };
+    const poll = async () => {
+      if (disposed || terminal || inFlight) return;
+      if (!spectatorRefreshAllowed(Date.now(),last,document.visibilityState==="visible",navigator.onLine) || Date.now()<nextRetry) { schedule(); return; }
+      const controller = new AbortController();
+      inFlight = controller;
+      last = Date.now();
+      const timeout = window.setTimeout(() => controller.abort(),18_000);
+      let retryAfter: string|null = null;
+      try {
+        const response = await fetch("/live/snapshot/"+encodeURIComponent(tournamentId), {method:"GET",headers:{Accept:"application/json"},credentials:"omit",signal:controller.signal});
+        retryAfter = response.headers.get("Retry-After");
+        if (response.status===404 || response.status===410) {
+          terminal = true;
+          if (!disposed) {setSnapshot(null);setProblem("Live-Anzeige nicht veröffentlicht oder nicht mehr verfügbar. Seite bei Bedarf neu öffnen.");}
+          return;
+        }
+        if (!response.ok) throw new Error("snapshot unavailable");
+        const next: unknown = await response.json();
+        if (!isPublicLiveWire(next) || next.data.primary?.id!==tournamentId) throw new Error("invalid snapshot");
+        if (disposed) return;
+        const date = Date.parse(response.headers.get("Date") ?? "");
+        const age = Math.max(0,Number(response.headers.get("Age") ?? 0)||0);
+        if (Number.isFinite(date)) offset.current = date + age*1000 - Date.now();
+        setSnapshot(old => !old || Date.parse(next.generatedAt)>=Date.parse(old.generatedAt) ? next : old);
+        failures=0; nextRetry=0; setProblem("");
+      } catch {
+        if (disposed) return;
+        failures++;
+        nextRetry=Date.now()+spectatorRetryDelay(failures,retryAfter,Date.now());
+        setProblem("Verbindung gestört – letzter Datenstand");
+      } finally {
+        window.clearTimeout(timeout);
+        inFlight=null;
+        if (!disposed) schedule();
+      }
+    };
+    const visibility = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState==="visible" && navigator.onLine) schedule(1000);
+    };
+    const offline = () => {window.clearTimeout(timer);setProblem("Offline – letzter Datenstand");};
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("online",visibility);
+    window.addEventListener("offline",offline);
+    if (!navigator.onLine) { timer=window.setTimeout(offline,0); } else schedule();
+    return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",visibility);window.removeEventListener("offline",offline);};
+  },[tournamentId]);
+
+  useEffect(() => {
+    const changed = () => setFullscreen(document.fullscreenElement === container.current);
+    document.addEventListener("fullscreenchange",changed);
+    return () => document.removeEventListener("fullscreenchange",changed);
+  },[]);
+
+  const data = snapshot?.data;
+  const stage = data?.stage;
+  const teams = useMemo(() => new Map(data?.teamMapEntries ?? []),[data?.teamMapEntries]);
+  const boards = useMemo(() => hallFields(stage?.fields ?? [],stage?.matches ?? []),[stage]);
+  const scoring = !!data?.primary && tournamentScoringEnabled({competitionFormat:data.league.competitionFormat,ageGroup:data.primary.ageGroup,playFormat:data.primary.playFormat});
+  const stale = !!problem || !!snapshot && now-Date.parse(snapshot.generatedAt)>STALE_MS;
+  const time = hallClock(boards,now);
+  const count = Math.max(1,boards.length);
+  const columns = count===1 ? "grid-cols-1" : count===2 ? "grid-cols-1 sm:grid-cols-2" : count===3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+
+  return <div ref={container} data-hall-display="true" className="fixed inset-0 z-[1000] flex flex-col overflow-y-auto bg-[#0b1321] px-[2vw] py-[2vh] text-white">
+    <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-start gap-2">
+      <div className="min-w-0">
+        <p className="text-sm font-bold tracking-widest text-[#ffce00] uppercase">VfL Tournament Hub</p>
+        <h1 className="mt-1 font-display text-[clamp(1rem,2.1vw,2.5rem)] font-bold leading-tight">{data?.primary?.name ?? "Hallenanzeige"}</h1>
+      </div>
+      <div className="text-center">
+        <p data-hall-clock-label className="max-w-[35vw] text-[clamp(.75rem,1.6vw,1.8rem)] font-bold text-[#b8c6db]">{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
+        <p data-hall-main-clock className="font-display text-[clamp(3.2rem,10vw,11rem)] font-bold leading-[.9] tabular-nums text-[#ffce00]">{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
+      </div>
+      <div className="flex min-w-0 flex-col items-end gap-2">
+        <button type="button" className="rounded border border-[#50617a] px-3 py-2 text-sm font-semibold hover:bg-[#26354b] focus-visible:outline-2 focus-visible:outline-[#ffce00]" onClick={async () => {
+          try { if (document.fullscreenElement === container.current) await document.exitFullscreen(); else if(container.current?.requestFullscreen) await container.current.requestFullscreen(); else setFullscreenError(true); }
+          catch {setFullscreenError(true);}
+        }}>{fullscreen ? "Vollbild verlassen" : "Vollbild"}</button>
+        {fullscreenError ? <p className="text-right text-xs text-[#b8c6db]">Vollbild im Browser: F11</p> : null}
+      </div>
+    </header>
+    {stale ? <p role="status" className="mt-3 rounded bg-[#6b4100] px-3 py-2 text-center text-sm font-bold text-white">{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
+    <section aria-label="Spielfelder" className={`mt-[2vh] grid min-h-fit flex-1 gap-[1.4vw] md:min-h-0 ${columns}`}>
+      {boards.map(board => <FieldCard key={board.field.id} board={board} teams={teams} now={now} scoring={scoring} stale={stale}/>)}
+      {!boards.length ? <div className="flex items-center justify-center text-xl text-[#b8c6db]">Keine veröffentlichten Spielfelder verfügbar.</div> : null}
+    </section>
+    <footer className="mt-[1vh] flex shrink-0 items-center justify-between text-[clamp(.7rem,1vw,1.1rem)] text-[#b8c6db]">
+      <span>{boards.filter(b=>b.match?.status==="live").length} Live-Spiele</span>
+      <span>{snapshot ? "Datenstand "+clockLabel(snapshot.generatedAt)+" Uhr" : "Kein Datenstand"}</span>
+    </footer>
+  </div>;
+}
