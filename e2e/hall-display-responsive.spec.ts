@@ -16,6 +16,7 @@ const VIEWPORTS = [
   { width: 1920, height: 1080, landscape: true },
   { width: 1920, height: 1200, landscape: true },
   { width: 3440, height: 1440, landscape: true },
+  { width: 3840, height: 2160, landscape: true },
   { width: 5120, height: 1440, landscape: true },
   { width: 820, height: 1180, landscape: false },
   { width: 390, height: 844, landscape: false },
@@ -90,8 +91,10 @@ async function measure(page: Page, landscape: boolean) {
         const r = node.getBoundingClientRect();
         // Inspect the body as well as the card: overflow-hidden must not hide a clipped match.
         const match = node.querySelector<HTMLElement>("[data-hall-match-layout]");
+        const heading = node.querySelector<HTMLElement>("header");
         const body = match?.parentElement;
         return r.bottom <= rect.bottom+2 && r.top >= rect.top-2 &&
+          (!heading || (heading.scrollHeight <= heading.clientHeight+2 && heading.scrollWidth <= heading.clientWidth+2)) &&
           (!body || (body.scrollHeight <= body.clientHeight+2 && body.scrollWidth <= body.clientWidth+2));
       }),
       oneRow: !wide || cards.every(node => Math.abs(node.getBoundingClientRect().top - cards[0].getBoundingClientRect().top) <= 2),
@@ -127,6 +130,8 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   const scheduled = await measure(page, true);
   expect(scheduled.horizontal).toBeLessThanOrEqual(2);
   expect(scheduled.clippedScores).toEqual([]);
+  expect(scheduled.allCardsFit).toBe(true);
+  expect(scheduled.vertical).toBeLessThanOrEqual(2);
 
   // The actual HallDisplay refresh transport consumes the isolated fixture.
   await expect(board.locator("[data-hall-score]")).toHaveCount(3, { timeout: 40_000 });

@@ -103,13 +103,13 @@ function FieldCard({board, fieldNumber, teams, now, scoring}: {board: HallField;
   return <article data-hall-field={field.id} className={styles.fieldCard}>
     <header className={styles.fieldHeading}>
       {field.name.trim().toLowerCase() !== ("Feld "+fieldNumber).toLowerCase() ? <span className={styles.fieldNumber}>{fieldNumber}</span> : null}
-      {field.name}
+      <span className={styles.fieldTitle}>{field.name}</span>
     </header>
     <div className={styles.fieldBody}>
       <p className={live ? `${styles.fieldStatus} ${styles.liveStatus}` : styles.fieldStatus}>{status}</p>
       {match && home && away ? <div data-hall-match-layout="score-between-logos" className={styles.fieldMatch}>
         <FieldTeamLogo team={home}/>
-        {!live && !completed ? <p data-hall-kickoff className={styles.fieldKickoff}>{formatBerlinClock(match.scheduledAt) ?? "offen"}</p> :
+        {!live && !completed ? <p data-hall-kickoff className={styles.fieldKickoff}>{formatBerlinClock(match.scheduledAt)?.replace(/\s+Uhr$/i, "") ?? "offen"}</p> :
           <p data-hall-score className={`${styles.fieldScore} ${scoreSize}`}>{score}</p>}
         <FieldTeamLogo team={away}/>
         <FieldTeamName team={home}/>

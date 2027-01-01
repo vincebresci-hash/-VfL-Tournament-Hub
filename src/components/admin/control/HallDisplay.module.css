@@ -6,14 +6,14 @@
   --hall-muted: #b8c6db;
   --hall-line: #35435a;
   --hall-display-font: var(--font-barlow, "Arial Narrow", Arial), sans-serif;
-  --next-logo: clamp(2.4rem, min(10vh, 6.2vw), 10rem);
+  --next-logo: clamp(2.4rem, min(11vh, 6.8vw), 13rem);
   position: fixed;
   inset: 0;
   z-index: 1000;
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: clamp(.5rem, 2vh, 2rem) clamp(.5rem, 2vw, 4rem);
+  padding: clamp(.5rem, 1.2vh, 2rem) clamp(.5rem, 1.1vw, 4rem);
   background: var(--hall-navy);
   color: #fff;
 }
@@ -122,7 +122,7 @@
 }
 .nextHeading {
   color: var(--hall-yellow);
-  font: 700 clamp(.9rem, min(1.65vw, 2.8vh), 2.4rem)/1.15 var(--hall-display-font);
+  font: 800 clamp(.95rem, min(1.9vw, 3vh), 3rem)/1.1 var(--hall-display-font);
   text-transform: uppercase;
 }
 .nextRow {
@@ -138,7 +138,7 @@
 }
 .nextField {
   color: #fff;
-  font-size: clamp(.8rem, min(1.8vw, 3.2vh), 2.6rem);
+  font-size: clamp(.9rem, min(2vw, 3.5vh), 3.3rem);
   font-weight: 700;
   line-height: 1.15;
   text-transform: uppercase;
@@ -146,7 +146,7 @@
 }
 .nextKickoff {
   color: var(--hall-yellow);
-  font: 700 clamp(1rem, min(2.1vw, 3.6vh), 3.2rem)/1.12 var(--hall-display-font);
+  font: 800 clamp(1rem, min(2.2vw, 3.8vh), 4rem)/1.12 var(--hall-display-font);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -154,7 +154,7 @@
   display: grid;
   width: 100%;
   min-width: 0;
-  max-width: 32vh;
+  max-width: 36vh;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   justify-self: center;
@@ -182,7 +182,7 @@
 .fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(clamp(15rem, 36vh, 28rem), 1fr);
+  grid-auto-rows: minmax(clamp(18rem, 42vh, 34rem), 1fr);
   flex: 1 0 auto;
   gap: clamp(.6rem, 1.4vw, 2rem);
   margin-top: 2vh;
@@ -190,7 +190,7 @@
 }
 .fieldCard {
   display: grid;
-  grid-template-rows: minmax(2.25rem, 12%) minmax(0, 1fr);
+  grid-template-rows: minmax(3rem, 20%) minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -204,13 +204,14 @@
   min-height: 0;
   align-items: center;
   justify-content: center;
-  padding: .25rem .65rem;
+  padding: .25rem .45rem;
   background: var(--hall-yellow);
   color: var(--hall-navy);
-  font: 700 clamp(.9rem, min(4.5cqh, 4.2cqw), 4rem)/1.1 var(--hall-display-font);
+  font: 800 clamp(1rem, min(7cqh, 5.4cqw), 6rem)/1.08 var(--hall-display-font);
   text-align: center;
   overflow-wrap: anywhere;
 }
+.fieldTitle { min-width: 0; overflow-wrap: anywhere; }
 .fieldNumber {
   flex-shrink: 0;
   margin-right: .4rem;
@@ -218,7 +219,7 @@
   background: var(--hall-navy);
   color: var(--hall-yellow);
   padding: .2rem .4rem;
-  font-size: clamp(.7rem, min(3.7cqh, 3.4cqw), 2rem);
+  font-size: clamp(.85rem, min(5.5cqh, 4.3cqw), 3.5rem);
   font-weight: 700;
   line-height: 1;
 }
@@ -226,34 +227,38 @@
   display: grid;
   min-height: 0;
   min-width: 0;
-  grid-template-rows: minmax(1.2rem, 5cqh) minmax(0, 1fr);
+  grid-template-rows: minmax(1.2rem, 6cqh) minmax(0, 1fr);
   align-items: center;
   gap: min(.8vh, 1.5cqh);
   overflow: auto;
-  padding: min(1.2vh, 2cqh) min(1vw, 3cqw);
+  padding: min(.8vh, 1.5cqh) min(.8vw, 2.5cqw);
   text-align: center;
 }
-.fieldStatus { color: var(--hall-muted); font-size: clamp(.75rem, min(3.8cqh, 3.2cqw), 1.8rem); line-height: 1.15; font-weight: 600; text-transform: uppercase; }
+.fieldStatus { color: var(--hall-muted); font-size: clamp(.8rem, min(4.7cqh, 3.8cqw), 2.6rem); line-height: 1.1; font-weight: 700; text-transform: uppercase; }
 .liveStatus { color: var(--hall-yellow); font-weight: 700; }
 .fieldMatch {
   display: grid;
   width: 100%;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr) minmax(2.5rem, 28%);
+  grid-template-rows: minmax(0, 1fr) minmax(2.5rem, auto);
   align-items: center;
-  gap: min(1.2vh, 2.4cqh) min(.5vw, 2cqw);
+  gap: min(.7vh, 1.4cqh) min(.4vw, 1.5cqw);
 }
 .fieldLogo {
-  width: clamp(2rem, min(19vh, 30cqh, 22cqw), 18rem) !important;
-  height: clamp(2rem, min(19vh, 30cqh, 22cqw), 18rem) !important;
+  width: clamp(2rem, min(25vh, 38cqh, 27cqw), 28rem) !important;
+  max-width: 100%;
+  max-height: 100%;
+  height: auto !important;
+  aspect-ratio: 1;
+  font-size: clamp(1.2rem, min(12cqh, 9cqw), 7rem) !important;
   justify-self: center;
   border-radius: .5rem;
   padding: .25rem;
 }
-.fieldTeamName { width: 100%; min-width: 0; align-self: start; font-size: clamp(.82rem, min(5cqh, 4.2cqw), 4rem); font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.fieldTeamName { width: 100%; min-width: 0; align-self: start; font-size: clamp(.88rem, min(5.3cqh, 4.6cqw), 5.5rem); font-weight: 800; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
 .fieldScore, .fieldKickoff {
   min-width: 0;
   color: #fff;
@@ -263,10 +268,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.scoreLarge { font-size: clamp(2rem, min(32cqh, 25cqw, 22vh), 24rem); }
-.scoreMedium { font-size: clamp(1.6rem, min(28cqh, 18cqw, 19vh), 20rem); }
-.scoreSmall { font-size: clamp(1.25rem, min(24cqh, 12cqw, 16vh), 16rem); }
-.fieldKickoff { font-size: clamp(1.5rem, min(24cqh, 16cqw, 18vh), 15rem); }
+.scoreLarge { font-size: clamp(2rem, min(35cqh, 25cqw, 24vh), 32rem); }
+.scoreMedium { font-size: clamp(1.6rem, min(28cqh, 14cqw, 20vh), 25rem); }
+.scoreSmall { font-size: clamp(1.25rem, min(24cqh, 10cqw, 16vh), 20rem); }
+.fieldKickoff { font-size: clamp(1.5rem, min(24cqh, 13cqw, 18vh), 20rem); }
 .fieldDetails { min-width: 0; align-self: start; text-align: center; }
 .kickoffLabel { color: var(--hall-muted); font-size: clamp(.75rem, min(4cqh, 3.5cqw), 2rem); font-weight: 600; }
 .penalty { color: var(--hall-yellow); font-size: clamp(.7rem, min(4cqh, 3.5cqw), 2rem); font-weight: 700; overflow-wrap: anywhere; }
@@ -287,13 +292,13 @@
 }
 /* Landscape scoreboards: same three columns and fixed-size cards, all at a glance. */
 @media (min-width: 960px) and (min-aspect-ratio: 4/3) {
-  .display { --next-logo: clamp(2.4rem, min(10vh, 6.2vw), 10rem); }
+  .display { --next-logo: clamp(2.4rem, min(11vh, 6.8vw), 13rem); }
   .header { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(.5rem, 1vw, 1.5rem); }
   .upcomingColumn { order: 1; }
   .clock { order: 2; grid-column: auto; }
-  .mainClock { font-size: clamp(3.2rem, min(12vw, 24vh), 26rem); }
-  .wallClock { font-size: clamp(2.5rem, min(8.7vw, 18vh), 20rem); }
-  .sponsorTile { height: clamp(3.2rem, 18vh, 18rem); }
+  .mainClock { font-size: clamp(3.2rem, min(11.5vw, 24vh), 36rem); }
+  .wallClock { font-size: clamp(2.5rem, min(7vw, 18vh), 28rem); }
+  .sponsorTile { height: clamp(3.2rem, 19vh, 24rem); }
   .fields {
     flex: 1 0 auto;
     min-height: clamp(13rem, 30vh, 22rem);
@@ -311,4 +316,6 @@
   .nextRow { padding-block: .2vh; }
   .timeBarWrap { margin-top: 1vh; }
   .fields { margin-top: 1vh; }
+  .fieldHeading { font-size: clamp(.95rem, min(6.6cqh, 5.4cqw), 6rem); }
+  .fieldLogo { width: clamp(2rem, min(24vh, 33cqh, 27cqw), 28rem) !important; }
 }
