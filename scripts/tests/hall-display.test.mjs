@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS } from "@/lib/control/hall-display";
+import { hallFields, hallClock, hallMatchClock, hallProgress, hallSponsorAt, HALL_SPONSOR_ROTATION_MS, hallGoalAnnouncements, hallNextTeamBadges, mergeHallGoalWindows, HALL_GOAL_DURATION_MS } from "@/lib/control/hall-display";
 
 const base = Date.parse("2027-01-02T08:00:00Z");
 const field = (id,sortOrder) => ({id, tournamentId:"t",name:"Feld "+sortOrder,sortOrder});
@@ -132,7 +132,7 @@ test("confirmed fresh goals are scoped to their match/field and existing assigne
   },{fieldOverrides:{c:{sponsor_mode:"fixed",sponsor_ids:["field"]}}});
   const result=hallGoalAnnouncements(before,after,base+20_000);
   assert.deepEqual(result.map(g=>[g.fieldId,g.eventId,g.home,g.away,g.sponsor.id]),[["a",1,1,0,"main"],["c",2,0,1,"field"]]);
-  assert.equal(HALL_GOAL_DURATION_MS,3000);
+  assert.equal(HALL_GOAL_DURATION_MS,6000);
   assert.deepEqual(hallGoalAnnouncements(null,after,base+20_000),[]);
   assert.deepEqual(hallGoalAnnouncements(after,{...after,generatedAt:new Date(base+25_000).toISOString()},base+25_000),[]);
 });
@@ -192,4 +192,17 @@ test("private hall feed merges metadata-free updates, rejects cross-tournament a
   assert.equal(hallRetryDelay(10,null,0),60000);
   assert.equal(hallRetryDelay(1,"120",0),120000);
   assert.equal(hallRetryDelay(1,"Thu, 01 Jan 1970 00:01:00 GMT",0),60000);
+});
+
+test("each hall field keeps an independent six-second goal announcement",()=>{
+  const a={fieldId:"a",matchId:"ma",eventId:1,home:1,away:0,sponsor:null};
+  const b={fieldId:"b",matchId:"mb",eventId:2,home:1,away:0,sponsor:null};
+  const first=mergeHallGoalWindows([], [a],1000);
+  assert.equal(first[0].expiresAt,7000);
+  assert.equal(mergeHallGoalWindows(first,[],4500),first);
+  const two=mergeHallGoalWindows(first,[b],4500);
+  assert.equal(two.length,2);
+  assert.deepEqual(two.map(g=>g.expiresAt),[7000,10500]);
+  assert.deepEqual(mergeHallGoalWindows(two,[],7000).map(g=>g.fieldId),["b"]);
+  assert.deepEqual(mergeHallGoalWindows(two,[{...a,eventId:3}],5000).map(g=>[g.fieldId,g.expiresAt]),[["b",10500],["a",11000]]);
 });

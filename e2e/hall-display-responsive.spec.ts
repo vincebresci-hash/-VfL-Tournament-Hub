@@ -220,6 +220,7 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   const firstCard = board.locator("[data-hall-field]").first();
   await expect(firstCard.locator("[data-hall-goal-banner]")).toBeVisible({timeout:7_000});
   expect(Date.now()-goalRequestedAt).toBeLessThan(7_000);
+  const firstGoalDelivery=goalDeliveries;
   await expect(board.locator("[data-hall-goal-active]")).toHaveCount(1);
   await expect(firstCard.locator("[data-hall-goal-sponsor]")).toHaveAttribute("data-hall-goal-sponsor","local-sponsor");
   await expect(firstCard.locator("[data-hall-score]")).toHaveText("2:0");
@@ -228,8 +229,10 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   await expect(board.locator("[data-hall-main-clock]")).toBeVisible();
   expect(await measure(page,true)).toMatchObject({outside:[],clippedScores:[],allCardsFit:true,oneRow:true});
   await page.screenshot({path:path.join(SHOTS,"goal-1920x1080.png")});
+  await expect.poll(()=>goalDeliveries,{timeout:5_000}).toBeGreaterThan(firstGoalDelivery);
+  await expect(firstCard.locator("[data-hall-goal-banner]")).toBeVisible();
   await expect(board.locator("[data-hall-main-clock]")).toHaveAttribute("data-hall-final-thirty","true",{timeout:20_000});
-  await expect(board.locator("[data-hall-goal-banner]")).toHaveCount(0,{timeout:5000});
+  await expect(board.locator("[data-hall-goal-banner]")).toHaveCount(0,{timeout:8000});
   const delivered = goalDeliveries;
   await expect.poll(()=>goalDeliveries,{timeout:25_000}).toBeGreaterThan(delivered);
   await expect(board.locator("[data-hall-goal-banner]")).toHaveCount(0);

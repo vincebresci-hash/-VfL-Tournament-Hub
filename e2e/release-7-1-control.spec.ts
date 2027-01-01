@@ -1062,6 +1062,39 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       }
     }
 
+    // Three-field overview: the same private session opens the standings once
+    // and exposes one independent ticker control per granted field.
+    const allLabel = "Load all fields " + Date.now();
+    await panel.getByRole("button",{name:"Auswahl löschen"}).click();
+    for (const field of fields) await panel.getByRole("checkbox",{name:field.name,exact:true}).check();
+    await panel.locator("label").filter({hasText:/^Bezeichnung/}).locator("input").fill(allLabel);
+    await panel.locator("label").filter({hasText:/^Gültigkeit/}).locator("select").selectOption({label:"6 Stunden"});
+    await panel.getByRole("button",{name:"Zugang erstellen"}).click();
+    const allIssued=panel.locator('[data-helper-issued="true"]').filter({hasText:allLabel});
+    await expect(allIssued).toBeVisible();
+    const allAccess=new URL((await allIssued.locator("p.break-all").first().textContent())!.trim());
+    const allContext=await browser.newContext({baseURL:origin.origin});
+    try {
+      const all=await allContext.newPage();
+      await all.goto(allAccess.pathname+allAccess.search);
+      await all.waitForURL(/\/helper\/uebersicht$/);
+      await expect(all.locator('[data-helper-table-link="true"]')).toHaveCount(1);
+      await expect(all.locator('[data-helper-overview-field]')).toHaveCount(3);
+      await expect(all.locator('[data-helper-goal-ticker-button]')).toHaveCount(3);
+      for (const field of fields) {
+        const card=all.locator(`[data-helper-overview-field="${field.id}"]`);
+        const button=card.locator("[data-helper-goal-ticker-button]");
+        await expect(button).toBeVisible();
+        await button.click();
+        await expect(card.getByRole("combobox",{name:"Tor-Sponsor"})).toBeVisible();
+      }
+      await all.getByRole("link",{name:"Turniertabelle"}).click();
+      await expect(all.getByRole("heading",{name:"R7.1 Zuschauerlast (isoliert) · Tabelle",exact:true})).toBeVisible();
+      await all.getByRole("link",{name:/Feldsteuerung/}).click();
+      await all.waitForURL(/\/helper\/uebersicht$/);
+      await expect(all.locator('[data-helper-overview-field]')).toHaveCount(3);
+    } finally { await allContext.close(); }
+
     const endpoint = new URL(`/live/snapshot/${publicId}`, origin);
     const initialResponse = await fetch(endpoint, { redirect: "error", signal: AbortSignal.timeout(18_000) });
     expect(initialResponse.status).toBe(200);

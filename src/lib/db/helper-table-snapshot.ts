@@ -6,7 +6,7 @@ import { buildGroupSummaries, rosterTeamMap } from "@/lib/live/live-standings";
 import { readStoredLeagueScheduleConfig } from "@/lib/db/league-config-read";
 import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
 import { buildHelperTableQualification } from "@/lib/live/helper-table-qualification";
-import { helperFieldPath } from "@/lib/control/helper-tokens";
+import { helperLandingPath } from "@/lib/control/helper-tokens";
 
 
 import type { LiveGroupSummary } from "@/lib/live/live-standings";
@@ -34,7 +34,7 @@ export async function loadHelperTableSnapshot(): Promise<Result> {
   const { data: tournament, error } = await supabase.from("tournaments")
     .select("id, slug, name, age_group, play_format, competition_format")
     .eq("id", context.tournamentId).maybeSingle();
-  const back = helperFieldPath(context.fieldId);
+  const back = helperLandingPath(context.fieldIds,context.fieldId);
   if (error || !tournament) return { kind: "unavailable", back };
   const [stage, config] = await Promise.all([
     getPublicTournamentStage(tournament.slug, context.tournamentId),

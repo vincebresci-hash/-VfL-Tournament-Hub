@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./HallDisplay.module.css";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
-import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallGoalAnnouncements, hallNextTeamBadges, HALL_GOAL_DURATION_MS, type HallGoal, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
+import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallGoalAnnouncements, hallNextTeamBadges, mergeHallGoalWindows, type HallGoalWindow, type HallGoal, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
 import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { asHallGoalFeed, mergeHallUpdate, hallRetryDelay, HALL_POLL_MS, HALL_METADATA_MS, HALL_STALE_MS, type HallSnapshot } from "@/lib/control/hall-feed";
@@ -136,7 +136,7 @@ function FieldCard({board, fieldNumber, teams, now, scoring, announcement}: {boa
 }
 
 export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSnapshot|null;tournamentId:string;serverNowIso:string}) {
-  const [feed,setFeed] = useState<{snapshot: HallSnapshot | null; goals: HallGoal[]}>({snapshot:initial,goals:[]});
+  const [feed,setFeed] = useState<{snapshot: HallSnapshot | null; goals: HallGoalWindow[]}>({snapshot:initial,goals:[]});
   const {snapshot,goals} = feed;
   const latest = useRef(initial);
   const [now,setNow] = useState(() => Date.parse(serverNowIso));
@@ -201,7 +201,8 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSn
         latest.current=next;
         if(full) lastMetadata=Date.now();
         const events=hallGoalAnnouncements(asHallGoalFeed(previous),asHallGoalFeed(next)!,receivedAt);
-        setFeed(old=>({snapshot:next,goals:events.length?events:old.goals}));
+        const observedAt = performance.now();
+        setFeed(old=>({snapshot:next,goals:mergeHallGoalWindows(old.goals,events,observedAt)}));
         failures=0; nextRetry=0; setProblem("");
       } catch {
         if (disposed) return;
@@ -228,7 +229,14 @@ export function HallDisplay({initial,tournamentId,serverNowIso}: {initial:HallSn
 
   useEffect(() => {
     if (!goals.length) return;
-    const expiry = window.setTimeout(() => setFeed(old => old.goals === goals ? {...old,goals:[]} : old),HALL_GOAL_DURATION_MS);
+    const nextExpiry = Math.min(...goals.map(goal=>goal.expiresAt));
+    const expiry = window.setTimeout(() => {
+      const observedAt = performance.now();
+      setFeed(old => {
+        const active=mergeHallGoalWindows(old.goals,[],observedAt);
+        return active===old.goals ? old : {...old,goals:active};
+      });
+    },Math.max(1,Math.ceil(nextExpiry-performance.now())));
     return () => window.clearTimeout(expiry);
   },[goals]);
 

@@ -78,9 +78,17 @@ export function hallSponsorAt(sponsors: TournamentSponsors | null | undefined, e
   return ordered[Math.floor(elapsed / HALL_SPONSOR_ROTATION_MS) % ordered.length] ?? null;
 }
 
-export const HALL_GOAL_DURATION_MS = 3_000;
+export const HALL_GOAL_DURATION_MS = 6_000;
 const HALL_GOAL_MAX_AGE_MS = 75_000;
 export type HallGoal = { fieldId: string; matchId: string; eventId: number; home: number; away: number; sponsor: PublicPartner | null };
+export type HallGoalWindow = HallGoal & { expiresAt: number };
+/** A new goal replaces only its field. Other fields retain their own expiry. */
+export function mergeHallGoalWindows(previous: HallGoalWindow[], events: readonly HallGoal[], now: number): HallGoalWindow[] {
+  const active = previous.filter(goal=>goal.expiresAt>now && !events.some(event=>event.fieldId===goal.fieldId));
+  if (!events.length && active.length===previous.length) return previous;
+  return [...active,...events.map(goal=>({...goal,expiresAt:now+HALL_GOAL_DURATION_MS}))];
+}
+
 type HallGoalFeed = {
   generatedAt: string;
   sponsors: TournamentSponsors;

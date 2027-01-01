@@ -9,6 +9,9 @@ import { HelperFieldBoard } from "@/components/helper/HelperFieldBoard";
 import { HelperTogetherStart } from "@/components/helper/HelperTogetherStart";
 import { HelperFieldSwitcher } from "@/components/helper/HelperFieldSwitcher";
 import { HelperMessages } from "@/components/helper/HelperMessages";
+import { HelperTableLink } from "@/components/helper/HelperTableLink";
+import { HelperGoalTickerButton } from "@/components/helper/HelperGoalTickerButton";
+import { getHelperOverviewGoalTickerSettings } from "@/lib/db/goal-ticker-queries";
 import { LiveAutoRefresh } from "@/components/live/LiveAutoRefresh";
 import { computeHelperTournamentProgress } from "@/lib/control/helper-tournament-progress";
 import {
@@ -110,7 +113,12 @@ export default async function HelperOverviewPage() {
     tournamentId: context.tournamentId,
     fieldId: primary.fieldId,
   });
-  const knockoutPreparation = await loadHelperKnockoutPreparation(context);
+  const [knockoutPreparation, tickers] = await Promise.all([
+    loadHelperKnockoutPreparation(context),
+    primary.scoringEnabled
+      ? getHelperOverviewGoalTickerSettings(context.tournamentId, views.filter(view => view.scoringEnabled).map(view => view.fieldId))
+      : null,
+  ]);
   const progress = computeHelperTournamentProgress(
     primary.tournamentMatches,
     Date.parse(primary.serverNowIso),
@@ -171,6 +179,7 @@ export default async function HelperOverviewPage() {
             />
           </div>
         ) : null}
+        {primary.scoringEnabled ? <div className="mt-3"><HelperTableLink /></div> : null}
         <div className="mt-3">
           <HelperMessages messages={messages} />
         </div>
@@ -218,6 +227,10 @@ export default async function HelperOverviewPage() {
                 Nur dieses Feld
               </Link>
             </div>
+            {tickers?.get(view.fieldId) ? (() => {
+              const ticker = tickers.get(view.fieldId)!;
+              return <HelperGoalTickerButton key={view.fieldId} fieldId={view.fieldId} enabled={ticker.enabled} mode={ticker.mode} sponsorIds={ticker.sponsorIds} sponsors={ticker.sponsors}/>;
+            })() : null}
             <HelperFieldBoard
               key={view.fieldId}
               view={{ ...view, serverNowIso: sharedServerNowIso }}
