@@ -31,3 +31,27 @@ export async function getHelperGoalTickerSettings(tournamentId: string, fieldId:
   ]);
   return error ? null : { enabled: data?.enabled ?? true, settings, mode: data?.sponsor_mode ?? null, sponsorIds: data?.sponsor_ids ?? [], sponsors };
 }
+
+// The caller passes only fields from the authenticated helper grant.
+// Share the tournament settings and sponsor query across every granted field.
+export async function getHelperOverviewGoalTickerSettings(tournamentId: string, fieldIds: string[]) {
+  try {
+    if (!fieldIds.length) return null;
+    const client = await createClient();
+    const settings = await getGoalTickerSettings(tournamentId);
+    if (!settings || !(settings.animation || settings.history)) return null;
+    const [{data,error},sponsors] = await Promise.all([
+      client.from("tournament_goal_ticker_fields").select("field_id,enabled,sponsor_mode,sponsor_ids").in("field_id",fieldIds),
+      listTournamentSponsorsForSurface(tournamentId,"live"),
+    ]);
+    if (error) return null;
+    const overrides = new Map((data ?? []).map(row=>[row.field_id,row] as const));
+    return new Map(fieldIds.map(fieldId => {
+      const row = overrides.get(fieldId);
+      return [fieldId,{enabled:row?.enabled ?? true,mode:row?.sponsor_mode ?? null,sponsorIds:row?.sponsor_ids ?? [],sponsors}] as const;
+    }));
+  } catch {
+    // Optional ticker must never affect the helper scoring or clock controls.
+    return null;
+  }
+}

@@ -158,6 +158,8 @@ jobs:
           npm i --no-save @playwright/test@1.51.1
           npx playwright install --with-deps chromium
       - run: mkdir -p e2e/screenshots e2e/screenshots/release-7-1 e2e/pdfs e2e/metrics e2e/pdf-renders
+      - name: Hallenanzeige responsive browser acceptance (local only)
+        run: npx playwright test --config e2e/playwright.config.ts hall-display-responsive.spec --project=desktop-chromium
       - name: U16 pilot mobile browser acceptance (local only)
         run: npx playwright test --config e2e/playwright.config.ts match-center-pilot.spec --project=mobile-chromium
       - name: Verify U16/U17 and tournament image persistence

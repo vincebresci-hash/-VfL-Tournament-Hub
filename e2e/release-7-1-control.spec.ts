@@ -1062,6 +1062,39 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       }
     }
 
+    // Three-field overview: the same private session opens the standings once
+    // and exposes one independent ticker control per granted field.
+    const allLabel = "Load all fields " + Date.now();
+    await panel.getByRole("button",{name:"Auswahl löschen"}).click();
+    for (const field of fields) await panel.getByRole("checkbox",{name:field.name,exact:true}).check();
+    await panel.locator("label").filter({hasText:/^Bezeichnung/}).locator("input").fill(allLabel);
+    await panel.locator("label").filter({hasText:/^Gültigkeit/}).locator("select").selectOption({label:"6 Stunden"});
+    await panel.getByRole("button",{name:"Zugang erstellen"}).click();
+    const allIssued=panel.locator('[data-helper-issued="true"]').filter({hasText:allLabel});
+    await expect(allIssued).toBeVisible();
+    const allAccess=new URL((await allIssued.locator("p.break-all").first().textContent())!.trim());
+    const allContext=await browser.newContext({baseURL:origin.origin});
+    try {
+      const all=await allContext.newPage();
+      await all.goto(allAccess.pathname+allAccess.search);
+      await all.waitForURL(/\/helper\/uebersicht$/);
+      await expect(all.locator('[data-helper-table-link="true"]')).toHaveCount(1);
+      await expect(all.locator('[data-helper-overview-field]')).toHaveCount(3);
+      await expect(all.locator('[data-helper-goal-ticker-button]')).toHaveCount(3);
+      for (const field of fields) {
+        const card=all.locator(`[data-helper-overview-field="${field.id}"]`);
+        const button=card.locator("[data-helper-goal-ticker-button]");
+        await expect(button).toBeVisible();
+        await button.click();
+        await expect(card.getByRole("combobox",{name:"Tor-Sponsor"})).toBeVisible();
+      }
+      await all.getByRole("link",{name:"Turniertabelle"}).click();
+      await expect(all.getByRole("heading",{name:"R7.1 Zuschauerlast (isoliert) · Tabelle",exact:true})).toBeVisible();
+      await all.getByRole("link",{name:/Feldsteuerung/}).click();
+      await all.waitForURL(/\/helper\/uebersicht$/);
+      await expect(all.locator('[data-helper-overview-field]')).toHaveCount(3);
+    } finally { await allContext.close(); }
+
     const endpoint = new URL(`/live/snapshot/${publicId}`, origin);
     const initialResponse = await fetch(endpoint, { redirect: "error", signal: AbortSignal.timeout(18_000) });
     expect(initialResponse.status).toBe(200);
@@ -1118,6 +1151,17 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
       await expect(spectator.getByRole("heading", { name: /R7.1 Zuschauerlast/ }).first()).toBeVisible();
     } finally { await spectatorContext.close(); }
 
+    // Real authenticated board, same three games, no spectator snapshot route.
+    // Every measured helper score must propagate during the isolated load.
+    let hallSpectatorRequests = 0;
+    await page.route("**/live/snapshot/**",route => {
+      hallSpectatorRequests++;
+      return route.fulfill({status:429,body:"rate limited"});
+    });
+    await page.goto(`/admin/turniere/${publicId}/hallenanzeige`);
+    const hallScores=page.locator("[data-hall-display] [data-hall-score]");
+    await expect(hallScores).toHaveCount(3);
+    await expect(hallScores).toHaveText(["0:0","0:0","0:0"]);
     let expectedLiveScore = 0;
     for (const count of [100, 300, 500, 1000, 1500]) {
       expectedLiveScore++;
@@ -1152,6 +1196,10 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         await expect(card.locator(`[aria-label="Heim: ${expectedLiveScore}"]`)).toBeVisible();
         await expect(card).toHaveAttribute("data-helper-status", "live");
       }));
+      const confirmedAt = Date.now();
+      await expect(hallScores).toHaveText(Array(3).fill(`${expectedLiveScore}:0`),{timeout:12_000});
+      console.log(`local hall score update after helper confirmation: spectators=${count} observed=${Date.now()-confirmedAt}ms`);
+      expect(hallSpectatorRequests).toBe(0);
       await Promise.all(requests);
       durations.sort((a, b) => a - b);
       console.log(`local spectator load: n=${count} failed=${failures.length} p95=${durations[Math.floor(durations.length * .95)]}ms elapsed=${Date.now() - began}ms`);
@@ -1167,6 +1215,7 @@ test("Spectator snapshot load and three helper fields (local only)", async ({ br
         expect(ticker.data?.events.at(-1)).toMatchObject({home:expectedLiveScore,away:0,side:"home"});
       }
     }
+    await page.goto("about:blank");
     if (process.env.GITHUB_ACTIONS === "true") {
       const metricsDir = info.outputPath("release-7-2-origin");
       mkdirSync(metricsDir, { recursive: true });
@@ -1325,3 +1374,4 @@ test("Soccer-Teck: 18 teams, three simultaneous helper finishes and full KO seed
     console.log("[release72 KO] 45 official + 16 unique seeded qualifiers; three independent helper finishes");
   } finally { await Promise.all(helpers.map(h=>h.context.close())); }
 });
+
