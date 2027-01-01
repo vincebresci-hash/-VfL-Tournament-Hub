@@ -82,3 +82,25 @@ test("preview snapshot uses existing same-origin protection credentials; product
   assert.equal(hallSnapshotCredentials(true),"same-origin");
   assert.equal(hallSnapshotCredentials(false),"omit");
 });
+
+test("each court previews its next distinct scheduled match, in scheduled order",()=>{
+  const at = minutes => new Date(base+minutes*60_000).toISOString();
+  const boards=hallFields(fields,[
+    match("a-now","a"),match("a-later","a","scheduled",{scheduledAt:at(20)}),
+    match("a-next","a","scheduled",{scheduledAt:at(10)}),
+    match("a-cancelled","a","cancelled",{scheduledAt:at(5)}),
+    match("b-first","b","scheduled",{scheduledAt:at(10)}),
+    match("b-second","b","scheduled",{scheduledAt:at(20)}),
+    match("b-finished","b","completed",{scheduledAt:at(-10)}),
+    match("c-final","c","completed"),match("unassigned",null,"scheduled"),
+  ]);
+  assert.deepEqual(boards.map(b=>[b.match?.id??null,b.nextMatch?.id??null]),[
+    ["a-now","a-next"],["b-first","b-second"],["c-final",null],
+  ]);
+});
+test("no duplicate next preview with one scheduled match, no matches or no actual clock",()=>{
+  const boards=hallFields(fields,[match("only","a","scheduled"),match("live","b","live",{actualStartedAt:null})]);
+  assert.deepEqual(boards.map(b=>b.nextMatch),[null,null,null]);
+  assert.equal(boards[0].match.id,"only");
+  assert.equal(hallClock(boards,base).label,"Uhrzeit");
+});

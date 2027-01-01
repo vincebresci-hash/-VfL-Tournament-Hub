@@ -3,7 +3,7 @@ import { displayPenaltyScore } from "@/lib/control/live-score-display";
 import type { TournamentFieldRecord, TournamentMatchRecord } from "@/types/schedule";
 import type { PublicPartner, TournamentSponsors } from "@/types/partner";
 
-export type HallField = { field: TournamentFieldRecord; match: TournamentMatchRecord | null };
+export type HallField = { field: TournamentFieldRecord; match: TournamentMatchRecord | null; nextMatch: TournamentMatchRecord | null };
 export type HallProgress = { percent: number; tone: "green" | "yellow" | "red" };
 export type HallClock = { label: string; value: string; running: boolean; shared: boolean; progress: HallProgress | null };
 
@@ -19,9 +19,12 @@ export function hallFields(fields: readonly TournamentFieldRecord[], matches: re
   return [...fields].sort((a,b) => a.sortOrder-b.sortOrder || a.name.localeCompare(b.name, "de")).map(field => {
     const ordered = matches.filter(m => m.fieldId === field.id).sort((a,b) =>
       (a.scheduledAt ?? "9999").localeCompare(b.scheduledAt ?? "9999") || a.sortOrder-b.sortOrder);
-    return { field, match: ordered.find(m => m.status === "live") ??
+    const match = ordered.find(m => m.status === "live") ??
       ordered.find(m => m.status === "scheduled") ??
-      ordered.filter(m => m.status === "completed").at(-1) ?? null };
+      ordered.filter(m => m.status === "completed").at(-1) ?? null;
+    // The preview is always the next distinct scheduled match on this field.
+    const nextMatch = ordered.find(m => m.status === "scheduled" && m.id !== match?.id) ?? null;
+    return { field, match, nextMatch };
   });
 }
 

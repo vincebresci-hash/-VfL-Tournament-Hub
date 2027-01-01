@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLogo";
-import { hallClock, hallFields, hallMatchClock, hallProgress, hallSponsorAt, hallSnapshotCredentials, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
-import { formatRegulationClock, serverClockOffsetMs } from "@/lib/control/match-countdown";
+import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallSnapshotCredentials, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
+import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
 import { isPublicLiveWire, type PublicLiveWireSnapshot } from "@/lib/live/public-live-wire";
 import { spectatorRefreshAllowed, spectatorRetryDelay } from "@/lib/live/spectator-refresh-policy";
@@ -18,12 +18,12 @@ const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", {t
 
 const PROGRESS_COLOR = { green: "#4ade80", yellow: "#ffce00", red: "#f87171" } as const;
 
-function TimeBar({progress, label, compact = false}: {progress: HallProgress; label: string; compact?: boolean}) {
+function TimeBar({progress, label}: {progress: HallProgress; label: string}) {
   const color = PROGRESS_COLOR[progress.tone];
   return <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100}
-    aria-valuenow={Math.ceil(progress.percent)} data-hall-time-bar={compact ? "field" : "main"}
+    aria-valuenow={Math.ceil(progress.percent)} data-hall-time-bar="main"
     data-hall-time-tone={progress.tone}
-    className={`w-full shrink-0 overflow-hidden rounded-full border bg-[#25354c] ${compact ? "h-[clamp(.25rem,.8vh,1rem)]" : "h-[clamp(.8rem,2.4vh,2.8rem)]"}`}
+    className="h-[clamp(.8rem,2.4vh,2.8rem)] w-full shrink-0 overflow-hidden rounded-full border bg-[#25354c]"
     style={{ borderColor: progress.percent === 0 ? color : "#46566f" }}>
     <div className="h-full rounded-full transition-[width,background-color] duration-700 ease-linear motion-reduce:transition-none"
       style={{width: `${progress.percent}%`, backgroundColor: color}}/>
@@ -49,46 +49,65 @@ function SponsorSlide({slide}: {slide: HallSponsor}) {
 }
 
 function Team({team}: {team: LiveTeamRef}) {
-  return <div className="flex min-w-0 flex-col items-center justify-start gap-[min(1.2vh,2cqh)] text-center">
-    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(2.4rem,min(14vh,28cqh),18rem)] !w-[clamp(2.4rem,min(14vh,28cqh),18rem)] rounded-lg p-1" />
-    <p className="w-full break-words font-bold leading-tight text-[clamp(.85rem,min(2.1vw,5.5cqh),4rem)]">{team.label}</p>
+  return <div className="flex min-w-0 flex-col items-center justify-start gap-[min(.8vh,1.5cqh)] text-center">
+    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(2rem,min(14vh,21cqh),18rem)] !w-[clamp(2rem,min(14vh,21cqh),18rem)] rounded-lg p-1" />
+    <p className="w-full break-words font-bold leading-tight text-[clamp(.82rem,min(2.1vw,5cqh),4rem)]">{team.label}</p>
   </div>;
 }
 
-function FieldCard({board, teams, now, scoring, stale, showFieldBar}: {board: HallField; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean; stale:boolean; showFieldBar:boolean}) {
+function NextTeam({team}: {team: LiveTeamRef}) {
+  return <div className="flex min-w-0 items-center justify-center gap-[.45vw]">
+    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="sm" className="!h-[clamp(1.25rem,8.5cqh,6rem)] !w-[clamp(1.25rem,8.5cqh,6rem)] rounded p-[2px]" />
+    <p className="min-w-0 break-words text-[clamp(.72rem,min(1.45vw,4cqh),2.6rem)] font-bold leading-tight text-white">{team.label}</p>
+  </div>;
+}
+
+function NextMatch({board, teams}: {board: HallField; teams: Map<string,LiveTeamRef>}) {
+  const match = board.nextMatch;
+  const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
+  const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
+  return <footer data-hall-next-match={match?.id ?? ""} className="flex min-h-0 flex-col justify-start gap-[min(.65vh,1.4cqh)] overflow-y-auto border-t-2 border-[#35435a] bg-[#0f1b2c] px-[1vw] py-[min(.9vh,1.5cqh)]">
+    {match && home && away ? <>
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <p className="font-bold uppercase text-[clamp(.66rem,min(1.1vw,3.3cqh),2rem)] text-[#b8c6db]">{board.match?.status === "scheduled" ? "Danach" : "Nächste Partie"}</p>
+        <p className="whitespace-nowrap font-display text-[clamp(.85rem,min(1.6vw,4.6cqh),2.8rem)] font-bold tabular-nums text-[#ffce00]">{formatBerlinClock(match.scheduledAt) ?? "Termin offen"}</p>
+      </div>
+      <div className="grid min-h-min flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[.5vw]">
+        <NextTeam team={home}/><span className="font-bold text-[clamp(.65rem,min(1vw,3cqh),1.6rem)] text-[#b8c6db]">VS</span><NextTeam team={away}/>
+      </div>
+    </> : <p className="m-auto text-center text-[clamp(.75rem,min(1.4vw,4cqh),2rem)] font-semibold text-[#b8c6db]">Keine weitere Partie geplant</p>}
+  </footer>;
+}
+
+function FieldCard({board, teams, now, scoring}: {board: HallField; teams: Map<string,LiveTeamRef>; now:number; scoring:boolean}) {
   const {field,match} = board;
   const live = match?.status === "live";
   const completed = match?.status === "completed";
   const clock = hallMatchClock(match, now);
-  const progress = !stale && showFieldBar && match ? hallProgress(clock, match.durationMinutes) : null;
   const penalty = scoring && match ? displayPenaltyScore(match) : null;
   const status = match ? completed ? "Beendet" : live ? penalty ? "Strafstoßschießen" : clock?.isPaused ? "Pause" : clock?.remainingSeconds === 0 ? "Spielende ausstehend" : "Live" : "Nächstes Spiel" : "Spielfrei";
   const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
   const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
-  return <article data-hall-field={field.id} className="flex min-h-[15rem] min-w-0 flex-col overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033] [container-type:size]">
-    <header className="flex min-h-[12%] shrink-0 items-center justify-center bg-[#ffce00] px-3 py-2 text-center font-display text-[clamp(1rem,min(2vw,5.5cqh),4rem)] font-bold leading-tight text-[#0b1321]">
+  return <article data-hall-field={field.id} className="grid min-h-[15rem] min-w-0 grid-rows-[minmax(2rem,12%)_minmax(0,1fr)_minmax(4rem,28%)] overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033] [container-type:size]">
+    <header className="flex min-h-0 items-center justify-center bg-[#ffce00] px-3 py-1 text-center font-display text-[clamp(.9rem,min(2vw,5.1cqh),4rem)] font-bold leading-tight text-[#0b1321]">
       {field.name}
     </header>
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-evenly gap-[min(1vh,1.8cqh)] overflow-y-auto px-[1vw] py-[min(1.5vh,2.4cqh)]">
+    <div className="grid min-h-0 grid-rows-[auto_minmax(min-content,1fr)_auto] items-center gap-[min(.8vh,1.5cqh)] overflow-y-auto px-[1vw] py-[min(1.2vh,2cqh)] text-center">
       <p className={live ? "font-bold text-[#ffce00] uppercase text-[clamp(.75rem,min(1.3vw,3.8cqh),1.4rem)]" : "font-semibold uppercase text-[#b8c6db] text-[clamp(.75rem,min(1.3vw,3.8cqh),1.4rem)]"}>{status}</p>
       {match && home && away ? <>
-        <div className="grid w-full shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-[.6vw]">
-          <Team team={home}/><span className="self-center font-display text-[clamp(1rem,min(2.5vw,7.5cqh),3rem)] font-bold text-[#b8c6db]">{!live && !completed ? "VS" : ""}</span><Team team={away}/>
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-[1vw]">
+          <Team team={home}/><Team team={away}/>
         </div>
-        {!live && !completed ? <div data-hall-kickoff className="shrink-0 text-center">
-          <p className="text-[clamp(.8rem,min(1.3vw,4cqh),1.6rem)] font-semibold text-[#b8c6db]">Anstoß</p>
-          <p className="font-display text-[clamp(1.8rem,min(4.5vw,13cqh),9rem)] font-bold leading-none tabular-nums text-white">{formatBerlinClock(match.scheduledAt) ?? "offen"}</p>
-        </div> : <p data-hall-score className="shrink-0 whitespace-nowrap font-display text-[clamp(2rem,min(7.8vw,15vh,24cqh),20rem)] font-bold leading-none tabular-nums text-white">
-          {!scoring ? "VS" : displayScoreForLiveCard(match, live ? "live" : "completed")}
-        </p>}
-        {penalty ? <p className="text-center text-[clamp(.85rem,min(1.8vw,5cqh),2rem)] font-bold text-[#ffce00]">{penalty}</p> :
-          clock ? <div className="w-full shrink-0 text-center">
-            <p data-hall-remaining className="font-display text-[clamp(1.6rem,min(4.5vw,9vh,13cqh),11rem)] font-bold leading-none tabular-nums text-[#ffce00]">{stale ? "–:–" : formatRegulationClock(clock)}</p>
-            <p className="mt-1 text-[clamp(.7rem,min(1.2vw,3.5cqh),1.2rem)] text-[#b8c6db]">{stale ? "Restzeit nicht aktuell" : clock.isPaused ? "Pausiert" : clock.remainingSeconds === 0 ? "Reguläre Zeit abgelaufen" : "Restzeit"}</p>
-            {progress ? <div className="mx-auto mt-[.5vh] w-3/4"><TimeBar compact progress={progress} label={field.name + " · verbleibende Spielzeit"}/></div> : null}
-          </div> : null}
-      </> : <p className="text-center text-2xl text-[#b8c6db]">Kein Spiel angesetzt</p>}
+        {!live && !completed ? <div data-hall-kickoff className="text-center">
+          <p className="text-[clamp(.7rem,min(1.1vw,3cqh),1.5rem)] font-semibold text-[#b8c6db]">Anstoß</p>
+          <p className="font-display text-[clamp(1.8rem,min(5vw,16cqh),12rem)] font-bold leading-none tabular-nums text-white">{formatBerlinClock(match.scheduledAt) ?? "offen"}</p>
+        </div> : <div className="text-center">
+          <p data-hall-score className="whitespace-nowrap font-display text-[clamp(2rem,min(7.8vw,15vh,19cqh),20rem)] font-bold leading-none tabular-nums text-white">{!scoring ? "VS" : displayScoreForLiveCard(match, live ? "live" : "completed")}</p>
+          {penalty ? <p className="text-[clamp(.7rem,min(1.5vw,4cqh),2rem)] font-bold text-[#ffce00]">{penalty}</p> : null}
+        </div>}
+      </> : <p className="text-center text-xl text-[#b8c6db]">Kein Spiel angesetzt</p>}
     </div>
+    <NextMatch board={board} teams={teams}/>
   </article>;
 }
 
@@ -209,7 +228,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
     {!stale && time.progress ? <div className="mt-[1.4vh] shrink-0"><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
     {stale ? <p role="status" className="mt-3 rounded bg-[#6b4100] px-3 py-2 text-center text-sm font-bold text-white">{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
     <section aria-label="Spielfelder" className={`mt-[2vh] grid min-h-fit flex-1 gap-[1.4vw] md:min-h-0 ${columns}`}>
-      {boards.map(board => <FieldCard key={board.field.id} board={board} teams={teams} now={now} scoring={scoring} stale={stale} showFieldBar={!time.shared}/>)}
+      {boards.map(board => <FieldCard key={board.field.id} board={board} teams={teams} now={now} scoring={scoring}/>)}
       {!boards.length ? <div className="flex items-center justify-center text-xl text-[#b8c6db]">Keine veröffentlichten Spielfelder verfügbar.</div> : null}
     </section>
     <footer className="mt-[1vh] flex shrink-0 items-center justify-between text-[clamp(.7rem,1vw,1.1rem)] text-[#b8c6db]">
