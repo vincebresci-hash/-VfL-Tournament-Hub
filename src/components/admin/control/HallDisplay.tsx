@@ -34,16 +34,16 @@ function SponsorSlide({slide}: {slide: HallSponsor}) {
   const {sponsor, main} = slide;
   const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
   const url = sponsor.logoUrl?.trim();
-  return <div data-hall-sponsor={sponsor.id} className="mx-auto mb-[.9vh] flex h-[clamp(2.5rem,8vh,10rem)] max-w-[43vw] items-center justify-center gap-3">
-    <div className="min-w-0 max-w-[18vw] text-right">
-      <p className="text-[clamp(.65rem,.85vw,1.5rem)] font-medium text-[#b8c6db]">{main ? "Präsentiert von" : "Turnierpartner"}</p>
-      <p className="break-words text-[clamp(.85rem,1.25vw,2.4rem)] font-bold leading-tight text-white">{sponsor.name}</p>
+  return <div data-hall-sponsor={sponsor.id} className="flex w-full min-w-0 max-w-[43vw] flex-col gap-[.6vh] md:max-w-[30vw]">
+    <div className="min-w-0 text-center">
+      <p className="text-[clamp(.65rem,min(1.05vw,1.8vh),1.5rem)] font-medium text-[#b8c6db]">{main ? "Präsentiert von" : "Turnierpartner"}</p>
+      <p className="break-words text-[clamp(.85rem,min(1.6vw,2.6vh),2.6rem)] font-bold leading-tight text-white">{sponsor.name}</p>
     </div>
-    <div className="relative flex h-full w-[clamp(6rem,19vw,43rem)] min-w-0 items-center justify-center overflow-hidden rounded-md bg-white text-[#0b1321]">
+    <div className="relative flex h-[clamp(3.2rem,18vh,18rem)] w-full min-w-0 items-center justify-center overflow-hidden rounded-lg bg-white text-[#0b1321]">
       {url && !failedUrls.has(url) ? <Image key={url} src={url} alt={sponsor.name} fill
-        sizes="(max-width: 640px) 25vw, 19vw" className="object-contain p-[.2vh]" unoptimized
+        sizes="(max-width: 767px) 43vw, 30vw" className="object-contain p-[.4vh]" unoptimized
         onError={() => setFailedUrls(old => new Set(old).add(url))}/> :
-        <span className="px-2 text-center text-[clamp(.75rem,1.35vw,2.4rem)] font-bold leading-tight">{sponsor.name}</span>}
+        <span className="px-2 text-center text-[clamp(.9rem,1.7vw,3rem)] font-bold leading-tight">{sponsor.name}</span>}
     </div>
   </div>;
 }
@@ -188,22 +188,22 @@ export function HallDisplay({initial,tournamentId,serverNowIso,protectedPreview=
   const columns = count===1 ? "grid-cols-1" : count===2 ? "grid-cols-1 sm:grid-cols-2" : count===3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
 
   return <div ref={container} data-hall-display="true" className="fixed inset-0 z-[1000] flex flex-col overflow-y-auto bg-[#0b1321] px-[2vw] py-[2vh] text-white">
-    <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-start gap-2">
-      <div className="min-w-0">
+    <header className="grid shrink-0 grid-cols-2 items-start gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="order-1 min-w-0">
         <p className="text-sm font-bold tracking-widest text-[#ffce00] uppercase">VfL Tournament Hub</p>
         <h1 className="mt-1 font-display text-[clamp(1rem,2.1vw,2.5rem)] font-bold leading-tight">{data?.primary?.name ?? "Hallenanzeige"}</h1>
       </div>
-      <div className="text-center">
-        {sponsorSlide ? <SponsorSlide slide={sponsorSlide}/> : null}
-        <p data-hall-clock-label className="max-w-[35vw] text-[clamp(.75rem,1.6vw,1.8rem)] font-bold text-[#b8c6db]">{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
+      <div className="order-3 col-span-2 self-center text-center md:order-2 md:col-span-1">
+        <p data-hall-clock-label className="mx-auto max-w-[80vw] md:max-w-[35vw] text-[clamp(.75rem,1.6vw,1.8rem)] font-bold text-[#b8c6db]">{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
         <p data-hall-main-clock className="font-display text-[clamp(3.2rem,min(11vw,22vh),26rem)] font-bold leading-[.9] tabular-nums text-[#ffce00]">{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
       </div>
-      <div className="flex min-w-0 flex-col items-end gap-2">
+      <div className="order-2 flex min-w-0 flex-col items-end gap-[.6vh] md:order-3">
         <button type="button" className="rounded border border-[#50617a] px-3 py-2 text-sm font-semibold hover:bg-[#26354b] focus-visible:outline-2 focus-visible:outline-[#ffce00]" onClick={async () => {
           try { if (document.fullscreenElement === container.current) await document.exitFullscreen(); else if(container.current?.requestFullscreen) await container.current.requestFullscreen(); else setFullscreenError(true); }
           catch {setFullscreenError(true);}
         }}>{fullscreen ? "Vollbild verlassen" : "Vollbild"}</button>
         {fullscreenError ? <p className="text-right text-xs text-[#b8c6db]">Vollbild im Browser: F11</p> : null}
+        {sponsorSlide ? <SponsorSlide slide={sponsorSlide}/> : null}
       </div>
     </header>
     {!stale && time.progress ? <div className="mt-[1.4vh] shrink-0"><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
