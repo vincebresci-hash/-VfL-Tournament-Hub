@@ -49,9 +49,9 @@ function SponsorSlide({slide}: {slide: HallSponsor}) {
 }
 
 function Team({team}: {team: LiveTeamRef}) {
-  return <div className="flex min-w-0 flex-col items-center justify-start gap-[1.2vh] text-center">
-    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(3rem,14vh,18rem)] !w-[clamp(3rem,14vh,18rem)] rounded-lg p-1" />
-    <p className="w-full break-words font-bold leading-tight text-[clamp(1rem,2.1vw,4rem)]">{team.label}</p>
+  return <div className="flex min-w-0 flex-col items-center justify-start gap-[min(1.2vh,2cqh)] text-center">
+    <ParticipantClubLogo logoUrl={team.logoUrl} clubName={team.clubName} size="lg" className="!h-[clamp(2.4rem,min(14vh,28cqh),18rem)] !w-[clamp(2.4rem,min(14vh,28cqh),18rem)] rounded-lg p-1" />
+    <p className="w-full break-words font-bold leading-tight text-[clamp(.85rem,min(2.1vw,5.5cqh),4rem)]">{team.label}</p>
   </div>;
 }
 
@@ -65,25 +65,28 @@ function FieldCard({board, teams, now, scoring, stale, showFieldBar}: {board: Ha
   const status = match ? completed ? "Beendet" : live ? penalty ? "Strafstoßschießen" : clock?.isPaused ? "Pause" : clock?.remainingSeconds === 0 ? "Spielende ausstehend" : "Live" : "Nächstes Spiel" : "Spielfrei";
   const home = match && resolveLiveTeam(teams,match.homeApplicationId,match.homeExternalTeamId);
   const away = match && resolveLiveTeam(teams,match.awayApplicationId,match.awayExternalTeamId);
-  return <article data-hall-field={field.id} className="flex min-h-[15rem] min-w-0 flex-col overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033]">
-    <header className="flex min-h-[12%] items-center justify-center bg-[#ffce00] px-3 py-2 text-center font-display text-[clamp(1.05rem,2vw,4rem)] font-bold leading-tight text-[#0b1321]">
+  return <article data-hall-field={field.id} className="flex min-h-[15rem] min-w-0 flex-col overflow-hidden rounded-xl border-2 border-[#35435a] bg-[#142033] [container-type:size]">
+    <header className="flex min-h-[12%] shrink-0 items-center justify-center bg-[#ffce00] px-3 py-2 text-center font-display text-[clamp(1rem,min(2vw,5.5cqh),4rem)] font-bold leading-tight text-[#0b1321]">
       {field.name}
     </header>
-    <div className="flex flex-1 flex-col items-center justify-evenly gap-[1vh] px-[1vw] py-[1.5vh]">
-      <p className={live ? "font-bold text-[#ffce00] uppercase text-[clamp(.8rem,1.3vw,1.4rem)]" : "font-semibold uppercase text-[#b8c6db] text-[clamp(.8rem,1.3vw,1.4rem)]"}>{status}</p>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-evenly gap-[min(1vh,1.8cqh)] overflow-y-auto px-[1vw] py-[min(1.5vh,2.4cqh)]">
+      <p className={live ? "font-bold text-[#ffce00] uppercase text-[clamp(.75rem,min(1.3vw,3.8cqh),1.4rem)]" : "font-semibold uppercase text-[#b8c6db] text-[clamp(.75rem,min(1.3vw,3.8cqh),1.4rem)]"}>{status}</p>
       {match && home && away ? <>
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-[.6vw]">
-          <Team team={home}/><span className="self-center text-sm font-bold text-[#b8c6db]">VS</span><Team team={away}/>
+        <div className="grid w-full shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-[.6vw]">
+          <Team team={home}/><span className="self-center font-display text-[clamp(1rem,min(2.5vw,7.5cqh),3rem)] font-bold text-[#b8c6db]">{!live && !completed ? "VS" : ""}</span><Team team={away}/>
         </div>
-        <p data-hall-score className="whitespace-nowrap font-display text-[clamp(3rem,min(7.8vw,15vh),20rem)] font-bold leading-none tabular-nums text-white">
-          {!scoring || (!live && !completed) ? "VS" : displayScoreForLiveCard(match, live ? "live" : "completed")}
-        </p>
-        {penalty ? <p className="text-center text-[clamp(1rem,1.8vw,2rem)] font-bold text-[#ffce00]">{penalty}</p> :
-          clock ? <div className="w-full text-center">
-            <p data-hall-remaining className="font-display text-[clamp(2rem,min(4.5vw,9vh),11rem)] font-bold leading-none tabular-nums text-[#ffce00]">{stale ? "–:–" : formatRegulationClock(clock)}</p>
-            <p className="mt-1 text-[clamp(.7rem,1.2vw,1.2rem)] text-[#b8c6db]">{stale ? "Restzeit nicht aktuell" : clock.isPaused ? "Pausiert" : clock.remainingSeconds === 0 ? "Reguläre Zeit abgelaufen" : "Restzeit"}</p>
-            {progress ? <div className="mx-auto mt-2 w-3/4"><TimeBar compact progress={progress} label={field.name + " · verbleibende Spielzeit"}/></div> : null}
-          </div> : !live && !completed ? <p className="font-bold text-[clamp(1rem,2vw,2.2rem)] text-[#b8c6db]">Anstoß {formatBerlinClock(match.scheduledAt) ?? "offen"}</p> : null}
+        {!live && !completed ? <div data-hall-kickoff className="shrink-0 text-center">
+          <p className="text-[clamp(.8rem,min(1.3vw,4cqh),1.6rem)] font-semibold text-[#b8c6db]">Anstoß</p>
+          <p className="font-display text-[clamp(1.8rem,min(4.5vw,13cqh),9rem)] font-bold leading-none tabular-nums text-white">{formatBerlinClock(match.scheduledAt) ?? "offen"}</p>
+        </div> : <p data-hall-score className="shrink-0 whitespace-nowrap font-display text-[clamp(2rem,min(7.8vw,15vh,24cqh),20rem)] font-bold leading-none tabular-nums text-white">
+          {!scoring ? "VS" : displayScoreForLiveCard(match, live ? "live" : "completed")}
+        </p>}
+        {penalty ? <p className="text-center text-[clamp(.85rem,min(1.8vw,5cqh),2rem)] font-bold text-[#ffce00]">{penalty}</p> :
+          clock ? <div className="w-full shrink-0 text-center">
+            <p data-hall-remaining className="font-display text-[clamp(1.6rem,min(4.5vw,9vh,13cqh),11rem)] font-bold leading-none tabular-nums text-[#ffce00]">{stale ? "–:–" : formatRegulationClock(clock)}</p>
+            <p className="mt-1 text-[clamp(.7rem,min(1.2vw,3.5cqh),1.2rem)] text-[#b8c6db]">{stale ? "Restzeit nicht aktuell" : clock.isPaused ? "Pausiert" : clock.remainingSeconds === 0 ? "Reguläre Zeit abgelaufen" : "Restzeit"}</p>
+            {progress ? <div className="mx-auto mt-[.5vh] w-3/4"><TimeBar compact progress={progress} label={field.name + " · verbleibende Spielzeit"}/></div> : null}
+          </div> : null}
       </> : <p className="text-center text-2xl text-[#b8c6db]">Kein Spiel angesetzt</p>}
     </div>
   </article>;
