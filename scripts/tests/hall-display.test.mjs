@@ -208,7 +208,7 @@ test("each hall field keeps an independent six-second goal announcement",()=>{
 });
 
 
-import { hallTableVisible, hallTableGroups, HALL_TABLE_MS } from "@/lib/control/hall-standings";
+import { hallTableVisible, hallTableGroups, HALL_TABLE_MS, HALL_FINAL_TABLE_MS } from "@/lib/control/hall-standings";
 const tableFixture = () => ({
   scoring:true,
   metadata:{standings:{groups:[{id:null,name:"Ligaphase",memberIds:["a","b","c","d","e","f"]}],knockoutCutoff:4,matchesPerTeam:1},
@@ -252,4 +252,33 @@ test("hall standings reject missing or duplicate members and do not mark a zero-
   assert.ok(hallTableGroups(snap)[0].rows.every(r=>r.qualification==="none"));
   snap.metadata.standings.groups[0].memberIds.push("a");
   assert.deepEqual(hallTableGroups(snap),[]);
+});
+
+test("final league standings remain five minutes only until knockout starts",()=>{
+  const snap=tableFixture();
+  for(const m of snap.matches){m.status="completed";m.homeScore=2;m.awayScore=0;m.actualEndedAt=new Date(base).toISOString();}
+  snap.matches.push(match("ko","a","scheduled",{phase:"knockout",homeApplicationId:"a",awayApplicationId:"c",homeScore:null,awayScore:null}));
+  assert.equal(hallTableGroups(snap)[0].leagueComplete,true);
+  assert.equal(HALL_FINAL_TABLE_MS,300_000);
+  assert.equal(hallTableVisible(snap,base+30_001,true,false),true);
+  assert.equal(hallTableVisible(snap,base+299_999,true,false),true);
+  assert.equal(hallTableVisible(snap,base+300_000,true,false),false);
+  assert.equal(hallTableVisible(snap,base+180_000,false,false),false);
+  assert.equal(hallTableVisible(snap,base+180_000,true,true),false);
+  snap.matches.at(-1).status="live";
+  assert.equal(hallTableVisible(snap,base+180_000,true,false),false);
+  snap.matches.at(-1).status="completed";
+  assert.equal(hallTableVisible(snap,base+180_000,true,false),false);
+  snap.matches.at(-1).status="cancelled";
+  assert.equal(hallTableVisible(snap,base+180_000,true,false),false);
+});
+test("an incomplete league or inconsistent members never extend the normal pause",()=>{
+  const snap=tableFixture();
+  for(const m of snap.matches){m.status="completed";m.homeScore=2;m.awayScore=0;m.actualEndedAt=new Date(base).toISOString();}
+  snap.metadata.standings.matchesPerTeam=2;
+  assert.equal(hallTableGroups(snap)[0].leagueComplete,false);
+  assert.equal(hallTableVisible(snap,base+30_001,true,false),false);
+  snap.metadata.standings.groups[0].memberIds.push("a");
+  assert.deepEqual(hallTableGroups(snap),[]);
+  assert.equal(hallTableVisible(snap,base+30_001,true,false),false);
 });

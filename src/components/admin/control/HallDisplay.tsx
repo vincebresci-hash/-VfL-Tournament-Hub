@@ -153,7 +153,7 @@ function HallTable({groups}: {groups: HallTableGroup[]}) {
     {groups.map(group => {
       const split = group.rows.length > 10 ? Math.ceil(group.rows.length/2) : group.rows.length;
       return <div key={group.name} className={styles.standingsGroup}>
-        <div className={styles.standingsHeading}><h2>{group.name} · Tabelle</h2>
+        <div className={styles.standingsHeading}><h2>{group.name} · {group.leagueComplete ? "Abschlusstabelle" : "Tabelle"}</h2>
           {group.qualificationLabel ? <p>{group.qualificationLabel}</p> : null}
         </div>
         <div className={styles.tableColumns} data-hall-table-columns={split < group.rows.length ? "2" : "1"}>
@@ -287,7 +287,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
   const sponsorSlide = hallSponsorAt(metadata?.sponsors, now - Date.parse(serverNowIso));
   const count = Math.max(1,boards.length);
   const standings = useMemo(() => hallTableGroups(snapshot),[snapshot]);
-  const showTable = standings.length > 0 && hallTableVisible(snapshot, now, autoTable, stale || !!problem);
+  const showTable = standings.length > 0 && hallTableVisible(snapshot, now, autoTable, stale || !!problem, standings);
 
 
   return <div ref={container} data-hall-display="true" className={styles.display}>

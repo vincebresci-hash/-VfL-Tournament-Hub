@@ -5,19 +5,24 @@ import type { LiveTeamRef } from "@/lib/live/live-standings";
 import type { StandingRow } from "@/types/schedule";
 
 export const HALL_TABLE_MS = 30_000;
+export const HALL_FINAL_TABLE_MS = 5 * 60_000;
 
 export type HallTableRow = StandingRow & { team: LiveTeamRef; qualification: "qualified" | "provisional" | "none" };
-export type HallTableGroup = { name: string; rows: HallTableRow[]; qualificationLabel: string | null };
+export type HallTableGroup = { name: string; rows: HallTableRow[]; qualificationLabel: string | null; leagueComplete: boolean };
 
 /** No extra requests or state changes. A paused game is still live. The table
  * never covers any live game, penalty shootout, or the start of the KO phase. */
-export function hallTableVisible(snapshot: HallSnapshot | null, now: number, enabled: boolean, stale: boolean): boolean {
+export function hallTableVisible(snapshot: HallSnapshot | null, now: number, enabled: boolean, stale: boolean, standings?: readonly HallTableGroup[]): boolean {
   if (!enabled || stale || !snapshot?.scoring || !snapshot.metadata.standings ||
-      snapshot.matches.some(m => m.status === "live" || (m.phase === "knockout" && m.status === "completed"))) return false;
+      snapshot.matches.some(m => m.status === "live" || (m.phase === "knockout" && (m.status === "completed" || (m.status === "cancelled" && !!m.actualStartedAt))))) return false;
   const lastEnd = Math.max(-Infinity, ...snapshot.matches
     .filter(m => m.phase === "group" && m.status === "completed" && m.homeScore != null && m.awayScore != null)
     .map(m => Date.parse(m.actualEndedAt ?? "")).filter(Number.isFinite));
-  return now >= lastEnd && now - lastEnd < HALL_TABLE_MS;
+  const elapsed = now - lastEnd;
+  if (!(elapsed >= 0 && elapsed < HALL_FINAL_TABLE_MS)) return false;
+  const groups = standings ?? hallTableGroups(snapshot);
+  const finalLeague = groups.length === 1 && groups[0].leagueComplete;
+  return elapsed < (finalLeague ? HALL_FINAL_TABLE_MS : HALL_TABLE_MS);
 }
 
 /** Use the authoritative standings and qualification functions from the hub.
@@ -49,7 +54,7 @@ export function hallTableGroups(snapshot: HallSnapshot | null): HallTableGroup[]
     const cutoff = config.groups.length === 1 && (config.knockoutCutoff === 4 || config.knockoutCutoff === 8 || config.knockoutCutoff === 16) && rows.length >= config.knockoutCutoff ? config.knockoutCutoff : null;
     const complete = cutoff !== null && isChampionsLeaguePhaseComplete({ standings:rows, matches, matchesPerTeam:config.matchesPerTeam });
     const state = championsLeagueQualificationState({complete,standings:rows});
-    result.push({name:group.name, qualificationLabel:cutoff === null ? null : championsLeagueQualificationStateLabel({state,knockoutCutoff:cutoff}),
+    result.push({name:group.name, leagueComplete:complete, qualificationLabel:cutoff === null ? null : championsLeagueQualificationStateLabel({state,knockoutCutoff:cutoff}),
       rows:rows.map(row => ({...row,team:teams.get(row.applicationId)!,qualification:cutoff === null ? "none" : championsLeagueRowQualification({rank:row.rank,state,knockoutCutoff:cutoff})}))});
   }
   return result;
