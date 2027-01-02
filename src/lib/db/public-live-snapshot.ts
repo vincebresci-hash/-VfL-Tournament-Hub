@@ -48,7 +48,8 @@ const overview = unstable_cache(async (_bucket: number) => withAnonymousPublicRe
   const [goalTicker,bambiniSponsor,sponsors,matchCenter] = await Promise.all([
     data.primary && !bambini ? getPublicGoalTickerSnapshot(data.primary.id) : null,
     data.primary && bambini ? getPublicBambiniSponsorSnapshot(data.primary.id,(data.stage?.fields??[]).map(f=>f.id)) : null,
-    data.primary && bambini ? listTournamentSponsorsForSurface(data.primary.id,"live") : undefined,
+    // Sponsor presentation is optional and must not interrupt the score feed.
+    data.primary ? listTournamentSponsorsForSurface(data.primary.id,"live").catch(() => undefined) : undefined,
     data.primary && !bambini ? getPublicMatchCenter(data.primary.id) : null,
   ]);
   return { data: { ...rest, goalTicker, bambiniSponsor, ...(matchCenter ? {matchCenter} : {}), teamMapEntries: Array.from(teamMap.entries()) }, sponsors, generatedAt: new Date().toISOString() };
