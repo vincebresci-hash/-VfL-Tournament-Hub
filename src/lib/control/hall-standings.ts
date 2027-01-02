@@ -4,7 +4,7 @@ import { championsLeagueQualificationState, championsLeagueQualificationStateLab
 import type { LiveTeamRef } from "@/lib/live/live-standings";
 import type { StandingRow } from "@/types/schedule";
 
-export const HALL_TABLE_MS = 18_000;
+export const HALL_TABLE_MS = 30_000;
 
 export type HallTableRow = StandingRow & { team: LiveTeamRef; qualification: "qualified" | "provisional" | "none" };
 export type HallTableGroup = { name: string; rows: HallTableRow[]; qualificationLabel: string | null };

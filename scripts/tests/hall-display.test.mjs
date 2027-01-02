@@ -234,6 +234,8 @@ test("hall standings use official results and mark only provisional qualificatio
 test("hall table only briefly between official games; live and shootouts always win",()=>{
   const snap=tableFixture();
   assert.equal(hallTableVisible(snap,base+1000,true,false),true);
+  assert.equal(HALL_TABLE_MS,30_000);
+  assert.equal(hallTableVisible(snap,base+29_000,true,false),true);
   assert.equal(hallTableVisible(snap,base+HALL_TABLE_MS,true,false),false);
   assert.equal(hallTableVisible(snap,base+1000,false,false),false);
   assert.equal(hallTableVisible(snap,base+1000,true,true),false);
