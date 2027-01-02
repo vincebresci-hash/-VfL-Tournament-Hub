@@ -6,7 +6,7 @@ import { listTournamentSponsorsForSurface } from "@/lib/partners/queries";
 import { rosterTeamMap } from "@/lib/live/live-standings";
 import { parseGoalTickerSnapshot } from "@/lib/live/goal-ticker";
 import { tournamentScoringEnabled } from "@/lib/schedule/tournament-navigation";
-import type { HallUpdate, HallMetadata } from "@/lib/control/hall-feed";
+import type { HallUpdate, HallMetadata, HallStandingConfig } from "@/lib/control/hall-feed";
 import type { TournamentMatchRecord } from "@/types/schedule";
 
 export const HALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +19,7 @@ export async function readHallUpdate(tournamentId: string, full: boolean, publis
   const client = await createClient();
   const generatedAt = new Date().toISOString();
   const signal = AbortSignal.timeout(5_000);
-  const tournamentQuery = client.from("tournaments").select("id,name,slug,age_group,play_format,competition_format").eq("id",tournamentId).is("archived_at",null);
+  const tournamentQuery = client.from("tournaments").select("id,name,slug,age_group,play_format,competition_format,knockout_cutoff,league_matches_per_team").eq("id",tournamentId).is("archived_at",null);
   const visibleTournament = publishedOnly ? tournamentQuery.not("live_published_at","is",null) : tournamentQuery;
   const [tournament, result] = await Promise.all([
     visibleTournament.abortSignal(signal).maybeSingle(),
@@ -67,8 +67,24 @@ export async function readHallUpdate(tournamentId: string, full: boolean, publis
         (matches.some(m=>m.homeApplicationId || m.homeExternalTeamId || m.awayApplicationId || m.awayExternalTeamId) && !participants.length)) {
       throw new Error("Hall metadata unavailable");
     }
+    const roster = tournamentParticipantsToPublicRoster(participants);
+    const singleTable = format === "champions-league" || format === "round-robin" || roster.every(entry => !entry.groupId);
+    const grouped = new Map<string | null, { id: string | null; name: string; memberIds: string[] }>();
+    for (const entry of roster) {
+      const id = singleTable ? null : entry.groupId;
+      if (!singleTable && !id) continue;
+      const group = grouped.get(id) ?? { id, name: singleTable ? (format === "champions-league" ? "Ligaphase" : "Gesamttabelle") : entry.groupName ?? "Gruppe", memberIds: [] };
+      group.memberIds.push(entry.applicationId);
+      grouped.set(id, group);
+    }
+    const cutoff = row.knockout_cutoff;
+    const standings: HallStandingConfig | undefined = scoring && roster.length > 0 && [...grouped.values()].reduce((sum,g) => sum + g.memberIds.length,0) === roster.length
+      ? { groups: [...grouped.values()].sort((a,b) => a.name.localeCompare(b.name,"de")),
+          knockoutCutoff: format === "champions-league" && (cutoff === 4 || cutoff === 8 || cutoff === 16) ? cutoff : null,
+          matchesPerTeam: format === "champions-league" ? (row.league_matches_per_team ?? null) : null }
+      : undefined;
     return { fields:(fields.data ?? []).map(f=>({id:f.id,tournamentId:f.tournament_id,name:f.name,sortOrder:f.sort_order})),
-      teamMapEntries:[...rosterTeamMap(tournamentParticipantsToPublicRoster(participants))],sponsors };
+      teamMapEntries:[...rosterTeamMap(roster)],sponsors,standings };
   };
   const [goalTicker,metadata] = await Promise.all([ticker(),loadMetadata()]);
   return {version:1,tournamentId:row.id,tournamentName:row.name,scoring,generatedAt,matches,goalTicker,metadata};
@@ -80,3 +96,4 @@ export async function readHallUpdate(tournamentId: string, full: boolean, publis
 export async function readGuestHallUpdate(id: string, full: boolean) {
   return withAnonymousPublicRead(() => readHallUpdate(id,full,true));
 }
+

@@ -206,3 +206,79 @@ test("each hall field keeps an independent six-second goal announcement",()=>{
   assert.deepEqual(mergeHallGoalWindows(two,[],7000).map(g=>g.fieldId),["b"]);
   assert.deepEqual(mergeHallGoalWindows(two,[{...a,eventId:3}],5000).map(g=>[g.fieldId,g.expiresAt]),[["b",10500],["a",11000]]);
 });
+
+
+import { hallTableVisible, hallTableGroups, HALL_TABLE_MS, HALL_FINAL_TABLE_MS } from "@/lib/control/hall-standings";
+const tableFixture = () => ({
+  scoring:true,
+  metadata:{standings:{groups:[{id:null,name:"Ligaphase",memberIds:["a","b","c","d","e","f"]}],knockoutCutoff:4,matchesPerTeam:1},
+    teamMapEntries:["a","b","c","d","e","f"].map(id=>[id,{id,label:id,clubName:id,teamName:id,logoUrl:null}])},
+  matches:[match("one","a","completed",{homeApplicationId:"a",awayApplicationId:"b",homeScore:3,awayScore:1,actualEndedAt:new Date(base).toISOString()}),
+    match("two","b","scheduled",{homeApplicationId:"c",awayApplicationId:"d",homeScore:null,awayScore:null}),
+    match("three","c","scheduled",{homeApplicationId:"e",awayApplicationId:"f",homeScore:null,awayScore:null})]
+});
+test("hall standings use official results and mark only provisional qualification during league",()=>{
+  const snap=tableFixture();
+  snap.matches.push(match("ko","c","scheduled",{phase:"knockout",homeApplicationId:"b",awayApplicationId:"a",homeScore:99,awayScore:0}));
+  const [group]=hallTableGroups(snap);
+  assert.equal(group.rows.length,6);
+  assert.equal(group.rows[0].team.id,"a");
+  assert.equal(group.rows[0].points,3);
+  assert.equal(group.rows[0].goalDiff,2);
+  assert.equal(group.rows[0].qualification,"provisional");
+  assert.equal(group.rows[4].qualification,"none");
+  assert.match(group.qualificationLabel,/vorläufiger/);
+  for(const m of snap.matches.filter(m=>m.phase==="group")){m.status="completed";m.homeScore=2;m.awayScore=0;}
+  assert.match(hallTableGroups(snap)[0].qualificationLabel,/qualifiziert/);
+});
+test("hall table only briefly between official games; live and shootouts always win",()=>{
+  const snap=tableFixture();
+  assert.equal(hallTableVisible(snap,base+1000,true,false),true);
+  assert.equal(HALL_TABLE_MS,30_000);
+  assert.equal(hallTableVisible(snap,base+29_000,true,false),true);
+  assert.equal(hallTableVisible(snap,base+HALL_TABLE_MS,true,false),false);
+  assert.equal(hallTableVisible(snap,base+1000,false,false),false);
+  assert.equal(hallTableVisible(snap,base+1000,true,true),false);
+  snap.matches[1].status="live";snap.matches[1].pausedAt=new Date(base).toISOString();
+  assert.equal(hallTableVisible(snap,base+1000,true,false),false);
+  snap.matches[1].phase="knockout";snap.matches[1].status="completed";
+  assert.equal(hallTableVisible(snap,base+1000,true,false),false);
+  snap.scoring=false;
+  assert.deepEqual(hallTableGroups(snap),[]);
+});
+test("hall standings reject missing or duplicate members and do not mark a zero-game table",()=>{
+  const snap=tableFixture();
+  snap.matches[0].status="scheduled";
+  assert.ok(hallTableGroups(snap)[0].rows.every(r=>r.qualification==="none"));
+  snap.metadata.standings.groups[0].memberIds.push("a");
+  assert.deepEqual(hallTableGroups(snap),[]);
+});
+
+test("final league standings remain five minutes only until knockout starts",()=>{
+  const snap=tableFixture();
+  for(const m of snap.matches){m.status="completed";m.homeScore=2;m.awayScore=0;m.actualEndedAt=new Date(base).toISOString();}
+  snap.matches.push(match("ko","a","scheduled",{phase:"knockout",homeApplicationId:"a",awayApplicationId:"c",homeScore:null,awayScore:null}));
+  assert.equal(hallTableGroups(snap)[0].leagueComplete,true);
+  assert.equal(HALL_FINAL_TABLE_MS,300_000);
+  assert.equal(hallTableVisible(snap,base+30_001,true,false),true);
+  assert.equal(hallTableVisible(snap,base+299_999,true,false),true);
+  assert.equal(hallTableVisible(snap,base+300_000,true,false),false);
+  assert.equal(hallTableVisible(snap,base+180_000,false,false),false);
+  assert.equal(hallTableVisible(snap,base+180_000,true,true),false);
+  snap.matches.at(-1).status="live";
+  assert.equal(hallTableVisible(snap,base+180_000,true,false),false);
+  snap.matches.at(-1).status="completed";
+  assert.equal(hallTableVisible(snap,base+180_000,true,false),false);
+  snap.matches.at(-1).status="cancelled";
+  assert.equal(hallTableVisible(snap,base+180_000,true,false),false);
+});
+test("an incomplete league or inconsistent members never extend the normal pause",()=>{
+  const snap=tableFixture();
+  for(const m of snap.matches){m.status="completed";m.homeScore=2;m.awayScore=0;m.actualEndedAt=new Date(base).toISOString();}
+  snap.metadata.standings.matchesPerTeam=2;
+  assert.equal(hallTableGroups(snap)[0].leagueComplete,false);
+  assert.equal(hallTableVisible(snap,base+30_001,true,false),false);
+  snap.metadata.standings.groups[0].memberIds.push("a");
+  assert.deepEqual(hallTableGroups(snap),[]);
+  assert.equal(hallTableVisible(snap,base+30_001,true,false),false);
+});
