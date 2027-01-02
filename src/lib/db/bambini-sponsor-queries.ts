@@ -12,7 +12,7 @@ export async function getPublicBambiniSponsorSnapshot(tournamentId: string, fiel
       const client = await createClient();
       const { data, error } = await client.rpc("get_public_bambini_sponsor_snapshot", { p_tournament_id: tournamentId });
       return error ? null : parseBambiniSponsorSnapshot(data, fieldIds);
-    });
+    }, 2_000);
   } catch {
     return null; // Optional presentation never blocks public live scores/schedule.
   }

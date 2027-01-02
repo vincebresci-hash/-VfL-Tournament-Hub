@@ -9,7 +9,7 @@ export async function getPublicGoalTickerSnapshot(tournamentId: string) {
       const client = await createClient();
       const { data, error } = await client.rpc("get_public_goal_ticker_snapshot", { p_tournament_id: tournamentId });
       return error ? null : parseGoalTickerSnapshot(data);
-    });
+    }, 2_000);
   } catch {
     // Optional presentation must never cause a live snapshot outage.
     return null;
