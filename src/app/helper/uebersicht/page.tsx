@@ -203,7 +203,7 @@ export default async function HelperOverviewPage() {
       />
 
       <div className={cn("mb-4", overviewShellClass(views.length))}>
-        <HelperTogetherStart views={views} previewReadOnly={process.env.VERCEL_ENV === "preview"} />
+        <HelperTogetherStart views={views} expectedFieldIds={context.fieldIds} previewReadOnly={process.env.VERCEL_ENV === "preview"} />
       </div>
 
       <div

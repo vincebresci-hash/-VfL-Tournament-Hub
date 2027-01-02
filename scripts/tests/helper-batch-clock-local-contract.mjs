@@ -97,6 +97,9 @@ try {
   assert.ok((await call(b,[a,c.matches[0]])).error,"different tournament");
   assert.ok((await call(b,[a,p,later])).error,"different kickoff");
   assert.ok((await call(b,[a,a])).error,"duplicate");
+  const incomplete=await call(b,[p,z]);
+  assert.match(incomplete.error?.message??"",/Incomplete simultaneous start cohort/,"missing first granted field rejected");
+  assert.ok((await read(b)).every(m=>m.status==="scheduled"),"incomplete selection leaves all matches unchanged");
   assert.ok((await service.rpc("helper_start_matches_together",{...args(b),p_expected_row_versions:[a.row_version,p.row_version+1,z.row_version]})).error,"stale version");
   assert.ok((await read(b)).every(m=>m.status==="scheduled"),"invalid batch is atomic");
   const race=await Promise.all([call(b,[a,p,z]),call(b,[a,p,z])]);
