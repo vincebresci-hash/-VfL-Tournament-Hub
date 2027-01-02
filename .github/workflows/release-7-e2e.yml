@@ -117,6 +117,8 @@ jobs:
         run: node scripts/tests/bambini-sponsor-local-contract.mjs
       - name: Atomic multi-field start and Bambini scheduler contract (local only)
         run: node scripts/tests/helper-batch-clock-local-contract.mjs
+      - name: Global spectator admission lease + ACL contract (local only)
+        run: node scripts/tests/spectator-admission-local-contract.mjs
       - name: Seed Release 7.1 control tournaments (local stack only)
         run: node e2e/seed/ci-seed-release-7-1.mjs
       - run: npm run test:release7
@@ -141,6 +143,17 @@ jobs:
       - name: Release 7.1.1 live polish unit tests
         run: npm run test:release7-1-1
       - run: npm run build
+      - name: Capped spectator HTTP contract (isolated localhost)
+        run: |
+          set -euo pipefail
+          SPECTATOR_ADMISSION_LIMIT=50 SPECTATOR_ADMISSION_SECRET=local_ci_spectator_secret_12345678901234567890 ./node_modules/.bin/next start --port 3001 > .spectator-pilot.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3001/live/einlass >/dev/null; then break; fi
+            sleep 2
+          done
+          node scripts/tests/spectator-admission-http-contract.mjs || { cat .spectator-pilot.log >&2; exit 1; }
       - name: Start app
         id: start_app
         run: |
