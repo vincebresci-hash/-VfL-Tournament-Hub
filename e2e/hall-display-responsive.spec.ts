@@ -240,11 +240,75 @@ test("Hallenanzeige fits projectors, ultrawide and narrow displays", async ({ pa
   // is independently simulated and must not reach the hall transport.
   failNext=true;
   await expect.poll(()=>failed,{timeout:7_000}).toBe(1);
-  await expect(board.getByText(/Verbindung gestört/)).toBeVisible();
+  await expect(board).toHaveAttribute("data-hall-feed-health","recovering");
+  await expect(board.locator("[data-hall-main-clock]")).toHaveAttribute("data-hall-clock-estimated","true");
+  await expect(board.getByText(/Verbindung gestört/)).toHaveCount(0);
   await expect(board.locator("[data-hall-score]")).toHaveCount(3);
   await expect(firstCard.locator("[data-hall-score]")).toHaveText("2:0");
-  await expect(board.getByText(/Verbindung gestört/)).toHaveCount(0,{timeout:10_000});
+  await expect(board).toHaveAttribute("data-hall-feed-health","fresh",{timeout:10_000});
   expect(spectatorRequests).toBe(0);
+});
+
+
+test("Hallenanzeige bridges a 20-second outage with a labelled countdown and recovers without reload", async ({page},info) => {
+  test.skip(info.project.name !== "desktop-chromium", "isolated hall transport coverage");
+  test.setTimeout(100_000);
+  await page.setViewportSize({width:1920,height:1080});
+  await login(page);
+  await page.goto("/admin/turniere/"+SLUG+"/bearbeiten");
+  const liveUrl=await page.locator("section").filter({hasText:"Smart Live & QR"}).locator("p.font-mono").first().textContent();
+  const id=new URL(liveUrl!.trim()).pathname.split("/").at(-1)!;
+  const path="/admin/turniere/"+id+"/hallenanzeige";
+  const seed=await page.request.get(path+"/daten?voll=1");
+  expect(seed.ok()).toBeTruthy();
+  const fixture=liveFixture(await seed.json());
+  // A started match with ample remaining time; no database writes.
+  for(const match of fixture.matches.filter(m=>m.status==="live")) {
+    match.actualStartedAt = new Date(Date.now()-60_000).toISOString();
+  }
+  let outage=false, forbidden=false, requests=0, lastGood=0;
+  let publicRequests=0;
+  await page.route("**/live/snapshot/**",route=>{publicRequests++;return route.fulfill({status:429,body:"rate limited"});});
+  await page.route(url=>url.pathname===path+"/daten",async route=>{
+    expect(new URL(route.request().url()).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+    requests++;
+    if(forbidden) return route.fulfill({status:401,json:{error:"invalid_access"}});
+    if(outage) return route.fulfill({status:503,headers:{"Retry-After":"5"},json:{error:"temporarily_unavailable"}});
+    lastGood=Date.now();
+    return route.fulfill({status:200,json:{...fixture,generatedAt:new Date(lastGood).toISOString()},headers:{Date:new Date(lastGood).toUTCString()}});
+  });
+  await page.goto(path);
+  const board=page.locator("[data-hall-display]");
+  const clock=board.locator("[data-hall-main-clock]");
+  await expect(board.locator("[data-hall-score]")).toHaveCount(3,{timeout:15_000});
+  await expect(board).toHaveAttribute("data-hall-feed-health","fresh");
+  const firstTime=await clock.textContent();
+  outage=true;
+  await expect(board).toHaveAttribute("data-hall-feed-health","recovering",{timeout:9000});
+  await expect(clock).toHaveAttribute("data-hall-clock-estimated","true");
+  await expect(board.getByText(/Verbindung gestört/)).toHaveCount(0);
+  await expect(board).toHaveAttribute("data-hall-feed-health","delayed",{timeout:16_000});
+  await expect(board.getByText(/Verbindung gestört/)).toBeVisible();
+  await expect.poll(()=>Date.now()-lastGood,{timeout:25_000}).toBeGreaterThan(22_000);
+  await expect(clock).toHaveText(/^\d+:\d{2}$/);
+  await expect(clock).not.toHaveText(firstTime!);
+  await expect(clock).toHaveAttribute("data-hall-clock-estimated","true");
+  await expect(board.locator("[data-hall-time-bar]")).toHaveCount(1);
+  await expect(board.locator("[data-hall-score]")).toHaveCount(3);
+  const current=fixture.matches.find(m=>m.status==="live"&&m.fieldId===fixture.metadata.fields[0].id)!;
+  current.liveHomeScore=3;
+  outage=false;
+  await expect(board).toHaveAttribute("data-hall-feed-health","fresh",{timeout:25_000});
+  await expect(clock).not.toHaveAttribute("data-hall-clock-estimated","true");
+  await expect(board.locator("[data-hall-score]").first()).toHaveText("3:0");
+  await expect(board.getByText(/Verbindung gestört/)).toHaveCount(0);
+  forbidden=true;
+  await expect(board.getByText(/Zugang oder Turnier nicht verfügbar/)).toBeVisible({timeout:10_000});
+  await expect(board.locator("[data-hall-score]")).toHaveCount(0);
+  const stopped=requests;
+  await page.waitForTimeout(3500);
+  expect(requests).toBe(stopped);
+  expect(publicRequests).toBe(0);
 });
 
 

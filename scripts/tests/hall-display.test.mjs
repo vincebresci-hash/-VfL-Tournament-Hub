@@ -187,11 +187,37 @@ test("private hall feed merges metadata-free updates, rejects cross-tournament a
   assert.equal(mergeHallUpdate(first,{...delta,tournamentId:"other"},id),null);
   assert.equal(mergeHallUpdate(null,delta,id),null);
   assert.equal(HALL_POLL_MS,3000);
-  assert.equal(hallRetryDelay(1,null,0),5000);
-  assert.equal(hallRetryDelay(3,null,0),20000);
+  assert.equal(hallRetryDelay(1,null,0),3000);
+  assert.equal(hallRetryDelay(1,null,0,true),5000);
+  assert.equal(hallRetryDelay(1,"5",0),5000);
+  assert.equal(hallRetryDelay(2,null,0),6000);
+  assert.equal(hallRetryDelay(3,null,0),12000);
   assert.equal(hallRetryDelay(10,null,0),60000);
   assert.equal(hallRetryDelay(1,"120",0),120000);
   assert.equal(hallRetryDelay(1,"Thu, 01 Jan 1970 00:01:00 GMT",0),60000);
+});
+
+test("hall feed bridges only bounded outages and preserves the server retry window", async () => {
+  const {hallFeedHealth,hallRequestTimeout,hallRetryAfterMs,HALL_WARNING_MS,HALL_STALE_MS}=await import("../../src/lib/control/hall-feed.ts");
+  const iso=new Date(base).toISOString();
+  assert.equal(hallFeedHealth(null,base,false),"missing");
+  assert.equal(hallFeedHealth("invalid",base,false),"expired");
+  assert.equal(hallFeedHealth(new Date(base+6_000).toISOString(),base,false),"expired");
+  assert.equal(hallFeedHealth(iso,base+3_000,false),"fresh");
+  assert.equal(hallFeedHealth(iso,base+3_000,true),"recovering");
+  assert.equal(hallFeedHealth(iso,base+HALL_WARNING_MS-1,true),"recovering");
+  assert.equal(hallFeedHealth(iso,base+HALL_WARNING_MS,false),"delayed");
+  assert.equal(hallFeedHealth(iso,base+20_001,true),"delayed");
+  assert.equal(hallFeedHealth(iso,base+HALL_STALE_MS-1,true),"delayed");
+  assert.equal(hallFeedHealth(iso,base+HALL_STALE_MS,true),"expired");
+  assert.equal(hallFeedHealth(new Date(base+46_000).toISOString(),base+46_000,false),"fresh");
+  assert.equal(hallRequestTimeout(true,true),5000);
+  assert.equal(hallRequestTimeout(true,false),9000);
+  assert.equal(hallRequestTimeout(false,true),9000);
+  assert.equal(hallRetryAfterMs("5",base),5000);
+  assert.equal(hallRetryAfterMs(new Date(base+60_000).toUTCString(),base),60000);
+  assert.equal(hallRetryAfterMs("not a date",base),0);
+  assert.equal(hallRetryAfterMs(new Date(base-1_000).toUTCString(),base),0);
 });
 
 test("each hall field keeps an independent six-second goal announcement",()=>{

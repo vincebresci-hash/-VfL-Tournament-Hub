@@ -5,7 +5,25 @@ import type { LiveTeamRef } from "@/lib/live/live-standings";
 
 export const HALL_POLL_MS = 3_000;
 export const HALL_METADATA_MS = 60_000;
-export const HALL_STALE_MS = 20_000;
+// A brief interrupted poll must not blank the projected clock. Only the
+// last confirmed clock anchor may bridge an outage, and only for 45 seconds.
+export const HALL_WARNING_MS = 12_000;
+export const HALL_STALE_MS = 45_000;
+export type HallFeedHealth = "fresh" | "recovering" | "delayed" | "expired" | "missing";
+
+export function hallFeedHealth(generatedAt: string | null, now: number, failed: boolean): HallFeedHealth {
+  if (!generatedAt) return "missing";
+  const age = now - Date.parse(generatedAt);
+  if (!Number.isFinite(age) || age < -5_000 || age >= HALL_STALE_MS) return "expired";
+  if (age >= HALL_WARNING_MS) return "delayed";
+  return failed ? "recovering" : "fresh";
+}
+
+/** Optional roster/sponsor refreshes must yield to the score polling loop.
+ * Bootstrap and normal score reads keep the existing nine-second allowance. */
+export function hallRequestTimeout(full: boolean, hasSnapshot: boolean): number {
+  return full && hasSnapshot ? 5_000 : 9_000;
+}
 export type HallStandingGroup = { id: string | null; name: string; memberIds: string[] };
 export type HallStandingConfig = { groups: HallStandingGroup[]; knockoutCutoff: 4 | 8 | 16 | null; matchesPerTeam: number | null };
 export type HallMetadata = {
@@ -47,10 +65,17 @@ export function asHallGoalFeed(snapshot: HallSnapshot | null) {
     data: { stage: { matches: snapshot.matches }, goalTicker: snapshot.goalTicker } } : null;
 }
 
-export function hallRetryDelay(failures: number, retryAfter: string | null, now: number): number {
+export function hallRetryAfterMs(retryAfter: string | null, now: number): number {
   const numeric = retryAfter && /^\d+(?:\.\d+)?$/.test(retryAfter.trim()) ? Number(retryAfter)*1000 : NaN;
   const date = retryAfter ? Date.parse(retryAfter)-now : NaN;
   const retry = Number.isFinite(numeric) ? numeric : Number.isFinite(date) ? date : 0;
-  return Math.max(Math.min(60_000, 5_000 * 2 ** Math.min(4, Math.max(0, failures-1))), retry, 0);
+  return Math.max(retry, 0);
+}
+
+/** Retry a transient network error quickly, but back off on repeated errors.
+ * A rate limit and every server Retry-After always take precedence. */
+export function hallRetryDelay(failures: number, retryAfter: string | null, now: number, rateLimited = false): number {
+  const backoff = Math.min(60_000, HALL_POLL_MS * 2 ** Math.min(5, Math.max(0, failures-1)));
+  return Math.max(backoff, rateLimited ? 5_000 : 0, hallRetryAfterMs(retryAfter,now));
 }
 
