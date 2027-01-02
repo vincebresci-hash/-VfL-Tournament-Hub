@@ -72,6 +72,9 @@ function mapRpcError(error: { message?: string; code?: string }): HelperActionRe
   ) {
     return fail("locked", "Das Turnier ist abgeschlossen. Steuerung ist gesperrt.");
   }
+  if (message.includes("Incomplete simultaneous start cohort")) {
+    return fail("invalid", "Nicht alle geplanten Felder sind startbereit. Bitte Feldstatus aktualisieren und prüfen.");
+  }
   if (message.includes("Match is not live")) {
     return fail("invalid", "Das Spiel läuft nicht (mehr).");
   }
