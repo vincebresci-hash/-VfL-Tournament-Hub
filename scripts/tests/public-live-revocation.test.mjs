@@ -14,10 +14,13 @@ const b="2026-12-29T02:00:03+00:00";
 const source=readFileSync(new URL("../../src/lib/db/public-live-snapshot.ts",import.meta.url),"utf8");
 const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
 
-function createHarness(initial=a, matchCenter=null, tournamentId=id){
+function createHarness(initial=a, matchCenter=null, tournamentId=id, {scoring=true, sponsorFailure=false}={}){
   let now=Date.parse("2026-12-30T14:00:00Z");
   class HarnessDate extends Date { static now(){return now;} }
   let published=initial, failure=false, heavy=0, checks=0, pendingRead=null, pendingAuthorization=null;
+  let overviewReads=0, sponsorReads=0;
+  const sponsors={mainSponsor:{id:"main",name:"Test partner",logoUrl:"https://example.test/main.png"},partners:[{id:"field",name:"Field partner",logoUrl:"https://example.test/field.png"}]};
+  const ticker={settings:{animation:true,history:true,sponsor_mode:"main",sponsor_ids:[]},disabledFieldIds:[],fieldOverrides:{f:{sponsor_mode:"fixed",sponsor_ids:["field"]}},matches:{}};
   const modules={
     "server-only":{},
     "@/lib/live/fresh-publication-batcher":{createFreshPublicationBatcher},
@@ -42,21 +45,21 @@ function createHarness(initial=a, matchCenter=null, tournamentId=id){
         return query;
       }}),
     },
-    "@/lib/db/live-queries":{getLivePageDataForTournamentId:async()=>{
+    "@/lib/db/live-queries":{getLivePageData:async()=>{overviewReads++;return {primary:published?{id:tournamentId,livePublishedAt:published}:null,stage:published?{ready:true,fields:[]}:null,league:{competitionFormat:"groups-knockout"},teamMap:new Map()};},getLivePageDataForTournamentId:async()=>{
       heavy++;const version=published;
       if(pendingRead)await pendingRead;
       return version?{primary:{id:tournamentId,livePublishedAt:version},stage:{ready:true,fields:[]},league:{competitionFormat:"groups-knockout"},teamMap:new Map()}:null;
     }},
     "@/lib/db/live-message-queries":{listPublicForTournament:async()=>[]},
-    "@/lib/partners/queries":{listTournamentSponsorsForSurface:async()=>({})},
-    "@/lib/db/goal-ticker-queries":{getPublicGoalTickerSnapshot:async()=>null},
+    "@/lib/partners/queries":{listTournamentSponsorsForSurface:async (target,surface)=>{assert.equal(target,tournamentId);assert.equal(surface,"live");sponsorReads++;if(sponsorFailure)throw Error("optional sponsor read unavailable");return sponsors;}},
+    "@/lib/db/goal-ticker-queries":{getPublicGoalTickerSnapshot:async()=>ticker},
     "@/lib/db/match-center-queries":{getPublicMatchCenter:async()=>matchCenter},
     "@/lib/db/bambini-sponsor-queries":{getPublicBambiniSponsorSnapshot:async()=>null},
-    "@/lib/schedule/tournament-navigation":{tournamentScoringEnabled:()=>true},
+    "@/lib/schedule/tournament-navigation":{tournamentScoringEnabled:()=>scoring},
   };
   const exports={};
   runInNewContext(outputText,{exports,require:module=>{assert.ok(module in modules,module);return modules[module];},Date:HarnessDate,Map});
-  return {get:exports.getPublicLiveSnapshotById,advance:ms=>{now+=ms;},setTime:ms=>{now=ms;},publish:version=>{published=version;},fail:()=>{failure=true;},
+  return {get:exports.getPublicLiveSnapshotById,overview:exports.getPublicLiveOverviewSnapshot,overviewCounts:()=>({overviewReads,sponsorReads}),advance:ms=>{now+=ms;},setTime:ms=>{now=ms;},publish:version=>{published=version;},fail:()=>{failure=true;},
     hold:()=>{let release;pendingRead=new Promise(resolve=>{release=resolve;});return ()=>{pendingRead=null;release();};},
     holdAuthorization:()=>{let release;pendingAuthorization=new Promise(resolve=>{release=resolve;});return ()=>{pendingAuthorization=null;release();};},
     counts:()=>({heavy,checks})};
@@ -147,4 +150,37 @@ test("fast pilot shares three-second buckets but never bypasses withdrawal or ex
   assert.deepEqual(h.counts(),{heavy:3,checks:5});
   h.publish(null);assert.equal(await h.get(PILOT_TOURNAMENT_ID),null);
   assert.deepEqual(h.counts(),{heavy:3,checks:6});
+});
+
+
+test("regular live overview includes main and field sponsors with one shared read per bucket",async()=>{
+  const h=createHarness();
+  const [first,second]=await Promise.all([h.overview(),h.overview()]);
+  for(const snapshot of [first,second]){
+    assert.equal(snapshot.sponsors?.mainSponsor?.id,"main");
+    assert.equal(snapshot.sponsors?.partners[0]?.id,"field");
+    assert.equal(snapshot.data.goalTicker.fieldOverrides.f.sponsor_ids[0],"field");
+  }
+  await h.overview();
+  assert.deepEqual(h.overviewCounts(),{overviewReads:1,sponsorReads:1});
+  h.advance(30_000);await h.overview();
+  assert.deepEqual(h.overviewCounts(),{overviewReads:2,sponsorReads:2});
+});
+
+test("overview sponsor failure does not hide the scoreboard",async()=>{
+  const h=createHarness(a,null,id,{sponsorFailure:true});
+  const snapshot=await h.overview();
+  assert.equal(snapshot.data.primary.id,id);
+  assert.equal(snapshot.sponsors,undefined);
+  assert.equal(snapshot.data.goalTicker.settings.animation,true);
+});
+
+test("Bambini overview keeps sponsors and no-primary overview does not query sponsors",async()=>{
+  const bambini=createHarness(a,null,id,{scoring:false});
+  assert.equal((await bambini.overview()).sponsors?.mainSponsor?.id,"main");
+  assert.equal((await bambini.overview()).data.goalTicker,null);
+  const empty=createHarness(null);
+  const snapshot=await empty.overview();
+  assert.equal(snapshot.data.primary,null);
+  assert.equal(empty.overviewCounts().sponsorReads,0);
 });
