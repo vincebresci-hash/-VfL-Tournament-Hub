@@ -7,7 +7,7 @@ import { ParticipantClubLogo } from "@/components/tournaments/ParticipantClubLog
 import { hallClock, hallFields, hallMatchClock, hallSponsorAt, hallGoalAnnouncements, hallNextTeamBadges, mergeHallGoalWindows, type HallGoalWindow, type HallGoal, type HallField, type HallProgress, type HallSponsor } from "@/lib/control/hall-display";
 import { serverClockOffsetMs } from "@/lib/control/match-countdown";
 import { displayPenaltyScore, displayScoreForLiveCard } from "@/lib/control/live-score-display";
-import { asHallGoalFeed, mergeHallUpdate, hallRetryDelay, HALL_POLL_MS, HALL_METADATA_MS, HALL_STALE_MS, type HallSnapshot } from "@/lib/control/hall-feed";
+import { asHallGoalFeed, mergeHallUpdate, hallRetryDelay, hallRetryAfterMs, hallRequestTimeout, hallFeedHealth, HALL_POLL_MS, HALL_METADATA_MS, type HallSnapshot } from "@/lib/control/hall-feed";
 import { resolveLiveTeam, type LiveTeamRef } from "@/lib/live/live-standings";
 import { hallTableGroups, hallTableVisible, type HallTableGroup, type HallTableRow } from "@/lib/control/hall-standings";
 import { formatBerlinClock } from "@/lib/schedule/datetime";
@@ -193,6 +193,7 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
     let last = Date.now();
     let lastMetadata = initial ? Date.now() : 0;
     let nextRetry = 0;
+    let serverRetryUntil = 0;
     let failures = 0;
     const schedule = (delay = HALL_POLL_MS + Math.floor(Math.random()*350)) => {
       window.clearTimeout(timer);
@@ -209,12 +210,14 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
       // A failed slow metadata refresh must not cause repeated full reads
       // or hold up subsequent lightweight score updates.
       if (full && latest.current) lastMetadata=last;
-      const timeout = window.setTimeout(() => controller.abort(),9_000);
+      const timeout = window.setTimeout(() => controller.abort(),hallRequestTimeout(full,!!latest.current));
       let retryAfter: string|null = null;
+      let rateLimited = false;
       try {
         const endpoint = guest ? "/hallenanzeige/"+encodeURIComponent(tournamentId)+"/daten" : "/admin/turniere/"+encodeURIComponent(tournamentId)+"/hallenanzeige/daten";
         const response = await fetch(endpoint+(full?"?voll=1":""), {method:"GET",headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store",signal:controller.signal});
         retryAfter = response.headers.get("Retry-After");
+        rateLimited = response.status === 429;
         if ((response.redirected && new URL(response.url).pathname.startsWith("/admin/login")) ||
             response.status===401 || response.status===403 || response.status===404) {
           terminal = true;
@@ -235,11 +238,16 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
         const events=hallGoalAnnouncements(asHallGoalFeed(previous),asHallGoalFeed(next)!,receivedAt);
         const observedAt = performance.now();
         setFeed(old=>({snapshot:next,goals:mergeHallGoalWindows(old.goals,events,observedAt)}));
-        failures=0; nextRetry=0; setProblem("");
+        failures=0; nextRetry=0; serverRetryUntil=0; setProblem("");
       } catch {
         if (disposed) return;
+        const failedAt = Date.now();
+        // Keep server-imposed limits across network disconnect/reconnect.
+        serverRetryUntil = Math.max(serverRetryUntil, failedAt + hallRetryAfterMs(retryAfter,failedAt),
+          rateLimited ? failedAt + 5_000 : 0);
+        if (!navigator.onLine) { setProblem("Offline – letzter Datenstand"); return; }
         failures++;
-        nextRetry=Date.now()+hallRetryDelay(failures,retryAfter,Date.now());
+        nextRetry=Math.max(serverRetryUntil,failedAt+hallRetryDelay(failures,retryAfter,failedAt,rateLimited));
         setProblem("Verbindung gestört – letzter Datenstand");
       } finally {
         window.clearTimeout(timeout);
@@ -251,12 +259,24 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
       window.clearTimeout(timer);
       if (document.visibilityState==="visible" && navigator.onLine) schedule(1000);
     };
-    const offline = () => {window.clearTimeout(timer);setProblem("Offline – letzter Datenstand");};
+    const online = () => {
+      // Reconnect promptly instead of waiting out an old network backoff.
+      // Do not bypass Retry-After or the minimum poll interval.
+      failures=0;
+      nextRetry=serverRetryUntil;
+      visibility();
+    };
+    const offline = () => {
+      if (terminal || disposed) return;
+      window.clearTimeout(timer);
+      inFlight?.abort();
+      setProblem("Offline – letzter Datenstand");
+    };
     document.addEventListener("visibilitychange",visibility);
-    window.addEventListener("online",visibility);
+    window.addEventListener("online",online);
     window.addEventListener("offline",offline);
     if (!navigator.onLine) { timer=window.setTimeout(offline,0); } else schedule();
-    return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",visibility);window.removeEventListener("offline",offline);};
+    return () => {disposed=true;window.clearTimeout(timer);inFlight?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
   },[tournamentId,initial,guest]);
 
   useEffect(() => {
@@ -282,15 +302,22 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
   const teams = useMemo(() => new Map(metadata?.teamMapEntries ?? []),[metadata?.teamMapEntries]);
   const boards = useMemo(() => hallFields(metadata?.fields ?? [],snapshot?.matches ?? []),[metadata?.fields,snapshot?.matches]);
   const scoring = !!snapshot?.scoring;
-  const stale = !snapshot || now-Date.parse(snapshot.generatedAt)>HALL_STALE_MS;
+  const health = hallFeedHealth(snapshot?.generatedAt ?? null,now,!!problem);
+  const stale = health === "expired" || health === "missing";
+  const delayed = health === "delayed";
+  const offline = problem.startsWith("Offline");
+  const showWarning = stale || delayed || offline;
   const time = hallClock(boards,now);
+  const estimated = !stale && health !== "fresh" && time.label !== "Uhrzeit";
+  const mainClockLabel = time.label === "Uhrzeit" ? time.label : stale ? "Restzeit nicht aktuell" :
+    estimated ? time.label + " · geschätzt" : time.label;
   const sponsorSlide = hallSponsorAt(metadata?.sponsors, now - Date.parse(serverNowIso));
   const count = Math.max(1,boards.length);
   const standings = useMemo(() => hallTableGroups(snapshot),[snapshot]);
-  const showTable = standings.length > 0 && hallTableVisible(snapshot, now, autoTable, stale || !!problem, standings);
+  const showTable = standings.length > 0 && hallTableVisible(snapshot, now, autoTable, showWarning, standings);
 
 
-  return <div ref={container} data-hall-display="true" className={styles.display}>
+  return <div ref={container} data-hall-display="true" data-hall-feed-health={health} className={styles.display}>
     <header className={styles.header}>
       <div className={styles.upcomingColumn}>
         <p className={styles.brand}>VfL Tournament Hub</p>
@@ -298,8 +325,8 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
         <NextMatches boards={boards} teams={teams}/>
       </div>
       <div className={styles.clock}>
-        <p data-hall-clock-label className={styles.clockLabel}>{stale && time.label!=="Uhrzeit" ? "Restzeit nicht aktuell" : time.label}</p>
-        <p data-hall-main-clock data-hall-final-thirty={!stale && time.finalThirty ? "true" : undefined} className={`${styles.mainClock} ${time.label === "Uhrzeit" ? styles.wallClock : ""} ${!stale && time.finalThirty ? styles.mainClockUrgent : ""}`}>{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
+        <p data-hall-clock-label className={styles.clockLabel}>{mainClockLabel}</p>
+        <p data-hall-main-clock data-hall-clock-estimated={estimated ? "true" : undefined} data-hall-final-thirty={!stale && time.finalThirty ? "true" : undefined} className={`${styles.mainClock} ${time.label === "Uhrzeit" ? styles.wallClock : ""} ${!stale && time.finalThirty ? styles.mainClockUrgent : ""}`}>{stale && time.label!=="Uhrzeit" ? "–:–" : time.value}</p>
       </div>
       <div className={styles.sponsorColumn}>
         <div className={styles.hallActions}>
@@ -313,15 +340,15 @@ export function HallDisplay({initial,tournamentId,serverNowIso,guest=false}: {in
         {sponsorSlide ? <SponsorSlide slide={sponsorSlide}/> : null}
       </div>
     </header>
-    {!stale && time.progress ? <div className={styles.timeBarWrap}><TimeBar progress={time.progress} label={time.label + " · verbleibende Spielzeit"}/></div> : null}
-    {stale || problem ? <p role="status" className={styles.warning}>{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
+    {!stale && time.progress ? <div className={styles.timeBarWrap}><TimeBar progress={time.progress} label={mainClockLabel + " · verbleibende Spielzeit"}/></div> : null}
+    {showWarning ? <p role="status" className={styles.warning}>{problem || "Datenstand verzögert"} · Ergebnisse können abweichen.</p> : null}
     {showTable ? <HallTable groups={standings}/> : <section aria-label="Spielfelder" data-hall-count={count} className={styles.fields}>
-      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring} announcement={stale || problem ? undefined : goals.find(goal => goal.fieldId === board.field.id)}/>)}
+      {boards.map((board,index) => <FieldCard key={board.field.id} board={board} fieldNumber={index+1} teams={teams} now={now} scoring={scoring} announcement={stale || delayed || problem ? undefined : goals.find(goal => goal.fieldId === board.field.id)}/>)}
       {!boards.length ? <div className={styles.fieldEmptyGrid}>Keine Spielfelder verfügbar.</div> : null}
     </section>}
     <footer className={styles.footer}>
       <span>{boards.filter(b=>b.match?.status==="live").length} Live-Spiele</span>
-      <span>{snapshot ? "Datenstand "+clockLabel(snapshot.generatedAt)+" Uhr" : "Kein Datenstand"}</span>
+      <span>{snapshot ? (health === "recovering" && !offline ? "Abruf verzögert · " : "") + "Datenstand "+clockLabel(snapshot.generatedAt)+" Uhr" : "Kein Datenstand"}</span>
     </footer>
   </div>;
 }

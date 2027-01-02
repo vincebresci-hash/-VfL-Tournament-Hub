@@ -14,7 +14,11 @@ export async function GET(request: Request,{params}:{params:Promise<{id:string}>
     if (!HALL_ID.test(id)) return json({error:"not_found"},404);
     const snapshot = await readHallUpdate(id.toLowerCase(),new URL(request.url).searchParams.get("voll")==="1");
     return snapshot ? json(snapshot) : json({error:"not_found"},404);
-  } catch {
+  } catch (error) {
+    // Deliberately do not log error contents, request URL, cookies or access tokens.
+    const cause = error instanceof Error && error.message === "Hall metadata unavailable" ? "metadata" :
+      error instanceof Error && error.message === "Hall feed unavailable" ? "scores" : "other";
+    console.warn("[hall-feed] temporarily_unavailable", {surface:"admin", cause});
     return json({error:"temporarily_unavailable"},503,{"Retry-After":"5"});
   }
 }
