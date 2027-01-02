@@ -1482,6 +1482,7 @@ export type Database = {
       };
       get_group_auto_finish: { Args: { p_tournament_id: string }; Returns: Json };
       set_group_auto_finish: { Args: { p_tournament_id: string; p_enabled: boolean }; Returns: Json };
+      spectator_try_lease: { Args: { p_session_id: string; p_limit: number }; Returns: Json };
       helper_start_matches_together: {
         Args: {
           p_session_hash: string;

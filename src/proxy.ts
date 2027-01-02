@@ -18,7 +18,27 @@ import {
   updateSession,
 } from "@/lib/supabase/update-session";
 
+import {
+  admissionHref, isAdmissionPath, isSpectatorLivePath, isSpectatorSnapshotPath,
+  SPECTATOR_COOKIE, spectatorAdmissionConfig, spectatorLeaseAllows, spectatorNoStore,
+} from "@/lib/live/spectator-admission";
+
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  // Admission itself has no auth/session refresh or other upstream DB read.
+  if (isAdmissionPath(path)) return NextResponse.next();
+  const admissionEnabled = spectatorAdmissionConfig().limit !== null && isSpectatorLivePath(path);
+  if (admissionEnabled && !spectatorLeaseAllows(request.cookies.get(SPECTATOR_COOKIE)?.value)) {
+    if (isSpectatorSnapshotPath(path) || (request.method !== "GET" && request.method !== "HEAD")) {
+      return NextResponse.json({error:"spectator_admission_required"},{status:429,
+        headers:{...spectatorNoStore,"Retry-After":"60","X-VfL-Spectator-Admission":"required"}});
+    }
+    return NextResponse.redirect(new URL(admissionHref(path),request.url),{status:303,headers:spectatorNoStore});
+  }
+  // Capped public pages must not reuse a globally cached HTTP response or run
+  // account-session refreshes for anonymous viewers. Page/route checks repeat
+  // the signed-cookie check; the internal shared data cache is still usable.
+  if (admissionEnabled) return NextResponse.next({headers:spectatorNoStore});
   // Deliberately skip cookie/session refresh for the anonymous JSON read only.
   if ((request.method === "GET" || request.method === "HEAD") &&
       /^\/live\/snapshot\/(?:overview|[0-9a-f-]{36})$/i.test(request.nextUrl.pathname)) {

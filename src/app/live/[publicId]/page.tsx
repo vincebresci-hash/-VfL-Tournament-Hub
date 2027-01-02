@@ -13,12 +13,16 @@ import {
 } from "@/lib/live/live-mobile-abnahme-fixture";
 import { getSiteUrl, withCanonical } from "@/lib/site";
 
+import { requireSpectatorPageLease, spectatorPageAllowed } from "@/lib/live/spectator-admission-page";
+import { spectatorAdmissionConfig } from "@/lib/live/spectator-admission";
+
 type Props = { params: Promise<{ publicId: string }> };
 
 // Public data uses an explicit short Data Cache; SiteHeader remains request-scoped.
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { publicId } = await params;
+  if (!(await spectatorPageAllowed())) return {title:"Live-Turnier"};
   if (isLiveMobileAbnahmeFixture(publicId)) {
     return withCanonical(`/live/${publicId}`, {
       title: "U15 mobile Abnahme live",
@@ -35,6 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TournamentLivePage({ params }: Props) {
   const { publicId } = await params;
+  await requireSpectatorPageLease(`/live/${publicId}`);
 
   if (isLiveMobileAbnahmeFixture(publicId)) {
     const { data, sponsors } = buildLiveMobileAbnahmeFixture(publicId);
@@ -58,7 +63,7 @@ export default async function TournamentLivePage({ params }: Props) {
     <div className="min-h-screen min-w-0 max-w-full bg-surface">
       <SiteHeader variant="solid" knownLiveActive={data.selection.hasLiveToday} />
       <main id="inhalt" className="min-w-0 max-w-full">
-        <PublicLiveClient initial={toPublicLiveWire(result)} snapshotId={publicId} serverNowIso={new Date().toISOString()} canonicalSiteUrl={getSiteUrl()} buildSha={process.env.VERCEL_ENV === "preview" ? (process.env.VERCEL_GIT_COMMIT_SHA ?? "preview").slice(0, 7) : null} />
+        <PublicLiveClient initial={toPublicLiveWire(result)} admissionLimited={spectatorAdmissionConfig().limit !== null} snapshotId={publicId} serverNowIso={new Date().toISOString()} canonicalSiteUrl={getSiteUrl()} buildSha={process.env.VERCEL_ENV === "preview" ? (process.env.VERCEL_GIT_COMMIT_SHA ?? "preview").slice(0, 7) : null} />
       </main>
       <Footer />
     </div>

@@ -15,11 +15,12 @@ type Props = {
   serverNowIso: string;
   canonicalSiteUrl: string;
   buildSha: string | null;
+  admissionLimited?: boolean;
 };
 
 const clockLabel = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" });
 
-export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalSiteUrl, buildSha }: Props) {
+export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalSiteUrl, buildSha, admissionLimited = false }: Props) {
   const [snapshot, setSnapshot] = useState(initial);
   const [viewClock, setViewClock] = useState(serverNowIso);
   const [visible, setVisible] = useState(true);
@@ -29,7 +30,10 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const [pending, setPending] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [retryAt, setRetryAt] = useState<number | null>(null);
-  const pilot = !!snapshot.data.primary && isPilotTournament(snapshot.data.primary.id, Date.parse(viewClock));
+  const [admissionRequired, setAdmissionRequired] = useState(false);
+  const admissionStopped = useRef(false);
+  const lastRenewalAt = useRef(0);
+  const pilot = !admissionLimited && !!snapshot.data.primary && isPilotTournament(snapshot.data.primary.id, Date.parse(viewClock));
   const fastPilot = pilot && snapshotId !== "overview" && isPilotTournament(snapshotId, Date.parse(viewClock));
   const inFlight = useRef<AbortController | null>(null);
   const lastRequestAt = useRef(0);
@@ -40,8 +44,8 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
 
   const request = useCallback(async () => {
     const now = Date.now();
-    if (removed.current || inFlight.current || now < nextRetryAt.current ||
-        !spectatorRefreshAllowed(now, lastRequestAt.current, document.visibilityState === "visible", navigator.onLine, fastPilot)) return;
+    if (removed.current || admissionStopped.current || inFlight.current || now < nextRetryAt.current ||
+        !spectatorRefreshAllowed(now, lastRequestAt.current, document.visibilityState === "visible", navigator.onLine, fastPilot, admissionLimited)) return;
     const controller = new AbortController();
     inFlight.current = controller;
     lastRequestAt.current = now;
@@ -49,11 +53,28 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
     const timeout = window.setTimeout(() => controller.abort(), 18_000);
     let retryAfter: string | null = null;
     try {
+      if (admissionLimited && now - lastRenewalAt.current >= 120_000) {
+        const renewal = await fetch("/live/einlass",{method:"POST",headers:{"X-VfL-Spectator-Renew":"1"},
+          credentials:"same-origin",signal:controller.signal});
+        if (renewal.headers.get("X-VfL-Spectator-Admission")==="required") {
+          admissionStopped.current = true;
+          if (mounted.current) setAdmissionRequired(true);
+          return;
+        }
+        retryAfter = renewal.headers.get("Retry-After");
+        if (!renewal.ok) throw new Error("admission unavailable");
+        lastRenewalAt.current = now;
+      }
       const response = await fetch(`/live/snapshot/${encodeURIComponent(snapshotId)}`, {
         method: "GET", headers: { Accept: "application/json" },
-        credentials: buildSha ? "same-origin" : "omit",
+        credentials: admissionLimited || buildSha ? "same-origin" : "omit",
         signal: controller.signal,
       });
+      if (admissionLimited && response.headers.get("X-VfL-Spectator-Admission")==="required") {
+        admissionStopped.current = true;
+        if (mounted.current) setAdmissionRequired(true);
+        return;
+      }
       if (response.status === 404 || response.status === 410) {
         removed.current = true;
         if (mounted.current) setUnavailable(true);
@@ -83,7 +104,7 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
       if (inFlight.current === controller) inFlight.current = null;
       if (mounted.current) setPending(false);
     }
-  }, [snapshotId, buildSha, fastPilot]);
+  }, [snapshotId, buildSha, fastPilot, admissionLimited]);
 
   useEffect(() => {
     mounted.current = true;
@@ -153,17 +174,17 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   const finished = snapshotId !== "overview" && matches.some(m => m.status === "completed") &&
     !matches.some(m => m.status === "scheduled" || m.status === "live");
   useEffect(() => {
-    if (!visible || !online || idle || unavailable || finished) return;
+    if (!visible || !online || idle || unavailable || admissionRequired || finished) return;
     let disposed = false;
     let timer: number | undefined;
     const schedule = () => {
       if (disposed) return;
-      const delay = Math.min(2_147_000_000, Math.max(spectatorPollingDelay(pilot, Math.random(), fastPilot), nextRetryAt.current - Date.now()));
+      const delay = Math.min(2_147_000_000, Math.max(spectatorPollingDelay(pilot, Math.random(), fastPilot, admissionLimited), nextRetryAt.current - Date.now()));
       timer = window.setTimeout(async () => { await request(); schedule(); }, delay);
     };
     schedule();
     return () => { disposed = true; window.clearTimeout(timer); };
-  }, [visible, online, idle, unavailable, finished, pilot, fastPilot, request, retryAt]);
+  }, [visible, online, idle, unavailable, admissionRequired, finished, pilot, fastPilot, admissionLimited, request, retryAt]);
 
   if (unavailable) return (
     <div className="mx-auto max-w-xl p-5">
@@ -176,13 +197,13 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
     </div>
   );
 
-  const stale = retryAt != null || !online || idle || !visible;
+  const stale = admissionRequired || retryAt != null || !online || idle || !visible;
   const control = <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite" data-live-transport="snapshot" data-live-online={online ? "yes" : "no"}>
     <div className="text-muted">
-      <p>{!online ? "Offline – letzter Datenstand" : retryAt != null ? `Abruf verzögert – nächster Versuch frühestens ${clockLabel(new Date(retryAt).toISOString())}` : idle ? "Pausiert – zum Fortsetzen tippen" : finished ? "Turnier beendet" : fastPilot ? "Abruf etwa alle 3 Sekunden" : pilot ? "Abruf etwa alle 15–20 Sekunden" : "Aktualisierung etwa alle 60 Sekunden"}</p>
+      <p>{!online ? "Offline – letzter Datenstand" : retryAt != null ? `Abruf verzögert – nächster Versuch frühestens ${clockLabel(new Date(retryAt).toISOString())}` : idle ? "Pausiert – zum Fortsetzen tippen" : finished ? "Turnier beendet" : admissionLimited ? "Aktualisierung etwa alle 90–120 Sekunden" : fastPilot ? "Abruf etwa alle 3 Sekunden" : pilot ? "Abruf etwa alle 15–20 Sekunden" : "Aktualisierung etwa alle 60 Sekunden"}</p>
       <p>Letzter Datenstand {clockLabel(snapshot.generatedAt)} Uhr</p>
     </div>
-    <button type="button" disabled={pending || !online} onClick={() => void request()}
+    <button type="button" disabled={pending || !online || admissionRequired} onClick={() => void request()}
       className="min-h-10 border border-line bg-white px-3 font-semibold text-ink disabled:opacity-60">
       {pending ? "Aktualisiere…" : "Jetzt aktualisieren"}
     </button>
@@ -193,6 +214,10 @@ export function PublicLiveClient({ initial, snapshotId, serverNowIso, canonicalS
   </div>;
 
   return <>
+    {admissionRequired ? <div role="status" className="mx-auto max-w-7xl px-4 py-3 bg-amber-50 text-amber-900"><p>Dein Zuschauerplatz ist abgelaufen. Der letzte Datenstand bleibt sichtbar.</p>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a className="underline font-semibold" href={"/live/einlass?next="+encodeURIComponent(snapshotId==="overview"?"/live":"/live/"+snapshotId)}>Erneut einlassen</a>
+    </div> : null}
     <PublicLiveAvailability generatedAt={snapshot.generatedAt} href="/live" />
     {stale ? <p role="status" className="mx-auto max-w-7xl px-4 py-2 text-sm font-semibold text-amber-900 bg-amber-50">
       {!online || retryAt != null ? "Verbindung gestört – letzter erfolgreicher Datenstand bleibt sichtbar. Ergebnisse können inzwischen abweichen." : "Aktualisierung pausiert – Ergebnisse können inzwischen abweichen."}
