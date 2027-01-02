@@ -52,8 +52,14 @@ export async function readHallUpdate(tournamentId: string, full: boolean, publis
   const ticker = async () => {
     if (!scoring || !matches.some(m=>m.status==="live")) return null;
     try {
-      const {data,error} = await client.rpc("get_public_goal_ticker_snapshot",{p_tournament_id:tournamentId}).abortSignal(AbortSignal.timeout(1_200));
-      return error ? null : parseGoalTickerSnapshot(data);
+      const readTicker = async () => {
+        const tickerClient = publishedOnly ? await createClient() : client;
+        const {data,error} = await tickerClient.rpc("get_public_goal_ticker_snapshot",{p_tournament_id:tournamentId}).abortSignal(AbortSignal.timeout(1_200));
+        return error ? null : parseGoalTickerSnapshot(data);
+      };
+      // A transport error sets the anonymous scope's failure flag even if the
+      // RPC returns a handled error. Keep it separate from required scores.
+      return publishedOnly ? await withAnonymousPublicRead(readTicker, 1_200) : await readTicker();
     } catch { return null; }
   };
   const loadMetadata = async (): Promise<HallMetadata | undefined> => {
@@ -61,7 +67,9 @@ export async function readHallUpdate(tournamentId: string, full: boolean, publis
     const [fields, participants, sponsors] = await Promise.all([
       client.from("tournament_fields").select("id,tournament_id,name,sort_order").eq("tournament_id",tournamentId).order("sort_order").abortSignal(AbortSignal.timeout(5_000)),
       publishedOnly ? getTournamentParticipantsFromRoster(row.slug,tournamentId) : getTournamentParticipants(tournamentId),
-      listTournamentSponsorsForSurface(tournamentId,"live"),
+      publishedOnly
+        ? withAnonymousPublicRead(() => listTournamentSponsorsForSurface(tournamentId,"live"), 2_000).catch(() => ({ mainSponsor: null, partners: [] }))
+        : listTournamentSponsorsForSurface(tournamentId,"live"),
     ]);
     if (fields.error || (matches.some(m=>m.fieldId) && !fields.data?.length) ||
         (matches.some(m=>m.homeApplicationId || m.homeExternalTeamId || m.awayApplicationId || m.awayExternalTeamId) && !participants.length)) {

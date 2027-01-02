@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { AsyncLocalStorage } from "node:async_hooks";
 import ts from "typescript";
 import { isPilotTournament, PILOT_TOURNAMENT_ID, PILOT_EXPIRES_AT } from "../../src/lib/live/smart-match-center.ts";
 import { createFreshPublicationBatcher } from "../../src/lib/live/fresh-publication-batcher.ts";
@@ -14,11 +15,12 @@ const b="2026-12-29T02:00:03+00:00";
 const source=readFileSync(new URL("../../src/lib/db/public-live-snapshot.ts",import.meta.url),"utf8");
 const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
 
-function createHarness(initial=a, matchCenter=null, tournamentId=id, {scoring=true, sponsorFailure=false}={}){
+function createHarness(initial=a, matchCenter=null, tournamentId=id, {scoring=true, sponsorFailure=false, messageFailure=false}={}){
   let now=Date.parse("2026-12-30T14:00:00Z");
   class HarnessDate extends Date { static now(){return now;} }
   let published=initial, failure=false, heavy=0, checks=0, pendingRead=null, pendingAuthorization=null;
   let overviewReads=0, sponsorReads=0;
+  const scope=anonymousScope(async url=>({status:(url==="sponsors" && sponsorFailure || url==="messages" && messageFailure)?503:200}));
   const sponsors={mainSponsor:{id:"main",name:"Test partner",logoUrl:"https://example.test/main.png"},partners:[{id:"field",name:"Field partner",logoUrl:"https://example.test/field.png"}]};
   const ticker={settings:{animation:true,history:true,sponsor_mode:"main",sponsor_ids:[]},disabledFieldIds:[],fieldOverrides:{f:{sponsor_mode:"fixed",sponsor_ids:["field"]}},matches:{}};
   const modules={
@@ -33,7 +35,7 @@ function createHarness(initial=a, matchCenter=null, tournamentId=id, {scoring=tr
     };}},
     react:{cache:fn=>fn},
     "@/lib/supabase/server":{
-      withAnonymousPublicRead:async fn=>fn(),
+      withAnonymousPublicRead:scope.withAnonymousPublicRead,
       createClient:async()=>({from:table=>{
         assert.equal(table,"tournaments");
         const query={
@@ -50,8 +52,8 @@ function createHarness(initial=a, matchCenter=null, tournamentId=id, {scoring=tr
       if(pendingRead)await pendingRead;
       return version?{primary:{id:tournamentId,livePublishedAt:version},stage:{ready:true,fields:[]},league:{competitionFormat:"groups-knockout"},teamMap:new Map()}:null;
     }},
-    "@/lib/db/live-message-queries":{listPublicForTournament:async()=>[]},
-    "@/lib/partners/queries":{listTournamentSponsorsForSurface:async (target,surface)=>{assert.equal(target,tournamentId);assert.equal(surface,"live");sponsorReads++;if(sponsorFailure)throw Error("optional sponsor read unavailable");return sponsors;}},
+    "@/lib/db/live-message-queries":{listPublicForTournament:async()=>{await (await scope.createClient()).fetch("messages");return [{id:"public-message",expiresAt:null}];}},
+    "@/lib/partners/queries":{listTournamentSponsorsForSurface:async (target,surface)=>{assert.equal(target,tournamentId);assert.equal(surface,"live");sponsorReads++;await (await scope.createClient()).fetch("sponsors");return sponsors;}},
     "@/lib/db/goal-ticker-queries":{getPublicGoalTickerSnapshot:async()=>ticker},
     "@/lib/db/match-center-queries":{getPublicMatchCenter:async()=>matchCenter},
     "@/lib/db/bambini-sponsor-queries":{getPublicBambiniSponsorSnapshot:async()=>null},
@@ -183,4 +185,127 @@ test("Bambini overview keeps sponsors and no-primary overview does not query spo
   const snapshot=await empty.overview();
   assert.equal(snapshot.data.primary,null);
   assert.equal(empty.overviewCounts().sponsorReads,0);
+});
+
+/** Exercise the actual anonymous transport guard, including its per-scope
+ * failure flag. No network, cookies, service role or production data. */
+function loadModule(path, modules, globals={}) {
+  const {outputText}=ts.transpileModule(readFileSync(new URL(path,import.meta.url),"utf8"),
+    {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
+  const exports={};
+  runInNewContext(outputText,{exports,require:name=>{assert.ok(name in modules,name);return modules[name];},...globals});
+  return exports;
+}
+function anonymousScope(fetchImpl, clientQueries=()=>({})) {
+  return loadModule("../../src/lib/supabase/server.ts",{
+    "@supabase/ssr":{createServerClient:()=>assert.fail("cookie client must never be used")},
+    "@supabase/supabase-js":{createClient:(_url,_key,options)=>({
+      fetch:options.global.fetch,...clientQueries(options.global.fetch)
+    })},
+    "node:async_hooks":{AsyncLocalStorage},
+    "next/headers":{cookies:()=>assert.fail("cookies must never be accessed")},
+    "@/lib/supabase/env":{getSupabasePublicConfig:()=>({url:"https://example.test",publishableKey:"anon"})},
+    "@/lib/supabase/cookie-options":{},
+  },{AbortController,AbortSignal,setTimeout,clearTimeout,fetch:fetchImpl});
+}
+
+test("actual anonymous guard isolates a handled optional 500, but rejects a handled mandatory 500",async()=>{
+  const scope=anonymousScope(async url=>({status:url==="ok"?200:500}));
+  const result=await scope.withAnonymousPublicRead(async()=>{
+    const parent=await scope.createClient();
+    await parent.fetch("ok");
+    const optional=await scope.withAnonymousPublicRead(async()=>{
+      const child=await scope.createClient();
+      assert.notEqual(child,parent);
+      await child.fetch("fail"); // caller swallowed the transport failure
+      return "empty";
+    }, 100).catch(()=>null);
+    assert.equal(optional,null);
+    assert.equal(await scope.createClient(),parent);
+    return "scores";
+  });
+  assert.equal(result,"scores");
+  await assert.rejects(scope.withAnonymousPublicRead(async()=>{
+    await (await scope.createClient()).fetch("fail");
+    return "incorrectly successful";
+  }),/upstream unavailable/);
+});
+
+test("actual anonymous deadline aborts only the optional request",async()=>{
+  const scope=anonymousScope((_url,{signal})=>new Promise((resolve,reject)=>{
+    signal.addEventListener("abort",()=>reject(Error("timeout")),{once:true});
+  }));
+  await scope.withAnonymousPublicRead(async()=>{
+    const parent=await scope.createClient();
+    await assert.rejects(scope.withAnonymousPublicRead(async()=>{
+      try { await (await scope.createClient()).fetch("slow"); } catch {}
+      return null;
+    },20),/upstream unavailable/);
+    assert.equal(await scope.createClient(),parent);
+  });
+});
+
+test("real guest hall query serves all three current scores when optional ticker returns 500/429 or times out",async()=>{
+  const fieldIds=["f1","f2","f3"];
+  const matches=fieldIds.map((field_id,i)=>({
+    id:"m"+i,tournament_id:id,field_id,status:"live",phase:"group",
+    duration_minutes:9,live_home_score:i,live_away_score:1,actual_started_at:a
+  }));
+  for (const failure of [500,429,"timeout",null]) {
+    const scope=anonymousScope(async (url,{signal})=>{
+      if(url==="ticker" && failure==="timeout") return new Promise((resolve,reject)=>{
+        signal.addEventListener("abort",()=>reject(Error("timeout")),{once:true});
+      });
+      return {status:url==="ticker" && typeof failure==="number"?failure:200};
+    },fetch=>({
+      from:table=>{
+        const q={select:()=>q,eq:()=>q,is:()=>q,not:()=>q,order:()=>q,
+          abortSignal:()=>q,maybeSingle:()=>q,
+          then:async(resolve,reject)=>{try{
+            const response=await fetch(table);
+            resolve({error:response.status>=400?{}:null,data:table==="tournaments"?
+              {id,name:"Cup",competition_format:"champions-league",slug:"cup"}:matches});
+          }catch(error){reject(error);}}
+        };return q;
+      },
+      rpc:()=>({abortSignal:async()=>{
+        const response=await fetch("ticker");
+        return {error:response.status>=400?{}:null,data:{test:"ticker"}};
+      }})
+    }));
+    const hall=loadModule("../../src/lib/db/hall-display-queries.ts",{
+      "server-only":{}, "@/lib/supabase/server":scope,
+      "@/lib/db/tournament-participants-queries":{},
+      "@/lib/tournament-participants":{}, "@/lib/partners/queries":{},
+      "@/lib/live/live-standings":{},
+      "@/lib/live/goal-ticker":{parseGoalTickerSnapshot:data=>data},
+      "@/lib/schedule/tournament-navigation":{tournamentScoringEnabled:()=>true},
+    },{AbortSignal});
+    const result=await hall.readGuestHallUpdate(id,false);
+    assert.equal(result.matches.length,3);
+    assert.equal(result.matches[2].liveHomeScore,2);
+    assert.equal(result.goalTicker?.test??null,failure===null?"ticker":null);
+  }
+});
+
+test("public ID snapshot does not discard scores if optional sponsors fail",async()=>{
+  const h=createHarness(a,null,id,{sponsorFailure:true});
+  const result=await h.get(id);
+  assert.equal(result.data.primary.id,id);
+  assert.equal(result.sponsors.mainSponsor,null);
+  assert.equal(result.sponsors.partners.length,0);
+  assert.equal(result.data.goalTicker.settings.animation,true);
+});
+
+test("public ID fallback keeps all core data when both optional sponsor and message transports fail",async()=>{
+  const healthy=await createHarness().get(id);
+  assert.equal(healthy.liveMessages[0].id,"public-message");
+  const h=createHarness(a,null,id,{sponsorFailure:true,messageFailure:true});
+  const snapshot=await h.get(id);
+  assert.equal(snapshot.data.primary.id,id);
+  assert.equal(snapshot.data.stage.ready,true);
+  assert.equal(snapshot.liveMessages.length,0);
+  assert.equal(snapshot.sponsors.mainSponsor,null);
+  h.publish(null);
+  assert.equal(await h.get(id),null);
 });

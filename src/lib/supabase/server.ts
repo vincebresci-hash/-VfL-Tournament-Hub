@@ -9,10 +9,10 @@ import type { Database } from "@/lib/supabase/database";
 // Scoped exclusively to public spectator snapshot reads. No cookies or service role.
 const publicReadScope = new AsyncLocalStorage<SupabaseClient<Database>>();
 
-export async function withAnonymousPublicRead<T>(read: () => Promise<T>): Promise<T> {
+export async function withAnonymousPublicRead<T>(read: () => Promise<T>, timeoutMs = 12_000): Promise<T> {
   const { url, publishableKey } = getSupabasePublicConfig();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let failed = false;
   const supabase = createStatelessClient<Database>(url, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
