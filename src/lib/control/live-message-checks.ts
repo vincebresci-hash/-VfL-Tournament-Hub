@@ -322,7 +322,7 @@ function checkPublicSurfaceContracts() {
   const livePage = read("src/app/live/[publicId]/page.tsx");
   const snapshot = read("src/lib/db/public-live-snapshot.ts");
   assert(livePage.includes("getPublicLiveSnapshotById(publicId)"), "live page loads the public snapshot");
-  assert(snapshot.includes("listPublicForTournament(data.primary.id)"), "public snapshot loads public messages");
+  assert(snapshot.includes("withAnonymousPublicRead(() => listPublicForTournament(data.primary!.id), OPTIONAL_READ_MS)"), "public snapshot loads public messages in an independent bounded anonymous scope");
   assert(snapshot.includes("withAnonymousPublicRead"), "public snapshot uses anonymous read scope");
   const liveClient = read("src/components/live/PublicLiveClient.tsx");
   const wire = read("src/lib/live/public-live-wire.ts");
